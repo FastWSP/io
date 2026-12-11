@@ -3,11 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build",
-    "verify": "tools/verify.sh"
+    "build": "node tools/pages.mjs && vite build",
+    "verify": "tools/verify.sh",
+    "preview": "vite preview",
+    "library": "node tools/library.mjs"
   },
   "dependencies": {
-    "@fastwsp/fastwsp": "0.2.1"
+    "@fastwsp/fastwsp": "0.2.1",
+    "babylonjs": "9.38.1"
   },
   "devDependencies": {
     "vite": "8.4.2"

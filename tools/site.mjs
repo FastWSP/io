@@ -1,0 +1,152 @@
+// fastwsp.com's frame and its helpers, shared by tools/pages.mjs (which writes the pages made from the library) and
+// vite.config.js (which puts the same head, header and footer round every page, written or made).
+export const SITE = {
+  name: "FastWSP",
+  long: "Fast Weight-Space Programming",
+  url: "https://fastwsp.com",
+  tagline: "Weight-space programming without a training loop.",
+  lede: "Small networks written, read, grown, repaired and measured directly in their weights, in exact arithmetic. Every algorithm of the library, with the people who first worked it out, to play with in your browser.",
+  repo: "https://github.com/FastWSP/fastwsp",
+  site: "https://github.com/FastWSP/io",
+  crate: "https://crates.io/crates/fastwsp",
+  pypi: "https://pypi.org/project/fastwsp/",
+  npm: "https://www.npmjs.com/package/@fastwsp/fastwsp",
+  author: { name: "Peter Styk", url: "https://styk.tv", linkedin: "https://www.linkedin.com/in/peterstyk", discord: "https://discord.gg/sTbfxV9xyU" },
+};
+
+// the policy every page carries: nothing from another origin, ever. fonts and the lab's frame come from this site
+export const CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'";
+
+export const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const slug = (code) => code.toLowerCase();
+export const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// the library's doc comments and the attributions are Markdown: paragraphs, lists, `code`, **bold**, [text](link)
+// and rustdoc's [`item`]; nothing else is needed, and nothing is trusted as HTML
+export function md(text, { inline = false } = {}) {
+  const span = (t) => esc(t)
+    .replace(/\[`([^`\]]+)`\](?:\([^)]*\))?/g, "<code>$1</code>")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, a, h) => `<a href="${h}" rel="noopener">${a}</a>`)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  if (inline) return span(text.replace(/\s*\n\s*/g, " "));
+  const out = [];
+  for (const block of text.split(/\n\s*\n/)) {
+    const lines = block.split("\n");
+    if (lines.every((l) => /^\s*- /.test(l) || /^\s{2,}\S/.test(l))) {
+      const items = block.split(/\n(?=\s*- )/).map((l) => `<li>${span(l.replace(/^\s*- /, "").replace(/\s*\n\s*/g, " "))}</li>`);
+      out.push(`<ul>${items.join("")}</ul>`);
+    } else out.push(`<p>${span(block.replace(/\s*\n\s*/g, " "))}</p>`);
+  }
+  return out.join("\n");
+}
+export const plain = (text) => text.replace(/\[`([^`\]]+)`\](?:\([^)]*\))?/g, "$1").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[`*]/g, "").replace(/\s+/g, " ").trim();
+
+// a credit's authors, as people are named on a page: "T. Chen, I. Goodfellow & J. Shlens"
+export const named = (people) => {
+  const n = people.map((p) => `${p.given} ${p.family}`);
+  return n.length < 2 ? n.join("") : `${n.slice(0, -1).join(", ")} & ${n[n.length - 1]}`;
+};
+export const personId = (p) => `${p.family}-${p.given.replace(/[^A-Za-z]/g, "")}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+const NAV = [
+  ["algorithms", "/algorithms/", "Algorithms"],
+  ["people", "/people/", "People"],
+  ["notebook", "/notebook/", "Notebook"],
+  ["lab", "/lab/", "Lab"],
+];
+const icon = {
+  github: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>',
+  theme: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
+};
+
+// the head every page shares; a page's own title, description, canonical and cards come before it
+export const head = () => `<meta http-equiv="Content-Security-Policy" content="${CSP}">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/space-grotesk-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/src/site/site.css">
+<script type="module" src="/src/site/site.js"></script>`;
+
+export const header = (active) => `<a class="skip" href="#main">Skip to the content</a>
+<header class="site-head">
+  <a class="brand" href="/" aria-label="${SITE.name}, home"><span class="brand-name">Fast<b>WSP</b></span><span class="brand-long">${SITE.long}</span></a>
+  <nav class="site-nav" aria-label="Site">
+    ${NAV.map(([id, href, text]) => `<a href="${href}"${id === active ? ' aria-current="page"' : ""}>${text}</a>`).join("\n    ")}
+  </nav>
+  <div class="head-end">
+    <a class="ico" href="${SITE.repo}" rel="noopener" aria-label="fastwsp on GitHub" title="fastwsp on GitHub">${icon.github}</a>
+    <button type="button" class="ico" id="theme" aria-label="Light or dark" title="Light or dark">${icon.theme}</button>
+  </div>
+</header>`;
+
+export const crumbs = (trail) => `<nav class="crumbs" aria-label="Breadcrumb"><ol>${trail
+  .map(([text, href], i) => (i === trail.length - 1 ? `<li><span aria-current="page">${esc(text)}</span></li>` : `<li><a href="${href}">${esc(text)}</a></li>`))
+  .join("")}</ol></nav>`;
+export const crumbsLd = (trail) => ({
+  "@context": "https://schema.org", "@type": "BreadcrumbList",
+  itemListElement: trail.map(([name, href], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE.url + href })),
+});
+
+export const footer = (version) => `<footer class="site-foot">
+  <div class="foot-author">
+    <p class="foot-k">Made by</p>
+    <p class="foot-name"><a href="${SITE.author.url}" rel="author">${SITE.author.name}</a></p>
+    <p class="foot-what">fastwsp, its notebook and this site. Talk about weight-space programming, or follow what comes next.</p>
+    <p class="foot-links"><a href="${SITE.author.url}" rel="me">styk.tv</a><a href="${SITE.author.linkedin}" rel="me noopener">LinkedIn</a><a href="${SITE.author.discord}" rel="noopener">Discord</a><a href="https://github.com/FastWSP" rel="noopener">GitHub</a></p>
+  </div>
+  <div class="foot-lib">
+    <p class="foot-k">The library</p>
+    <p class="foot-links"><a href="${SITE.repo}" rel="noopener">Source</a><a href="${SITE.crate}" rel="noopener">crates.io</a><a href="${SITE.pypi}" rel="noopener">PyPI</a><a href="${SITE.npm}" rel="noopener">npm</a></p>
+    <p class="foot-small">fastwsp ${esc(version)} · Apache-2.0 · every number on this site is the library's, computed in your browser by its WebAssembly build, served from here and never from another site · <a href="${SITE.repo}/blob/v${esc(version)}/ATTRIBUTIONS.md" rel="noopener">attributions</a> · <a href="${SITE.site}" rel="noopener">this site's source</a></p>
+  </div>
+</footer>`;
+
+// what a page says about itself to search engines, link previews and agents
+export function meta({ title, description, path, type = "website", image = "/og/fastwsp.png", ld = [] }) {
+  const url = SITE.url + path;
+  return `<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${url}">
+<meta property="og:site_name" content="${SITE.name}">
+<meta property="og:type" content="${type}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${SITE.url}${image}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:acard" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${SITE.url}${image}">
+<meta name="author" content="${SITE.author.name}">
+${ld.map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`).join("\n")}`;
+}
+
+// the head of a page in its own chrome (the lab): the policy and the icon only
+export const headBare = () => `<meta http-equiv="Content-Security-Policy" content="${CSP}">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">`;
+
+// the home page's parts, made from the library and the lab's list of playgrounds
+const home = {
+  count: (L) => String(L.capabilities.length),
+  version: (L) => esc(L.version),
+  places: (L, PG) => PG.places.map((p) => {
+    const c = L.capabilities.find((x) => x.code === p.codes[0]);
+    return `<li class="acard place"><a href="/algorithms/${slug(c.code)}/"><span class="acard-name">${esc(cap(p.name))}</span><span class="acard-who">${esc(p.who)}</span><span class="acard-text">${esc(p.lede)}</span></a></li>`;
+  }).join(""),
+  strata: (L) => L.strata.map((t) => `<li><a href="/algorithms/${t.name}/"><span class="st-name">${t.name}</span><span class="st-q">${esc(t.question)}</span><span class="st-n">${L.capabilities.filter((c) => c.stratum === t.name).length}</span></a></li>`).join(""),
+  people: (L) => L.works.filter((w) => w.credited.length).sort((a, b) => a.year - b.year).map((w) => `<li><a href="/people/#${personId(w.people[0])}-${w.year}"><span class="yr">${w.year}</span> ${esc(w.people.length > 3 ? `${w.people[0].family} et al.` : w.people.map((p) => p.family).join(w.people.length > 2 ? ", " : " & "))}</a></li>`).join(""),
+};
+
+// a page in the frame: <!--frame:head-->, <!--frame:head:bare-->, <!--frame:header:SECTION-->, <!--frame:footer-->,
+// and on the home page <!--home:PART--> filled in
+export const frame = (html, L, PG) => html
+  .replace("<!--frame:head:bare-->", headBare())
+  .replace("<!--frame:head-->", head())
+  .replace(/<!--frame:header:([a-z]*)-->/, (_, a) => header(a))
+  .replace("<!--frame:footer-->", footer(L.version))
+  .replace(/<!--home:([a-z]+)-->/g, (_, k) => home[k](L, PG));

@@ -1,25 +1,73 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
-    <title>fastwsp</title>
-    <link rel="icon" href="data:,">
-    <link rel="stylesheet" href="/src/style.css">
-    <script type="module" src="/src/main.js"></script>
-  </head>
-  <body>
-    <main>
-      <h1>fastwsp</h1>
-      <p>Weight-space programming without a training loop.</p>
-      <p id="wasm">WebAssembly: loading…</p>
-      <ul>
-        <li><a href="https://github.com/FastWSP/fastwsp">GitHub</a></li>
-        <li><a href="https://crates.io/crates/fastwsp">crates.io</a></li>
-        <li><a href="https://pypi.org/project/fastwsp/">PyPI</a></li>
-        <li><a href="https://www.npmjs.com/package/@fastwsp/fastwsp">npm</a></li>
-      </ul>
-    </main>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FastWSP: Fast Weight-Space Programming, every algorithm to play with</title>
+<meta name="description" content="Write, read, grow, repair and measure neural networks directly in their weights, exactly, with no training loop. The algorithms of fastwsp, each with the people who first worked it out and a playground in your browser.">
+<link rel="canonical" href="https://fastwsp.com/">
+<meta property="og:site_name" content="FastWSP">
+<meta property="og:type" content="website">
+<meta property="og:title" content="FastWSP: Fast Weight-Space Programming">
+<meta property="og:description" content="Every algorithm of fastwsp, with the people who first worked it out and a playground in your browser. Exact arithmetic, no training loop.">
+<meta property="og:url" content="https://fastwsp.com/">
+<meta property="og:image" content="https://fastwsp.com/og/fastwsp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:acard" content="summary_large_image">
+<meta name="twitter:title" content="FastWSP: Fast Weight-Space Programming">
+<meta name="twitter:description" content="Every algorithm of fastwsp, with the people who first worked it out and a playground in your browser.">
+<meta name="twitter:image" content="https://fastwsp.com/og/fastwsp.png">
+<meta name="author" content="Peter Styk">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"FastWSP","alternateName":"Fast Weight-Space Programming","url":"https://fastwsp.com/","author":{"@type":"Person","name":"Peter Styk","url":"https://styk.tv","sameAs":["https://www.linkedin.com/in/peterstyk"]}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"fastwsp","description":"Weight-space programming without a training loop: small feed-forward networks written, read, grown, repaired and measured directly in their weights, in exact arithmetic.","codeRepository":"https://github.com/FastWSP/fastwsp","programmingLanguage":["Rust","Python","JavaScript"],"license":"https://www.apache.org/licenses/LICENSE-2.0","author":{"@type":"Person","name":"Peter Styk","url":"https://styk.tv"}}</script>
+<!--frame:head-->
+<script type="module" src="/src/main.js"></script>
+</head>
+<body class="home">
+<!--frame:header:-->
+<main id="main">
+  <section class="hero" aria-labelledby="hero-h">
+    <div>
+      <p class="kicker">fastwsp <!--home:version--> · Rust · Python · WebAssembly · Apache-2.0</p>
+      <h1 id="hero-h">Fast <b>Weight-Space</b> Programming</h1>
+      <p class="lede big">Write a network's weights by hand, read them, grow them, repair them and measure them, exactly, with no training loop. <!--home:count--> algorithms, each with the people who first worked it out, to play with right here.</p>
+      <p class="cta"><a class="btn" href="/algorithms/">Explore the <!--home:count--> algorithms</a><a class="btn ghost" href="/lab/">Enter the lab</a><a class="btn ghost" href="/notebook/">Run the notebook</a></p>
+      <p id="wasm" class="wasm">WebAssembly: loading…</p>
+    </div>
+    <div class="play-stage" data-embed="/lab/?sys=BUILD-MCCULLOCH-PITTS&amp;embed=1">
+      <button type="button" class="play-go"><span class="go-k">Play</span><span class="go-t">AND, OR, NOT and XOR, written by hand</span><span class="go-w">McCulloch &amp; Pitts 1943</span></button>
+    </div>
+  </section>
+
+  <section class="home-sec" aria-labelledby="places-h">
+    <h2 id="places-h">Start with a playground</h2>
+    <p>Each of these is one algorithm built as something to play with: its own look, its own knobs, its maths written out as you turn them, and every number the library's, computed in your browser.</p>
+    <ul class="cards places"><!--home:places--></ul>
+  </section>
+
+  <section class="home-sec" aria-labelledby="strata-h">
+    <h2 id="strata-h">Seven questions</h2>
+    <p>The library answers seven questions, each stratum using only the ones before it: from what a number is, to how a programmer's answer is judged.</p>
+    <ul class="strata"><!--home:strata--></ul>
+  </section>
+
+  <section class="home-sec" aria-labelledby="people-h">
+    <h2 id="people-h">On the shoulders of</h2>
+    <p>Each algorithm names the credit it rests on, from an arithmetic of intervals in 1931 to the papers of 2026 that named weight-space programming.</p>
+    <ul class="shoulders"><!--home:people--></ul>
+    <p class="note"><a href="/people/">The people, and what each algorithm takes from them →</a></p>
+  </section>
+
+  <section class="home-sec" aria-labelledby="install-h">
+    <h2 id="install-h">Use it</h2>
+    <div class="install-grid">
+      <figure class="lang"><figcaption>Rust <span>crates.io</span></figcaption><pre><code>cargo add fastwsp</code></pre></figure>
+      <figure class="lang"><figcaption>Python <span>PyPI</span></figcaption><pre><code>pip install fastwsp</code></pre></figure>
+      <figure class="lang"><figcaption>JavaScript <span>npm, WebAssembly</span></figcaption><pre><code>npm install @fastwsp/fastwsp</code></pre></figure>
+    </div>
+  </section>
+</main>
+<!--frame:footer-->
+</body>
 </html>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The notebook in your browser: fastwsp's checks and repair puzzles | FastWSP</title>
+<meta name="description" content="fastwsp's WebAssembly build checks itself against its notebook and README in your browser, exactly; then you repair small broken networks by editing their weights, and the library's host judges the repair.">
+<link rel="canonical" href="https://fastwsp.com/notebook/">
+<meta property="og:site_name" content="FastWSP">
+<meta property="og:type" content="website">
+<meta property="og:title" content="The notebook in your browser: fastwsp's checks and repair puzzles | FastWSP">
+<meta property="og:description" content="fastwsp's WebAssembly build checks itself against its notebook and README in your browser, exactly; then you repair small broken networks by editing their weights, and the library's host judges the repair.">
+<meta property="og:url" content="https://fastwsp.com/notebook/">
+<meta property="og:image" content="https://fastwsp.com/og/fastwsp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:acard" content="summary_large_image">
+<meta name="twitter:title" content="The notebook in your browser: fastwsp's checks and repair puzzles | FastWSP">
+<meta name="twitter:description" content="fastwsp's WebAssembly build checks itself against its notebook and README in your browser, exactly; then you repair small broken networks by editing their weights, and the library's host judges the repair.">
+<meta name="twitter:image" content="https://fastwsp.com/og/fastwsp.png">
+<meta name="author" content="Peter Styk">
+
+<link rel="stylesheet" href="/src/lab/bench.css">
+<!--frame:head-->
+</head>
+<body class="notebook">
+<!--frame:header:notebook-->
+<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><span aria-current="page">Notebook</span></li></ol></nav>
+<main class="wrap" id="main">
+	<header>
+		<p class="eyebrow">The notebook · in your browser</p>
+		<h1>fastwsp in the browser</h1>
+		<p class="lede">The library's WebAssembly build, served from this site, doing exact arithmetic in your browser. It first checks itself against claims from its own notebook and README. Then you repair small networks by editing their weights, and the library's host judges the repair.</p>
+		<p class="status" id="status" role="status">Loading fastwsp…</p>
+		<p class="to-lab"><a href="/lab/">Open the lab, full screen →</a> A world that plays by itself: a bench where the library poses a problem and scores your answer, and round it places of their own, each one algorithm to play with, named with the people who first worked it out. Knobs on both sides, the maths written out live.</p>
+	</header>
+
+	<section id="checks" aria-labelledby="checks-h">
+		<h2 id="checks-h">Self-check</h2>
+		<p>Each row calls the library in this browser and compares the answer with what fastwsp's notebook, its README or an explainer card says it should be. The notebook's checks are written in Python; these are the same checks in JavaScript, taken where everything they call is in the npm package.</p>
+		<details id="checks-list">
+		<summary id="checks-sum">Show the checks</summary>
+		<div class="scroll">
+			<table>
+				<thead><tr><th scope="col"></th><th scope="col">Check</th><th scope="col">Expected</th><th scope="col">Got</th><th scope="col">Time</th></tr></thead>
+				<tbody id="check-rows"></tbody>
+			</table>
+		</div>
+		</details>
+	</section>
+
+	<section id="play" aria-labelledby="play-h">
+		<h2 id="play-h">The play: repair a network by hand</h2>
+		<p class="lede">Each puzzle plants one fault in a small network that the library wrote from a rule, never trained. You see what the network does, change its weights, and the host scores your edit on test points you never see.</p>
+		<div class="puzzles" id="puzzles" aria-label="Puzzles"></div>
+
+		<div class="intro" id="intro">
+			<figure class="card" id="card-fig"><img id="card" alt="" width="1080" height="1350"><figcaption>A card from the explainer series, drawn with fastwsp 0.0.48. Its figures are measured again on this release in the self-check above.</figcaption></figure>
+			<div class="brief">
+				<p class="eyebrow" id="p-eyebrow"></p>
+				<h3 id="p-title"></h3>
+				<p id="p-brief"></p>
+				<p class="caps" id="puzzle-caps"></p>
+			</div>
+		</div>
+
+		<div class="controls" id="game-controls">
+			<button type="button" id="run">Pause</button>
+			<button type="button" id="step">Step</button>
+			<button type="button" id="restart">Restart the run</button>
+		</div>
+		<div class="stage">
+			<canvas id="scene"></canvas>
+			<div class="hud" id="hud" aria-hidden="true"></div>
+			<div class="pick" id="pick" aria-hidden="true"></div>
+		</div>
+		<p class="legend" id="legend"></p>
+
+		<div class="situation pane" id="situation" role="group" aria-label="The situation the network is shown at"></div>
+
+		<div class="work">
+			<div class="pane">
+				<h3>Tweak <span class="hint" id="sel-what"></span></h3>
+				<p class="hint">Click a line or a unit in the network, or pick a unit here. Every change is exact, and the cube, the paddle and the maths follow at once.</p>
+				<div id="inspector"></div>
+			</div>
+			<div class="col">
+				<div class="pane">
+					<h3>The maths</h3>
+					<p class="hint" id="formula-what"></p>
+					<div id="formula" class="formula"></div>
+					<p class="caps" id="formula-caps"></p>
+				</div>
+				<div class="pane">
+					<h3>Wiring</h3>
+					<p class="hint">Two of the faults move numbers without changing them: outputs or inputs wired the wrong way round. Swap them back.</p>
+					<div id="wiring" class="wiring"></div>
+				</div>
+			</div>
+		</div>
+
+		<div class="work">
+			<div class="pane">
+				<div class="tabs" role="tablist" aria-label="Your edit and the same in code">
+					<button type="button" role="tab" id="tab-edit" aria-controls="panel-edit" aria-selected="true">Your edit</button>
+					<button type="button" role="tab" id="tab-python" aria-controls="panel-code" aria-selected="false" data-lang="python">Python</button>
+					<button type="button" role="tab" id="tab-javascript" aria-controls="panel-code" aria-selected="false" data-lang="javascript">JavaScript</button>
+					<button type="button" role="tab" id="tab-rust" aria-controls="panel-code" aria-selected="false" data-lang="rust">Rust</button>
+				</div>
+				<div role="tabpanel" id="panel-edit" aria-labelledby="tab-edit">
+					<p class="hint">What you changed, as the library writes it: one statement for each weight that differs from the puzzle's network. You can also type here, in the same grammar: <code>L3.b[0] -= 3</code>, <code>L1.W[1, :] *= 1/20</code>.</p>
+					<label for="edit" class="hint">Statements</label>
+					<textarea id="edit" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+					<div class="row">
+						<button type="button" class="primary" id="apply">Apply what I typed</button>
+						<button type="button" id="ask">Ask the host</button>
+						<button type="button" id="clear">Start again</button>
+					</div>
+					<p class="msg" id="msg" role="status"></p>
+				</div>
+				<div role="tabpanel" id="panel-code" hidden>
+					<p class="hint" id="code-what"></p>
+					<pre class="code" id="code" tabindex="0"></pre>
+					<div class="row"><button type="button" id="copy">Copy</button></div>
+				</div>
+				<p class="caps" id="edit-caps"></p>
+			</div>
+			<div class="pane">
+				<h3>What the host gives you</h3>
+				<dl class="view" id="view"></dl>
+				<h3>The host's verdicts</h3>
+				<p class="hint" id="verdicts-none">None yet. The host scores each answer on its test points: how much of the fault's damage it undoes, and what share of the weights it changed. Each puzzle allows five asks.</p>
+				<ol class="verdicts" id="verdicts"></ol>
+				<p class="caps" id="host-caps"></p>
+			</div>
+		</div>
+
+		<details id="reveal">
+			<summary>For the facilitator: the fault and its repair</summary>
+			<p class="hint" id="reveal-what"></p>
+			<pre id="reveal-fix"></pre>
+		</details>
+	</section>
+
+	<footer>
+		<p id="credits">fastwsp is a library by Peter Styk, Apache License 2.0. Babylon.js, Apache License 2.0. Both are served from this site.</p>
+	</footer>
+</main>
+<!--frame:footer-->
+<script type="module" src="/src/lab/notebook-main.js"></script>
+</body>
+</html>

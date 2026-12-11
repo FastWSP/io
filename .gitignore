@@ -1,2 +1,10 @@
 node_modules/
 dist/
+tools/library/target/
+# written by `npm run build` (tools/pages.mjs) from src/data/library.json
+/algorithms/
+/people/
+/404.html
+/public/sitemap.xml
+/public/llms.txt
+/src/lab/registry.json

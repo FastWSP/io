@@ -1,11 +1,33 @@
 // fastwsp.com: Vite bundles and minifies every page and content-hashes every asset. The wasm is copied as a
 // file and never inlined, so the bytes served are the bytes npm published (tools/verify.sh checks this).
+// Every page, written by hand or by tools/pages.mjs, gets the same head, header and footer (tools/site.mjs).
 import { defineConfig } from "vite";
+import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { frame } from "./tools/site.mjs";
+
+const root = fileURLToPath(new URL(".", import.meta.url));
+const SKIP = new Set(["node_modules", "dist", "tools", "public", "src", ".git", ".github"]);
+const pages = (dir, out = []) => {
+  for (const n of readdirSync(dir)) {
+    const p = join(dir, n);
+    if (statSync(p).isDirectory()) { if (!SKIP.has(n)) pages(p, out); } else if (n.endsWith(".html")) out.push(p);
+  }
+  return out;
+};
+const read = (f, or) => (existsSync(join(root, f)) ? JSON.parse(readFileSync(join(root, f), "utf8")) : or);
+const library = read("src/data/library.json");
+const playgrounds = read("src/data/playgrounds.json", { places: [], scenes: [], tools: [] });
 
 export default defineConfig({
+  appType: "mpa",
+  plugins: [{ name: "fastwsp-frame", transformIndexHtml: { order: "pre", handler: (html) => frame(html, library, playgrounds) } }],
   build: {
     target: "es2022",
     assetsInlineLimit: 0,
     sourcemap: false,
+    chunkSizeWarningLimit: 8000,
+    rolldownOptions: { input: Object.fromEntries(pages(root).map((p) => [relative(root, p).replace(/\.html$/, "").replace(/\\/g, "/"), p])) },
   },
 });

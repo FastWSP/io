@@ -1,0 +1,152 @@
+#!/usr/bin/env node
+// Writes src/data/library.json, everything the site says about the library, taken from the library itself at the
+// version package.json pins:
+//   - the capability index (fastwsp::registry): run by tools/library/, a Rust program on the crates.io crate;
+//   - what each capability does: the doc comments of its entries, and of its module, in that crate's source;
+//   - who it rests on: ATTRIBUTIONS.md at the release's tag in FastWSP/fastwsp, each work with its authors, year,
+//     title, link, venue and the capabilities it is credited in.
+// Run it after pinning a new release (it needs cargo and the network); commit what it writes. verify.sh refuses a
+// build whose library.json is of another version than the pinned package.
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const pin = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).dependencies["@fastwsp/fastwsp"];
+const manifest = join(root, "tools", "library", "Cargo.toml");
+const cargoPin = readFileSync(manifest, "utf8").match(/fastwsp = "=([^"]+)"/)[1];
+if (cargoPin !== pin) throw new Error(`tools/library/Cargo.toml pins fastwsp ${cargoPin}, package.json ${pin}`);
+
+// the index, as the crate holds it
+const index = JSON.parse(execFileSync("cargo", ["run", "-q", "--release", "--manifest-path", manifest], { encoding: "utf8", maxBuffer: 1 << 26 }));
+if (index.version !== pin) throw new Error(`the crate says ${index.version}, the pin is ${pin}`);
+
+// with --python <a Python with fastwsp from PyPI>: which entries the Python package has, and at which version
+const pyArg = process.argv.indexOf("--python");
+let python = null;
+if (pyArg > 0) {
+  const prog = `import fastwsp, importlib, json, sys
+names = json.loads(sys.stdin.read()); has = []
+for n in names:
+    parts = n.split("."); mod, rest = parts[:2], parts[2:]
+    try:
+        o = importlib.import_module("fastwsp." + ".".join(mod))
+        for p in rest: o = getattr(o, p)
+        has.append(n)
+    except Exception: pass
+print(json.dumps({"version": fastwsp.__version__, "has": has}))`;
+  const names = [];
+  for (const c of index.capabilities) { let m = c.module; for (let part of c.entry.split(/,\s*/)) { part = part.replace(/\s*\(.*\)\s*$/, "").trim(); let s = part.split("::"); if (s.length > 1 && /^[a-z_]+$/.test(s[0])) { m = s[0]; s = s.slice(1); } names.push(`${c.stratum}.${m}.${s.join(".")}`); } }
+  python = JSON.parse(execFileSync(process.argv[pyArg + 1], ["-I", "-c", prog], { input: JSON.stringify(names), encoding: "utf8" }));
+}
+
+// the crate's source, where cargo unpacked it
+const meta = JSON.parse(execFileSync("cargo", ["metadata", "--format-version", "1", "--manifest-path", manifest], { encoding: "utf8", maxBuffer: 1 << 26 }));
+const crate = meta.packages.find((p) => p.name === "fastwsp" && p.version === pin);
+const src = join(dirname(crate.manifest_path), "src");
+
+// doc comments: the /// block over an item, and the //! block at the head of a module
+const fileCache = new Map();
+const lines = (stratum, module) => {
+  const f = join(src, stratum, `${module}.rs`);
+  if (!fileCache.has(f)) fileCache.set(f, existsSync(f) ? readFileSync(f, "utf8").split("\n") : null);
+  return fileCache.get(f);
+};
+const moduleDoc = (stratum, module) => {
+  const L = lines(stratum, module) || [];
+  const out = [];
+  for (const l of L) { if (/^\/\/!/.test(l)) out.push(l.replace(/^\/\/! ?/, "")); else if (out.length) break; }
+  return out.join("\n").trim();
+};
+const itemDoc = (stratum, module, path) => {
+  const L = lines(stratum, module);
+  if (!L) return null;
+  const segs = path.split("::"), name = segs[segs.length - 1], owner = segs.length > 1 ? segs[segs.length - 2] : null;
+  const item = new RegExp(`^\\s*pub (?:const |unsafe |async )*(?:fn|struct|enum|trait|type|static|const) ${name}\\b`);
+  let from = 0;
+  if (owner) { const at = L.findIndex((l) => new RegExp(`^\\s*impl(?:<[^>]*>)? ${owner}\\b`).test(l)); if (at >= 0) from = at; }
+  let at = L.findIndex((l, i) => i >= from && item.test(l));
+  if (at < 0) at = L.findIndex((l) => item.test(l));
+  if (at < 0) return null;
+  const doc = [];
+  for (let i = at - 1; i >= 0; i--) {
+    const t = L[i].trim();
+    if (t.startsWith("///")) doc.unshift(t.replace(/^\/\/\/ ?/, ""));
+    else if (t.startsWith("#[") || t.startsWith("#![")) continue;
+    else break;
+  }
+  // its signature: the item's lines up to its body or its end
+  const sig = [];
+  for (let i = at; i < L.length && sig.length < 12; i++) { const l = L[i]; sig.push(l.trim()); if (/[{;]\s*$/.test(l) || /\)\s*->.*\{$/.test(l)) break; }
+  return { doc: doc.join("\n").trim() || null, sig: sig.join(" ").replace(/\s*\{$/, "").replace(/\(\s+/g, "(").replace(/,\s*\)/g, ")").trim() };
+};
+const docsOf = (c) => {
+  const out = [];
+  let module = c.module;
+  for (let part of c.entry.split(/,\s*/)) {
+    part = part.replace(/\s*\(.*\)\s*$/, "").trim();
+    let segs = part.split("::");
+    if (segs.length > 1 && /^[a-z_]+$/.test(segs[0]) && lines(c.stratum, segs[0])) { module = segs[0]; segs = segs.slice(1); }
+    const path = segs.join("::");
+    const it = itemDoc(c.stratum, module, path) || { doc: null, sig: null };
+    out.push({ entry: `${module}::${path}`, doc: it.doc, sig: it.sig, python: python ? python.has.includes(`${c.stratum}.${module}.${path.replace(/::/g, ".")}`) : null });
+  }
+  return out;
+};
+
+// the attributions at the release's tag
+const url = `https://raw.githubusercontent.com/FastWSP/fastwsp/v${pin}/ATTRIBUTIONS.md`;
+const res = await fetch(url);
+if (!res.ok) throw new Error(`${url}: ${res.status}`);
+const md = await res.text();
+const codes = new Set(index.capabilities.map((c) => c.code));
+const works = [];
+let section = null;
+for (const block of md.split(/\n(?=- |#)/)) {
+  const h = block.match(/^(#{2,3}) (.+)/);
+  if (h) { section = h[2].trim(); continue; }
+  if (!block.startsWith("- ") || !section) continue;
+  const text = block.replace(/^- /, "").replace(/\n\s+/g, " ").trim();
+  const m = text.match(/^(?:([A-Za-z0-9 .-]+): )?(.+?) \((\d{4})([^)]*)\)\. (.*)$/);
+  if (!m) continue;
+  const [, label, authors, year, when, rest] = m;
+  let title, link = null, after;
+  const lm = rest.match(/^\[([^\]]+)\]\(([^)]+)\)\.?\s*(.*)$/);
+  if (lm) [, title, link, after] = lm;
+  else { const t = rest.match(/^(.+?\.)\s+(.*)$/); title = t ? t[1].replace(/\.$/, "") : rest; after = t ? t[2] : ""; }
+  const people = [...authors.matchAll(/(?:^|,\s*(?:&\s*)?)([^,&]+?),\s*((?:[A-Z][a-z]?\.\s*-?\s*)+)/g)].map((x) => ({ family: x[1].replace(/^&\s*/, "").trim(), given: x[2].trim() }));
+  works.push({ section, label: label || null, authors, people, year: +year, when: when.replace(/^,\s*/, "").trim() || null, title, link, note: after.trim(), credited: [] });
+}
+// a capability's credit, "Chen, Goodfellow & Shlens 2015; …", names each work by its first author and its year
+for (const c of index.capabilities) {
+  for (const part of c.credit ? c.credit.split(/;\s*/) : []) {
+    const m = part.match(/^(.+?)\s+(\d{4})\b/);
+    const first = m && m[1].split(/,|&| et al\./)[0].trim();
+    const hit = m && works.filter((w) => w.year === +m[2] && w.people[0] && w.people[0].family === first && !w.label);
+    if (!hit || hit.length !== 1) throw new Error(`${c.code}: "${part}" names ${hit ? hit.length : 0} works in ATTRIBUTIONS.md`);
+    if (!hit[0].credited.includes(c.code)) hit[0].credited.push(c.code);
+  }
+}
+
+// every credit names work that is in the attributions
+const capabilities = index.capabilities.map((c) => ({
+  ...c,
+  docs: docsOf(c),
+  works: works.map((w, i) => (w.credited.includes(c.code) ? i : -1)).filter((i) => i >= 0),
+}));
+for (const c of capabilities) {
+  if (c.credit && !c.works.length) throw new Error(`${c.code} credits "${c.credit}" but no work in ATTRIBUTIONS.md names it`);
+  if (!c.docs.some((d) => d.doc)) console.warn(`no doc comment found for ${c.code} (${c.entry})`);
+}
+const modules = {};
+for (const t of index.strata) for (const m of t.modules) modules[m] = { stratum: t.name, doc: moduleDoc(t.name, m) };
+
+const out = {
+  version: pin,
+  sources: { crate: `fastwsp ${pin} (crates.io)`, attributions: url, python: python ? `fastwsp ${python.version} (PyPI)` : null },
+  strata: index.strata, bands: index.bands, notebook: index.notebook, modules, works, capabilities,
+};
+mkdirSync(join(root, "src", "data"), { recursive: true });
+writeFileSync(join(root, "src", "data", "library.json"), JSON.stringify(out, null, 1) + "\n");
+console.log(`src/data/library.json: fastwsp ${pin}, ${capabilities.length} capabilities, ${works.length} works, ${capabilities.filter((c) => c.docs.some((d) => d.doc)).length} with docs`);

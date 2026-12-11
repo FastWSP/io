@@ -1,0 +1,159 @@
+{
+ "from": "the lab of styk-tv/wp/3d/fastwsp, exported",
+ "places": [
+  {
+   "id": "curse",
+   "name": "false gain from choosing",
+   "who": "Smith & Winkler 2006",
+   "lede": "Candidates that are all equally good, measured with a little noise: the one you keep always measured high. Change how many you choose from, and how much you measure.",
+   "codes": [
+    "STAT-OPTIMIZERS-CURSE",
+    "CHOOSE-BEST-OF-K",
+    "STAT-STANDARD-ERROR"
+   ]
+  },
+  {
+   "id": "dice",
+   "name": "one seed, named streams",
+   "who": "Fowler, Noll & Vo 1991 · Steele, Lea & Flood 2014",
+   "lede": "Every random number in a run is drawn by name. Switch a stream on, turn the seed, deal from one shared stream instead: watch which dice move.",
+   "codes": [
+    "SEED-STREAMS"
+   ]
+  },
+  {
+   "id": "grow",
+   "name": "grow without forgetting",
+   "who": "Chen, Goodfellow & Shlens 2015",
+   "lede": "Four units on a glass dish draw a curve. Split a cell, add a layer, or let a silent one bud: the library checks all 65 points, and the curve stays.",
+   "codes": [
+    "GROW-NET2WIDER",
+    "GROW-NET2DEEPER"
+   ]
+  },
+  {
+   "id": "ledger",
+   "name": "append-only chained record",
+   "who": "Haber & Stornetta 1991",
+   "lede": "Six records of a run, each holding the fingerprint of the one before. Change a score and watch the link snap; re-forge the rest and the written-down head still gives it away.",
+   "codes": [
+    "LEDGER-HASH-CHAIN",
+    "LEDGER-REPLAY"
+   ]
+  },
+  {
+   "id": "logic",
+   "name": "AND, OR, NOT, XOR",
+   "who": "McCulloch & Pitts 1943 · Minsky & Papert 1969",
+   "lede": "A gate chalked on a slate, run by the library: pull the levers, pick a gate, or try to make XOR with one unit.",
+   "codes": [
+    "BUILD-MCCULLOCH-PITTS",
+    "BUILD-STEP",
+    "BUILD-TRUTH-TABLE"
+   ]
+  },
+  {
+   "id": "parity",
+   "name": "parity with n units",
+   "who": "Rumelhart, Hinton & Williams 1986",
+   "lede": "Each bit that is 1 raises the water a step; the lamp at the end of the pier says odd or even. Tap the stones, add bits, let the water stand between two steps.",
+   "codes": [
+    "BUILD-PARITY"
+   ]
+  }
+ ],
+ "scenes": [
+  {
+   "id": "bench",
+   "title": "The bench: a problem, a network, and the places of the library round it",
+   "lede": "The library poses a problem, you turn a network's numbers, and it scores your answer exactly. Round the bench, places of their own: blocks you can play with.",
+   "caps": [
+    "TASK-PROBLEMS",
+    "DATA-RULE-TABLE",
+    "FAULT-VARAM",
+    "EDIT-PROGRAM",
+    "GATE-VALIDITY",
+    "NET-FORWARD",
+    "COUNT-EDIT",
+    "SOCKET-PROGRAMMER"
+   ]
+  },
+  {
+   "id": "intervals",
+   "title": "Intervals: what a unit can do over a whole box",
+   "lede": "Not one situation but a whole box of them: every unit's input becomes an interval, and some units turn out never to switch on.",
+   "caps": [
+    "BOUND-INTERVAL",
+    "BOUND-UNIT-STATUS",
+    "SHRINK-DEAD",
+    "NUM-INTERVAL"
+   ]
+  },
+  {
+   "id": "repair",
+   "title": "Repair: a broken network, put back",
+   "lede": "The library breaks the truck's network in one of four ways. Slide the changed numbers back and watch the situations come right, one by one.",
+   "caps": [
+    "FAULT-VARAM",
+    "FAULT-INVISIBLE",
+    "EDIT-DIFF",
+    "EDIT-PROGRAM",
+    "NET-FORWARD",
+    "COUNT-EDIT",
+    "REPAIR-INVISIBLE"
+   ]
+  },
+  {
+   "id": "symmetry",
+   "title": "Symmetry: many networks, one function",
+   "lede": "Swap two units, or turn one up and the next layer down to match: every weight can move and the truck still decides the same in all 512 situations.",
+   "caps": [
+    "SYM-PERMUTE",
+    "SYM-RESCALE",
+    "SYM-CANONICAL",
+    "SYM-COPY"
+   ]
+  }
+ ],
+ "tools": [
+  "NUM-RATIONAL",
+  "NUM-INTERVAL",
+  "NUM-FLOAT",
+  "SEED-STREAMS",
+  "NET-VALUE",
+  "NET-FORWARD",
+  "TEXT-GRAMMAR",
+  "TEXT-LENGTH",
+  "EDIT-PROGRAM",
+  "EDIT-DIFF",
+  "GATE-VALIDITY",
+  "GATE-SPOT-CHECK",
+  "COUNT-PARAMS",
+  "COUNT-EDIT",
+  "TABLE-EXHAUSTIVE",
+  "TABLE-SAME-FUNCTION",
+  "TABLE-AGREEMENT",
+  "DATA-RULE-TABLE",
+  "DATA-SPLIT",
+  "FAULT-VARAM",
+  "FAULT-INVISIBLE",
+  "GROW-SILENT-UNIT",
+  "READ-DECISION-LIST",
+  "READ-GRADE",
+  "ORACLE-BUDGET",
+  "STAT-STANDARD-ERROR",
+  "STAT-OFFER",
+  "ARM-NO-EDIT",
+  "ARM-REFERENCE",
+  "ARM-PLACEBO",
+  "ARM-RANDOM-SEARCH",
+  "ARM-MAJORITY",
+  "CHOOSE-BEST-OF-K",
+  "TASK-PROBLEMS",
+  "PROTOCOL-RUN",
+  "SOCKET-PROGRAMMER",
+  "SOCKET-ZERO-FEEDBACK",
+  "SOCKET-BUDGETED",
+  "SOCKET-HEALTHY"
+ ]
+}

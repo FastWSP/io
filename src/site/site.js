@@ -1,0 +1,108 @@
+// fastwsp.com's few behaviours: the light or dark switch, finding and ordering the algorithms, the playground that
+// starts when it is in view, the tabs of an algorithm's page, copying code, and keys for moving between algorithms.
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+
+// light or dark: the choice is stored, as the lab stores it
+$("#theme")?.addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("styk-theme", next); } catch (_) { /* a private window */ }
+  for (const f of $$(".play-stage iframe")) f.contentWindow?.location.reload();
+});
+
+// the switcher beside each algorithm: find one by a name, a person, a code or a year; on a phone it starts folded
+const sw = $(".sw");
+if (sw) {
+  if (matchMedia("(max-width: 920px)").matches) sw.open = false;
+  const q = $(".sw-q", sw);
+  q.addEventListener("input", () => {
+    const t = q.value.trim().toLowerCase();
+    for (const a of $$("li a", sw)) a.parentElement.hidden = !!t && !a.dataset.find.includes(t);
+    for (const g of $$(".sw-group", sw)) g.hidden = $$("li:not([hidden])", g).length === 0;
+  });
+  q.addEventListener("keydown", (e) => { if (e.key === "Enter") { const a = $("li:not([hidden]) a", sw); if (a) location.href = a.href; } });
+  // the open algorithm in the middle of the switcher's own scroll, never the page's
+  const cur = $('[aria-current="page"]', sw), box = sw.closest(".switcher");
+  if (cur && box && box.scrollHeight > box.clientHeight) box.scrollTop += cur.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2;
+}
+
+// the index: find, filter by band, with a playground or with their people, and order
+const groups = $("#groups");
+if (groups) {
+  const cards = $$(".acard", groups), flat = $("#flat"), count = $("#count"), q = $("#q"), sort = $("#sort");
+  const bands = new Set();
+  const flags = { play: false, people: false };
+  const apply = () => {
+    const t = q.value.trim().toLowerCase();
+    let n = 0;
+    for (const c of cards) {
+      const show = (!t || c.dataset.find.includes(t)) && (!bands.size || bands.has(c.dataset.band)) && (!flags.play || c.dataset.play === "1") && (!flags.people || c.dataset.year !== "9999");
+      c.hidden = !show; if (show) n++;
+    }
+    const by = sort.value;
+    if (by === "stratum") {
+      for (const c of cards) groups.querySelector(`.group[data-stratum="${c.dataset.stratum}"] .cards`).append(c);
+      groups.hidden = false; flat.hidden = true;
+      for (const g of $$(".group", groups)) g.hidden = $$(".acard:not([hidden])", g).length === 0;
+    } else {
+      const key = { year: (c) => +c.dataset.year, cds: (c) => -c.dataset.cds, name: (c) => c.querySelector(".acard-name").textContent }[by];
+      const sorted = [...cards].sort((a, b) => { const x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0; });
+      flat.append(...sorted); groups.hidden = true; flat.hidden = false;
+    }
+    count.textContent = n === cards.length ? `${n} algorithms` : `${n} of ${cards.length}`;
+    const u = new URL(location.href);
+    t ? u.searchParams.set("q", t) : u.searchParams.delete("q");
+    history.replaceState(null, "", u);
+  };
+  for (const b of $$(".chip[data-band]")) b.addEventListener("click", () => { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on); on ? bands.add(b.dataset.band) : bands.delete(b.dataset.band); apply(); });
+  for (const [id, k] of [["only-play", "play"], ["only-people", "people"]]) { const b = $(`#${id}`); b.addEventListener("click", () => { flags[k] = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", flags[k]); apply(); }); }
+  q.value = new URLSearchParams(location.search).get("q") || "";
+  q.addEventListener("input", apply);
+  sort.addEventListener("change", apply);
+  apply();
+}
+
+// the playground: the lab, embedded; it starts by itself once it is in view, or at a tap
+for (const stage of $$(".play-stage[data-embed]")) {
+  const start = () => {
+    if (stage.classList.contains("on")) return;
+    const f = document.createElement("iframe");
+    f.src = stage.dataset.embed;
+    f.title = stage.querySelector(".go-t")?.textContent || "playground";
+    f.setAttribute("allow", "fullscreen");
+    stage.append(f); stage.classList.add("on");
+  };
+  stage.querySelector(".play-go")?.addEventListener("click", start);
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); start(); } }, { threshold: 0.45 });
+    io.observe(stage);
+  }
+}
+
+// an algorithm's tabs: the one in view is marked
+const tabs = $$(".algo-tabs a");
+if (tabs.length && "IntersectionObserver" in window) {
+  const secs = tabs.map((a) => $(a.getAttribute("href"))).filter(Boolean);
+  const io = new IntersectionObserver(() => {
+    let cur = secs[0];
+    for (const s of secs) if (s.getBoundingClientRect().top < 160) cur = s;
+    for (const a of tabs) a.classList.toggle("on", a.getAttribute("href") === `#${cur.id}`);
+  }, { rootMargin: "-120px 0px -50% 0px", threshold: [0, 1] });
+  for (const s of secs) io.observe(s);
+}
+
+// code: a copy button on each block
+for (const pre of $$(".lang pre")) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "copy"; b.textContent = "copy";
+  b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(pre.querySelector("code").textContent); b.textContent = "copied"; } catch (_) { b.textContent = "select it"; } setTimeout(() => (b.textContent = "copy"), 1400); });
+  pre.append(b);
+}
+
+// keys: [ and ] for the previous and the next algorithm, / to find one
+addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
+  if (e.key === "[" || e.key === "]") { const a = $(`.prevnext a[rel="${e.key === "[" ? "prev" : "next"}"]`); if (a) location.href = a.href; }
+  if (e.key === "/") { const q = $(".sw-q") || $("#q"); if (q) { e.preventDefault(); if (q.closest("details")) q.closest("details").open = true; q.focus(); } }
+});

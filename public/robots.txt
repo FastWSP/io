@@ -1,0 +1,5 @@
+# fastwsp.com: every page is for reading, by people, search engines and agents alike.
+User-agent: *
+Allow: /
+
+Sitemap: https://fastwsp.com/sitemap.xml

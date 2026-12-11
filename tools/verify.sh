@@ -16,8 +16,16 @@ src=$(shasum -a 256 "$pkg/pkg/fastwsp_bg.wasm" | cut -d' ' -f1)
 out=$(shasum -a 256 "$wasm" | cut -d' ' -f1)
 [ "$src" = "$out" ] || { echo "FAIL $wasm differs from $pkg/pkg/fastwsp_bg.wasm"; exit 1; }
 
-if find dist -name '*.html' -exec grep -Eo '<(script|link)[^>]*>' {} + | grep -E '(src|href)="(https?:)?//'; then
+# a <link> that names a page (canonical, alternate) loads nothing; every other <link> and every <script> must be ours
+if find dist -name '*.html' -exec grep -Eo '<(script|link)[^>]*>' {} + | grep -Ev '<link rel="(canonical|alternate)"' | grep -E '(src|href)="(https?:)?//'; then
   echo "FAIL a page loads a script or stylesheet from another origin"; exit 1
 fi
+
+lib=$(node -p "require('./src/data/library.json').version")
+[ "$lib" = "$have" ] || { echo "FAIL src/data/library.json is of fastwsp $lib, the site pins $have (npm run library)"; exit 1; }
+for page in dist/index.html dist/algorithms/index.html dist/people/index.html dist/lab/index.html dist/notebook/index.html; do
+  [ -f "$page" ] || { echo "FAIL $page was not built"; exit 1; }
+  grep -q 'http-equiv="Content-Security-Policy"' "$page" || { echo "FAIL $page has no Content-Security-Policy"; exit 1; }
+done
 
 echo "ok @fastwsp/fastwsp $have: $wasm sha256 $out, same as npm; no foreign scripts or stylesheets"

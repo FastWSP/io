@@ -11,3 +11,17 @@ npm ci
 npm run build
 npm run verify
 ```
+
+## How the pages are made
+
+- `src/data/library.json` is the library's own account of itself at the pinned version: the registry
+  (91 capabilities, strata, bands), each entry's doc comment and signature from the crate, and the works in
+  `ATTRIBUTIONS.md` at the same tag. `npm run library` regenerates it (it needs Rust, and optionally
+  `--python <a Python with fastwsp>` to mark which entries the Python package has). Run it after a version bump.
+- `npm run build` runs `tools/pages.mjs` first: a page for each algorithm (`/algorithms/<code>/`), each stratum,
+  the index, the people, the 404, the sitemap and `llms.txt`, all from `library.json`. They are generated and
+  ignored by git. Then Vite builds every HTML page.
+- `src/lab/`, `lab/index.html`, `notebook/index.html` and `src/data/playgrounds.json` are exported from the source
+  of the lab on styk.tv. A change made here is overwritten by the next export.
+- No page loads anything from another site. Each page carries the same Content-Security-Policy (`tools/site.mjs`),
+  which allows no inline script or style.

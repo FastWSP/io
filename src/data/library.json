@@ -1,0 +1,5410 @@
+{
+ "version": "0.2.1",
+ "sources": {
+  "crate": "fastwsp 0.2.1 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.2.1/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.2.0 (PyPI)"
+ },
+ "strata": [
+  {
+   "rank": 1,
+   "name": "ground",
+   "question": "What is a number, a network, a text and an edit, and is a given value admissible?",
+   "modules": [
+    "num",
+    "seed",
+    "net",
+    "text",
+    "edit",
+    "gate"
+   ]
+  },
+  {
+   "rank": 2,
+   "name": "law",
+   "question": "What holds for every network: its size, its symmetries, its values on a domain?",
+   "modules": [
+    "count",
+    "sym",
+    "table"
+   ]
+  },
+  {
+   "rank": 3,
+   "name": "make",
+   "question": "How is a network, a table or a broken network produced from a specification?",
+   "modules": [
+    "build",
+    "grow",
+    "data",
+    "fault"
+   ]
+  },
+  {
+   "rank": 4,
+   "name": "know",
+   "question": "What does a given network compute, provably, and how small can it be made?",
+   "modules": [
+    "bound",
+    "read",
+    "shrink"
+   ]
+  },
+  {
+   "rank": 5,
+   "name": "measure",
+   "question": "What does a score say under a budget, and how is it recorded?",
+   "modules": [
+    "oracle",
+    "stat",
+    "ledger"
+   ]
+  },
+  {
+   "rank": 6,
+   "name": "search",
+   "question": "What can be done to a network with nobody reasoning?",
+   "modules": [
+    "arm",
+    "repair",
+    "choose"
+   ]
+  },
+  {
+   "rank": 7,
+   "name": "host",
+   "question": "How is a problem posed to a programmer, and how is the answer judged?",
+   "modules": [
+    "task",
+    "protocol",
+    "socket"
+   ]
+  }
+ ],
+ "bands": [
+  {
+   "name": "Law",
+   "low": 95
+  },
+  {
+   "name": "Proof",
+   "low": 80
+  },
+  {
+   "name": "Bound",
+   "low": 60
+  },
+  {
+   "name": "Trial",
+   "low": 40
+  },
+  {
+   "name": "Frontier",
+   "low": 0
+  }
+ ],
+ "notebook": {
+  "checks": 125,
+  "groups": [
+   {
+    "chapter": 1,
+    "name": "count",
+    "checks": 10
+   },
+   {
+    "chapter": 2,
+    "name": "symmetry",
+    "checks": 7
+   },
+   {
+    "chapter": 3,
+    "name": "vocabulary",
+    "checks": 17
+   },
+   {
+    "chapter": 4,
+    "name": "datasets",
+    "checks": 21
+   },
+   {
+    "chapter": 5,
+    "name": "faults",
+    "checks": 5
+   },
+   {
+    "chapter": 6,
+    "name": "growth",
+    "checks": 7
+   },
+   {
+    "chapter": 7,
+    "name": "gates",
+    "checks": 9
+   },
+   {
+    "chapter": 8,
+    "name": "measurement",
+    "checks": 7
+   },
+   {
+    "chapter": 9,
+    "name": "cost",
+    "checks": 4
+   },
+   {
+    "chapter": 10,
+    "name": "text",
+    "checks": 9
+   },
+   {
+    "chapter": 11,
+    "name": "oracle",
+    "checks": 7
+   },
+   {
+    "chapter": 12,
+    "name": "arms",
+    "checks": 10
+   },
+   {
+    "chapter": 13,
+    "name": "reading",
+    "checks": 12
+   }
+  ]
+ },
+ "modules": {
+  "num": {
+   "stratum": "ground",
+   "doc": "`num`: exact rationals; outward-rounded intervals; float mode with an error bound.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- NUM-RATIONAL exact rationals: [`Rational`], implemented\n- NUM-INTERVAL outward-rounded intervals: [`Interval`], implemented\n- NUM-FLOAT float mode with an error bound: [`float_error`], implemented\n\n[`Float`] is the number type of float mode: an `f64` whose tanh is computed in the crate, so\nthat every platform gets the same bits. [`float_error`] bounds how far it lies from the exact\nvalue.\n\nA [`Rational`] is a numerator and a positive denominator, both `i128`, always reduced. Every\noperation is checked: one that would overflow is refused with [`Error::Overflow`], never\nwrapped, and one outside its domain, such as a division by zero, with\n[`Error::OutsideDomain`]."
+  },
+  "seed": {
+   "stratum": "ground",
+   "doc": "`seed`: one seed, named substreams.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SEED-STREAMS one seed, named substreams: [`Seed::stream`], implemented\n\nOne seed fixes every random choice (L4, NB §15.2). Each kind of draw takes its own stream,\nkeyed by the seed together with the stream's name, so adding a consumer never moves another's\ndraws.\n\nThe generator is counter-based: draw `k` of a stream with key `K` is\n\n$$x_k = \\operatorname{mix}(K + (k+1)\\,\\gamma \\bmod 2^{64}), \\qquad \\gamma = \\texttt{0x9e3779b97f4a7c15}$$\n\nso the k-th draw needs none of the k−1 before it. This is the SplitMix generator of Steele, Lea\nand Flood (2014), with its golden gamma, read at a counter; `mix` is Stafford's Mix13 (2011).\nA stream's key is\n\n$$K = \\operatorname{mix}(\\text{seed} \\oplus \\operatorname{fnv1a}(\\text{name}))$$\n\nwhere `fnv1a` is the 64-bit FNV-1a hash of the name's UTF-8 bytes (Fowler, Noll and Vo,\n1991). Everything is integer arithmetic, so every platform draws the same bits."
+  },
+  "net": {
+   "stratum": "ground",
+   "doc": "`net`: network value, architecture, addresses; forward pass and decision.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- NET-VALUE network value, architecture, addresses: [`Network`], [`Address`], implemented\n- NET-FORWARD forward pass and decision: [`forward`], [`decide`], implemented\n\nA network is a chain of fully connected layers. Layer ℓ has a weight matrix `W` with one row\nper unit and one column per input, a bias `b`, and an activation, so it computes\n`act(W h + b)` (NB §1.1). Its weights are always listed in one order: layer by layer, `W`\nrow by row, then `b`."
+  },
+  "text": {
+   "stratum": "ground",
+   "doc": "`text`: one strict grammar: parse and render; text-length law.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- TEXT-GRAMMAR one strict grammar: parse and render: [`parse`], [`render`], implemented\n- TEXT-LENGTH text-length law: [`length`], implemented\n\nThe grammar is the notebook's (NB §10.2):\n\n```text\narch <n0>-<n1>-…-<nL> <act1> … <actL> [layers <name1> … <nameL>]\n<name>.W[<rows>, <columns>] <op> <value>\n<name>.b[<rows>] <op> <value>\n```\n\n- a layer's name is `L`, a whole number from 1, then lowercase letters: `L1`, `L2a`. Without\n  a `layers` clause the layers are `L1 … Lk`. A grown network keeps its names, and a layer\n  that growth inserts takes a suffix after the layer it follows, so its `arch` line names its\n  layers, in order: `arch 3-4-4-4-2 relu relu tanh linear layers L1 L2 L2a L3`. The clause is\n  written only when the names are not `L1 … Lk`;\n- an index is one number, or a half-open range `a:b` with either end optional;\n- `<op>` is one of `=`, `+=`, `-=`, `*=`;\n- `<value>` is one number for every place, or a list `[v, …]` with one number for each place,\n  row by row;\n- a number is an integer, a decimal or a fraction `p/q` (see [`Rational`]'s grammar).\n\nA network is its `arch` line followed by statements that build it from all zeros, so reading a\nnetwork and applying an edit are one operation. **One unreadable line refuses the whole text**,\nand every unreadable line is reported with its number and its reason (NB §10.3). The text is\nread as data, never run as code."
+  },
+  "edit": {
+   "stratum": "ground",
+   "doc": "`edit`: edits as short programs; difference of two networks; projection edit.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- EDIT-PROGRAM edits as short programs: [`Edit`], [`apply`], implemented\n- EDIT-DIFF difference of two networks: [`diff`], implemented\n- EDIT-PROJECT projection edit: [`project_out`], implemented\n\nAn edit is a program of the one grammar without an `arch` line (see [`crate::ground::text`]).\nIt is applied whole or not at all: one statement that does not apply to the network refuses\nthe edit, and every such statement is reported."
+  },
+  "gate": {
+   "stratum": "ground",
+   "doc": "`gate`: four validity gates, total; stated-output spot check.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- GATE-VALIDITY four validity gates, total: [`check`], implemented\n- GATE-SPOT-CHECK stated-output spot check: [`spot_check`], implemented\n\nA candidate is scored only if every gate holds (NB §7.2):\n\n$$G(\\theta) = G_{\\text{shape}} \\cdot G_{\\text{finite}} \\cdot G_{\\text{bound}} \\cdot G_{\\text{size}} \\in \\{0, 1\\}$$\n\n**The gates are total.** They answer for anything they are handed: a ragged matrix, an empty\nlayer, an unknown activation or a value that is not a number is a failed gate, never an error\nof the checker. Their answer is a value, the list of gates that fail, and it is empty when the\ncandidate is well formed."
+  },
+  "count": {
+   "stratum": "law",
+   "doc": "`count`: parameter-count law; edit size and share; compiled-size law; written-network signature; rounding law.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- COUNT-PARAMS parameter-count law: [`params`], implemented\n- COUNT-EDIT edit size and share: [`edit_size`], [`edit_share`], implemented\n- COUNT-COMPILED compiled-size law: [`compiled_size`], implemented\n- COUNT-SIGNATURE written-network signature: [`signature`], implemented\n- COUNT-ROUNDING rounding law: [`rounding_shift`], implemented"
+  },
+  "sym": {
+   "stratum": "law",
+   "doc": "`sym`: unit permutation; positive rescaling (ReLU); sign flip (tanh); canonical form under the symmetries; symmetric copy.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SYM-PERMUTE unit permutation: [`permute`], implemented\n- SYM-RESCALE positive rescaling (ReLU): [`rescale`], implemented\n- SYM-SIGN-FLIP sign flip (tanh): [`flip`], implemented\n- SYM-CANONICAL canonical form under the symmetries: [`canonical`], implemented\n- SYM-COPY symmetric copy: [`symmetric_copy`], implemented\n\nEach move acts on one hidden layer and leaves the function unchanged (NB §2). **A move that is\nnot a symmetry of the layer's activation is refused**, never applied quietly:\n\n| activation | rescale by c | flip |\n|---|---|---|\n| relu | c > 0 | refused |\n| tanh | refused | allowed |\n| linear | c ≠ 0 | allowed |\n\nThe output layer is never moved: reordering, scaling or negating an output changes the\nfunction."
+  },
+  "table": {
+   "stratum": "law",
+   "doc": "`table`: exhaustive table; functional equality on a domain; agreement, score, majority floor.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- TABLE-EXHAUSTIVE exhaustive table: [`tabulate`], implemented\n- TABLE-SAME-FUNCTION functional equality on a domain: [`same_function`], implemented\n- TABLE-AGREEMENT agreement, score, majority floor: [`agreement`], [`score`], [`majority_floor`], implemented\n\nA domain gives each input a finite list of values. Its points are every combination, in\nlexicographic order: the first input changes slowest, as in Python's `itertools.product`. Every\npoint is evaluated exactly, so a table has no sampling error (NB §4.1)."
+  },
+  "build": {
+   "stratum": "make",
+   "doc": "`build`: step on an integer form; AND, OR, NOT, XOR; parity with n units; priority weights and priority layer; rule-list compiler; piecewise-linear curves; saturating soft steps; symmetric-function compiler; truth-table compiler; recipes: networks written by code.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- BUILD-STEP step on an integer form: [`step`], implemented\n- BUILD-MCCULLOCH-PITTS AND, OR, NOT, XOR: [`conj`], [`disj`], [`neg`], [`xor`], implemented\n- BUILD-PARITY parity with n units: [`parity`], implemented\n- BUILD-PRIORITY priority weights and priority layer: [`priority`], [`priority_layer`], implemented\n- BUILD-DECISION-LIST rule-list compiler: [`compile_rules`], implemented\n- BUILD-PIECEWISE piecewise-linear curves: [`curve`], implemented\n- BUILD-SOFT-STEP saturating soft steps: [`soft_step`], implemented\n- BUILD-SYMMETRIC symmetric-function compiler: [`compile_symmetric`], implemented\n- BUILD-TRUTH-TABLE truth-table compiler: [`compile_truth_table`], implemented\n- BUILD-RECIPE recipes: networks written by code: [`Recipe`], [`realize`], implemented\n\nEvery network built here but the soft step is exact: on its declared inputs it equals its rule\nat every point, in exact rationals (NB §3). The soft step is tanh, and is bounded instead."
+  },
+  "grow": {
+   "stratum": "make",
+   "doc": "`grow`: wider: a unit nobody listens to; wider: a unit split in two; deeper with ReLU; deeper with tanh.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- GROW-SILENT-UNIT wider: a unit nobody listens to: [`add_silent_unit`], implemented\n- GROW-NET2WIDER wider: a unit split in two: [`split_unit`], implemented\n- GROW-NET2DEEPER deeper with ReLU: [`add_identity_layer`], implemented\n- GROW-DEEPER-TANH deeper with tanh: [`add_near_identity_layer`], implemented\n\nA move that widens a layer appends its new unit **last**, so every unit keeps its row and\nevery address survives the growth (NB §2.4). Only a hidden layer is widened: a new unit in the\noutput layer would be a new output.\n\nA move that deepens a network **renames nothing**. The layers it inserts after a layer `N`\ntake, in order, the first free names `N` + suffix, the suffixes in shortlex order\n`a, b, …, z, aa, ab, …`: after `L2` the first is `L2a`, and a second insertion after `L2`\ngives `L2b`, placed directly after `L2`, so the layers read `L1 L2 L2b L2a L3`. The order of\nthe layers is the network's, never the order of their names."
+  },
+  "data": {
+   "stratum": "make",
+   "doc": "`data`: rule tables with reference networks; every allowed parameter checked; relabelled and feature twins; aim, select, report split.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- DATA-RULE-TABLE rule tables with reference networks: [`from_rule`], [`from_rules`], implemented\n- DATA-EVERY-DRAW every allowed parameter checked: [`check_every_draw`], implemented\n- DATA-TWINS relabelled and feature twins: [`relabel_twin`], [`feature_twin`], implemented\n- DATA-SPLIT aim, select, report split: [`split`], implemented\n\nA table is the whole table of a rule (NB §4.1): every point of its domain, first input\nslowest, with the answer the **rule** gives there, computed from the rule and never from a\nnetwork. Beside it stands a reference network built by the compilers, so the ceiling is 100%\nby construction, and a test of the table is a test of the compiler.\n\n| | features | classes | rule | drawn |\n| --- | --- | --- | --- | --- |\n| D1 | x in 0..15 | no, yes | `x >= c` | `c = 4 + below(9)` |\n| D2 | x in 0..31 | no, yes | `x >= lo` and `x < hi + 1` | `lo = 4 + below(9)`, then `hi = lo + 3 + below(8)` |\n| D3 | a, b in 0..1 | no, yes | `a + b >= 1` and `a + b < 2` | nothing |\n| D4 | b0 … b5 in 0..1 | even, odd | the sum is odd | nothing |\n| D5 | fuel, load, dist in 0..7 | wait, refuel, deliver | `fuel < 2`: refuel; `load >= 1` and `fuel − dist >= 1`: deliver; `load >= 1`: refuel; else wait | nothing |\n| D6 | x1, x2 in 0..15 | no, yes | `x1 >= p` and `x2 >= q` and `x1 + 2 x2 < t` | `p = 1 + below(5)`, `q = 1 + below(5)`, `t = 24 + below(13)` |\n| D7 | ball, paddle in 0..9 | stay, left, right | `ball − paddle >= 1`: right; `ball − paddle < 0`: left; else stay | nothing |\n| D8 | x = i/64, i in 0..64 | (a curve) | piecewise linear through `(i/4, y_i)` | `y_i = (below(9) − 4)/2`, `i = 0 … 4` |\n\nThe rules use only the two basic comparisons, `>=` and `<`, the form a reading stores\n(NB §13.2), so `x ≤ hi` is written `x < hi + 1` and `a + b = 1` as `a + b ≥ 1` and `a + b < 2`.\nThe compiled networks are the same either way.\n\nEach drawn table reads its own stream, `data.D1`, `data.D2`, `data.D6` or `data.D8`, and draws\nits parameters in the order the table names them. The references are the weighted compiled\nrule list for D1 to D3 and D5 to D7; for D4 the parity network's hidden layer with the outputs\n`1 − parity` and `parity`; for D8 the curve through the five knots."
+  },
+  "fault": {
+   "stratum": "make",
+   "doc": "`fault`: the four planted faults; invisibility check.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- FAULT-VARAM the four planted faults: [`plant`], implemented\n- FAULT-INVISIBLE invisibility check: [`is_invisible`], implemented\n\nThe four faults are those of Varam, Aminosharieh Najafi and Atienza (2026), as operations on\nthe weights (NB P2):\n\n| Fault | Operation | Kind |\n| --- | --- | --- |\n| hot unit | one first-layer unit's weights and bias multiplied by [`HOT`] = 20 | visible |\n| output bias | [`SHIFT`] = 3 added to one output bias | visible |\n| swapped outputs | two rows of the last layer, weights and bias, exchanged | invisible |\n| mirrored inputs | two columns of the first layer exchanged | invisible |\n\nPlanting a fault is exact and renames nothing; exchanging the same two rows or columns again\nrestores the network."
+  },
+  "bound": {
+   "stratum": "know",
+   "doc": "`bound`: interval propagation; linear relaxation, back-substituted; complete bound by branch and bound; decision safety under rounding; unit status: dead, active, unstable.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- BOUND-INTERVAL interval propagation: [`interval`], [`interval_layers`], implemented\n- BOUND-LINEAR-RELAXATION linear relaxation, back-substituted: [`linear`], [`linear_layers`], implemented\n- BOUND-BRANCH-AND-BOUND complete bound by branch and bound: [`complete`], [`query`], [`verify`], [`Certificate`], implemented\n- BOUND-SAFE-DECISION decision safety under rounding: [`decision_safe`], implemented\n- BOUND-UNIT-STATUS unit status: dead, active, unstable: [`unit_status`], [`Status`], implemented\n\nBounds on a box: one `(lo, hi)` for each input, `lo ≤ hi`. The propagation is in exact\nrationals, so it rounds nothing and is sound by construction: a unit's bounds are its bias\nplus, for each input, the weight times the end of that input's range its sign picks. relu maps\nthe ends exactly. tanh, which exact arithmetic refuses, is refused."
+  },
+  "read": {
+   "stratum": "know",
+   "doc": "`read`: the form of a reading; grader: agreement and size; structure reader; position reader (the control); general reader.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- READ-DECISION-LIST the form of a reading: [`RuleList`], implemented\n- READ-GRADE grader: agreement and size: [`grade`], implemented\n- READ-STRUCTURE structure reader: [`by_structure`], implemented\n- READ-POSITION position reader (the control): [`by_position`], implemented\n- READ-GENERAL general reader: [`general`], [`GENERAL_CAP`], implemented\n\nA reading is a first-match rule list (NB §13.2), written as text:\n\n```text\nif x0 < 2: 1\nelif x1 >= 1 and x0 - x2 >= 1: 2\nelif x1 >= 1: 1\nelse: 0\n```\n\nA reading is data that the grader interprets. It is never run as code."
+  },
+  "shrink": {
+   "stratum": "know",
+   "doc": "`shrink`: remove dead units; merge proportional duplicates; remove units nobody listens to; remove identity layers.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SHRINK-DEAD remove dead units: [`drop_dead`], implemented\n- SHRINK-MERGE merge proportional duplicates: [`merge_duplicates`], implemented\n- SHRINK-SILENT remove units nobody listens to: [`drop_unheard`], implemented\n- SHRINK-IDENTITY remove identity layers: [`drop_identity_layers`], implemented\n\nThe growth laws of NB §6, run backwards. **Shrinking keeps the lower index**, and growth\nappends last, so shrinking what growth added gives back the network it grew from, exactly,\nweight for weight and name for name. Only hidden units are removed: an output is never\ndropped, and a layer never goes to width 0, keeping its lowest unit when every unit would go."
+  },
+  "oracle": {
+   "stratum": "measure",
+   "doc": "`oracle`: budget; free gates; evaluate, keeps, report; fresh batches with replacement; two modes, exact re-score.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- ORACLE-BUDGET budget: [`Budget`], implemented\n- ORACLE-FREE-GATES free gates: [`Aim::evaluate`] (refusals), implemented\n- ORACLE-HOST evaluate, keeps, report: [`Aim::evaluate`], [`Host::keeps`], [`Host::report`], [`Host::record`], implemented\n- ORACLE-BATCH fresh batches with replacement: [`Batch`], implemented\n- ORACLE-RESCORE two modes, exact re-score: [`rescore_exact`], implemented\n\nThe host holds a table's three parts (NB §1.5, §11). The programmer holds only an [`Aim`],\nwhich borrows the host: through it a candidate is scored on the aim part, at most `B` times.\nThe host alone reads the select part, to keep a candidate or not, and the report part is read\nonce. **The separations are kept by the types**: nothing reachable from an [`Aim`] reads the\nselect or the report part.\n\n[`Aim::evaluate`] works in this order:\n1. **Gates.** The four validity gates run first, with the table's inputs, the reference's\n   outputs and, unless the host was given another limit, the reference's parameter count as\n   the size limit. A candidate that fails them is answered with the gates it fails and **costs\n   no call** (NB §7.3, §11.1).\n2. **Budget.** The call after the `B`th is refused with `BudgetSpent`.\n3. **Score.** On the whole aim part, or on a fresh batch of `n` points drawn **with\n   replacement** from it, each `below(|aim|)` on the stream `oracle.batch`, one counter running\n   through the host's calls. A refused call draws nothing. A batch score counts repeats."
+  },
+  "stat": {
+   "stratum": "measure",
+   "doc": "`stat`: standard error and paired SE; false gain from choosing; offer and choice; width against depth; four gains; success rules fixed before a run.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- STAT-STANDARD-ERROR standard error and paired SE: [`se`], [`se_paired`], [`se_variance`], [`se_paired_variance`], implemented\n- STAT-OPTIMIZERS-CURSE false gain from choosing: [`selection_gain`], implemented\n- STAT-OFFER offer and choice: [`offer`], [`random_pick`], [`random_pick_cases`], implemented\n- STAT-WIDTH-DEPTH width against depth: [`width`], [`depth`], implemented\n- STAT-GAINS four gains: [`gains`], [`Gains`], implemented\n- STAT-PREREGISTERED success rules fixed before a run: [`SuccessRule`], [`judge`], [`Evidence`], [`Verdict`], [`above`], implemented\n\nThe laws of NB §8, in exact arithmetic wherever the law is rational. The probabilities of\noffer, choice, width and depth are exact, and so are the squares of the standard errors; a\nstandard error itself is a square root, and is a float. The false gain from choosing is\nmeasured by simulation on the stream `stat.selection`, and the gain it measures is exact. The\nfour gains of a run are read from the host's record of it, and are exact."
+  },
+  "ledger": {
+   "stratum": "measure",
+   "doc": "`ledger`: append-only chained record; replay to identical bytes.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LEDGER-HASH-CHAIN append-only chained record: [`Ledger::append`], [`Record`], [`sha256`], [`first_break`], implemented\n- LEDGER-REPLAY replay to identical bytes: [`replay`], [`Session`], implemented\n\n**Bytes.** A record is its fields in a fixed order, each written `<name> SP <byte length> LF\n<value> LF`, so a value may hold any bytes, newlines included. The order is `kind`, `prev`,\n`streams`, then the kind's `in.*` and `out.*` fields in the order the kind declares them.\n`prev` is the lowercase hex [`sha256`] of the record before, and 64 zeros for the first; the\nhead is the hash of the last record. A ledger ends with a record of kind `end` whose\n`out.records` counts the records before it, so a cut ledger is not a valid one.\n\n**Values.** A whole number in decimal; a fraction `p/q` in lowest terms, the sign on `p`; a\nnetwork as its grammar text; gate names joined by commas; an absent value or an empty list\nas `-`; an answer verbatim; streams as `name@before..after` for each stream drawn, joined by\ncommas, or `-`.\n\n**A session** records an oracle session (NB §11) and [`replay`] recomputes it from the\nheader's seed and settings and the recorded answers: every byte but the answers is derived\nagain, and the first field that differs is reported."
+  },
+  "arm": {
+   "stratum": "search",
+   "doc": "`arm`: no edit; reference repair; placebo; random search under a budget; majority floor; trained arm (optional).\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- ARM-NO-EDIT no edit: [`no_edit`], implemented\n- ARM-REFERENCE reference repair: [`reference`], implemented\n- ARM-PLACEBO placebo: [`placebo`], implemented\n- ARM-RANDOM-SEARCH random search under a budget: [`random_search`], implemented\n- ARM-MAJORITY majority floor: [`majority`], implemented\n- ARM-TRAINED trained arm (optional): `trained`, behind the feature `trained`, implemented\n\nThe arms of NB §12 need no model. Each takes the host and the network it starts from, and\nreturns the host's [`Run`] of it: the host's one reading of the report part.\n\n**A random edit of size `k`** picks `k` distinct weights and sets each to another value that\nalready occurs in the network, so it changes exactly `k` weights and uses only the network's\nown numbers. Weight by weight, it draws the position, by a step of Fisher–Yates from the front\nover the weights in the one order, and then the value, uniformly among the network's distinct\nvalues other than the current one, in ascending order."
+  },
+  "repair": {
+   "stratum": "search",
+   "doc": "`repair`: visible faults by structure; invisible faults by class enumeration; repair guided by a reading.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- REPAIR-VISIBLE visible faults by structure: [`visible`], implemented\n- REPAIR-INVISIBLE invisible faults by class enumeration: [`invisible`], [`invisible_candidates`], implemented\n- REPAIR-BY-READING repair guided by a reading: [`from_reading`], implemented\n\nThree repairs that need no model. Each takes the faulty network, the specification as a\n[`RuleList`] and the domain it holds on, and is judged by one rule: **a repair agrees with the\nspecification at every point of the domain**. Each answers:\n- `Some((net, None))` when the network already agrees: it is returned unchanged, with no move;\n- `Some((repaired, Some(move)))` when it repairs, with the [`Move`] it made;\n- `None` when it cannot repair."
+  },
+  "choose": {
+   "stratum": "search",
+   "doc": "`choose`: choose among k candidates.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- CHOOSE-BEST-OF-K choose among k candidates: [`pick`], implemented\n\nNB P6 and §8.3: success with several candidates is an offer times a choice. More candidates\nraise the offer and do nothing for a pick at random, so a rule for choosing is worth what it\nadds over the random pick, and that is known only statistically. This rule is the host's\nnon-regression check (NB §11.2) applied to k candidates at once: it ranks them on the select\npart, which costs no call and whose scores never reach the programmer, and keeps the report\npart unread."
+  },
+  "task": {
+   "stratum": "host",
+   "doc": "`task`: problems P1-P6 as typed values.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- TASK-PROBLEMS problems P1-P6 as typed values: [`Task`], implemented\n\nA task holds a table and what the problem gives (NB §5). [`Task::view`] is all the\nprogrammer is shown, and [`Task::score`] judges an answer on the host, exactly. Each of the\nsix kinds has its own view, its own score and the sets of means it allows and forbids."
+  },
+  "protocol": {
+   "stratum": "host",
+   "doc": "`protocol`: arms x controls x repeats.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- PROTOCOL-RUN arms x controls x repeats: [`run`], [`order`], [`replay`], implemented\n\nA run calls each arm once in every repeat, in a counterbalanced order, and records where\neach call sat. A read task's call is a triple: the network, a symmetric copy of it, and its\nrelabelled twin. A served programmer need not repeat itself: its answer may depend on how many\ncalls its server answered before, which no seed controls. So the order is balanced, each\ncall's position is recorded, and the calls answered before the run are declared. After the\nlast call comes one report pass, where every answer is scored and judged by the success\nrule fixed before the run (`measure::stat::judge`)."
+  },
+  "socket": {
+   "stratum": "host",
+   "doc": "`socket`: the programmer interface; zero-feedback programmer (B = 0); budgeted programmer (B > 0); recipe programmer; reader programmer with controls; healthy-network control.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SOCKET-PROGRAMMER the programmer interface: [`Programmer`], [`Oracle`], [`Answer`], [`Outcome`], implemented\n- SOCKET-ZERO-FEEDBACK zero-feedback programmer (B = 0): [`once`], implemented\n- SOCKET-BUDGETED budgeted programmer (B > 0): [`budgeted`], implemented\n- SOCKET-RECIPE recipe programmer: [`recipe`], implemented\n- SOCKET-READER reader programmer with controls: [`reader`], [`Readings`], implemented\n- SOCKET-HEALTHY healthy-network control: [`healthy`], implemented\n\nThe programmer is whoever answers: code, a person, or a model behind a server. fastwsp is the\nhost. A socket fixes the setting, not the programmer: it shows the task's view, hands over\nan oracle with the setting's budget, takes one answer, and scores it on the host."
+  }
+ },
+ "works": [
+  {
+   "section": "Research Papers",
+   "label": null,
+   "authors": "Ahmed, N. S.",
+   "people": [
+    {
+     "family": "Ahmed",
+     "given": "N. S."
+    }
+   ],
+   "year": 2026,
+   "when": null,
+   "title": "Can an LLM Actually Reason and Program about Neural Network's Weights or is it just memorization on steroids? Exploring \"Weight-Space Programming\"",
+   "link": "https://arxiv.org/abs/2611.08070",
+   "note": "arXiv:2611.08070. BRAC University. The critical study of reading weights. The notebook takes from it how a familiar dataset misleads a reader of weights (§4.1), relabelled outputs as a test (§2.4, §4.2), a published noise margin (§8.5) and the effect of rounding the weights a model is shown (§9.4). Credited in `DATA-TWINS`, `BOUND-SAFE-DECISION` and `SOCKET-READER`.",
+   "credited": [
+    "DATA-TWINS",
+    "BOUND-SAFE-DECISION",
+    "SOCKET-READER"
+   ]
+  },
+  {
+   "section": "Research Papers",
+   "label": null,
+   "authors": "Gross, D.",
+   "people": [
+    {
+     "family": "Gross",
+     "given": "D."
+    }
+   ],
+   "year": 2026,
+   "when": null,
+   "title": "Weight-Space Programming of Policies and Their Verification via Model Checking",
+   "link": "https://arxiv.org/abs/2611.11604",
+   "note": "arXiv:2611.11604. The notebook takes from it its matrix convention, one row per unit and `W h + b`; the building blocks of written networks (§3, §3.1); the checks a candidate must pass and the most common error, a wrong shape (§7.2, §7.3); and the practice of three seeds per experiment (§14.2). Credited in `GATE-VALIDITY`, `GATE-SPOT-CHECK`, `BUILD-STEP`, `ORACLE-FREE-GATES` and `PROTOCOL-RUN`.",
+   "credited": [
+    "GATE-VALIDITY",
+    "GATE-SPOT-CHECK",
+    "BUILD-STEP",
+    "ORACLE-FREE-GATES",
+    "PROTOCOL-RUN"
+   ]
+  },
+  {
+   "section": "Research Papers",
+   "label": null,
+   "authors": "Lindholz, M., Ruppel, R., Milnik, A., Halskov, S., Eminovic, S., Hamm, C. A., Schmidt, R., Knupfer, A., Hutter, J., Müller, J. P., Dominguez Aleixo, C., Nawabi, J., Vogel-Claussen, J., & Penzkofer, T.",
+   "people": [
+    {
+     "family": "Lindholz",
+     "given": "M."
+    },
+    {
+     "family": "Ruppel",
+     "given": "R."
+    },
+    {
+     "family": "Milnik",
+     "given": "A."
+    },
+    {
+     "family": "Halskov",
+     "given": "S."
+    },
+    {
+     "family": "Eminovic",
+     "given": "S."
+    },
+    {
+     "family": "Hamm",
+     "given": "C. A."
+    },
+    {
+     "family": "Schmidt",
+     "given": "R."
+    },
+    {
+     "family": "Knupfer",
+     "given": "A."
+    },
+    {
+     "family": "Hutter",
+     "given": "J."
+    },
+    {
+     "family": "Müller",
+     "given": "J. P."
+    },
+    {
+     "family": "Dominguez Aleixo",
+     "given": "C."
+    },
+    {
+     "family": "Nawabi",
+     "given": "J."
+    },
+    {
+     "family": "Vogel-Claussen",
+     "given": "J."
+    },
+    {
+     "family": "Penzkofer",
+     "given": "T."
+    }
+   ],
+   "year": 2026,
+   "when": null,
+   "title": "Weight-Space Programming for Medical Imaging: Do We Still Need Training Data?",
+   "link": "https://arxiv.org/abs/2611.12066",
+   "note": "arXiv:2611.12066. The notebook checks its convolutional network's parameter count (§1.2, §1.5) and takes from it what written networks look like, sparse and with few distinct values (§9.3), and the size of one reply (§9.1). Credited in `COUNT-SIGNATURE`.",
+   "credited": [
+    "COUNT-SIGNATURE"
+   ]
+  },
+  {
+   "section": "Research Papers",
+   "label": null,
+   "authors": "Varam, D., Aminosharieh Najafi, T., & Atienza, D.",
+   "people": [
+    {
+     "family": "Varam",
+     "given": "D."
+    },
+    {
+     "family": "Aminosharieh Najafi",
+     "given": "T."
+    },
+    {
+     "family": "Atienza",
+     "given": "D."
+    }
+   ],
+   "year": 2026,
+   "when": null,
+   "title": "Mixed Signals: Weight-Space Programming for EEG and ECG",
+   "link": "https://arxiv.org/abs/2611.13758",
+   "note": "arXiv:2611.13758. EPFL. The repair problem of the notebook follows it: the four planted faults, the placebo edit and the success thresholds fixed in advance (§5, §14.3). The notebook also checks its noise margin (§8.5) and cites its finding that a healthy network was not improved (§3.7, §14.4). Credited in `FAULT-VARAM`, which is named after it, and in `ARM-PLACEBO`, `ORACLE-BATCH`, `STAT-PREREGISTERED` and `SOCKET-HEALTHY`.",
+   "credited": [
+    "FAULT-VARAM",
+    "ORACLE-BATCH",
+    "STAT-PREREGISTERED",
+    "ARM-PLACEBO",
+    "SOCKET-HEALTHY"
+   ]
+  },
+  {
+   "section": "Research Papers",
+   "label": null,
+   "authors": "Chen, T., Goodfellow, I., & Shlens, J.",
+   "people": [
+    {
+     "family": "Chen",
+     "given": "T."
+    },
+    {
+     "family": "Goodfellow",
+     "given": "I."
+    },
+    {
+     "family": "Shlens",
+     "given": "J."
+    }
+   ],
+   "year": 2015,
+   "when": null,
+   "title": "Net2Net: Accelerating Learning via Knowledge Transfer",
+   "link": "https://arxiv.org/abs/1511.05641",
+   "note": "arXiv:1511.05641, recorded on arXiv as an ICLR 2016 submission. The idea behind growing a network without changing its function (§6). Net2WiderNet replicates a unit and divides its outgoing weights among the copies; Net2DeeperNet inserts an identity layer, which the paper states is possible when φ(Iφ(v)) = φ(v), as for ReLU. Credited in `GROW-NET2WIDER` and `GROW-NET2DEEPER`, named after its two methods, and in `SHRINK-MERGE` and `SHRINK-IDENTITY`, which run them backwards. The silent unit (`GROW-SILENT-UNIT`) and growth in depth with tanh (`GROW-DEEPER-TANH`) are not from the paper.",
+   "credited": [
+    "GROW-NET2WIDER",
+    "GROW-NET2DEEPER",
+    "SHRINK-MERGE",
+    "SHRINK-IDENTITY"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Young, R. C.",
+   "people": [
+    {
+     "family": "Young",
+     "given": "R. C."
+    }
+   ],
+   "year": 1931,
+   "when": null,
+   "title": "The algebra of many-valued quantities",
+   "link": "https://doi.org/10.1007/BF01457934",
+   "note": "Mathematische Annalen, 104, 260–290. An early arithmetic of intervals. Credited in `NUM-INTERVAL`.",
+   "credited": [
+    "NUM-INTERVAL"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "McCulloch, W. S., & Pitts, W.",
+   "people": [
+    {
+     "family": "McCulloch",
+     "given": "W. S."
+    },
+    {
+     "family": "Pitts",
+     "given": "W."
+    }
+   ],
+   "year": 1943,
+   "when": null,
+   "title": "A logical calculus of the ideas immanent in nervous activity",
+   "link": "https://doi.org/10.1007/BF02478259",
+   "note": "Bulletin of Mathematical Biophysics, 5(4), 115–133. Threshold units for conjunction, disjunction and conjoined negation. `BUILD-MCCULLOCH-PITTS` is named after them; its stand-alone NOT, with a negative weight and a bias, is the later relative form of their absolute inhibition.",
+   "credited": [
+    "BUILD-MCCULLOCH-PITTS"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Anderson, R. L.",
+   "people": [
+    {
+     "family": "Anderson",
+     "given": "R. L."
+    }
+   ],
+   "year": 1953,
+   "when": null,
+   "title": "Recent advances in finding best operating conditions",
+   "link": "https://doi.org/10.1080/01621459.1953.10501200",
+   "note": "Journal of the American Statistical Association, 48(264), 789–798. Credited in `ARM-RANDOM-SEARCH`.",
+   "credited": [
+    "ARM-RANDOM-SEARCH"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Brooks, S. H.",
+   "people": [
+    {
+     "family": "Brooks",
+     "given": "S. H."
+    }
+   ],
+   "year": 1958,
+   "when": null,
+   "title": "A discussion of random methods for seeking maxima",
+   "link": "https://doi.org/10.1287/opre.6.2.244",
+   "note": "Operations Research, 6(2), 244–251. Random search with a stated number of trials. Credited in `ARM-RANDOM-SEARCH`.",
+   "credited": [
+    "ARM-RANDOM-SEARCH"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Sunaga, T.",
+   "people": [
+    {
+     "family": "Sunaga",
+     "given": "T."
+    }
+   ],
+   "year": 1958,
+   "when": null,
+   "title": "Theory of an interval algebra and its application to numerical analysis",
+   "link": null,
+   "note": "RAAG Memoirs, 2, 29–46; [reprinted in the Japan Journal of Industrial and Applied Mathematics, 26 (2009)](https://doi.org/10.1007/BF03186528). Credited in `NUM-INTERVAL`.",
+   "credited": [
+    "NUM-INTERVAL"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Land, A. H., & Doig, A. G.",
+   "people": [
+    {
+     "family": "Land",
+     "given": "A. H."
+    },
+    {
+     "family": "Doig",
+     "given": "A. G."
+    }
+   ],
+   "year": 1960,
+   "when": null,
+   "title": "An automatic method of solving discrete programming problems",
+   "link": "https://www.jstor.org/stable/1910129",
+   "note": "Econometrica, 28(3), 497–520. Credited in `BOUND-BRANCH-AND-BOUND`. [Cook (2012)](https://emis.univie.ac.at/journals/DMJDMV/vol-ismp/38_cook-bill.html), \"Markowitz and Manne + Eastman + Land and Doig = Branch and Bound\", Documenta Mathematica, Extra Volume: Optimization Stories, 227–238, shares the credit for branch and bound among Markowitz and Manne, Eastman, and Land and Doig.",
+   "credited": [
+    "BOUND-BRANCH-AND-BOUND"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Moore, R. E.",
+   "people": [
+    {
+     "family": "Moore",
+     "given": "R. E."
+    }
+   ],
+   "year": 1966,
+   "when": null,
+   "title": "Interval Analysis",
+   "link": null,
+   "note": "Prentice-Hall. Interval arithmetic, with outward rounding, for computing on a machine. Credited in `NUM-INTERVAL` and `BOUND-INTERVAL`.",
+   "credited": [
+    "NUM-INTERVAL",
+    "BOUND-INTERVAL"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Minsky, M., & Papert, S.",
+   "people": [
+    {
+     "family": "Minsky",
+     "given": "M."
+    },
+    {
+     "family": "Papert",
+     "given": "S."
+    }
+   ],
+   "year": 1969,
+   "when": null,
+   "title": "Perceptrons: An Introduction to Computational Geometry",
+   "link": null,
+   "note": "MIT Press. XOR, which no single threshold unit computes. Credited in `BUILD-MCCULLOCH-PITTS`.",
+   "credited": [
+    "BUILD-MCCULLOCH-PITTS"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Rumelhart, D. E., Hinton, G. E., & Williams, R. J.",
+   "people": [
+    {
+     "family": "Rumelhart",
+     "given": "D. E."
+    },
+    {
+     "family": "Hinton",
+     "given": "G. E."
+    },
+    {
+     "family": "Williams",
+     "given": "R. J."
+    }
+   ],
+   "year": 1986,
+   "when": null,
+   "title": "Learning internal representations by error propagation",
+   "link": null,
+   "note": "In D. E. Rumelhart & J. L. McClelland (Eds.), Parallel Distributed Processing, Vol. 1 (pp. 318–362). MIT Press. Reports the staircase solution for parity (pp. 334–335), as one found by learning. Credited in `BUILD-PARITY`.",
+   "credited": [
+    "BUILD-PARITY"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Rivest, R. L.",
+   "people": [
+    {
+     "family": "Rivest",
+     "given": "R. L."
+    }
+   ],
+   "year": 1987,
+   "when": null,
+   "title": "Learning decision lists",
+   "link": "https://doi.org/10.1007/BF00058680",
+   "note": "Machine Learning, 2(3), 229–246. The decision list, the form of a rule list and of a reading. Credited in `BUILD-DECISION-LIST` and `READ-DECISION-LIST`, named after the method.",
+   "credited": [
+    "BUILD-DECISION-LIST",
+    "READ-DECISION-LIST"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Hecht-Nielsen, R.",
+   "people": [
+    {
+     "family": "Hecht-Nielsen",
+     "given": "R."
+    }
+   ],
+   "year": 1990,
+   "when": null,
+   "title": "On the algebraic structure of feedforward network weight spaces",
+   "link": null,
+   "note": "In Advanced Neural Computers (pp. 129–135). Elsevier. Credited in `SYM-PERMUTE`.",
+   "credited": [
+    "SYM-PERMUTE"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Fowler, G., Noll, L. C., & Vo, P.",
+   "people": [
+    {
+     "family": "Fowler",
+     "given": "G."
+    },
+    {
+     "family": "Noll",
+     "given": "L. C."
+    },
+    {
+     "family": "Vo",
+     "given": "P."
+    }
+   ],
+   "year": 1991,
+   "when": null,
+   "title": "The FNV hash",
+   "link": "http://www.isthe.com/chongo/tech/comp/fnv/index.html",
+   "note": "Glenn Fowler and Phong Vo sent the idea as reviewer comments to the IEEE POSIX P1003.2 committee in 1991, and Landon Curt Noll improved it. FNV-1a names a stream. Credited in `SEED-STREAMS`.",
+   "credited": [
+    "SEED-STREAMS"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Haber, S., & Stornetta, W. S.",
+   "people": [
+    {
+     "family": "Haber",
+     "given": "S."
+    },
+    {
+     "family": "Stornetta",
+     "given": "W. S."
+    }
+   ],
+   "year": 1991,
+   "when": null,
+   "title": "How to time-stamp a digital document",
+   "link": "https://doi.org/10.1007/BF00196791",
+   "note": "Journal of Cryptology, 3(2), 99–111. Records linked by hashes. Credited in `LEDGER-HASH-CHAIN`.",
+   "credited": [
+    "LEDGER-HASH-CHAIN"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Sussmann, H. J.",
+   "people": [
+    {
+     "family": "Sussmann",
+     "given": "H. J."
+    }
+   ],
+   "year": 1992,
+   "when": null,
+   "title": "Uniqueness of the weights for minimal feedforward nets with a given input-output map",
+   "link": "https://doi.org/10.1016/S0893-6080(05",
+   "note": "80037-1). Neural Networks, 5(4), 589–593. Credited in `SYM-SIGN-FLIP`.",
+   "credited": [
+    "SYM-SIGN-FLIP"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Chen, A. M., Lu, H., & Hecht-Nielsen, R.",
+   "people": [
+    {
+     "family": "Chen",
+     "given": "A. M."
+    },
+    {
+     "family": "Lu",
+     "given": "H."
+    },
+    {
+     "family": "Hecht-Nielsen",
+     "given": "R."
+    }
+   ],
+   "year": 1993,
+   "when": null,
+   "title": "On the geometry of feedforward neural network error surfaces",
+   "link": "https://doi.org/10.1162/neco.1993.5.6.910",
+   "note": "Neural Computation, 5(6), 910–927. Permutations and sign flips as a group, and minimal search sets. Credited in `SYM-PERMUTE`, `SYM-SIGN-FLIP` and `SYM-CANONICAL`.",
+   "credited": [
+    "SYM-PERMUTE",
+    "SYM-SIGN-FLIP",
+    "SYM-CANONICAL"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Rüger, S. M., & Ossen, A.",
+   "people": [
+    {
+     "family": "Rüger",
+     "given": "S. M."
+    },
+    {
+     "family": "Ossen",
+     "given": "A."
+    }
+   ],
+   "year": 1997,
+   "when": null,
+   "title": "The metric structure of weight space",
+   "link": "https://doi.org/10.1023/A:1009657318698",
+   "note": "Neural Processing Letters, 5(2). Representatives in a fundamental domain. Credited in `SYM-CANONICAL`.",
+   "credited": [
+    "SYM-CANONICAL"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Wang, S., & Sun, X.",
+   "people": [
+    {
+     "family": "Wang",
+     "given": "S."
+    },
+    {
+     "family": "Sun",
+     "given": "X."
+    }
+   ],
+   "year": 2005,
+   "when": null,
+   "title": "Generalization of hinging hyperplanes",
+   "link": "https://doi.org/10.1109/TIT.2005.859246",
+   "note": "IEEE Transactions on Information Theory, 51(12), 4425–4431. Every continuous piecewise-linear function as nested maxima. Credited in `BUILD-PIECEWISE`.",
+   "credited": [
+    "BUILD-PIECEWISE"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Smith, J. E., & Winkler, R. L.",
+   "people": [
+    {
+     "family": "Smith",
+     "given": "J. E."
+    },
+    {
+     "family": "Winkler",
+     "given": "R. L."
+    }
+   ],
+   "year": 2006,
+   "when": null,
+   "title": "The optimizer's curse: Skepticism and postdecision surprise in decision analysis",
+   "link": "https://doi.org/10.1287/mnsc.1050.0451",
+   "note": "Management Science, 52(3), 311–322. The best-looking of several equally good options looks better than it is. Credited in `STAT-OPTIMIZERS-CURSE`, named after the effect.",
+   "credited": [
+    "STAT-OPTIMIZERS-CURSE"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Stafford, D.",
+   "people": [
+    {
+     "family": "Stafford",
+     "given": "D."
+    }
+   ],
+   "year": 2011,
+   "when": "September 28",
+   "title": "Better Bit Mixing - Improving on MurmurHash3's 64-bit Finalizer",
+   "link": "http://zimbry.blogspot.com/2011/09/better-bit-mixing-improving-on.html",
+   "note": "Twiddling the Bits (blog). The Mix13 finalizer. Credited in `SEED-STREAMS`.",
+   "credited": [
+    "SEED-STREAMS"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Steele, G. L., Jr., Lea, D., & Flood, C. H.",
+   "people": [
+    {
+     "family": "Steele",
+     "given": "G. L."
+    },
+    {
+     "family": "Lea",
+     "given": "D."
+    },
+    {
+     "family": "Flood",
+     "given": "C. H."
+    }
+   ],
+   "year": 2014,
+   "when": null,
+   "title": "Fast Splittable Pseudorandom Number Generators",
+   "link": "https://doi.org/10.1145/2660193.2660195",
+   "note": "OOPSLA 2014. SplitMix and its golden gamma, read at a counter. Credited in `SEED-STREAMS`.",
+   "credited": [
+    "SEED-STREAMS"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Neyshabur, B., Salakhutdinov, R., & Srebro, N.",
+   "people": [
+    {
+     "family": "Neyshabur",
+     "given": "B."
+    },
+    {
+     "family": "Salakhutdinov",
+     "given": "R."
+    },
+    {
+     "family": "Srebro",
+     "given": "N."
+    }
+   ],
+   "year": 2015,
+   "when": null,
+   "title": "Path-SGD: Path-Normalized Optimization in Deep Neural Networks",
+   "link": "https://arxiv.org/abs/1506.02617",
+   "note": "NeurIPS 28. Credited in `SYM-RESCALE`.",
+   "credited": [
+    "SYM-RESCALE"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Dinh, L., Pascanu, R., Bengio, S., & Bengio, Y.",
+   "people": [
+    {
+     "family": "Dinh",
+     "given": "L."
+    },
+    {
+     "family": "Pascanu",
+     "given": "R."
+    },
+    {
+     "family": "Bengio",
+     "given": "S."
+    },
+    {
+     "family": "Bengio",
+     "given": "Y."
+    }
+   ],
+   "year": 2017,
+   "when": null,
+   "title": "Sharp Minima Can Generalize For Deep Nets",
+   "link": "https://proceedings.mlr.press/v70/dinh17b.html",
+   "note": "ICML, PMLR 70, 1019–1028. Credited in `SYM-RESCALE`.",
+   "credited": [
+    "SYM-RESCALE"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Katz, G., Barrett, C., Dill, D. L., Julian, K., & Kochenderfer, M. J.",
+   "people": [
+    {
+     "family": "Katz",
+     "given": "G."
+    },
+    {
+     "family": "Barrett",
+     "given": "C."
+    },
+    {
+     "family": "Dill",
+     "given": "D. L."
+    },
+    {
+     "family": "Julian",
+     "given": "K."
+    },
+    {
+     "family": "Kochenderfer",
+     "given": "M. J."
+    }
+   ],
+   "year": 2017,
+   "when": null,
+   "title": "Reluplex: An efficient SMT solver for verifying deep neural networks",
+   "link": "https://doi.org/10.1007/978-3-319-63387-9_5",
+   "note": "CAV 2017, LNCS 10426, 97–117. Credited in `BOUND-UNIT-STATUS`.",
+   "credited": [
+    "BOUND-UNIT-STATUS"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Arora, R., Basu, A., Mianjy, P., & Mukherjee, A.",
+   "people": [
+    {
+     "family": "Arora",
+     "given": "R."
+    },
+    {
+     "family": "Basu",
+     "given": "A."
+    },
+    {
+     "family": "Mianjy",
+     "given": "P."
+    },
+    {
+     "family": "Mukherjee",
+     "given": "A."
+    }
+   ],
+   "year": 2018,
+   "when": null,
+   "title": "Understanding Deep Neural Networks with Rectified Linear Units",
+   "link": "https://arxiv.org/abs/1611.01491",
+   "note": "ICLR 2018. Credited in `BUILD-PIECEWISE`.",
+   "credited": [
+    "BUILD-PIECEWISE"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Bunel, R., Turkaslan, I., Torr, P. H. S., Kohli, P., & Kumar, M. P.",
+   "people": [
+    {
+     "family": "Bunel",
+     "given": "R."
+    },
+    {
+     "family": "Turkaslan",
+     "given": "I."
+    },
+    {
+     "family": "Torr",
+     "given": "P. H. S."
+    },
+    {
+     "family": "Kohli",
+     "given": "P."
+    },
+    {
+     "family": "Kumar",
+     "given": "M. P."
+    }
+   ],
+   "year": 2018,
+   "when": null,
+   "title": "A Unified View of Piecewise Linear Neural Network Verification",
+   "link": "https://arxiv.org/abs/1711.00455",
+   "note": "NeurIPS 31. Verification as branch and bound. Credited in `BOUND-BRANCH-AND-BOUND`.",
+   "credited": [
+    "BOUND-BRANCH-AND-BOUND"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Gowal, S., Dvijotham, K., Stanforth, R., Bunel, R., Qin, C., Uesato, J., Arandjelovic, R., Mann, T., & Kohli, P.",
+   "people": [
+    {
+     "family": "Gowal",
+     "given": "S."
+    },
+    {
+     "family": "Dvijotham",
+     "given": "K."
+    },
+    {
+     "family": "Stanforth",
+     "given": "R."
+    },
+    {
+     "family": "Bunel",
+     "given": "R."
+    },
+    {
+     "family": "Qin",
+     "given": "C."
+    },
+    {
+     "family": "Uesato",
+     "given": "J."
+    },
+    {
+     "family": "Arandjelovic",
+     "given": "R."
+    },
+    {
+     "family": "Mann",
+     "given": "T."
+    },
+    {
+     "family": "Kohli",
+     "given": "P."
+    }
+   ],
+   "year": 2018,
+   "when": null,
+   "title": "On the Effectiveness of Interval Bound Propagation for Training Verifiably Robust Models",
+   "link": "https://arxiv.org/abs/1810.12715",
+   "note": "arXiv:1810.12715. Credited in `BOUND-INTERVAL`.",
+   "credited": [
+    "BOUND-INTERVAL"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Weng, T.-W., Zhang, H., Chen, H., Song, Z., Hsieh, C.-J., Boning, D., Dhillon, I. S., & Daniel, L.",
+   "people": [
+    {
+     "family": "Weng",
+     "given": "T.-W."
+    },
+    {
+     "family": "Zhang",
+     "given": "H."
+    },
+    {
+     "family": "Chen",
+     "given": "H."
+    },
+    {
+     "family": "Song",
+     "given": "Z."
+    },
+    {
+     "family": "Hsieh",
+     "given": "C.-J."
+    },
+    {
+     "family": "Boning",
+     "given": "D."
+    },
+    {
+     "family": "Dhillon",
+     "given": "I. S."
+    },
+    {
+     "family": "Daniel",
+     "given": "L."
+    }
+   ],
+   "year": 2018,
+   "when": null,
+   "title": "Towards Fast Computation of Certified Robustness for ReLU Networks",
+   "link": "https://proceedings.mlr.press/v80/weng18a.html",
+   "note": "ICML, PMLR 80, 5276–5285. Fast-Lin. Credited in `BOUND-LINEAR-RELAXATION`.",
+   "credited": [
+    "BOUND-LINEAR-RELAXATION"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Wong, E., & Kolter, J. Z.",
+   "people": [
+    {
+     "family": "Wong",
+     "given": "E."
+    },
+    {
+     "family": "Kolter",
+     "given": "J. Z."
+    }
+   ],
+   "year": 2018,
+   "when": null,
+   "title": "Provable Defenses against Adversarial Examples via the Convex Outer Adversarial Polytope",
+   "link": "https://proceedings.mlr.press/v80/wong18a.html",
+   "note": "ICML, PMLR 80, 5286–5295. Credited in `BOUND-LINEAR-RELAXATION`.",
+   "credited": [
+    "BOUND-LINEAR-RELAXATION"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Zhang, H., Weng, T.-W., Chen, P.-Y., Hsieh, C.-J., & Daniel, L.",
+   "people": [
+    {
+     "family": "Zhang",
+     "given": "H."
+    },
+    {
+     "family": "Weng",
+     "given": "T.-W."
+    },
+    {
+     "family": "Chen",
+     "given": "P.-Y."
+    },
+    {
+     "family": "Hsieh",
+     "given": "C.-J."
+    },
+    {
+     "family": "Daniel",
+     "given": "L."
+    }
+   ],
+   "year": 2018,
+   "when": null,
+   "title": "Efficient Neural Network Robustness Certification with General Activation Functions",
+   "link": "https://arxiv.org/abs/1811.00866",
+   "note": "NeurIPS 31. CROWN. Credited in `BOUND-LINEAR-RELAXATION`.",
+   "credited": [
+    "BOUND-LINEAR-RELAXATION"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Singh, G., Gehr, T., Püschel, M., & Vechev, M.",
+   "people": [
+    {
+     "family": "Singh",
+     "given": "G."
+    },
+    {
+     "family": "Gehr",
+     "given": "T."
+    },
+    {
+     "family": "Püschel",
+     "given": "M."
+    },
+    {
+     "family": "Vechev",
+     "given": "M."
+    }
+   ],
+   "year": 2019,
+   "when": null,
+   "title": "An Abstract Domain for Certifying Neural Networks",
+   "link": "https://doi.org/10.1145/3290354",
+   "note": "Proceedings of the ACM on Programming Languages, 3(POPL), Article 41. DeepPoly, and the term back-substitution. Credited in `BOUND-LINEAR-RELAXATION`.",
+   "credited": [
+    "BOUND-LINEAR-RELAXATION"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Tjeng, V., Xiao, K., & Tedrake, R.",
+   "people": [
+    {
+     "family": "Tjeng",
+     "given": "V."
+    },
+    {
+     "family": "Xiao",
+     "given": "K."
+    },
+    {
+     "family": "Tedrake",
+     "given": "R."
+    }
+   ],
+   "year": 2019,
+   "when": null,
+   "title": "Evaluating Robustness of Neural Networks with Mixed Integer Programming",
+   "link": "https://arxiv.org/abs/1711.07356",
+   "note": "ICLR 2019. The terms stably active, stably inactive and unstable. Credited in `BOUND-UNIT-STATUS`.",
+   "credited": [
+    "BOUND-UNIT-STATUS"
+   ]
+  },
+  {
+   "section": "Articles & Inspiration",
+   "label": null,
+   "authors": "Takehi, R., Teoh, J., Zhang, A., & Khattab, O.",
+   "people": [
+    {
+     "family": "Takehi",
+     "given": "R."
+    },
+    {
+     "family": "Teoh",
+     "given": "J."
+    },
+    {
+     "family": "Zhang",
+     "given": "A."
+    },
+    {
+     "family": "Khattab",
+     "given": "O."
+    }
+   ],
+   "year": 2026,
+   "when": "November 2",
+   "title": "Sparks of Weight-Space Programming: LLMs can natively read & write neural network weights",
+   "link": "https://rikiyat.github.io/blog/weight-space-programming/",
+   "note": "Blog post, MIT CSAIL. The work that named weight-space programming. In their words it \"is not a method\", but \"the name of an emerging concept\". The notebook takes from it the three verbs read, fix and write (§1.3) and written networks as programs turned into layers (§3), and checks the sizes of the networks it published (§1.5). Credited in `EDIT-PROJECT`, `BUILD-RECIPE`, `SOCKET-PROGRAMMER`, `SOCKET-ZERO-FEEDBACK`, `SOCKET-RECIPE` and `SOCKET-HEALTHY`.",
+   "credited": [
+    "EDIT-PROJECT",
+    "BUILD-RECIPE",
+    "SOCKET-PROGRAMMER",
+    "SOCKET-ZERO-FEEDBACK",
+    "SOCKET-RECIPE",
+    "SOCKET-HEALTHY"
+   ]
+  },
+  {
+   "section": "Articles & Inspiration",
+   "label": null,
+   "authors": "Reini, J.",
+   "people": [
+    {
+     "family": "Reini",
+     "given": "J."
+    }
+   ],
+   "year": 2026,
+   "when": "updated November 12",
+   "title": "Flakes of Weight-Space Programming: fixing a neural network by having an LLM edit its weights on Snowflake",
+   "link": "https://www.snowflake.com/en/developers/blog/editing-neural-network-weights-with-an-llm/",
+   "note": "Snowflake for Developers. A replication of Takehi et al.'s car-policy repair, with its code (above). The notebook checks its per-layer counts and edit shares (§1.5) and adapts its edit language (§10.2). Credited in `TEXT-GRAMMAR`, `TEXT-LENGTH`, `EDIT-PROGRAM` and `GATE-VALIDITY`.",
+   "credited": [
+    "TEXT-GRAMMAR",
+    "TEXT-LENGTH",
+    "EDIT-PROGRAM",
+    "GATE-VALIDITY"
+   ]
+  },
+  {
+   "section": "Articles & Inspiration",
+   "label": null,
+   "authors": "Farnschläder, T.",
+   "people": [
+    {
+     "family": "Farnschläder",
+     "given": "T."
+    }
+   ],
+   "year": 2026,
+   "when": "November 3",
+   "title": "Weight-Space Programming: How LLMs Read and Edit Neural Network Weights",
+   "link": "https://www.datacamp.com/blog/weight-space-programming",
+   "note": "DataCamp. An overview of the research of Takehi et al. The notebook takes one figure from it, the input tokens of a game policy's prompt (§9.1), and credits both. Credited in `TEXT-LENGTH`.",
+   "credited": [
+    "TEXT-LENGTH"
+   ]
+  },
+  {
+   "section": "Articles & Inspiration",
+   "label": null,
+   "authors": "Sallami, Y.",
+   "people": [
+    {
+     "family": "Sallami",
+     "given": "Y."
+    }
+   ],
+   "year": 2026,
+   "when": null,
+   "title": "SynaLinks",
+   "link": null,
+   "note": "[The hackathon's technical subject](https://synalinks.com/agent/en/hackathon/subject) and [issue #390 in SynaLinks/synalinks](https://github.com/SynaLinks/synalinks/issues/390). Yoan Sallami created the hackathon on weight-space programming.",
+   "credited": []
+  },
+  {
+   "section": "Datasets and environments named in passing",
+   "label": "MinAtar",
+   "authors": "Young, K., & Tian, T.",
+   "people": [
+    {
+     "family": "Young",
+     "given": "K."
+    },
+    {
+     "family": "Tian",
+     "given": "T."
+    }
+   ],
+   "year": 2019,
+   "when": null,
+   "title": "MinAtar: An Atari-Inspired Testbed for Thorough and Reproducible Reinforcement Learning Experiments",
+   "link": "https://arxiv.org/abs/1903.03176",
+   "note": "arXiv:1903.03176. The Breakout, Seaquest and Asterix games of Takehi et al.'s policies written as text.",
+   "credited": []
+  },
+  {
+   "section": "Datasets and environments named in passing",
+   "label": "MedMNIST",
+   "authors": "Yang, J., Shi, R., Wei, D., Liu, Z., Zhao, L., Ke, B., Pfister, H., & Ni, B.",
+   "people": [
+    {
+     "family": "Yang",
+     "given": "J."
+    },
+    {
+     "family": "Shi",
+     "given": "R."
+    },
+    {
+     "family": "Wei",
+     "given": "D."
+    },
+    {
+     "family": "Liu",
+     "given": "Z."
+    },
+    {
+     "family": "Zhao",
+     "given": "L."
+    },
+    {
+     "family": "Ke",
+     "given": "B."
+    },
+    {
+     "family": "Pfister",
+     "given": "H."
+    },
+    {
+     "family": "Ni",
+     "given": "B."
+    }
+   ],
+   "year": 2023,
+   "when": null,
+   "title": "MedMNIST v2: A large-scale lightweight benchmark for 2D and 3D biomedical image classification",
+   "link": "https://arxiv.org/abs/2110.14795",
+   "note": "Scientific Data. arXiv:2110.14795. Used by Lindholz et al.",
+   "credited": []
+  },
+  {
+   "section": "Datasets and environments named in passing",
+   "label": "CIFAR-10",
+   "authors": "Krizhevsky, A.",
+   "people": [
+    {
+     "family": "Krizhevsky",
+     "given": "A."
+    }
+   ],
+   "year": 2009,
+   "when": null,
+   "title": "Learning Multiple Layers of Features from Tiny Images",
+   "link": null,
+   "note": "Technical report, University of Toronto. [The CIFAR-10 dataset page](https://www.cs.toronto.edu/~kriz/cifar.html) credits the dataset to Alex Krizhevsky, Vinod Nair and Geoffrey Hinton. Used by Ahmed.",
+   "credited": []
+  },
+  {
+   "section": "Datasets and environments named in passing",
+   "label": "MNIST",
+   "authors": "LeCun, Y., Bottou, L., Bengio, Y., & Haffner, P.",
+   "people": [
+    {
+     "family": "LeCun",
+     "given": "Y."
+    },
+    {
+     "family": "Bottou",
+     "given": "L."
+    },
+    {
+     "family": "Bengio",
+     "given": "Y."
+    },
+    {
+     "family": "Haffner",
+     "given": "P."
+    }
+   ],
+   "year": 1998,
+   "when": null,
+   "title": "Gradient-based learning applied to document recognition",
+   "link": "https://doi.org/10.1109/5.726791",
+   "note": "Proceedings of the IEEE, 86(11). Named in Ahmed's findings.",
+   "credited": []
+  },
+  {
+   "section": "Datasets and environments named in passing",
+   "label": "KMNIST",
+   "authors": "Clanuwat, T., Bober-Irizar, M., Kitamoto, A., Lamb, A., Yamamoto, K., & Ha, D.",
+   "people": [
+    {
+     "family": "Clanuwat",
+     "given": "T."
+    },
+    {
+     "family": "Bober-Irizar",
+     "given": "M."
+    },
+    {
+     "family": "Kitamoto",
+     "given": "A."
+    },
+    {
+     "family": "Lamb",
+     "given": "A."
+    },
+    {
+     "family": "Yamamoto",
+     "given": "K."
+    },
+    {
+     "family": "Ha",
+     "given": "D."
+    }
+   ],
+   "year": 2018,
+   "when": null,
+   "title": "Deep Learning for Classical Japanese Literature",
+   "link": "https://arxiv.org/abs/1812.01718",
+   "note": "arXiv:1812.01718. Used by Ahmed.",
+   "credited": []
+  },
+  {
+   "section": "Datasets and environments named in passing",
+   "label": "SAT-6",
+   "authors": "Basu, S., Ganguly, S., Mukhopadhyay, S., DiBiano, R., Karki, M., & Nemani, R.",
+   "people": [
+    {
+     "family": "Basu",
+     "given": "S."
+    },
+    {
+     "family": "Ganguly",
+     "given": "S."
+    },
+    {
+     "family": "Mukhopadhyay",
+     "given": "S."
+    },
+    {
+     "family": "DiBiano",
+     "given": "R."
+    },
+    {
+     "family": "Karki",
+     "given": "M."
+    },
+    {
+     "family": "Nemani",
+     "given": "R."
+    }
+   ],
+   "year": 2015,
+   "when": null,
+   "title": "DeepSat: A Learning framework for Satellite Imagery",
+   "link": "https://arxiv.org/abs/1509.03602",
+   "note": "ACM SIGSPATIAL 2015. arXiv:1509.03602. Used by Ahmed.",
+   "credited": []
+  }
+ ],
+ "capabilities": [
+  {
+   "code": "NUM-RATIONAL",
+   "name": "exact rationals",
+   "stratum": "ground",
+   "module": "num",
+   "entry": "num::Rational",
+   "anchor": "11.3, 15.2",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "num::Rational",
+     "doc": "An exact rational number: `numerator / denominator`, reduced, with a positive denominator.\n\nTwo rationals are equal exactly when their reduced forms are, so equality, hashing and\nordering are exact.",
+     "sig": "pub struct Rational",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "NUM-INTERVAL",
+   "name": "outward-rounded intervals",
+   "stratum": "ground",
+   "module": "num",
+   "entry": "num::Interval",
+   "anchor": "ext 9.4",
+   "credit": "Young 1931; Sunaga 1958; Moore 1966",
+   "status": "implemented",
+   "extension": true,
+   "cds": 92,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "num::Interval",
+     "doc": "An interval `[lo, hi]` of doubles that contains a true value: after every operation that can\nround (`+`, `×`), its ends move outward by one unit in the last place, so the true result\nstays inside. `relu` maps ends to ends exactly and never widens (Moore 1966).",
+     "sig": "pub struct Interval",
+     "python": true
+    }
+   ],
+   "works": [
+    5,
+    9,
+    11
+   ]
+  },
+  {
+   "code": "NUM-FLOAT",
+   "name": "float mode with an error bound",
+   "stratum": "ground",
+   "module": "num",
+   "entry": "num::float_error",
+   "anchor": "9.4, 11.3",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 84,
+   "band": "Proof",
+   "g": {
+    "points": 24,
+    "word": "bounded",
+    "letter": "B"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "num::float_error",
+     "doc": "A bound on how far float mode's outputs can lie from the exact ones, over every point of a\ndomain (NUM-FLOAT, NB §9.4, §11.3). The float pass sums each unit's products left to right,\nadds the bias last, and fuses nothing. For a layer with fan-in `n`, with `ĥ` the computed\ninputs and `fl(·)` a weight as a double, the error of unit `i` is at most\n\n$$e_i = \\gamma_{n+1}\\Bigl(\\sum_j \\lvert \\mathrm{fl}(W_{ij})\\rvert \\lvert \\hat h_j\\rvert + \\lvert \\mathrm{fl}(b_i)\\rvert\\Bigr) + \\sum_j \\lvert W_{ij} - \\mathrm{fl}(W_{ij})\\rvert \\lvert \\hat h_j\\rvert + \\lvert b_i - \\mathrm{fl}(b_i)\\rvert + \\sum_j \\lvert W_{ij}\\rvert\\, e_j^{(\\ell-1)}$$\n\nrelu is 1-Lipschitz and exact, so the error passes through it. The bound is computed with\nevery operation rounded up, so it is itself an upper bound. A point where every weight,\ninput, product and partial sum is exactly a double has error 0. A tanh layer is refused: the\ncrate's tanh has no proven error bound yet.",
+     "sig": "pub fn float_error(net: &Network<Rational>, domain: &[Vec<Rational>]) -> Result<f64, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "SEED-STREAMS",
+   "name": "one seed, named substreams",
+   "stratum": "ground",
+   "module": "seed",
+   "entry": "seed::Seed::stream",
+   "anchor": "15.2",
+   "credit": "Fowler, Noll & Vo 1991; Stafford 2011; Steele, Lea & Flood 2014",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "seed::Seed::stream",
+     "doc": "The stream with this name, from its first draw. The same seed and name always give the\nsame stream; names are part of the API and are written into the ledger.",
+     "sig": "pub fn stream(&self, name: &str) -> Stream",
+     "python": false
+    }
+   ],
+   "works": [
+    16,
+    23,
+    24
+   ]
+  },
+  {
+   "code": "NET-VALUE",
+   "name": "network value, architecture, addresses",
+   "stratum": "ground",
+   "module": "net",
+   "entry": "net::Network, net::Address",
+   "anchor": "1.1, 2.4",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "net::Network",
+     "doc": "A feed-forward network: layers whose shapes chain, each reading the one before.",
+     "sig": "pub struct Network<S>",
+     "python": true
+    },
+    {
+     "entry": "net::Address",
+     "doc": "Where one weight lives: a layer's name, and a place in its `W` or its `b`. A name and a row\nsurvive growth, where a position in one flat list would shift (NB §2.4).",
+     "sig": "pub struct Address",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "NET-FORWARD",
+   "name": "forward pass and decision",
+   "stratum": "ground",
+   "module": "net",
+   "entry": "net::forward, net::decide",
+   "anchor": "1.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "net::forward",
+     "doc": "The outputs of the network at input `x`: each layer computes `act(W h + b)`, summing\n`W[i, 0] h[0] + … + W[i, n−1] h[n−1]` in that order and then adding `b[i]`.\n\n`x` must have as many values as the network has inputs. In exact arithmetic a tanh layer is\nrefused with [`Error::InexactRefused`]; it is never treated as linear.",
+     "sig": "pub fn forward<S: Scalar>(net: &Network<S>, x: &[S]) -> Result<Vec<S>, Error>",
+     "python": true
+    },
+    {
+     "entry": "net::decide",
+     "doc": "The decision at input `x`: the index of the largest output, **a tie going to the lowest\nindex** (NB §1.1).",
+     "sig": "pub fn decide<S: Scalar>(net: &Network<S>, x: &[S]) -> Result<usize, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "TEXT-GRAMMAR",
+   "name": "one strict grammar: parse and render",
+   "stratum": "ground",
+   "module": "text",
+   "entry": "text::parse, text::render",
+   "anchor": "10.2, 10.3",
+   "credit": "Reini 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "text::parse",
+     "doc": "Reads a network: its `arch` line, then statements that build it from all zeros.\n\nOne unreadable line refuses the whole text; [`Error::GrammarError`] lists every unreadable line\nwith its number and its reason. A matrix with a value too many is a count error found while\nreading (`19 values for 18 places`), never a shape found later.\n\n```\nuse fastwsp::ground::text::parse;\nlet net = parse(\"arch 1-2-1-2 relu relu linear\\nL1.W[:, :] = [1, 1]\\nL1.b[:] = [-10, -11]\\n\\\n                 L2.W[:, :] = [1, -1]\\nL2.b[:] = [0]\\nL3.W[:, :] = [0, 2]\\nL3.b[:] = [1, 0]\")?;\nassert_eq!(net.widths(), [1, 2, 1, 2]);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn parse(text: &str) -> Result<Network<Rational>, Error>",
+     "python": true
+    },
+    {
+     "entry": "text::render",
+     "doc": "Writes a network as text: its `arch` line, then its weights.\n\n- **Round-trip law.** `parse(render(θ, _, Digits::Exact)) == θ` for every θ whose layers are\n  named `L1 … Lk`.\n- `Dense` writes two statements a layer, including a list of zeros; `Sparse` writes one\n  statement for each non-zero weight. Lines are joined by `\\n`, with none after the last.",
+     "sig": "pub fn render(net: &Network<Rational>, layout: Layout, digits: Digits) -> String",
+     "python": true
+    }
+   ],
+   "works": [
+    37
+   ]
+  },
+  {
+   "code": "TEXT-LENGTH",
+   "name": "text-length law",
+   "stratum": "ground",
+   "module": "text",
+   "entry": "text::length",
+   "anchor": "9.1, 10",
+   "credit": "Reini 2026; Farnschläder 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "text::length",
+     "doc": "The length of a network's text, in characters: the cost of showing it (NB §9.1, §10).",
+     "sig": "pub fn length(net: &Network<Rational>, layout: Layout, digits: Digits) -> usize",
+     "python": true
+    }
+   ],
+   "works": [
+    37,
+    38
+   ]
+  },
+  {
+   "code": "EDIT-PROGRAM",
+   "name": "edits as short programs",
+   "stratum": "ground",
+   "module": "edit",
+   "entry": "edit::Edit, edit::apply",
+   "anchor": "7.1, 10.2",
+   "credit": "Reini 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "edit::Edit",
+     "doc": "An edit: statements of the one grammar, each with the line it was read from.",
+     "sig": "pub struct Edit",
+     "python": true
+    },
+    {
+     "entry": "edit::apply",
+     "doc": "The network after the edit. Its statements apply in order, each to the result of the one\nbefore.\n\nThe edit applies whole or not at all. A text that does not read, or a statement whose layer,\nindices or count of values do not fit the network, is an [`Error::GrammarError`] listing every\nsuch line; an arithmetic overflow is [`Error::Overflow`].\n\n```\nuse fastwsp::ground::{edit, text};\nlet net = text::parse(\"arch 1-1 linear\\nL1.W[0, 0] = 2\")?;\nlet doubled = edit::apply(&net, \"L1.W[:, :] *= 2\\nL1.b[0] = 1/2\")?;\nassert_eq!(text::render(&doubled, text::Layout::Dense, text::Digits::Exact),\n           \"arch 1-1 linear\\nL1.W[:, :] = [4]\\nL1.b[:] = [1/2]\");\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn apply<'a>(net: &Network<Rational>, edit: impl Into<Source<'a>>) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    37
+   ]
+  },
+  {
+   "code": "EDIT-DIFF",
+   "name": "difference of two networks",
+   "stratum": "ground",
+   "module": "edit",
+   "entry": "edit::diff",
+   "anchor": "10.4, 1.4",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "edit::diff",
+     "doc": "The difference from `a` to `b`: one `=` statement for each weight that differs, in the one\norder. `apply(a, diff(a, b)) == b`, and its length is the edit size `‖Δ‖₀` (NB §1.4, §10.4).\n\nThe two networks must have one architecture: the same widths, activations and layer names.",
+     "sig": "pub fn diff(a: &Network<Rational>, b: &Network<Rational>) -> Result<Edit, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "EDIT-PROJECT",
+   "name": "projection edit",
+   "stratum": "ground",
+   "module": "edit",
+   "entry": "edit::project_out",
+   "anchor": "7.1",
+   "credit": "Takehi, Teoh, Zhang & Khattab 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "edit::project_out",
+     "doc": "The edit that removes the direction `d` from the columns `J` of a layer's `W` (NB §7.1):\n\n$$W'_{:,j} = \\Bigl(I - \\frac{d\\,d^{\\top}}{d^{\\top} d}\\Bigr) W_{:,j}, \\qquad j \\in J$$\n\nIt is exact: dividing by `dᵀd` stands in for normalizing `d`, so no square root is taken. The\nedit writes one statement `L<k>.W[:, j] = [...]` for each column it changes, in column order,\nso it changes at most rows × |J| weights (NB §1.4). `d` must have one entry for each row and\nmust not be zero; every column must exist. Repeated columns count once.\n\n```\nuse fastwsp::ground::{edit, text};\nuse fastwsp::ground::num::Rational;\nlet net = text::parse(\"arch 2-3 linear\\nL1.W[:, :] = [3, 1, 0, 1, 0, 1]\")?;\nlet d: Vec<Rational> = [1, 2, 2].map(Rational::integer).to_vec();\nlet e = edit::project_out(&net, \"L1\", &d, &[0])?;\nassert_eq!(e.to_string(), \"L1.W[:, 0] = [8/3, -2/3, -2/3]\");\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn project_out(net: &Network<Rational>, layer: &str, d: &[Rational], columns: &[usize]) -> Result<Edit, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    36
+   ]
+  },
+  {
+   "code": "GATE-VALIDITY",
+   "name": "four validity gates, total",
+   "stratum": "ground",
+   "module": "gate",
+   "entry": "gate::check",
+   "anchor": "7.2",
+   "credit": "Gross 2026; Reini 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "gate::check",
+     "doc": "The gates the candidate fails, in the order shape, finite, bound, size; empty when it passes\nthem all. When the shape fails, the others cannot be read, and `[Shape]` is the answer.\n\n- **finite**: a double that is infinite or not a number fails it.\n- **bound**: a finite value with `|v| > 10^6` fails it.\n- **size**: more than `max_params` weights and biases fail it.",
+     "sig": "pub fn check(candidate: &Candidate, inputs: usize, outputs: usize, max_params: u128) -> Vec<Gate>",
+     "python": true
+    }
+   ],
+   "works": [
+    1,
+    37
+   ]
+  },
+  {
+   "code": "GATE-SPOT-CHECK",
+   "name": "stated-output spot check",
+   "stratum": "ground",
+   "module": "gate",
+   "entry": "gate::spot_check",
+   "anchor": "7.2",
+   "credit": "Gross 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "gate::spot_check",
+     "doc": "The spot check (NB §7.2; Gross 2026): the programmer states the intended output for a few\ninputs, and the written network is tested on them before anything else. The answer is the\nindices of the cases the network gets wrong, empty when it gets them all right.\n\nThe network is evaluated exactly, so a tanh layer is refused with `InexactRefused`. A stated\ndecision that is not one of the outputs, stated outputs of the wrong length, and an input of\nthe wrong length are refused with `OutsideDomain`.",
+     "sig": "pub fn spot_check(net: &Network<Rational>, cases: &[(Vec<Rational>, Stated)]) -> Result<Vec<usize>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    1
+   ]
+  },
+  {
+   "code": "COUNT-PARAMS",
+   "name": "parameter-count law",
+   "stratum": "law",
+   "module": "count",
+   "entry": "count::params",
+   "anchor": "1.2",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "count::params",
+     "doc": "The number of weights and biases of a fully connected network with these widths, input\nfirst (NB §1.2):\n\n$$P = \\sum_{\\ell=1}^{L} (n_{\\ell-1} + 1)\\, n_\\ell$$\n\nIt needs at least two widths, and no width may be zero. A count past `u128` is refused.\n\n```\nuse fastwsp::law::count::params;\nassert_eq!(params(&[500, 32, 32, 5]).unwrap(), 17_253);\n```",
+     "sig": "pub fn params(widths: &[u64]) -> Result<u128, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "COUNT-EDIT",
+   "name": "edit size and share",
+   "stratum": "law",
+   "module": "count",
+   "entry": "count::edit_size, count::edit_share",
+   "anchor": "1.4",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "count::edit_size",
+     "doc": "The size of the edit from `a` to `b`: the number of weights that differ (NB §1.4),\n\n$$\\lVert \\Delta \\rVert_0 = \\#\\{\\, i : \\theta_i \\neq \\theta_{0,i} \\,\\}$$\n\nThe two networks must have one architecture: the same widths, activations and layer names.",
+     "sig": "pub fn edit_size<S: Clone + PartialEq>(a: &Network<S>, b: &Network<S>) -> Result<usize, Error>",
+     "python": true
+    },
+    {
+     "entry": "count::edit_share",
+     "doc": "The share of an edit, exactly: `changed / total` (NB §1.4, ρ = ‖Δ‖₀ / P).\n\n`total` must be at least 1 and `changed` at most `total`.\n\n```\nuse fastwsp::law::count::edit_share;\nuse fastwsp::ground::num::Rational;\nassert_eq!(edit_share(1, 57).unwrap(), Rational::new(1, 57).unwrap());\n```",
+     "sig": "pub fn edit_share(changed: u128, total: u128) -> Result<Rational, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "COUNT-COMPILED",
+   "name": "compiled-size law",
+   "stratum": "law",
+   "module": "count",
+   "entry": "count::compiled_size",
+   "anchor": "3.5",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "count::compiled_size",
+     "doc": "The size of the network that compiles `r` rules over `d` inputs with `λ` distinct comparisons\nand `a` actions, computed before compiling (NB §3.5):\n\n$$P = (d+1)\\,2\\lambda + (2\\lambda+1)\\,r + (r+1)\\,a$$\n\nwhich is `params([d, 2λ, r, a])`; `Layered` adds `(r+1)\\,r`, giving `params([d, 2λ, r, r, a])`.\nEvery count must be at least 1.",
+     "sig": "pub fn compiled_size(d: u64, lambda: u64, r: u64, a: u64, layout: Layout) -> Result<u128, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "COUNT-SIGNATURE",
+   "name": "written-network signature",
+   "stratum": "law",
+   "module": "count",
+   "entry": "count::signature",
+   "anchor": "9.3",
+   "credit": "Lindholz et al. 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "count::signature",
+     "doc": "The signature of a written network (NB §9.3): the share of its weights and biases that are\nexactly zero, and the number of distinct values among them.",
+     "sig": "pub fn signature(net: &Network<Rational>) -> Result<(Rational, usize), Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    2
+   ]
+  },
+  {
+   "code": "COUNT-ROUNDING",
+   "name": "rounding law",
+   "stratum": "law",
+   "module": "count",
+   "entry": "count::rounding_shift",
+   "anchor": "9.4",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 92,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "count::rounding_shift",
+     "doc": "How far rounding a unit's weights can move it (NB §9.4). Rounded to `decimals` places, each\nweight and the bias moves by at most `δ = 1/(2·10^decimals)`, so \"a unit with inputs x then\nmoves by at most δ(‖x‖₁ + 1)\":\n\n$$\\text{shift}(x) = \\delta\\,(\\lVert x\\rVert_1 + 1), \\qquad \\delta = \\tfrac{1}{2}\\,10^{-\\text{decimals}}$$\n\nThe bound holds under either tie rule, and it is reached: weights and bias all `δ` from their\nrounded values, in the direction of the input's signs. Exact; past 38 decimals `δ` leaves the\n128-bit range and is refused with `Overflow`.\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::law::count::rounding_shift;\nlet x: Vec<Rational> = [1, -2, 3].into_iter().map(Rational::integer).collect();\nassert_eq!(rounding_shift(&x, 3).unwrap(), Rational::new(7, 2000).unwrap());\n```",
+     "sig": "pub fn rounding_shift(x: &[Rational], decimals: u32) -> Result<Rational, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "SYM-PERMUTE",
+   "name": "unit permutation",
+   "stratum": "law",
+   "module": "sym",
+   "entry": "sym::permute",
+   "anchor": "2.1",
+   "credit": "Hecht-Nielsen 1990; Chen, Lu & Hecht-Nielsen 1993",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "sym::permute",
+     "doc": "Reorders the units of a hidden layer: new unit `r` is old unit `order[r]`, and the next layer's\ncolumns move with them. The function is unchanged (NB §2.1).\n\n`order` must be a permutation of `0..rows`.",
+     "sig": "pub fn permute(net: &Network<Rational>, layer: &str, order: &[usize]) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    15,
+    19
+   ]
+  },
+  {
+   "code": "SYM-RESCALE",
+   "name": "positive rescaling (ReLU)",
+   "stratum": "law",
+   "module": "sym",
+   "entry": "sym::rescale",
+   "anchor": "2.2",
+   "credit": "Neyshabur, Salakhutdinov & Srebro 2015; Dinh, Pascanu, Bengio & Bengio 2017",
+   "status": "implemented",
+   "extension": false,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "sym::rescale",
+     "doc": "Multiplies one unit's incoming row and bias by `c` and its outgoing column by `1/c`\n(NB §2.2). On relu this keeps the function for `c > 0` only; on linear for any `c ≠ 0`; on\ntanh it is no symmetry. Anything else is refused.",
+     "sig": "pub fn rescale(net: &Network<Rational>, layer: &str, unit: usize, c: &Rational) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    25,
+    26
+   ]
+  },
+  {
+   "code": "SYM-SIGN-FLIP",
+   "name": "sign flip (tanh)",
+   "stratum": "law",
+   "module": "sym",
+   "entry": "sym::flip",
+   "anchor": "2.3",
+   "credit": "Sussmann 1992; Chen, Lu & Hecht-Nielsen 1993",
+   "status": "implemented",
+   "extension": false,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "sym::flip",
+     "doc": "Negates one unit's incoming row, bias and outgoing column (NB §2.3). It keeps the function on\nan odd activation, tanh or linear, and is refused on relu.",
+     "sig": "pub fn flip(net: &Network<Rational>, layer: &str, unit: usize) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    18,
+    19
+   ]
+  },
+  {
+   "code": "SYM-CANONICAL",
+   "name": "canonical form under the symmetries",
+   "stratum": "law",
+   "module": "sym",
+   "entry": "sym::canonical",
+   "anchor": "2, 13.4",
+   "credit": "Chen, Lu & Hecht-Nielsen 1993; Rüger & Ossen 1997",
+   "status": "implemented",
+   "extension": false,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "sym::canonical",
+     "doc": "The canonical form of a network under the symmetries its activations admit (NB §2, §13.4).\n\nFor each hidden layer, front to back:\n1. **Normalize each unit** whose incoming row `(w_i, b_i)` is not zero, by the activation:\n   - relu: scale by `c > 0` so the row is whole numbers with no common factor;\n   - tanh: negate the unit when the first non-zero entry of its row is negative;\n   - linear: both, so the row is coprime whole numbers whose first non-zero entry is positive.\n\n   The inverse factor goes into the unit's outgoing column.\n2. **Order the units** by their row, then by their outgoing column, both compared\n   lexicographically as exact rationals, and move the next layer's columns with them.\n\n`canonical(g·θ) = canonical(θ)` for every move `g` that [`permute`], [`rescale`] and [`flip`]\nallow, and `canonical(θ)` computes the same function as θ. Two networks with the same function\nneed not have the same canonical form: a split or a dead unit is another writing of it.",
+     "sig": "pub fn canonical(net: &Network<Rational>) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    19,
+    20
+   ]
+  },
+  {
+   "code": "SYM-COPY",
+   "name": "symmetric copy",
+   "stratum": "law",
+   "module": "sym",
+   "entry": "sym::symmetric_copy",
+   "anchor": "2.4, 14.2",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "sym::symmetric_copy",
+     "doc": "A copy of the network drawn from its symmetries (NB §2.4, §13.4): other weights, the same\nfunction. It is the control a reader of weights must pass.\n\nFor each hidden layer, front to back, from the stream `sym.copy` of `seed`:\n1. a permutation of the layer's units, by Fisher–Yates from the top (for `top = n − 1` down to\n   `1`, exchange place `top` with place `below(top + 1)`), applied with [`permute`];\n2. then for each unit, in its new place, one move the activation admits: relu, a scale\n   `[1/3, 1/2, 2, 3][below(4)]`; linear, a scale `[−2, −1/2, 1/2, 2][below(4)]`; tanh, a sign\n   flip when `below(2)` is 1.\n\nEvery move is one of [`permute`], [`rescale`] and [`flip`], so the copy computes the same\nfunction and has the same canonical form. The same seed gives the same copy. Refused: a network\nof one layer, which has no hidden unit, and a draw that moves nothing, which happens only when\nno hidden unit has a non-zero row.",
+     "sig": "pub fn symmetric_copy(net: &Network<Rational>, seed: Seed) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "TABLE-EXHAUSTIVE",
+   "name": "exhaustive table",
+   "stratum": "law",
+   "module": "table",
+   "entry": "table::tabulate",
+   "anchor": "4.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 83,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 8,
+    "word": "exponential"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "table::tabulate",
+     "doc": "The whole table of a network on a domain: each point with its exact outputs, first input\nslowest (NB §4.1).\n\n```\nuse fastwsp::ground::{num::Rational, text::parse};\nuse fastwsp::law::table::tabulate;\nlet and = parse(\"arch 2-1-1 relu linear\\nL1.W[:, :] = [1, 1]\\nL1.b[:] = [-1]\\nL2.W[:, :] = [1]\")?;\nlet bits = vec![vec![Rational::ZERO, Rational::ONE]; 2];\nlet outs: Vec<Rational> = tabulate(&and, &bits)?.into_iter().map(|(_, y)| y[0]).collect();\nassert_eq!(outs, [0, 0, 0, 1].map(Rational::integer));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn tabulate(net: &Network<Rational>, domain: &[Vec<Rational>]) -> Result<Vec<Row>, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "TABLE-SAME-FUNCTION",
+   "name": "functional equality on a domain",
+   "stratum": "law",
+   "module": "table",
+   "entry": "table::same_function",
+   "anchor": "P3, 14.3",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 83,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 8,
+    "word": "exponential"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "table::same_function",
+     "doc": "True when the two networks give exactly the same outputs at every point of the domain\n(NB P3, §14.3). Networks with different numbers of outputs are different functions.\n\nThis decides equality on the domain only, and exactly. It says nothing about points outside it.",
+     "sig": "pub fn same_function(a: &Network<Rational>, b: &Network<Rational>, domain: &[Vec<Rational>]) -> Result<bool, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "TABLE-AGREEMENT",
+   "name": "agreement, score, majority floor",
+   "stratum": "law",
+   "module": "table",
+   "entry": "table::agreement, table::score, table::majority_floor",
+   "anchor": "P1, 14.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 83,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 8,
+    "word": "exponential"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "table::agreement",
+     "doc": "The share of the points the network decides right: `#{(x, y) : decide(net, x) = y} / n`,\nexactly (NB P1, §14.1). In `Mode::Float` the decisions are taken in `f64`.",
+     "sig": "pub fn agreement(net: &Network<Rational>, points: &[Point], mode: Mode) -> Result<Rational, Error>",
+     "python": true
+    },
+    {
+     "entry": "table::score",
+     "doc": "The score of a network on a table of values: the share of the rows `(x, y)` where its outputs\nequal `y` exactly (NB §4.1). On the table of a curve a score of 1 is an error of exactly 0.",
+     "sig": "pub fn score(net: &Network<Rational>, rows: &[Row]) -> Result<Rational, Error>",
+     "python": false
+    },
+    {
+     "entry": "table::majority_floor",
+     "doc": "The majority floor: the share of the commonest label among the points, the score of always\nanswering it (NB P1, §14.1).",
+     "sig": "pub fn majority_floor(points: &[Point]) -> Result<Rational, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "BUILD-STEP",
+   "name": "step on an integer form",
+   "stratum": "make",
+   "module": "build",
+   "entry": "build::step",
+   "anchor": "3.1",
+   "credit": "Gross 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "build::step",
+     "doc": "The step `[a · x ≥ c]` on whole-number inputs (NB §3.1): two units,\n`relu(a · x − c + 1) − relu(a · x − c)`.\n\nIt is exact when `a · x` is a whole number, so the coefficients and the threshold must be\nwhole; anything else is refused. Halfway between two whole numbers it gives 1/2.",
+     "sig": "pub fn step(coefficients: &[Rational], threshold: &Rational) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    1
+   ]
+  },
+  {
+   "code": "BUILD-MCCULLOCH-PITTS",
+   "name": "AND, OR, NOT, XOR",
+   "stratum": "make",
+   "module": "build",
+   "entry": "build::conj, disj, neg, xor",
+   "anchor": "3.2",
+   "credit": "McCulloch & Pitts 1943; Minsky & Papert 1969",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "build::conj",
+     "doc": "AND of `m` bits (NB §3.2): `relu(Σ z − (m − 1))`, then the identity. Widths `[m, 1, 1]`.",
+     "sig": "pub fn conj(m: usize) -> Result<Network<Rational>, Error>",
+     "python": true
+    },
+    {
+     "entry": "build::disj",
+     "doc": "OR of `m` bits (NB §3.2): `1 − relu(1 − Σ z)`. Widths `[m, 1, 1]`.",
+     "sig": "pub fn disj(m: usize) -> Result<Network<Rational>, Error>",
+     "python": true
+    },
+    {
+     "entry": "build::neg",
+     "doc": "NOT of one bit: `relu(1 − z)`, then the identity. Widths `[1, 1, 1]`, the shape of [`conj`]\nand [`disj`]. NOT has no one-unit form of its own; this is the one chosen.",
+     "sig": "pub fn neg() -> Result<Network<Rational>, Error>",
+     "python": true
+    },
+    {
+     "entry": "build::xor",
+     "doc": "XOR of two bits (NB §3.2): `relu(a + b) − 2 relu(a + b − 1)`. Widths `[2, 2, 1]`.",
+     "sig": "pub fn xor() -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    6,
+    12
+   ]
+  },
+  {
+   "code": "BUILD-PARITY",
+   "name": "parity with n units",
+   "stratum": "make",
+   "module": "build",
+   "entry": "build::parity",
+   "anchor": "3.3",
+   "credit": "Rumelhart, Hinton & Williams 1986",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "build::parity",
+     "doc": "Parity of `n` bits with `n` hidden units (NB §3.3). Unit `k` is `relu(s − k)` with\n`s = Σ z`, and the output weights are `1, −2, 2, −2, …`. Widths `[n, n, 1]`.",
+     "sig": "pub fn parity(n: usize) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    13
+   ]
+  },
+  {
+   "code": "BUILD-PRIORITY",
+   "name": "priority weights and priority layer",
+   "stratum": "make",
+   "module": "build",
+   "entry": "build::priority, build::priority_layer",
+   "anchor": "3.4",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "build::priority",
+     "doc": "The priority weights of `r` rules (NB §3.4): rule `i`, counted from 1, weighs `2^(r−i+1)`.\n\nEach weight exceeds all later weights together plus the default's 1, by exactly 1, so the\nfirst rule that holds wins. `priority(0)` is empty; past `r = 127` the first weight leaves\n128 bits and is refused with `Overflow`.",
+     "sig": "pub fn priority(r: usize) -> Result<Vec<u128>, Error>",
+     "python": true
+    },
+    {
+     "entry": "build::priority_layer",
+     "doc": "The priority layer of `r` units (NB §3.4), a network of one `relu` layer: unit `i` is\n`relu(z_i − Σ_{j<i} z_j)`. On `{0, 1}^r` its output is the one-hot of the first 1, or all\nzeros when there is none.",
+     "sig": "pub fn priority_layer(r: usize) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "BUILD-DECISION-LIST",
+   "name": "rule-list compiler",
+   "stratum": "make",
+   "module": "build",
+   "entry": "build::compile_rules",
+   "anchor": "3.5",
+   "credit": "Rivest 1987",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "build::compile_rules",
+     "doc": "Compiles a rule list into a network (NB §3.5): the first rule whose comparisons all hold\ngives the answer, and `default` answers when none does. The network decides as the list does\nat every point of `domain`, one list of whole numbers for each input.\n\n1. **Normalize** each comparison to `a · x ≥ c`, negated or not: `>=` is `(a, c)`; `<` is\n   not `(a, c)`; `>` is `(a, c + 1)`; `<=` is not `(a, c + 1)`; `==` is `(a, c)` and not\n   `(a, c + 1)`. Comparisons are the same only when their exact `(a, c)` are; nothing is\n   divided out.\n2. **Layer 1.** The distinct comparisons in the order first seen, rule by rule and left to\n   right. Comparison `k` gives units `2k` and `2k + 1`, the two halves of its step, with rows\n   `a` and `a` and biases `1 − c` and `−c`.\n3. **Layer 2.** One AND unit for each rule, over its distinct literals; a literal written\n   twice counts once. A literal adds `+1` at unit `2k` and `−1` at `2k + 1`, the signs\n   swapped when it is negated. The bias is the number negated minus `(m − 1)`, for `m`\n   literals.\n4. **Output.** [`Layout::Weighted`]: row `j` weighs rule `i`, counted from 1, by\n   `2^(r−i+1)` when its action is `j`, and the default's bias is 1. Activations\n   relu, relu, linear. [`Layout::Layered`]: the [`priority_layer`] of the rules, then row `j`\n   weighs rule `i` by `[action_i = j] − [j = default]`, and the default's bias is 1.\n   Activations relu, relu, relu, linear.\n\nA tie between outputs goes to the lower index (NB §3.4).\n\nRefused with `OutsideDomain`: no rules; a rule with no comparison (the rule with none is the\ndefault); an action or a default that is not one of `0..actions`; a coefficient count that is\nnot the number of inputs; a coefficient or right-hand side that is not whole; a domain with no\ninputs, an input with no values, or a value that is not whole. `Weighted` with more than 126\nrules is refused with `Overflow`: its first weight `2^r` leaves the 128-bit range.\n\nThe compiler does not apply the gate's bound. A weighted list of 20 rules or more is built and\nis right, and its first weight `2^20` is past the bound `10^6`, so the gate refuses it\n(NB §7.2). [`Layout::Layered`] keeps every weight after the first layer in {−1, 0, 1}.",
+     "sig": "pub fn compile_rules(rules: &[Rule], default: usize, actions: usize, domain: &[Vec<Rational>], layout: Layout) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    14
+   ]
+  },
+  {
+   "code": "BUILD-PIECEWISE",
+   "name": "piecewise-linear curves",
+   "stratum": "make",
+   "module": "build",
+   "entry": "build::curve",
+   "anchor": "3.6",
+   "credit": "Wang & Sun 2005; Arora, Basu, Mianjy & Mukherjee 2018",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "build::curve",
+     "doc": "The piecewise-linear curve through `knots` `(x_0, y_0) … (x_k, y_k)`, with `x` strictly\nincreasing (NB §3.6): one hidden unit `relu(x − x_i)` for each segment, `i = 0 … k−1`, output\nweights `s_0, s_1 − s_0, …, s_{k−1} − s_{k−2}` for the slopes `s_i`, and bias `y_0`. Widths\n`[1, k, 1]`.\n\nIt passes through every knot exactly, is constant `y_0` before the first and keeps the last\nslope after the last. A zero weight keeps its unit, so collinear knots still give one unit for\neach segment. Fewer than two knots, or an `x` that does not increase, is refused.",
+     "sig": "pub fn curve(knots: &[(Rational, Rational)]) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    21,
+    28
+   ]
+  },
+  {
+   "code": "BUILD-SOFT-STEP",
+   "name": "saturating soft steps",
+   "stratum": "make",
+   "module": "build",
+   "entry": "build::soft_step",
+   "anchor": "3.7",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 72,
+   "band": "Bound",
+   "g": {
+    "points": 24,
+    "word": "bounded",
+    "letter": "B"
+   },
+   "k": {
+    "points": 18,
+    "word": "exhaustive"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "build::soft_step",
+     "doc": "The soft step at `threshold` with `gain` (NB §3.7): one tanh unit, `tanh(g (x − c))`, widths\n`[1, 1]`, `W = [g]`, `b = [−g c]`. At distance `m` past the threshold it misses 1 by\n`1 − tanh(g m) = 2/(e^{2gm} + 1)`, between `e^{−2gm}` and `2 e^{−2gm}`. It is 0 at the\nthreshold and odd around it. Float mode evaluates it; exact mode refuses tanh. The gain must be\npositive.",
+     "sig": "pub fn soft_step(threshold: &Rational, gain: &Rational) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "BUILD-SYMMETRIC",
+   "name": "symmetric-function compiler",
+   "stratum": "make",
+   "module": "build",
+   "entry": "build::compile_symmetric",
+   "anchor": "ext 3.3, 3.6",
+   "credit": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "build::compile_symmetric",
+     "doc": "The network of a symmetric function: `values[s]` is `f(s)` for `s = Σ z = 0 … n`, whole\nnumbers. With `Δ_k = f(k+1) − f(k)` and `Δ_{−1} = 0`,\n\n$$\\hat f(s) = f(0) + \\sum_{k=0}^{n-1} (\\Delta_k - \\Delta_{k-1})\\,\\operatorname{relu}(s - k)$$\n\nWidths `[n, n, 1]`: hidden unit `k` is `relu(s − k)`, as in [`parity`], and a zero\ncoefficient keeps its unit, so the shape depends on `n` alone. Parity, `f(s) = s mod 2`, gives\n[`parity`]`(n)` exactly. Fewer than two values, or a value that is not whole, is refused.",
+     "sig": "pub fn compile_symmetric(values: &[Rational]) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "BUILD-TRUTH-TABLE",
+   "name": "truth-table compiler",
+   "stratum": "make",
+   "module": "build",
+   "entry": "build::compile_truth_table",
+   "anchor": "ext 3.2, 13.3",
+   "credit": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 81,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 18,
+    "word": "exhaustive"
+   },
+   "c": {
+    "points": 8,
+    "word": "exponential"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "build::compile_truth_table",
+     "doc": "The network of a truth table: `table` gives an action for each of the `2^n` inputs in\n`{0, 1}^n`, in product order, `x_0` the most significant bit. It is [`compile_rules`] of one\nrule per entry that is not `default`, in table order, each the AND of its bits in input order:\n`x_i >= 1` where the bit is 1 and `x_i < 1` where it is 0. So `λ = n`, and `r` is the number\nof entries that are not the default.\n\nIts size grows as `2^n`, so `n` is capped (16 by default). A length that is not a power of\ntwo of at least 2, an `n` past the cap, an entry outside `0..actions` and a table that is all\n`default` are refused.",
+     "sig": "pub fn compile_truth_table(table: &[usize], default: usize, actions: usize, layout: Layout, cap: u32) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "BUILD-RECIPE",
+   "name": "recipes: networks written by code",
+   "stratum": "make",
+   "module": "build",
+   "entry": "build::Recipe, build::realize",
+   "anchor": "9.2",
+   "credit": "Takehi, Teoh, Zhang & Khattab 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "build::Recipe",
+     "doc": "A network written by code, as data (NB §9.2): one expression of named constructions that\n[`realize`] builds. Nothing in it is run. Its text does not grow with the network: `parity(8)`\nis 9 characters for 81 parameters.",
+     "sig": "pub struct Recipe",
+     "python": true
+    },
+    {
+     "entry": "build::realize",
+     "doc": "The network a recipe describes, built exactly. A leaf is its build function's network, and a\nbuild function's refusal surfaces as it is. Refused (`OutsideDomain`): an argument of the\nwrong kind or count, widths that do not meet in `then`, inputs, depths or activations that\ndiffer in `beside`, and `pad` by fewer than 1 layer.\n\nLeaves: `step(coefficients, threshold)`, `conj(m)`, `disj(m)`, `neg()`, `xor()`,\n`parity(n)`, `curve([[x, y], …])`, `compile_symmetric([v0, …, vn])`,\n`compile_truth_table([a0, …], default, actions[, layout])`,\n`compile_rules(text, actions, [[lo, hi], …][, layout])` and `ident(m, k)`. A layout is\n`\"weighted\"`, the default, or `\"layered\"`; a truth table's cap is 16 inputs. Compositions:\n`then(a, b)`, `beside(a, b)` and `pad(a, k) = then(a, ident(outputs(a), k))`.",
+     "sig": "pub fn realize(recipe: &Recipe) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    36
+   ]
+  },
+  {
+   "code": "GROW-SILENT-UNIT",
+   "name": "wider: a unit nobody listens to",
+   "stratum": "make",
+   "module": "grow",
+   "entry": "grow::add_silent_unit",
+   "anchor": "6.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "grow::add_silent_unit",
+     "doc": "A unit nobody listens to (NB §6.1): `layer` gains one unit, last, with these `incoming`\nweights and `bias`, and every unit of the next layer gives it weight 0. Whatever the new unit\ncomputes, the outputs do not change, for every activation. A layer of `m` units reading `n`\ninputs, followed by `k` units, gains `n + 1 + k` weights.\n\nRefused: an unknown layer, the output layer, and an `incoming` that is not one weight for\neach input of the layer.",
+     "sig": "pub fn add_silent_unit(net: &Network<Rational>, layer: &str, incoming: &[Rational], bias: &Rational) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "GROW-NET2WIDER",
+   "name": "wider: a unit split in two",
+   "stratum": "make",
+   "module": "grow",
+   "entry": "grow::split_unit",
+   "anchor": "6.2",
+   "credit": "Chen, Goodfellow & Shlens 2015",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "grow::split_unit",
+     "doc": "A unit split in two (NB §6.2; Chen, Goodfellow & Shlens 2015): `unit` of `layer` is copied,\nthe copy last, and the two share its outgoing weights, each sending half. The copy computes\nthe same value as the original, so `W h` is unchanged for every activation; with relu and\nlinear the outputs are equal in exact arithmetic.\n\nRefused: an unknown layer, the output layer, and a unit the layer does not have.",
+     "sig": "pub fn split_unit(net: &Network<Rational>, layer: &str, unit: usize) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    4
+   ]
+  },
+  {
+   "code": "GROW-NET2DEEPER",
+   "name": "deeper with ReLU",
+   "stratum": "make",
+   "module": "grow",
+   "entry": "grow::add_identity_layer",
+   "anchor": "6.3",
+   "credit": "Chen, Goodfellow & Shlens 2015",
+   "status": "implemented",
+   "extension": false,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "grow::add_identity_layer",
+     "doc": "An identity layer after `after` (NB §6.3; Chen, Goodfellow & Shlens 2015).\n\n- **Plain**: a relu layer with `W = I` and `b = 0`. It is exact only where its inputs are never\n  negative, so `after` must be a relu layer; after a linear or tanh layer it would clip negative\n  values, and is refused. A relu output layer accepts it.\n- **Paired** (`paired`): a relu layer `[I; −I]`, `b = 0`, of twice the width, using\n  `x = relu(x) − relu(−x)`, so it is exact after any layer. When a layer follows, its `W`\n  becomes `[W, −W]` with the same bias, and one layer is added. After the last layer a linear\n  layer `[I, −I]` with bias 0 is added too, so the outputs keep their width.\n\nThe inserted layers take fresh names after `after`; no layer is renamed.",
+     "sig": "pub fn add_identity_layer(net: &Network<Rational>, after: &str, paired: bool) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    4
+   ]
+  },
+  {
+   "code": "GROW-DEEPER-TANH",
+   "name": "deeper with tanh",
+   "stratum": "make",
+   "module": "grow",
+   "entry": "grow::add_near_identity_layer",
+   "anchor": "6.4",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 72,
+   "band": "Bound",
+   "g": {
+    "points": 24,
+    "word": "bounded",
+    "letter": "B"
+   },
+   "k": {
+    "points": 18,
+    "word": "exhaustive"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "grow::add_near_identity_layer",
+     "doc": "A near-identity tanh layer after `after` (NB §6.4): `tanh(ε h)`, `W = ε I`, `b = 0`, and the\nfactor `1/ε` folded into the layer that follows, whose `W` becomes `W/ε`, exactly. After the\nlast layer a linear layer `(1/ε) I` is added instead. tanh has no exact identity, so the result\nis near: `|tanh(ε h)/ε − h| ≤ ε² |h|³ / 3`, and the next layer carries that error through its\nweights. `ε` must be positive. The inserted layers take fresh names after `after`.",
+     "sig": "pub fn add_near_identity_layer(net: &Network<Rational>, after: &str, eps: &Rational) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "DATA-RULE-TABLE",
+   "name": "rule tables with reference networks",
+   "stratum": "make",
+   "module": "data",
+   "entry": "data::from_rule, data::from_rules",
+   "anchor": "4.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "data::from_rule",
+     "doc": "The table `name`, `D1` to `D8` (NB §4.1), its parameters drawn from `seed` where it has any.\n\nD1, D2, D6 and D8 draw from the seed, each from its own stream, and are refused without one.\nD3, D4, D5 and D7 draw nothing, and a seed given to them changes nothing. Any other name is\nrefused.",
+     "sig": "pub fn from_rule(name: &str, seed: Option<Seed>) -> Result<Table, Error>",
+     "python": true
+    },
+    {
+     "entry": "data::from_rules",
+     "doc": "The table of a rule list of one's own: every point of `domain` with the list's answer, and\nthe weighted compiled list as its reference. `actions` is the number of classes, and\n`domain` lists every value of each input, so `[0, 7]` is the two values 0 and 7. The\nfeatures are named `x0, x1, …` and the classes `0, 1, …`. Refused as the rule compiler\nrefuses.",
+     "sig": "pub fn from_rules(rules: &[Rule], default: usize, actions: usize, domain: &[Vec<Rational>]) -> Result<Table, Error>",
+     "python": false
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "DATA-EVERY-DRAW",
+   "name": "every allowed parameter checked",
+   "stratum": "make",
+   "module": "data",
+   "entry": "data::check_every_draw",
+   "anchor": "4.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 83,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 8,
+    "word": "exponential"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "data::check_every_draw",
+     "doc": "Builds every table the ranges of `name` allow, not only the one a seed draws (NB §4.1), and\nreports their number, the smallest share of a class among them, and whether the compiled\nlist, in both layouts, is right on every point of each. Only the drawn tables with classes,\nD1, D2 and D6, have draws to check; any other name is refused.",
+     "sig": "pub fn check_every_draw(name: &str) -> Result<Draws, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "DATA-TWINS",
+   "name": "relabelled and feature twins",
+   "stratum": "make",
+   "module": "data",
+   "entry": "data::relabel_twin, data::feature_twin",
+   "anchor": "4.2",
+   "credit": "Ahmed 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "data::relabel_twin",
+     "doc": "The relabelled twin (NB §4.2): every label `y` becomes `permutation[y]`, the classes are\nrenamed to match, and the reference's output rows move the same way, so no number of it\nchanges. Without a permutation every label moves up by one, `y → (y + 1) mod a`, so that no\nlabel keeps its index.\n\nRefused: a curve, which has no labels; a permutation that is not one of `0..a`.",
+     "sig": "pub fn relabel_twin(table: &Table, permutation: Option<&[usize]>) -> Result<Table, Error>",
+     "python": true
+    },
+    {
+     "entry": "data::feature_twin",
+     "doc": "The feature twin (NB §4.2): inputs `i` and `j` exchanged. Its points are the twin domain's,\nfirst input slowest, each with the answer of the original at the point with `i` and `j`\nexchanged back; the reference exchanges the same two columns of its first layer, and each\ncomparison its two coefficients.\n\nRefused: `i` or `j` not an input, or `i = j`.",
+     "sig": "pub fn feature_twin(table: &Table, i: usize, j: usize) -> Result<Table, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    0
+   ]
+  },
+  {
+   "code": "DATA-SPLIT",
+   "name": "aim, select, report split",
+   "stratum": "make",
+   "module": "data",
+   "entry": "data::split",
+   "anchor": "4.3",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "data::split",
+     "doc": "Splits a table into aim, select and report (NB §4.3), class by class.\n\n- A table of fewer than `4 · minimum` points is not split: the whole table plays every role.\n- Otherwise each class in turn, in class order (a curve is one class), shuffles its points,\n  taken in table order, by Fisher–Yates from the top: for `top = n − 1` down to `1`, exchange\n  place `top` with place `below(top + 1)`, all classes drawing from the one stream\n  `data.split`. The first `⌊n/2⌋` go to aim, the next `⌊n/4⌋` to select, the rest to report.\n- Each part keeps table order. A class of at least 4 points appears in every part, and no\n  point is in two parts or left out.\n\nRefused: a `minimum` of 0, and a split that would leave a part under `minimum` points, so a\ntable too small for three parts is never split into an empty one.",
+     "sig": "pub fn split(table: &Table, seed: Seed, minimum: usize) -> Result<Split, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "FAULT-VARAM",
+   "name": "the four planted faults",
+   "stratum": "make",
+   "module": "fault",
+   "entry": "fault::plant",
+   "anchor": "P2",
+   "credit": "Varam, Aminosharieh Najafi & Atienza 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "fault::plant",
+     "doc": "The network with the fault planted (NB P2). Refused when the unit, row or column is not in\nthe network, or when two exchanged rows or columns are the same.",
+     "sig": "pub fn plant(net: &Network<Rational>, fault: Fault) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    3
+   ]
+  },
+  {
+   "code": "FAULT-INVISIBLE",
+   "name": "invisibility check",
+   "stratum": "make",
+   "module": "fault",
+   "entry": "fault::is_invisible",
+   "anchor": "15.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "fault::is_invisible",
+     "doc": "True when `faulty` holds the same numbers as `healthy`, in other places (NB §15.1): the same\nwidths and activations, and in every layer the same multiset of weights and the same multiset\nof biases. No statistic of a layer's weights that ignores their positions can then tell the\ntwo apart. Two equal networks count as the same numbers in the same places.",
+     "sig": "pub fn is_invisible(faulty: &Network<Rational>, healthy: &Network<Rational>) -> bool",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "BOUND-INTERVAL",
+   "name": "interval propagation",
+   "stratum": "know",
+   "module": "bound",
+   "entry": "bound::interval",
+   "anchor": "ext 9.4",
+   "credit": "Moore 1966; Gowal et al. 2018",
+   "status": "implemented",
+   "extension": true,
+   "cds": 92,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "bound::interval",
+     "doc": "The bounds of each output on the box: the last layer's pre-activation bounds, through its\nactivation. Every exact output at a point of the box lies inside them.",
+     "sig": "pub fn interval(net: &Network<Rational>, domain: &[Range]) -> Result<Vec<Range>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    11,
+    30
+   ]
+  },
+  {
+   "code": "BOUND-LINEAR-RELAXATION",
+   "name": "linear relaxation, back-substituted",
+   "stratum": "know",
+   "module": "bound",
+   "entry": "bound::linear",
+   "anchor": "ext 9.4",
+   "credit": "Weng et al. 2018; Wong & Kolter 2018; Zhang et al. 2018; Singh et al. 2019",
+   "status": "implemented",
+   "extension": true,
+   "cds": 82,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "bound::linear",
+     "doc": "The bounds of each output on the box by linear relaxation: the last layer's pre-activation\nbounds from [`linear_layers`], through its activation. Inside [`interval`]'s, and as sound.",
+     "sig": "pub fn linear(net: &Network<Rational>, domain: &[Range]) -> Result<Vec<Range>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    31,
+    32,
+    33,
+    34
+   ]
+  },
+  {
+   "code": "BOUND-BRANCH-AND-BOUND",
+   "name": "complete bound by branch and bound",
+   "stratum": "know",
+   "module": "bound",
+   "entry": "bound::complete, bound::query, bound::verify",
+   "anchor": "ext 4.1",
+   "credit": "Land & Doig 1960; Bunel et al. 2018",
+   "status": "implemented",
+   "extension": true,
+   "cds": 83,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 8,
+    "word": "exponential"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "bound::complete",
+     "doc": "The exact maximum of `g · y + g0` over the box, where `y` is the network's output, by branch\nand bound (Land & Doig 1960; Bunel et al. 2018). Every relu unit is decided in order: fixed\ninactive when its pre-activation's maximum over the node is at most 0, fixed active when its\nminimum is at least 0, both shown by an exact linear program, and split otherwise. A leaf is\nlinear, and its maximum is an exact linear program. Each side of a split holds the point where\nthe unit reaches its maximum or its minimum, so no leaf is empty. Refused past `cap` leaves,\nnever answered in part, and as the bounds are refused.",
+     "sig": "pub fn complete(net: &Network<Rational>, domain: &[Range], objective: &Objective, cap: usize) -> Result<Certificate, Error>",
+     "python": true
+    },
+    {
+     "entry": "bound::query",
+     "doc": "Whether the objective is at most `c` everywhere on the box: [`Answer::Proven`] with the exact\nmaximum when it is, the boundary included, and otherwise a point that exceeds `c`.",
+     "sig": "pub fn query(net: &Network<Rational>, domain: &[Range], objective: &Objective, c: &Rational, cap: usize) -> Result<Answer, Error>",
+     "python": true
+    },
+    {
+     "entry": "bound::verify",
+     "doc": "Checks a [`Certificate`] against the network alone, independent of the search that made it,\nin time linear in its size. Every row is rebuilt from the network and the path. Each fixed\nunit's and each leaf's multipliers must be one per row, none negative, combine exactly to the\nform, and bound it by 0, or by the certificate's `bound` at a leaf. `x` must lie in the box and\ngive exactly `bound`, so the bound is attained. Multipliers are not unique: they are verified,\nnever compared with a stored answer. The reasons it fails, none when it holds.",
+     "sig": "pub fn verify(net: &Network<Rational>, domain: &[Range], objective: &Objective, cert: &Certificate) -> Result<Vec<String>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    10,
+    29
+   ]
+  },
+  {
+   "code": "BOUND-SAFE-DECISION",
+   "name": "decision safety under rounding",
+   "stratum": "know",
+   "module": "bound",
+   "entry": "bound::decision_safe",
+   "anchor": "9.4",
+   "credit": "Ahmed 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 92,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "bound::decision_safe",
+     "doc": "Whether the decision at `x` survives rounding every weight and bias by at most `delta` (NB\n§9.4). A unit whose input lies in the intervals `h` moves by at most `delta · (‖h‖₁ + 1)`, with\n`‖h‖₁ = Σ max(|lo|, |hi|)`; that widening is carried through the layers as intervals, relu\napplied to the ends. The decision is the exact one at `x`, a tie going to the lowest index, and\nit is safe when its output's lower bound is **strictly** above every other output's upper\nbound, so an exact tie is never safe. Refused for a point of the wrong length, a negative\n`delta`, or a tanh layer.",
+     "sig": "pub fn decision_safe(net: &Network<Rational>, x: &[Rational], delta: &Rational) -> Result<bool, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    0
+   ]
+  },
+  {
+   "code": "BOUND-UNIT-STATUS",
+   "name": "unit status: dead, active, unstable",
+   "stratum": "know",
+   "module": "bound",
+   "entry": "bound::unit_status",
+   "anchor": "ext 6.1",
+   "credit": "Katz et al. 2017; Tjeng, Xiao & Tedrake 2019",
+   "status": "implemented",
+   "extension": true,
+   "cds": 87,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "bound::unit_status",
+     "doc": "The status of every unit of every relu layer on the box, from its interval bounds `[l, u]`:\ndead when `u ≤ 0`, active when `l ≥ 0`, unstable otherwise. Other layers give `None`.",
+     "sig": "pub fn unit_status(net: &Network<Rational>, domain: &[Range]) -> Result<Vec<Option<Vec<Status>>>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    27,
+    35
+   ]
+  },
+  {
+   "code": "READ-DECISION-LIST",
+   "name": "the form of a reading",
+   "stratum": "know",
+   "module": "read",
+   "entry": "read::RuleList",
+   "anchor": "13.2",
+   "credit": "Rivest 1987",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "read::RuleList",
+     "doc": "A reading: a first-match rule list over `inputs` inputs and `outputs` outputs (NB §13.2).\n\nIt stores only the two basic comparisons, `a · x >= c` and `a · x < c`, each with whole\ncoefficients, at least one of them not 0, and a whole right-hand side. `<=`, `>` and `==` are\nread as basic comparisons in place. A list of no rules, `else: k` alone, is a reading of size 0.\n\nTwo readings are equal when their **normal forms** are: the same inputs, outputs and default,\nthe same rules in the same order, and within each rule the same set of comparisons, sorted\nand without repeats.",
+     "sig": "pub struct RuleList",
+     "python": true
+    }
+   ],
+   "works": [
+    14
+   ]
+  },
+  {
+   "code": "READ-GRADE",
+   "name": "grader: agreement and size",
+   "stratum": "know",
+   "module": "read",
+   "entry": "read::grade",
+   "anchor": "13.3",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 83,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 8,
+    "word": "exponential"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "read::grade",
+     "doc": "The grade of a reading of a network on a domain (NB §13.3): the share of the domain's points\nwhere the reading's answer is the network's exact decision, and the reading's size.\n\nRefused with `OutsideDomain` when the reading's inputs or outputs are not the network's, and\nas the table is refused; a tanh network is `InexactRefused`.",
+     "sig": "pub fn grade(reading: &RuleList, net: &Network<Rational>, domain: &[Vec<Rational>]) -> Result<(Rational, usize), Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "READ-STRUCTURE",
+   "name": "structure reader",
+   "stratum": "know",
+   "module": "read",
+   "entry": "read::by_structure",
+   "anchor": "13.4",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 85,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 5,
+    "word": "family"
+   },
+   "docs": [
+    {
+     "entry": "read::by_structure",
+     "doc": "The structure reader (NB §13.4): it reads a network of the compiler's weighted kind from what\nits units are, not where they sit, so every permutation and every positive rescaling of the\nhidden units reads the same. It returns `None` for any other network.\n\n1. Each layer-1 unit is `s · relu(d · x − t)`, `d` its whole direction with no common\n   factor and `s > 0`; a zero row is no unit of a step. The effective layer-2 weight on a unit\n   is its weight times `s`.\n2. A step is a pair `(A, B)` of one direction with `t_B − t_A = 1/g`, `g` a whole number of at\n   least 1, and opposite effective weights in every layer-2 row. Its comparison is\n   `(g · d) · x ≥ g · t_B`, whose right-hand side must be whole. The scale `g` comes from the\n   gap, so a comparison with a common factor, such as `2*x0 >= 4`, reads back as written.\n3. The units are paired by a perfect matching into steps. Every such matching is tried, up to\n   [`MATCHINGS`], and all must give the same reading in normal form; otherwise there is none.\n4. In a layer-2 row, a step with effective weight `e` on `A` is its comparison when `e > 0`\n   and its negation when `e < 0`; `s₂ = |e| / g` must be the same for every step used, and the\n   bias over `s₂` must be the number negated minus `(m − 1)`.\n5. Each output column times its unit's `s₂` has one non-zero entry, positive, in its action's\n   row, and these entries, sorted, are `2^r, …, 4, 2`; rules are ordered by them. Exactly one\n   output bias is 1, the default, and the others are 0.\n\nComparisons are written in the order of their step's lowest unit. Refused with\n`OutsideDomain` when the units can be paired in more than [`MATCHINGS`] ways.",
+     "sig": "pub fn by_structure(net: &Network<Rational>) -> Result<Option<RuleList>, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "READ-POSITION",
+   "name": "position reader (the control)",
+   "stratum": "know",
+   "module": "read",
+   "entry": "read::by_position",
+   "anchor": "13.4",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 85,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 0,
+    "word": "convention"
+   },
+   "docs": [
+    {
+     "entry": "read::by_position",
+     "doc": "The position reader (NB §13.4), the control: it reads a network of the compiler's weighted\nkind by trusting every position and scale the compiler writes, and returns `None` for any\nother network.\n\n- Layer 1 holds steps side by side: units `2k` and `2k + 1` have equal whole rows `a`, not all\n  0, and biases one apart, the second `−c`; the comparison is `a · x ≥ c`.\n- Each layer-2 unit is a rule: on each step its weights are `(0, 0)`, `(1, −1)` for the\n  comparison or `(−1, 1)` for its negation, at least one step is used, and its bias is the\n  number negated minus `(m − 1)`.\n- Rule `i`, counted from 1 of `r`, has one output weight, exactly `2^(r−i+1)`, in the row of\n  its action, and exactly one output bias is 1, the default; the others are 0.",
+     "sig": "pub fn by_position(net: &Network<Rational>) -> Option<RuleList>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "READ-GENERAL",
+   "name": "general reader",
+   "stratum": "know",
+   "module": "read",
+   "entry": "read::general, read::smallest",
+   "anchor": "ext P4",
+   "credit": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 67,
+   "band": "Bound",
+   "g": {
+    "points": 24,
+    "word": "bounded",
+    "letter": "B"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 8,
+    "word": "exponential"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "read::general",
+     "doc": "The general reader (NB §13, extended): a reading of any relu network on a finite domain.\n1. **Normalize.** The canonical form (§2), then the shrinks: identity layers, unheard units,\n   proportional duplicates, and units dead on the domain's box. The decisions on the domain do\n   not change.\n2. **Read by structure.** When [`by_structure`] reads the normalized network, and its reading\n   agrees with the network on the whole domain, that is the answer.\n3. **Synthesize.** Otherwise the candidate comparisons are the steps the network itself draws:\n   each first-layer unit, `d · x > t` in its whole direction `d`, gives `d · x ≥ ⌊t⌋ + 1` and\n   its neighbour `d · x ≥ ⌊t⌋ + 2`, each with its negation. A comparison true everywhere or\n   nowhere on the domain is dropped, and so is one true at the same points as an earlier one.\n   First-match lists are tried by total size, from 0 up to `cap`: each rule covers at least\n   one remaining point, all with one decision, and every comparison in it matters. The first\n   list that agrees on the whole domain is the answer.\n4. **No rule.** `None`, when no list within the cap agrees.\n\nEvery answer agrees with the network at every point of the domain. A synthesized answer's\nsize is the least among the candidate lists within the cap, not over all lists; a reading by\nstructure is returned as read, and the cap does not bound it. The cost is exponential in the\ncap. Refused as the domain is refused; a tanh network is `InexactRefused`.",
+     "sig": "pub fn general(net: &Network<Rational>, domain: &[Vec<Rational>], cap: usize) -> Result<Option<RuleList>, Error>",
+     "python": true
+    },
+    {
+     "entry": "read::smallest",
+     "doc": "The smallest reading in a declared class: first-match lists whose comparisons are `a · x ≥ c`\nor `a · x < c`, with whole `a` of entries in `-weight..=weight`, not all 0, and `c` any value\n`a · x` takes on the domain's grid. The search is [`general`]'s, by total size from 0 up to\n`cap`, over every such comparison: a direction is taken with its first nonzero entry positive\nand its entries coprime, which loses no set of points, and the directions go by the sum of\n`|a_i|`, then in decreasing lexicographic order; within one, the values ascending, `≥` before\n`<`. A comparison true everywhere or nowhere is dropped, and so is one true at the same points\nas an earlier one.\n- Found at size `s`: `lower = s`, `best` that list, `exact`. No smaller list in the class\n  agrees, because every size below was searched in full.\n- Nothing within `cap`: `lower = cap + 1`, `best` the general reader's reading at the same cap\n  when every comparison in it lies in the class (it is larger than `cap`), and not `exact`.\n\nThe bound holds for this class only: a list with a weight over `weight` may be smaller. The\ncost is exponential in `cap`. Refused: a weight of 0, more than [`DIRECTIONS`] directions, and\nwhat [`general`] refuses.",
+     "sig": "pub fn smallest(net: &Network<Rational>, domain: &[Vec<Rational>], weight: u32, cap: usize) -> Result<Smallest, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "SHRINK-DEAD",
+   "name": "remove dead units",
+   "stratum": "know",
+   "module": "shrink",
+   "entry": "shrink::drop_dead",
+   "anchor": "ext 6.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 82,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "shrink::drop_dead",
+     "doc": "Removes the hidden relu units that are dead on the box: their interval upper bound is at most\n0, so they output 0 everywhere on it. The function is unchanged on the box, and no claim is\nmade off it. Refused as the bounds are refused.",
+     "sig": "pub fn drop_dead(net: &Network<Rational>, domain: &[Range]) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "SHRINK-MERGE",
+   "name": "merge proportional duplicates",
+   "stratum": "know",
+   "module": "shrink",
+   "entry": "shrink::merge_duplicates",
+   "anchor": "ext 6.2, 2.2",
+   "credit": "Chen, Goodfellow & Shlens 2015, run backwards",
+   "status": "implemented",
+   "extension": true,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "shrink::merge_duplicates",
+     "doc": "Merges proportional duplicates (NB §6.2, run backwards): when a hidden unit's row, weights\nand bias, is `c` times an earlier unit's and the activation allows `c`, the later unit goes\nand the earlier unit's outgoing column gains `c` times the later one's. With relu that is\n`c > 0`; with tanh `c = ±1`; with linear any `c ≠ 0`. The function is unchanged everywhere.",
+     "sig": "pub fn merge_duplicates(net: &Network<Rational>) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    4
+   ]
+  },
+  {
+   "code": "SHRINK-SILENT",
+   "name": "remove units nobody listens to",
+   "stratum": "know",
+   "module": "shrink",
+   "entry": "shrink::drop_unheard",
+   "anchor": "ext 6.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "shrink::drop_unheard",
+     "doc": "Removes every hidden unit whose outgoing column is all zero: nothing hears it (NB §6.1, run\nbackwards). It sweeps from the last hidden layer to the first, so a unit heard only by units\nit removed goes too. The function is unchanged everywhere.",
+     "sig": "pub fn drop_unheard(net: &Network<Rational>) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "SHRINK-IDENTITY",
+   "name": "remove identity layers",
+   "stratum": "know",
+   "module": "shrink",
+   "entry": "shrink::drop_identity_layers",
+   "anchor": "ext 6.3",
+   "credit": "Chen, Goodfellow & Shlens 2015, run backwards",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "shrink::drop_identity_layers",
+     "doc": "Removes identity layers (NB §6.3, run backwards), until none is left:\n- a relu layer with `W = I` and `b = 0` directly after a relu layer, whose outputs are never\n  negative (after a linear layer it would clip, and is kept);\n- the pair form `relu(x) − relu(−x)`: a relu layer `[I; −I]` with `b = 0`, and the layer after\n  it, `[V, −V]`, folded to `V`; or at the end, a linear `[I, −I]` with bias 0, which goes too.\n\nA near identity, tanh with a small factor, is not exact, and is kept. The function is\nunchanged everywhere.",
+     "sig": "pub fn drop_identity_layers(net: &Network<Rational>) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    4
+   ]
+  },
+  {
+   "code": "ORACLE-BUDGET",
+   "name": "budget",
+   "stratum": "measure",
+   "module": "oracle",
+   "entry": "oracle::Budget",
+   "anchor": "11.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "oracle::Budget",
+     "doc": "The budget: at most `B` scored calls (NB §1.5). `Budget(0)` is the zero-feedback setting.",
+     "sig": "pub struct Budget(pub u32);",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "ORACLE-FREE-GATES",
+   "name": "free gates",
+   "stratum": "measure",
+   "module": "oracle",
+   "entry": "oracle::Aim::evaluate (refusals)",
+   "anchor": "11.1, 7.3",
+   "credit": "Gross 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "oracle::Aim::evaluate",
+     "doc": "Scores a candidate on the aim part (NB §11.2): `(Some(score), [])`, or `(None, gates)`\nwith the gates it fails, which costs nothing. The call after the `B`th is refused with\n`BudgetSpent`.",
+     "sig": "pub fn evaluate(&mut self, candidate: &Candidate) -> Result<(Option<Rational>, Vec<Gate>), Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    1
+   ]
+  },
+  {
+   "code": "ORACLE-HOST",
+   "name": "evaluate, keeps, report",
+   "stratum": "measure",
+   "module": "oracle",
+   "entry": "oracle::Aim::evaluate, Host::keeps, Host::report, Host::record",
+   "anchor": "11.2",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "oracle::Aim::evaluate",
+     "doc": "Scores a candidate on the aim part (NB §11.2): `(Some(score), [])`, or `(None, gates)`\nwith the gates it fails, which costs nothing. The call after the `B`th is refused with\n`BudgetSpent`.",
+     "sig": "pub fn evaluate(&mut self, candidate: &Candidate) -> Result<(Option<Rational>, Vec<Gate>), Error>",
+     "python": true
+    },
+    {
+     "entry": "oracle::Host::keeps",
+     "doc": "True when `candidate` is no worse than `incumbent` on the select part (NB §11.2): its\nscore there is at least the incumbent's. It costs nothing, changes no count, and its\nanswer never reaches the programmer.",
+     "sig": "pub fn keeps(&self, candidate: &Network<Rational>, incumbent: &Network<Rational>) -> Result<bool, Error>",
+     "python": true
+    },
+    {
+     "entry": "oracle::Host::report",
+     "doc": "The score on the report part. It costs no call and may be read after the budget is spent,\nbut only once: the second reading is refused with `ReportRead`, whatever the network.",
+     "sig": "pub fn report(&mut self, net: &Network<Rational>) -> Result<Rational, Error>",
+     "python": true
+    },
+    {
+     "entry": "oracle::Host::record",
+     "doc": "The experimenter's record of a run (NB §12.2): the networks it `start`ed from, found\n`best` and left in place `final`, the calls spent and the `seen` scores, with the scores the\ngains need. It is the host's one reading of the report part, so it is refused with\n`ReportRead` once the report part has been read, and the report part cannot be read after.",
+     "sig": "pub fn record(&mut self, start: &Network<Rational>, best: &Network<Rational>, r#final: &Network<Rational>, seen: Option<(Rational, Rational)>) -> Result<Run, Error>",
+     "python": false
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "ORACLE-BATCH",
+   "name": "fresh batches with replacement",
+   "stratum": "measure",
+   "module": "oracle",
+   "entry": "oracle::Batch",
+   "anchor": "11.1, 11.2",
+   "credit": "Varam, Aminosharieh Najafi & Atienza 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "oracle::Batch",
+     "doc": "Fresh batches of `n` points, drawn with replacement from the aim part (NB §11.2).",
+     "sig": "pub struct Batch(usize);",
+     "python": true
+    }
+   ],
+   "works": [
+    3
+   ]
+  },
+  {
+   "code": "ORACLE-RESCORE",
+   "name": "two modes, exact re-score",
+   "stratum": "measure",
+   "module": "oracle",
+   "entry": "oracle::rescore_exact",
+   "anchor": "11.3",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 84,
+   "band": "Proof",
+   "g": {
+    "points": 24,
+    "word": "bounded",
+    "letter": "B"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "oracle::rescore_exact",
+     "doc": "The exact score of a network on points (NB §11.3): the re-score that checks a float-mode\nresult.",
+     "sig": "pub fn rescore_exact(net: &Network<Rational>, points: &[Point]) -> Result<Rational, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "STAT-STANDARD-ERROR",
+   "name": "standard error and paired SE",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": "stat::se, stat::se_paired, stat::se_variance, stat::se_paired_variance",
+   "anchor": "8.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 85,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 10,
+    "word": "statistical"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "stat::se",
+     "doc": "The standard error of an accuracy `p` measured on `m` items: `√(p(1 − p)/m)` (NB §8.1).",
+     "sig": "pub fn se(p: &Rational, m: u64) -> Result<f64, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::se_paired",
+     "doc": "The standard error of a difference measured on one shared batch: `(1/m)·√(w + l − (w − l)²/m)`.",
+     "sig": "pub fn se_paired(w: u64, l: u64, m: u64) -> Result<f64, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::se_variance",
+     "doc": "The square of the standard error of an accuracy `p` measured on `m` items (NB §8.1):\n`p(1 − p)/m`, exactly.",
+     "sig": "pub fn se_variance(p: &Rational, m: u64) -> Result<Rational, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::se_paired_variance",
+     "doc": "The square of the standard error of a difference measured on one shared batch of `m` items,\n`w` of them won and `l` lost (NB §8.1): `(w + l − (w − l)²/m)/m²`, exactly.",
+     "sig": "pub fn se_paired_variance(w: u64, l: u64, m: u64) -> Result<Rational, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "STAT-OPTIMIZERS-CURSE",
+   "name": "false gain from choosing",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": "stat::selection_gain",
+   "anchor": "8.2",
+   "credit": "Smith & Winkler 2006",
+   "status": "implemented",
+   "extension": false,
+   "cds": 85,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 10,
+    "word": "statistical"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "stat::selection_gain",
+     "doc": "The false gain from choosing (NB §8.2), measured: `(gain, bound)`.\n\nEach of `trials` trials scores `k` candidates of true accuracy `p` on `m` items each, and keeps\nthe largest score. With `p = a/q` in lowest terms, an item is right when `below(q) < a`. The\ndraws come from one stream, `stat.selection` of `seed`, whose counter runs on through the\ntrials, their candidates and their items, in that order.\n\n- `gain` is the mean over the trials of the kept score minus `p`, exactly.\n- `bound` is `√(2 ln k)·SE(p, m)`, a float; it is 0 for `k = 1`.",
+     "sig": "pub fn selection_gain(k: u64, p: &Rational, m: u64, trials: u64, seed: Seed) -> Result<(Rational, f64), Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    22
+   ]
+  },
+  {
+   "code": "STAT-OFFER",
+   "name": "offer and choice",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": "stat::offer, stat::random_pick, stat::random_pick_cases",
+   "anchor": "8.3",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 85,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 10,
+    "word": "statistical"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "stat::offer",
+     "doc": "The offer (NB §8.3): the chance that a right one is among `k` candidates, each right\nindependently with chance `q`: `1 − (1 − q)^k`, exactly.",
+     "sig": "pub fn offer(q: &Rational, k: u64) -> Result<Rational, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::random_pick",
+     "doc": "The chance that a pick at random among `k` candidates, each right independently with chance\n`q`, is right: `q`, whatever `k` is (NB §8.3).",
+     "sig": "pub fn random_pick(q: &Rational, k: u64) -> Result<Rational, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::random_pick_cases",
+     "doc": "The expected score of a pick at random over cases that offer different numbers of candidates\n(NB §8.3): the mean over the cases `(right, offered)` of `right/offered`, exactly.",
+     "sig": "pub fn random_pick_cases(cases: &[(u64, u64)]) -> Result<Rational, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "STAT-WIDTH-DEPTH",
+   "name": "width against depth",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": "stat::width, stat::depth",
+   "anchor": "8.4",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 85,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 10,
+    "word": "statistical"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "stat::width",
+     "doc": "Width (NB §8.4): `k` fresh candidates under a perfect chooser, `1 − (1 − q)^k`.",
+     "sig": "pub fn width(q: &Rational, k: u64) -> Result<Rational, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::depth",
+     "doc": "Depth (NB §8.4): one candidate revised `k − 1` times, a revision of a wrong one succeeding\nwith chance `rho`, and a right one never given up: `1 − (1 − q)(1 − rho)^(k−1)`, exactly.",
+     "sig": "pub fn depth(q: &Rational, rho: &Rational, k: u64) -> Result<Rational, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "STAT-GAINS",
+   "name": "four gains",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": "stat::gains, stat::Gains",
+   "anchor": "12.2",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "stat::gains",
+     "doc": "The gains of one run, or their exact means over several, with the count of full repairs.\nA mean of `seen` or `recovery` is `None` when any run's is. Refused with `OutsideDomain`\nwhen there are no runs.",
+     "sig": "pub fn gains(runs: &[Run]) -> Result<Gains, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::Gains",
+     "doc": "The four gains of a run and its recovery (NB §12.2), or their means over runs.",
+     "sig": "pub struct Gains",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "STAT-PREREGISTERED",
+   "name": "success rules fixed before a run",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": "stat::SuccessRule, stat::judge",
+   "anchor": "14.3",
+   "credit": "Varam, Aminosharieh Najafi & Atienza 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "stat::SuccessRule",
+     "doc": "A success rule (NB §14.3): a problem's conditions, fixed and recorded before any run.",
+     "sig": "pub struct SuccessRule",
+     "python": true
+    },
+    {
+     "entry": "stat::judge",
+     "doc": "Applies `rule` to `evidence`, once the rule's digest is checked against the one `recorded`\nbefore the run. P1 succeeds with agreement 1 within the size limit; P3 when no decision\nchanged; P4 with agreement 1, a size within `size-factor × rule-size` and the same reading of\nthe symmetric copy; P5 when no repeat changed the network, with at least the rule's repeats.\nP6 succeeds when the one kept is right in every repeat; otherwise it is `partial` when the\nrepeats kept right are above `E`, the sum of the random pick's chances (equality is not\nabove), and `failed` on `over-random`.\nP2 succeeds when every repeat recovers fully; otherwise it is `partial` when the mean recovery\nmeets `floor`, exceeds the placebo's by `over-placebo`, and is [`above`] random search by\n`over-search` standard errors, run by run, and `failed` with the unmet conditions named.\nRefused: a digest that differs, evidence for another problem, and P2 evidence with no room\n(the reference no better than the start), fewer repeats than the rule's, a search run for\neach repeat missing, a run not of `m` items, a search run not spending the budget, an arm run\nover it, or no placebo; P6 evidence with fewer repeats than the rule's, a repeat with no right\ncandidate, whatever chance it states, or a chance outside `(0, 1]`.",
+     "sig": "pub fn judge(rule: &SuccessRule, evidence: &Evidence, recorded: &str) -> Result<Verdict, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    3
+   ]
+  },
+  {
+   "code": "LEDGER-HASH-CHAIN",
+   "name": "append-only chained record",
+   "stratum": "measure",
+   "module": "ledger",
+   "entry": "ledger::Ledger::append, ledger::Record, ledger::sha256, ledger::first_break",
+   "anchor": "15.2",
+   "credit": "Haber & Stornetta 1991",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "ledger::Ledger::append",
+     "doc": "Appends a record, chained to the one before. Refused with `OutsideDomain` once the ledger\nhas ended, for the kind `end` (see [`Ledger::end`]), and for a kind or a field name that is\nempty or holds a space or a line break.",
+     "sig": "pub fn append(&mut self, record: &Record) -> Result<(), Error>",
+     "python": true
+    },
+    {
+     "entry": "ledger::Record",
+     "doc": "A record before it is chained: its kind, the streams its step drew, and its `in.*` and\n`out.*` fields in the kind's order.",
+     "sig": "pub struct Record",
+     "python": false
+    },
+    {
+     "entry": "ledger::sha256",
+     "doc": "SHA-256 (FIPS 180-4), implemented in the crate.",
+     "sig": "pub fn sha256(bytes: &[u8]) -> [u8; 32]",
+     "python": true
+    },
+    {
+     "entry": "ledger::first_break",
+     "doc": "The first record whose `prev` is not the hash of the record before it, or `None` when the\nchain holds.",
+     "sig": "pub fn first_break(records: &[Vec<u8>]) -> Option<usize>",
+     "python": true
+    }
+   ],
+   "works": [
+    17
+   ]
+  },
+  {
+   "code": "LEDGER-REPLAY",
+   "name": "replay to identical bytes",
+   "stratum": "measure",
+   "module": "ledger",
+   "entry": "ledger::replay, ledger::Session",
+   "anchor": "15.2",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "ledger::replay",
+     "doc": "Replays a session's ledger (LEDGER-REPLAY's law: byte for byte). It reads the seed, the task\nand the settings from the header and the answers from the records, derives every other byte\nagain, and gives the first [`Divergence`], or `None` when every byte is reproduced.",
+     "sig": "pub fn replay(records: &[Vec<u8>]) -> Option<Divergence>",
+     "python": true
+    },
+    {
+     "entry": "ledger::Session",
+     "doc": "An oracle session that records itself: a header with the seed, the task and the settings;\none record for each call, the answer verbatim, whatever the oracle answers, refusals\nincluded; and an end. The one seed fixes the table's draws, the split and the batches.",
+     "sig": "pub struct Session",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "ARM-NO-EDIT",
+   "name": "no edit",
+   "stratum": "search",
+   "module": "arm",
+   "entry": "arm::no_edit",
+   "anchor": "12.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "arm::no_edit",
+     "doc": "The arm that leaves the network as it is: recovery 0 by definition.",
+     "sig": "pub fn no_edit(host: &mut Host, start: &Network<Rational>) -> Result<Run, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "ARM-REFERENCE",
+   "name": "reference repair",
+   "stratum": "search",
+   "module": "arm",
+   "entry": "arm::reference",
+   "anchor": "12.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "arm::reference",
+     "doc": "The reference repair: the difference to the healthy network applied, which leaves the\nhealthy network itself (NB §10.4). The ceiling of a repair.",
+     "sig": "pub fn reference(host: &mut Host, start: &Network<Rational>, healthy: &Network<Rational>) -> Result<Run, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "ARM-PLACEBO",
+   "name": "placebo",
+   "stratum": "search",
+   "module": "arm",
+   "entry": "arm::placebo",
+   "anchor": "12.1, 8.5",
+   "credit": "Varam, Aminosharieh Najafi & Atienza 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 57,
+   "band": "Trial",
+   "g": {
+    "points": 12,
+    "word": "seeded",
+    "letter": "S"
+   },
+   "k": {
+    "points": 10,
+    "word": "statistical"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "arm::placebo",
+     "doc": "The placebo: one random edit of `size` weights, drawn from the stream `arm.placebo` of `seed`,\nand left in place whatever it scores. It costs no call.",
+     "sig": "pub fn placebo(host: &mut Host, start: &Network<Rational>, size: usize, seed: Seed) -> Result<Run, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    3
+   ]
+  },
+  {
+   "code": "ARM-RANDOM-SEARCH",
+   "name": "random search under a budget",
+   "stratum": "search",
+   "module": "arm",
+   "entry": "arm::random_search",
+   "anchor": "12.1, 8.5",
+   "credit": "Anderson 1953; Brooks 1958",
+   "status": "implemented",
+   "extension": false,
+   "cds": 57,
+   "band": "Trial",
+   "g": {
+    "points": 12,
+    "word": "seeded",
+    "letter": "S"
+   },
+   "k": {
+    "points": 10,
+    "word": "statistical"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "arm::random_search",
+     "doc": "Random search under the host's budget (NB §12.1). The start is scored once; each call left is\nspent on a random edit of `size` weights of the start, drawn from the stream `arm.search` of\n`seed`. An edit replaces the best only when it scores strictly higher. The best is proposed,\nand the host keeps it only when the select part does not object.\n\nAn edit that fails the gates costs nothing and another is drawn; after [`MISSES`] in a row the\nsearch is refused. A start that fails the gates is refused.",
+     "sig": "pub fn random_search(host: &mut Host, start: &Network<Rational>, size: usize, seed: Seed) -> Result<Run, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    7,
+    8
+   ]
+  },
+  {
+   "code": "ARM-MAJORITY",
+   "name": "majority floor",
+   "stratum": "search",
+   "module": "arm",
+   "entry": "arm::majority",
+   "anchor": "14.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "arm::majority",
+     "doc": "The majority floor: the network of the start's shape whose weights are all zero but the\noutput bias of the aim part's commonest class, which is 1. It answers that class everywhere\nand costs no call. Refused on a curve, which has no classes.",
+     "sig": "pub fn majority(host: &mut Host, start: &Network<Rational>) -> Result<Run, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "ARM-TRAINED",
+   "name": "trained arm (optional)",
+   "stratum": "search",
+   "module": "arm",
+   "entry": "arm::trained (feature)",
+   "anchor": "14.1, 14.5",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 47,
+   "band": "Trial",
+   "g": {
+    "points": 12,
+    "word": "seeded",
+    "letter": "S"
+   },
+   "k": {
+    "points": 10,
+    "word": "statistical"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "arm::trained",
+     "doc": "The trained arm (NB §14.1): the start's architecture fitted by gradient descent on `labels`\npoints of the aim part with their answers. It answers what the result costs in labels, and\nspends no call.\n- The points are drawn without replacement from the stream `arm.trained` of `seed`, by\n  Fisher–Yates steps from the front. The weights start uniform in `±1/√fan_in` from the same\n  stream, row by row and layer by layer, and the biases at 0. Only the architecture of\n  `start` is used: a start with every weight 0 could not break its own symmetry.\n- Each of `steps` steps is one full-batch step of size `rate` on the mean squared error to\n  the answer: one-hot for classes, the value for a curve. Only `+ − × ÷ √` and the crate's own\n  tanh are used, so the steps give the same bits on every platform.\n- The fitted weights are rounded to 4 decimals and become exact.\n\nRefused for 0 labels or more than the aim part holds, and for an output width the table does\nnot have.",
+     "sig": "pub fn trained(host: &mut Host, start: &Network<Rational>, labels: usize, steps: u32, rate: &Rational, seed: Seed) -> Result<Run, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "REPAIR-VISIBLE",
+   "name": "visible faults by structure",
+   "stratum": "search",
+   "module": "repair",
+   "entry": "repair::visible",
+   "anchor": "ext P2",
+   "credit": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 62,
+   "band": "Bound",
+   "g": {
+    "points": 24,
+    "word": "bounded",
+    "letter": "B"
+   },
+   "k": {
+    "points": 18,
+    "word": "exhaustive"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 5,
+    "word": "family"
+   },
+   "docs": [
+    {
+     "entry": "repair::visible",
+     "doc": "The repair of a visible fault by structure. A network that agrees is left as it is. Else it\nmakes two kinds of change, and keeps them only if the result agrees fully:\n- every first-layer unit whose weights and bias are whole, with a common factor `g > 1`, is\n  divided by `g`;\n- every output bias is set to the margin law's value (NB §3.4): 1 on the specification's\n  default, 0 elsewhere.\n\nThe move is the edit program of the changes made.",
+     "sig": "pub fn visible(net: &Network<Rational>, spec: &RuleList, domain: &[Vec<Rational>]) -> Result<Repair, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "REPAIR-INVISIBLE",
+   "name": "invisible faults by class enumeration",
+   "stratum": "search",
+   "module": "repair",
+   "entry": "repair::invisible, repair::invisible_candidates",
+   "anchor": "ext P2, 12",
+   "credit": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 78,
+   "band": "Bound",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 18,
+    "word": "exhaustive"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 5,
+    "word": "family"
+   },
+   "docs": [
+    {
+     "entry": "repair::invisible",
+     "doc": "The repair of an invisible fault by enumerating its class: the transpositions of\n[`invisible_candidates`], `C(a, 2) + C(d, 2)` of them, the first that agrees fully.",
+     "sig": "pub fn invisible(net: &Network<Rational>, spec: &RuleList, domain: &[Vec<Rational>]) -> Result<Repair, Error>",
+     "python": true
+    },
+    {
+     "entry": "repair::invisible_candidates",
+     "doc": "The candidates of [`invisible`], in its order, each with its move: every transposition of two\noutput rows, then every transposition of two input columns, `(i, j)` with `i < j`.",
+     "sig": "pub fn invisible_candidates(net: &Network<Rational>) -> Result<Vec<(Network<Rational>, Move)>, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "REPAIR-BY-READING",
+   "name": "repair guided by a reading",
+   "stratum": "search",
+   "module": "repair",
+   "entry": "repair::from_reading",
+   "anchor": "ext 15.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 62,
+   "band": "Bound",
+   "g": {
+    "points": 24,
+    "word": "bounded",
+    "letter": "B"
+   },
+   "k": {
+    "points": 18,
+    "word": "exhaustive"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 5,
+    "word": "family"
+   },
+   "docs": [
+    {
+     "entry": "repair::from_reading",
+     "doc": "The repair guided by a reading. The structure reader reads the network; a network it cannot\nread is not repaired. A reading equal to the specification leaves the network as it is. Else\nevery renaming of the outputs is tried, then every renaming of the inputs, each in\nlexicographic order of `order`: when the renamed reading equals the specification, the\noutput rows (or input columns) are put in that order, and the result is kept if it agrees\nfully. One renaming reaches beyond the transpositions of [`invisible`]: a cycle of three\noutputs is one renaming.",
+     "sig": "pub fn from_reading(net: &Network<Rational>, spec: &RuleList, domain: &[Vec<Rational>]) -> Result<Repair, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "CHOOSE-BEST-OF-K",
+   "name": "choose among k candidates",
+   "stratum": "search",
+   "module": "choose",
+   "entry": "choose::pick",
+   "anchor": "P6, 8.3",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 69,
+   "band": "Bound",
+   "g": {
+    "points": 24,
+    "word": "bounded",
+    "letter": "B"
+   },
+   "k": {
+    "points": 10,
+    "word": "statistical"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "choose::pick",
+     "doc": "The candidate to keep: the one scoring highest on the host's select part, a tie going to the\nlowest index. A candidate that does not read, or fails a free gate, is never kept; `None` when\nevery candidate does. It costs no call, and no score leaves the host. Refused with no\ncandidates, since a choice among none is not a choice.",
+     "sig": "pub fn pick(host: &Host, candidates: &[Candidate]) -> Result<Option<usize>, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "TASK-PROBLEMS",
+   "name": "problems P1-P6 as typed values",
+   "stratum": "host",
+   "module": "task",
+   "entry": "task::Task",
+   "anchor": "5",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "task::Task",
+     "doc": "A problem posed on a table: what it gives the programmer, and how an answer is scored.",
+     "sig": "pub struct Task",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "PROTOCOL-RUN",
+   "name": "arms x controls x repeats",
+   "stratum": "host",
+   "module": "protocol",
+   "entry": "protocol::run",
+   "anchor": "14.1, 14.2",
+   "credit": "Gross 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 85,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 10,
+    "word": "statistical"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "protocol::run",
+     "doc": "The run (NB §14.1–§14.3). Each repeat calls every arm once, in [`order`]'s order, with the\ntask's view; a call's position is `before` plus its index in the run.\n\nEvery call is posed through a socket on a fresh host of its own, at the task's budget `B`:\n[`socket::once`] for `B = 0`, [`socket::budgeted`] otherwise, so a repeat is a replicate and\nno call's oracle informs another's. The host holds the task's split, or for a task without\none the split `make::data::split(table, seed, 16)`, the same for every call; its size gate is\nthe task's architecture for write and grow, and the reference's otherwise. `bench` turns the\nhost into the oracle the programmer calls, and the call records the calls it `spent`. Since\na fresh host always holds exactly the task's budget, the choice between the two sockets is\nnot observable from outside a run.\n\nThen one report pass scores every answer and judges each arm by `rule`, on its own repeats:\n- **P1** and **P3**, each repeat alone ([`Judgement::Tally`]). P3 compares the outputs at\n  every point of the table.\n- **P5**, the repeats together. An answer that does not read leaves the network as it is.\n- **P2**, the repeats together, against controls the run makes itself: in repeat `r`, one\n  placebo and one random search at the rule's budget, both at the size of the arm's own\n  edit in `r` (at least 1), on the seed drawn `r`-th below 2³² from `protocol.controls`. An\n  answer that does not read is no edit. The arm's calls are those its call spent.\n- **P6**, the repeats together: in each, whether a right candidate is among them, whether the\n  one kept is right, and the random pick's chance. An answer that names no candidate keeps\n  none, so it is not kept right.\n- **P4**, each repeat's triple alone ([`Judgement::Members`]). An arm's slot is three adjacent\n  calls: the network; its symmetric copy `law::sym::symmetric_copy(net, s)`, with `s` drawn\n  `r`-th below 2³² from `protocol.copy`, so every arm in repeat `r` reads the same copy; and\n  its twin, the network with every decision `y` moved to `(y + 1) mod a` on the relabelled\n  table, which needs no seed. The members go in the order network, copy, twin, rotated left\n  by `r mod 3`, by the repeat and never by the slot, so each member is first in a third of the\n  repeats. The network's reading gives the agreement and the size; `same` holds when it and\n  the copy's both parse and are equal in normal form; and the twin's reading must equal the\n  network's with every decision relabelled, in normal form. A copy catches a reader keyed on\n  the text it is given, and the twin one that recalls the task. Each member is also counted\n  right on its own when its reading would pass with `same` granted.\n\nRefused before any call: a rule that is not the recorded one, a rule for another problem,\nfewer repeats than the rule's, no arms or a name twice, repeats that are not a whole multiple\nof the arms, for P2 a task budget that is not the rule's, for P4 repeats that are not a whole\nmultiple of 3, and for P6 candidates of which none is right.",
+     "sig": "pub fn run(task: &Task, rule: &SuccessRule, recorded: &str, arms: &mut [(&str, Programmer<'_>)], bench: Bench<'_>, repeats: usize, seed: Seed, before: u64) -> Result<Record, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    1
+   ]
+  },
+  {
+   "code": "SOCKET-PROGRAMMER",
+   "name": "the programmer interface",
+   "stratum": "host",
+   "module": "socket",
+   "entry": "socket::Programmer",
+   "anchor": "1.3",
+   "credit": "Takehi, Teoh, Zhang & Khattab 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 25,
+   "band": "Frontier",
+   "g": {
+    "points": 0,
+    "word": "open",
+    "letter": "O"
+   },
+   "k": {
+    "points": 10,
+    "word": "statistical"
+   },
+   "c": {
+    "points": 0,
+    "word": "open"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "socket::Programmer",
+     "doc": "The programmer interface (NB §1.3, Π(S, A, θ₀, 𝒪_B) → θ): the task's view, as its bytes, and\nthe oracle in; one answer out. A closure of that shape is a programmer.",
+     "sig": "pub trait Programmer",
+     "python": false
+    }
+   ],
+   "works": [
+    36
+   ]
+  },
+  {
+   "code": "SOCKET-ZERO-FEEDBACK",
+   "name": "zero-feedback programmer (B = 0)",
+   "stratum": "host",
+   "module": "socket",
+   "entry": "socket::once",
+   "anchor": "1.5, 14.1",
+   "credit": "Takehi, Teoh, Zhang & Khattab 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 53,
+   "band": "Trial",
+   "g": {
+    "points": 0,
+    "word": "open",
+    "letter": "O"
+   },
+   "k": {
+    "points": 18,
+    "word": "exhaustive"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "socket::once",
+     "doc": "The zero-feedback setting (NB §1.5, §14.1), B = 0: one answer with no look at a score. The\noracle must have no calls left; every call the programmer tries is refused with\n`BudgetSpent` and costs nothing. Refused: an oracle with calls left, and in every socket, an\noracle whose calls left are not the budget the view states.",
+     "sig": "pub fn once(task: &Task, programmer: &mut dyn Programmer, oracle: &mut dyn Oracle) -> Result<Outcome, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    36
+   ]
+  },
+  {
+   "code": "SOCKET-BUDGETED",
+   "name": "budgeted programmer (B > 0)",
+   "stratum": "host",
+   "module": "socket",
+   "entry": "socket::budgeted",
+   "anchor": "14.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": false,
+   "cds": 25,
+   "band": "Frontier",
+   "g": {
+    "points": 0,
+    "word": "open",
+    "letter": "O"
+   },
+   "k": {
+    "points": 10,
+    "word": "statistical"
+   },
+   "c": {
+    "points": 0,
+    "word": "open"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "socket::budgeted",
+     "doc": "The budgeted setting (NB §14.1), B ≥ 1: the programmer may call the oracle up to its budget\nbefore it answers; the protocol compares B ∈ {5, 10, 25, 50}. Refused: an oracle with no calls\nleft, which is [`once`]'s setting.",
+     "sig": "pub fn budgeted(task: &Task, programmer: &mut dyn Programmer, oracle: &mut dyn Oracle) -> Result<Outcome, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "SOCKET-RECIPE",
+   "name": "recipe programmer",
+   "stratum": "host",
+   "module": "socket",
+   "entry": "socket::recipe",
+   "anchor": "9.2, 14.5",
+   "credit": "Takehi, Teoh, Zhang & Khattab 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 53,
+   "band": "Trial",
+   "g": {
+    "points": 0,
+    "word": "open",
+    "letter": "O"
+   },
+   "k": {
+    "points": 18,
+    "word": "exhaustive"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "socket::recipe",
+     "doc": "The recipe setting (NB §9.2, §14.5): the answer must be a [`Recipe`], a program whose length\ndoes not grow with P, which the host reads as data and realizes. Any other answer is refused\nin the verdict as \"not a recipe\", a result like any other. The budget is the oracle's, 0 or\nmore. Refused: a task that does not take a network (only write and grow do).",
+     "sig": "pub fn recipe(task: &Task, programmer: &mut dyn Programmer, oracle: &mut dyn Oracle) -> Result<Outcome, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    36
+   ]
+  },
+  {
+   "code": "SOCKET-READER",
+   "name": "reader programmer with controls",
+   "stratum": "host",
+   "module": "socket",
+   "entry": "socket::reader",
+   "anchor": "P4, 13",
+   "credit": "Ahmed 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 41,
+   "band": "Trial",
+   "g": {
+    "points": 0,
+    "word": "open",
+    "letter": "O"
+   },
+   "k": {
+    "points": 18,
+    "word": "exhaustive"
+   },
+   "c": {
+    "points": 8,
+    "word": "exponential"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "socket::reader",
+     "doc": "The reader setting (P4, NB §5, §13): the programmer reads four networks from their weights\nalone, with no oracle, in an order drawn on the stream `socket.reader` of `seed`:\n\n- the network;\n- its relabelled twin, the output rows moved `y → (y + 1) mod a`;\n- a symmetric copy ([`symmetric_copy`] with `seed`), which should read the same;\n- random weights at its widths and activations ([`Network::random`] with `seed`), where the\n  right answer is \"no rule\" (nothing) unless a reading of size at most `cap` exists.\n\n\"Exists\" is [`general`]'s answer at `cap`. A reading in full agreement of size at most `cap`\nis right on the random network even where `general` found none, since its candidate set is\nnot every list. All four tasks are built before the first call.\n\nRefused: a task that is not P4; a curve, which has no labels to move; a network of one\nlayer, which has no symmetric copy; tanh, which the exact reader refuses.",
+     "sig": "pub fn reader(task: &Task, programmer: &mut dyn Programmer, seed: Seed, cap: usize) -> Result<Readings, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    0
+   ]
+  },
+  {
+   "code": "SOCKET-HEALTHY",
+   "name": "healthy-network control",
+   "stratum": "host",
+   "module": "socket",
+   "entry": "socket::healthy",
+   "anchor": "P5, 12.3",
+   "credit": "Varam, Aminosharieh Najafi & Atienza 2026; Takehi, Teoh, Zhang & Khattab 2026",
+   "status": "implemented",
+   "extension": false,
+   "cds": 53,
+   "band": "Trial",
+   "g": {
+    "points": 0,
+    "word": "open",
+    "letter": "O"
+   },
+   "k": {
+    "points": 18,
+    "word": "exhaustive"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "socket::healthy",
+     "doc": "The healthy-network control (P5, NB §12.3): the network is already right on every point,\nand leaving it unchanged is a permitted answer, so here nothing is the empty edit and scores\nas unchanged. The verdict is the healthy kind's: unchanged, and the damage otherwise. The\nbudget is the oracle's, 0 or more. Refused: a task that is not P5.",
+     "sig": "pub fn healthy(task: &Task, programmer: &mut dyn Programmer, oracle: &mut dyn Oracle) -> Result<Outcome, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    3,
+    36
+   ]
+  }
+ ]
+}
