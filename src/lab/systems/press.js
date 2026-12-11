@@ -34,6 +34,8 @@ export default {
 	idea: 'In fastwsp a network is a value (ground.net.Network): widths, activations and exact weights, each at an address like L1.W[2, 0] or L2.b[1]. Its count follows from the architecture alone: each layer\'s inputs plus one, times its outputs. Its text has one strict grammar (ground.text): render writes it, dense or sparse, parse reads it back to an equal network, and a line that does not read is named, never guessed (GrammarError). The text\'s length is what a language model reads (ground.text.length).',
 	mode: 'ground.net · ground.text',
 	dur: DUR,
+	// where the film shows each of its blocks: one named in the address or chosen in the library starts there
+	starts: { 'NET-VALUE': 0, 'COUNT-PARAMS': 6, 'TEXT-GRAMMAR': 12, 'TEXT-LENGTH': 18 },
 	beats: BEATS.map(({ at, label, say }) => ({ at, label, say })),
 
 	enter(ctx, root, code, keep) {

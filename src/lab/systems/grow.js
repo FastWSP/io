@@ -16,9 +16,10 @@ const BEATS = [
 	{ at: 13, label: 'any share', say: 'Any share will do: **a** and **1 − a** add up to the old weight. Watch a run from 0 to 1, and the curve stay put.' },
 	{ at: 19, label: 'careless', say: 'Copy the cell and keep its way out **whole in both**, and the unit counts twice: the curve breaks at **48 of 65** points.' },
 	{ at: 25, label: 'deeper', say: 'One layer deeper: each new unit passes one old one on. **relu(h) = h**, since h is never negative: the same curve, at every point.' },
-	{ at: 31, label: 'yours', say: 'Tap a cell to split it, choose its share, go deeper, or let a silent unit bud.' },
+	{ at: 31, label: 'a silent unit', say: 'A **silent unit** buds: a new cell, relu(2x − 1), its way out **0**. It hears the input and adds nothing: the same curve at all **65 points**, and room to grow into later.' },
+	{ at: 37, label: 'yours', say: 'Tap a cell to split it, choose its share, go deeper, or let a silent unit bud.' },
 ];
-const DUR = 36;
+const DUR = 42;
 const NEAR = [[-6.2, 0, -1.2, 6.2, 2.7, 1.5], [-1.2, 0, -4.8, 1.2, 1.6, -3]];   // the dividing row and x before it, close
 // what the camera keeps in view: the dish with the cells on it, and the plate leaning behind it
 // the dish's oval, as three boxes from its long axis to its short (a box's empty corners would push the camera back)
@@ -48,6 +49,8 @@ export default {
 	idea: 'Net2Net (Chen, Goodfellow & Shlens 2015) grows a network without changing what it computes. Wider: copy a unit\'s way in, and share its way out between the two copies, a and 1 − a; the two halves add up to the old unit. Deeper: insert a layer that passes each unit on, the identity, which relu keeps since its inputs are never negative. A silent unit: any way in, its way out zero. Here the network is the library\'s own for its curve table (make.data D8, written for it, 1-4-1), each grown network is written as text, read by ground.text.parse and run exactly by ground.net.forward at all 65 points beside the original.',
 	mode: 'grow · ground.net',
 	dur: DUR,
+	// where the film shows each of its blocks: one named in the address or chosen in the library starts there
+	starts: { 'GROW-NET2WIDER': 0, 'GROW-NET2DEEPER': 25, 'GROW-SILENT-UNIT': 31 },
 	beats: BEATS.map(({ at, label, say }) => ({ at, label, say })),
 
 	enter(ctx, root, code, keep) {
@@ -225,7 +228,7 @@ export default {
 	// ---------------------------------------------------------------- the play and the camera
 	apply(t, ctx) {
 		if (ctx.touched) return;
-		const kind = t < 7 ? 'none' : t < 19 ? 'wider' : t < 25 ? 'careless' : t < 31 ? 'deeper' : 'wider';
+		const kind = t < 7 ? 'none' : t < 19 ? 'wider' : t < 25 ? 'careless' : t < 31 ? 'deeper' : t < 37 ? 'silent' : 'wider';
 		const a = t >= 13 && t < 19 ? SHARES[Math.min(4, Math.floor((t - 13) / 1.2))] : '1/2';
 		const key = `${kind}:${a}`;
 		if (key === S.key) return;

@@ -51,6 +51,8 @@ export default {
 	idea: 'fastwsp\'s make.build writes the old gates as two-layer networks, relu then linear: AND in five numbers, OR in five, NOT in four, XOR in nine. Here each one is written as text, read by the library (ground.text.parse) and run exactly (ground.net.forward), on the inputs the levers set and on all four tiles of the square. One unit draws one line across the square; XOR needs two.',
 	mode: 'make.build · ground.net',
 	dur: DUR,
+	// where the film shows each of its blocks: one named in the address or chosen in the library starts there
+	starts: { 'BUILD-MCCULLOCH-PITTS': 0, 'BUILD-STEP': 19, 'BUILD-TRUTH-TABLE': 28 },
 	beats: BEATS.map(({ at, label, say }) => ({ at, label, say })),
 
 	enter(ctx, root, code, keep) {

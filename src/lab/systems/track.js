@@ -41,6 +41,8 @@ export default {
 	idea: 'A score means something only beside its controls. fastwsp runs every arm of a problem against the same ones (search.arm): no edit, the reference answer (the ceiling), a placebo of the same size drawn at random (Varam, Aminosharieh Najafi & Atienza 2026), random search under the same budget (Anderson 1953; Brooks 1958) and the majority answer (the floor). The protocol (host.protocol, Gross 2026) runs every arm in every repeat in an order fixed by the seed before the run, a cyclic Latin square. Here the repair is P2 on the truck table, each answer scored by host.task as R; the placebo\'s and the search\'s edits are drawn here from the seed, named streams arm.placebo and arm.search.',
 	mode: 'search.arm · host.protocol',
 	dur: DUR,
+	// where the film shows each of its blocks: one named in the address or chosen in the library starts there
+	starts: { 'ARM-NO-EDIT': 6, 'ARM-REFERENCE': 11, 'ARM-PLACEBO': 16, 'ARM-RANDOM-SEARCH': 22, 'ARM-MAJORITY': 28, 'PROTOCOL-RUN': 33 },
 	beats: BEATS.map(({ at, label, say }) => ({ at, label, say })),
 
 	enter(ctx, root, code, keep) {

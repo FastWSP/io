@@ -95,6 +95,8 @@ main { max-width: var(--max); margin: 0 auto; padding: 18px clamp(16px, 3vw, 32p
 .bd.bd-law, rect.bd-law { background: var(--law); fill: var(--law); } .bd.bd-proof, rect.bd-proof { background: var(--proof); fill: var(--proof); }
 .bd.bd-bound, rect.bd-bound { background: var(--bound); fill: var(--bound); } .bd.bd-trial, rect.bd-trial { background: var(--trial); fill: var(--trial); }
 .bd.bd-frontier, rect.bd-frontier { background: var(--frontier); fill: var(--frontier); }
+/* a score's clock in a band's tag, a little larger than the swatch it replaces */
+.band .pie { width: 13px; height: 13px; margin: 0; }
 
 /* ── cards: a list of algorithms ── */
 .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
@@ -235,6 +237,7 @@ html:root[data-theme="dark"] .sw li a[aria-current="page"] .pie .pie-f { fill: v
 .ld-v { display: flex; align-items: center; gap: 8px; }
 .ld-v > b { font: 500 22px/1 var(--display); color: var(--fg); min-width: 40px; font-variant-numeric: tabular-nums; }
 .ld-v .band { font-size: 10px; padding: 3px 6px 3px 5px; }
+.ld-v .band .pie { width: 11px; height: 11px; }
 .ld-list { display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .ld-list a { padding: 3px 9px; border-radius: 999px; background: var(--card); border: 1px solid var(--rule); font-size: 13.5px; text-decoration: none; color: var(--body); white-space: nowrap; }
 .ld-list a:hover { border-color: var(--accent); color: var(--fg); }

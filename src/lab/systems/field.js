@@ -44,6 +44,8 @@ export default {
 	idea: 'fastwsp judges a network on every point of a finite domain, never a sample (law.table): its share right against the table, the floor any network reaches by always giving the commonest answer, and whether two networks are the same function, which holds only if they agree everywhere. Its eight rule tables (make.data, D1 to D8) each come with a network written for them, and make.data.split divides a table class by class, from the seed, into aim, select and report points, so the points a result is judged on are never the ones it was steered or chosen on.',
 	mode: 'make.data · law.table',
 	dur: DUR,
+	// where the film shows each of its blocks: one named in the address or chosen in the library starts there
+	starts: { 'TABLE-EXHAUSTIVE': 0, 'TABLE-AGREEMENT': 7, 'TABLE-SAME-FUNCTION': 19, 'DATA-SPLIT': 25, 'DATA-RULE-TABLE': 31 },
 	beats: BEATS.map(({ at, label, say }) => ({ at, label, say })),
 
 	enter(ctx, root, code, keep) {

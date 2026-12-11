@@ -46,6 +46,8 @@ export default {
 	idea: 'fastwsp\'s measure.stat.selection_gain(k, p, m, trials, seed) gives the false gain exactly: k candidates each right on a share p of m items, the best measured kept, averaged over the trials, minus p. It grows like √(2 ln k)·SE, where SE = √(p(1 − p)/m). The library\'s answer: choose among an aim part, score on a report part no choice has seen. Here the same draws run in the browser, trial by trial.',
 	mode: 'measure.stat · search.choose',
 	dur: DUR,
+	// where the film shows each of its blocks: one named in the address or chosen in the library starts there
+	starts: { 'STAT-OPTIMIZERS-CURSE': 0, 'CHOOSE-BEST-OF-K': 0, 'STAT-STANDARD-ERROR': 18 },
 	beats: BEATS.map(({ at, label, say }) => ({ at, label, say })),
 
 	enter(ctx, root, code, keep) {

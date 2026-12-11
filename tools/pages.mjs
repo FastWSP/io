@@ -63,14 +63,16 @@ const levelText = (k, word, lv) => {
   if (/^\*\*/.test(lv.meaning) || lv.meaning.toLowerCase().startsWith(name.toLowerCase())) return md(lv.meaning, { inline: true });
   return `<strong>${esc(cap(name))}${lv.letter ? ` (${lv.letter})` : ""}.</strong> ${md(lv.meaning, { inline: true })}`;
 };
-const bandTag = (name) => `<span class="band"><i class="bd bd-${name.toLowerCase()}"></i>${esc(name)}</span>`;
+// a band's tag: beside a score, the clock filled to it (as in the list of algorithms); a band alone (its legend, its
+// bar) keeps the swatch, since there is no score to fill
+const bandTag = (name, p = null) => `<span class="band">${p === null ? `<i class="bd bd-${name.toLowerCase()}"></i>` : pie(p)}${esc(name)}</span>`;
 // the four parts as one bar of 100: a slot as wide as each part can score, filled as far as this algorithm scores
 const SLOT = { g: 0, k: 40, c: 65, s: 85 };
 const wspdsBar = (c) => `<svg class="wb-bar" width="100%" height="12" role="img" aria-label="${KEYS.map((k) => `${k.toUpperCase()} ${c[k].points} of ${MAX[k]}`).join(", ")}">${KEYS.map((k) => `<rect class="slot" x="${SLOT[k]}%" y="0" width="${MAX[k] - 0.8}%" height="12" rx="3"/>${c[k].points ? `<rect class="wb-fill bd-${c.band.toLowerCase()}" x="${SLOT[k]}%" y="0" width="${Math.max(0.8, c[k].points - 0.8)}%" height="12" rx="3"><title>${PART[k][0]} ${c[k].points} of ${MAX[k]}: ${PART[k][2][c[k].word] || c[k].word}</title></rect>` : ""}`).join("")}</svg>`;
 // the score's box: the same on every algorithm's page and wherever an algorithm is shown with its score
 const wspdsBox = (c, { how = true } = {}) => `<aside class="wspds" aria-label="WSPDS ${c.cds} of 100, ${esc(c.band)}">
     <p class="wb-top"><a href="/wspds/">WSPDS</a><span>method ${METHOD.n} · fastwsp ${esc(V)}</span></p>
-    <p class="wb-score"><b>${c.cds}</b><span class="of">/ 100</span>${bandTag(c.band)}</p>
+    <p class="wb-score"><b>${c.cds}</b><span class="of">/ 100</span>${bandTag(c.band, c.cds)}</p>
     ${wspdsBar(c)}
     <ul class="wb-parts">${KEYS.map((k) => `<li><span class="wb-l" title="${esc(cap(partOf(k).name))}">${k.toUpperCase()}</span><span class="wb-n">${c[k].points}<small>/${MAX[k]}</small></span><span class="wb-w">${esc(PART[k][3][c[k].word] || c[k].word)}</span></li>`).join("")}</ul>
     <p class="wb-sum">${KEYS.map((k) => c[k].points).join(" + ")} = <b>${c.cds}</b></p>
@@ -143,7 +145,7 @@ const peopleLine = (c, { big = false } = {}) => {
   if (!c.works.length) return `<span class="own">written for fastwsp</span>`;
   return worksOf(c).map((w) => `<a class="who" href="/people/#${personId(w.people[0])}-${w.year}">${esc(named(w.people.length > 4 ? [w.people[0]] : w.people))}${w.people.length > 4 ? " et al." : ""}</a> <span class="yr">${w.year}</span>`).join(big ? '<span class="sep">·</span>' : "; ");
 };
-const badge = (c) => `<span class="band" title="WSPDS ${c.cds} of 100 · ${esc(c.band)}: ${esc(MEANS[c.band])}"><i class="bd bd-${c.band.toLowerCase()}"></i>${esc(c.band)} <b>${c.cds}</b></span>`;
+const badge = (c) => `<span class="band" title="WSPDS ${c.cds} of 100 · ${esc(c.band)}: ${esc(MEANS[c.band])}">${pie(c.cds)}${esc(c.band)} <b>${c.cds}</b></span>`;
 const PLAYMARK = { place: "a place of its own", scene: "a scene in the lab", tool: "a tool on the bench" };
 
 // its example, in three languages: a program each, read from examples/ and run by tools/examples.mjs, with what it printed
@@ -166,6 +168,7 @@ const editor = (c) => {
 };
 
 // a score as a little clock: the share of 100 filled from twelve o'clock round, so 25, 50, 75 read at a glance
+// WSPDS as a clock: the wedge from twelve o'clock is the score
 const pie = (p) => {
   const a = (Math.min(100, Math.max(0, p)) / 100) * 2 * Math.PI, x = (8 + 7 * Math.sin(a)).toFixed(2), y = (8 - 7 * Math.cos(a)).toFixed(2);
   const f = p >= 100 ? '<circle class="pie-f" cx="8" cy="8" r="7"/>' : p > 0 ? `<path class="pie-f" d="M8 8V1A7 7 0 ${p > 50 ? 1 : 0} 1 ${x} ${y}Z"/>` : "";
@@ -232,7 +235,7 @@ ${switcher(c)}
     <p>The <a href="/wspds/">Weight-Space Programming Determinism Score</a> measures ${esc((W.method.question || "how much of its result is fixed by mathematics inside the library, and how much is decided by something outside it?").replace(/\?$/, "."))} It is the sum of four parts.</p>
     <dl class="score-parts">${KEYS.map((k) => { const p = partOf(k), lv = levelOf(c, k), same = caps.filter((x) => x[k].points === c[k].points).length;
       return `<div class="sp"><dt><b>${k.toUpperCase()}</b> ${esc(cap(p.name))}${p.says ? `: <span>${esc(p.says)}</span>` : ""}</dt><dd><span class="sp-n">${c[k].points}<small> of ${MAX[k]}</small></span><span class="sp-m">${levelText(k, c[k].word, lv)} <a class="sp-same" href="/wspds/#${k}-${c[k].points}">${same} algorithm${same === 1 ? "" : "s"} score this</a></span></dd></div>`; }).join("")}</dl>
-    <p class="band-line"><span class="sum">${KEYS.map((k) => c[k].points).join(" + ")} = <b>${c.cds}</b></span>, in the band ${bandTag(c.band)} (${esc(bandOf(c.band).range)}). ${md(bandOf(c.band).meaning, { inline: true })} It is tested by ${TESTED[c.band]}.</p>
+    <p class="band-line"><span class="sum">${KEYS.map((k) => c[k].points).join(" + ")} = <b>${c.cds}</b></span>, in the band ${bandTag(c.band, c.cds)} (${esc(bandOf(c.band).range)}). ${md(bandOf(c.band).meaning, { inline: true })} It is tested by ${TESTED[c.band]}.</p>
     <p class="note">${(() => { const n = caps.filter((x) => x.cds === c.cds).length - 1; return n ? `<a href="/wspds/#score-${c.cds}">${n} other algorithm${n === 1 ? "" : "s"}</a> score ${c.cds}.` : `No other algorithm scores ${c.cds}.`; })()} Published at this score since fastwsp ${esc(sinceOf(c))}, by method ${METHOD.n}: <a href="/wspds/#releases">the record</a>.</p>
   </section>
   <section id="people" class="sec" aria-labelledby="people-h">
@@ -372,7 +375,7 @@ function wspdsPage() {
 <section class="sec" aria-labelledby="ladder-h">
   <h2 id="ladder-h">From deterministic to open</h2>
   <p>Every algorithm at its score. Each name opens its page, its playground and its score's box.</p>
-  <ol class="ladder">${values.map((v) => { const at = caps.filter((c) => c.cds === v); return `<li id="score-${v}"><span class="ld-v"><b>${v}</b>${bandTag(at[0].band)}</span><span class="ld-list">${at.map((c) => `<a href="/algorithms/${slug(c.code)}/" title="${esc(c.code)}: ${KEYS.map((k) => c[k].points).join(" + ")}">${esc(c.name)}</a>`).join("")}</span></li>`; }).join("")}</ol>
+  <ol class="ladder">${values.map((v) => { const at = caps.filter((c) => c.cds === v); return `<li id="score-${v}"><span class="ld-v"><b>${v}</b>${bandTag(at[0].band, v)}</span><span class="ld-list">${at.map((c) => `<a href="/algorithms/${slug(c.code)}/" title="${esc(c.code)}: ${KEYS.map((k) => c[k].points).join(" + ")}">${esc(c.name)}</a>`).join("")}</span></li>`; }).join("")}</ol>
 </section>
 
 <section class="sec" id="method" aria-labelledby="method-h">
@@ -407,7 +410,7 @@ function wspdsPage() {
   </div>
   <div class="table-wrap"><table class="scores" id="scores">
     <thead><tr><th scope="col" data-sort="name">Algorithm</th><th scope="col" data-sort="stratum">Stratum</th>${KEYS.map((k) => `<th scope="col" class="num" data-sort="${k}" title="${esc(cap(partOf(k).name))}, of ${MAX[k]}">${k.toUpperCase()}</th>`).join("")}<th scope="col" class="num" data-sort="cds" aria-sort="descending">WSPDS</th><th scope="col" data-sort="band">Band</th></tr></thead>
-    <tbody>${[...caps].sort(byScore).map((c) => `<tr data-band="${c.band}" data-find="${esc(`${c.name} ${c.code} ${c.stratum} ${c.module}`.toLowerCase())}" data-name="${esc(c.name)}" data-stratum="${L.strata.findIndex((t) => t.name === c.stratum)}" data-cds="${c.cds}" data-band-rank="${W.method.bands.findIndex((b) => b.band === c.band)}" ${KEYS.map((k) => `data-${k}="${c[k].points}"`).join(" ")}><th scope="row"><a href="/algorithms/${slug(c.code)}/">${esc(name(c))}</a><code>${esc(c.code)}</code></th><td>${esc(c.stratum)}</td>${KEYS.map((k) => `<td class="num" title="${esc(PART[k][2][c[k].word] || c[k].word)}">${c[k].points}</td>`).join("")}<td class="num"><b>${c.cds}</b></td><td>${bandTag(c.band)}</td></tr>`).join("")}</tbody>
+    <tbody>${[...caps].sort(byScore).map((c) => `<tr data-band="${c.band}" data-find="${esc(`${c.name} ${c.code} ${c.stratum} ${c.module}`.toLowerCase())}" data-name="${esc(c.name)}" data-stratum="${L.strata.findIndex((t) => t.name === c.stratum)}" data-cds="${c.cds}" data-band-rank="${W.method.bands.findIndex((b) => b.band === c.band)}" ${KEYS.map((k) => `data-${k}="${c[k].points}"`).join(" ")}><th scope="row"><a href="/algorithms/${slug(c.code)}/">${esc(name(c))}</a><code>${esc(c.code)}</code></th><td>${esc(c.stratum)}</td>${KEYS.map((k) => `<td class="num" title="${esc(PART[k][2][c[k].word] || c[k].word)}">${c[k].points}</td>`).join("")}<td class="num"><b>${c.cds}</b></td><td>${bandTag(c.band, c.cds)}</td></tr>`).join("")}</tbody>
   </table></div>
 </section>
 

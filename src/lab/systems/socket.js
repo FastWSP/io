@@ -61,6 +61,8 @@ export default {
 	idea: 'fastwsp poses its six problems (host.task, NB §5) to a programmer through one socket (socket::Programmer; Takehi, Teoh, Zhang & Khattab 2026). A person or a model is handed the problem\'s view, never the rule, and may ask an oracle how many aim points its answer decides right, within a budget of calls (oracle::Budget); then it sends one answer, scored on the report points. With B = 0 the answer goes blind. A healthy network posed as if broken is the control that catches a programmer who always edits (Varam, Aminosharieh Najafi & Atienza 2026), and offer and choice (stat::offer) tell whether a right answer was among the candidates and whether it was kept. The socket is the library\'s Rust and Python; here its loop is played over host.task, by a short script in the film and by you in yours.',
 	mode: 'host.task · socket',
 	dur: DUR,
+	// where the film shows each of its blocks: one named in the address or chosen in the library starts there
+	starts: { 'SOCKET-PROGRAMMER': 7, 'TASK-PROBLEMS': 0, 'ORACLE-BUDGET': 13, 'SOCKET-BUDGETED': 18, 'SOCKET-ZERO-FEEDBACK': 27, 'SOCKET-HEALTHY': 32, 'STAT-OFFER': 40 },
 	beats: BEATS.map(({ at, label, say }) => ({ at, label, say })),
 
 	enter(ctx, root, code, keep) {

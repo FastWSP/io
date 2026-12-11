@@ -50,6 +50,8 @@ export default {
 	idea: 'fastwsp computes in exact rationals by default (ground.net.forward, exact): a tie stays a tie, and the decision goes to the lower output, by rule. Float mode is quicker and carries a bound on how far it can lie (ground.num.floatError), so a float decision is safe only when its margin is more than twice the bound. Here a network of four weights, 2-2 linear, is run at the input (1, 1): output 0 is the left pan, output 1 the right, and both balances are the library\'s own calls.',
 	mode: 'ground.num',
 	dur: DUR,
+	// where the film shows each of its blocks: one named in the address or chosen in the library starts there
+	starts: { 'NUM-RATIONAL': 0, 'NUM-FLOAT': 7 },
 	beats: BEATS.map(({ at, label, say }) => ({ at, label, say })),
 
 	enter(ctx, root, code, keep) {

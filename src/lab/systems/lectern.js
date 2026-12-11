@@ -34,6 +34,8 @@ export default {
 	idea: 'Every reading in fastwsp has one form, a decision list (Rivest 1987): rules in order, the first that fires decides, and an else at the end. Conditions are sums of the inputs against whole numbers, joined by and. The read problem (host.task, P4) gives a network and asks for its reading; the grade is the share of the table on which the reading and the network agree, and the reading\'s size, its conditions counted, so a shorter reading that agrees as well is the better one.',
 	mode: 'know.read · host.task',
 	dur: DUR,
+	// where the film shows each of its blocks: one named in the address or chosen in the library starts there
+	starts: { 'READ-DECISION-LIST': 0, 'READ-GRADE': 17 },
 	beats: BEATS.map(({ at, label, say }) => ({ at, label, say })),
 
 	enter(ctx, root, code, keep) {

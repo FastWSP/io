@@ -39,6 +39,8 @@ export default {
 	idea: 'fastwsp\'s measure.ledger keeps a run as records, each one\'s prev the SHA-256 of the previous record\'s whole bytes (Haber & Stornetta 1991, later inside Bitcoin). first_break names the first record whose prev does not match; replay re-runs a session to identical bytes. The npm package has no ledger, so these records are built here in the library\'s exact bytes, with the browser\'s SHA-256; the fingerprints are the library\'s own.',
 	mode: 'measure.ledger',
 	dur: DUR,
+	// where the film shows each of its blocks: one named in the address or chosen in the library starts there
+	starts: { 'LEDGER-HASH-CHAIN': 0, 'LEDGER-REPLAY': 14 },
 	beats: BEATS.map(({ at, label, say }) => ({ at, label, say })),
 
 	enter(ctx, root, code, keep) {

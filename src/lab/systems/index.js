@@ -6,6 +6,7 @@
  *   id, codes (the blocks it shows; the first is its hero), phi (where it stands: an angle round the bench),
  *   ring? (its distance from the bench, when not the first ring's)
  *   name, who (for its beacon), headline [two parts], lede, idea, mode, dur, beats [{at, label, say}]
+ *   starts {CODE: at}               where its film shows each block: named in the address or the library, it starts there
  *   enter(ctx, root, code, keep)   build under root (its own frame: the camera on -z looking toward +z, like the bench)
  *   exit(ctx)                      forget the meshes (root is disposed by the lab)
  *   apply(t, ctx)                  the play at t (returns early while ctx.touched: the knobs are the visitor's)

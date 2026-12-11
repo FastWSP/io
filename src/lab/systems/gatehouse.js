@@ -37,6 +37,8 @@ export default {
 	idea: 'fastwsp gates every candidate before it scores one (ground.gate.check, after Gross 2026 and Reini 2026): the shape, finite numbers, every weight inside ±10⁶, and no more numbers than the limit. It takes a network, its text, or plain arrays, whatever they hold, and answers with the gates failed, never an error: a refusal costs nothing and is never approximated. The spot check (ground.gate.spotCheck, Gross 2026) runs a network on a few cases with stated answers and names the cases it gets wrong, the first look at what it computes.',
 	mode: 'ground.gate',
 	dur: DUR,
+	// where the film shows each of its blocks: one named in the address or chosen in the library starts there
+	starts: { 'GATE-VALIDITY': 0, 'GATE-SPOT-CHECK': 27 },
 	beats: BEATS.map(({ at, label, say }) => ({ at, label, say })),
 
 	enter(ctx, root, code, keep) {

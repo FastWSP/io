@@ -276,15 +276,19 @@ const ctx = {
 };
 // a block chosen from the library, the history or a beacon: one with a place of its own is flown to; else the block panel reads it, and on
 // the bench becomes the tool
+// where a place's or a scene's film shows a block (its starts); a visit from the world (a beacon) begins at the start
+const startOf = (a, code) => (a && a.starts && a.starts[code]) || 0;
 function choose(code, o = {}) {
 	ctx.touch();
 	const s = systemOf(code);
 	// on a phone a system is the thing to see: the side panels make way for it
 	if (s && narrow()) { for (const [id, p] of Object.entries(panels)) if ((p.edge === 'left' || p.edge === 'right') && isOpen(id)) setPanel(id, false, true); layoutStage(); }
 	else if (!isOpen('block')) setPanel('block', true);
-	if (s) { if (cur.id !== 'bench') enter('bench'); spawn(s, code); refresh(); return; }
+	if (s) { if (cur.id !== 'bench') enter('bench'); spawn(s, code, { t: o.from === 'world' ? 0 : startOf(s, code) }); refresh(); return; }
 	if (sys) leave();
 	if (cur.pickCode) cur.pickCode(ctx, code, o); else ctx.select(code);
+	// a scene that shows the block plays from its part of the film
+	if (cur.starts && code in cur.starts) { ctx.touched = false; seek(startOf(cur, code)); setPlaying(true); }
 	refresh();
 }
 
@@ -732,7 +736,7 @@ renderHistory();
 layoutStage(true);
 enter(Q.get('scene') || 'bench', +(Q.get('t') || 0));
 W.snap();
-if (Q.get('sys') && systemOf(Q.get('sys'))) { if (cur.id !== 'bench') enter('bench'); spawn(systemOf(Q.get('sys')), Q.get('sys'), { snap: true, play: TL.playing }); }
+if (Q.get('sys') && systemOf(Q.get('sys'))) { if (cur.id !== 'bench') enter('bench'); spawn(systemOf(Q.get('sys')), Q.get('sys'), { t: startOf(systemOf(Q.get('sys')), Q.get('sys')), snap: true, play: TL.playing }); }
 // a block named in the address (?block=CODE): chosen as if from the library, its tool on the bench or its scene's
 // (embedded in a page, the world goes on playing: a visitor arrives at it moving, not stopped at a pick)
 else if (Q.get('block') && CAPS.find((c) => c.code === Q.get('block'))) { const on = TL.playing; choose(Q.get('block')); if (Q.get('embed')) TL.playing = on; }
@@ -756,7 +760,7 @@ window.lab = {
 	system: () => (sys ? sys.id : null),
 	back: () => leave(),
 	beacon: (id) => (cur.beacon && cur.id === 'bench' ? bench.beaconOf(id) : null),
-	choose: (code) => choose(code),
+	choose: (code, o) => choose(code, o),
 	screenOf(mesh, at) {
 		const c = at || mesh.getBoundingInfo().boundingSphere.centerWorld;
 		const v = B.Vector3.Project(c, B.Matrix.Identity(), W.scene.getTransformMatrix(), W.camera.viewport.toGlobal(W.engine.getRenderWidth(), W.engine.getRenderHeight()));

@@ -40,6 +40,8 @@ export default {
 	mode: 'know.bound · know.shrink',
 	caps: ['BOUND-INTERVAL', 'BOUND-UNIT-STATUS', 'SHRINK-DEAD', 'NUM-INTERVAL'],
 	dur: 36,
+	// where the film shows each of its blocks: one named in the address or chosen in the library starts there
+	starts: { 'BOUND-INTERVAL': 0, 'BOUND-UNIT-STATUS': 6, 'SHRINK-DEAD': 16, 'NUM-INTERVAL': 32 },
 	beats: [
 		{ at: 0, label: 'a box', say: 'Every unit\'s input, over **every situation in a box**, is an interval. Here the box is the whole truck: 512 situations.' },
 		{ at: 6, label: 'low on fuel', say: 'Low on fuel: **fuel 0 or 1**, 128 situations. Three units of the first layer can **never** switch on.' },

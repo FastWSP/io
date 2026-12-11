@@ -36,6 +36,8 @@ export default {
 	mode: 'law.sym',
 	caps: ['SYM-PERMUTE', 'SYM-RESCALE', 'SYM-CANONICAL', 'SYM-COPY'],
 	dur: 36,
+	// where the film shows each of its blocks: one named in the address or chosen in the library starts there
+	starts: { 'SYM-PERMUTE': 5.5, 'SYM-COPY': 14, 'SYM-RESCALE': 19, 'SYM-CANONICAL': 31 },
 	beats: [
 		{ at: 0, label: 'one function', say: 'The truck\'s network: **57 numbers**. Each unit carries a number so you can follow it.' },
 		{ at: 5.5, label: 'reorder', say: 'Put the first layer\'s units in another order, their wires with them: **512 of 512** situations decide the same.' },

@@ -40,6 +40,8 @@ export default {
 	mode: 'make.fault · ground.edit',
 	caps: ['FAULT-VARAM', 'FAULT-INVISIBLE', 'EDIT-DIFF', 'EDIT-PROGRAM', 'NET-FORWARD', 'COUNT-EDIT', 'REPAIR-INVISIBLE'],
 	dur: PER * FAULTS.length,
+	// where the film shows each of its blocks: one named in the address or chosen in the library starts there
+	starts: { 'FAULT-VARAM': 0, 'EDIT-DIFF': 0, 'EDIT-PROGRAM': 0, 'NET-FORWARD': 0, 'COUNT-EDIT': PER, 'FAULT-INVISIBLE': 2 * PER, 'REPAIR-INVISIBLE': 2 * PER },
 	beats: FAULTS.map((p, i) => ({ at: i * PER, label: p.id.replace(/-/g, ' '), say: SAY[p.id] })),
 	enter(ctx) {
 		const { W, fw } = ctx;
