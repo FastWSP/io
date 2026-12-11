@@ -62,7 +62,7 @@ export default {
 		// the slate on a walnut frame, standing at the back
 		const frame = B.MeshBuilder.CreateBox('slate-frame', { width: 16.2, height: 8.2, depth: 0.3 }, W.scene);
 		frame.parent = root; frame.position.set(0, 5.7, 3.35); frame.isPickable = false;
-		frame.material = W.mat('walnut', () => (W.dark ? new B.Color3(0.24, 0.16, 0.1) : new B.Color3(0.36, 0.24, 0.15)), 1, 0.05);
+		frame.material = W.mat('walnut', () => W.wood(0.36, 0.24, 0.15), 1, 0.05);
 		const slate = B.MeshBuilder.CreatePlane('slate', { width: 15.6, height: 7.6 }, W.scene);
 		slate.parent = root; slate.position.set(0, 5.7, 3.18); slate.isPickable = false;
 		slate.material = W.mat('slate', () => new B.Color3(0.12, 0.135, 0.14), 1, W.dark ? 0.05 : 0.18);
@@ -72,7 +72,7 @@ export default {
 		S.tray = new B.TransformNode('tray', W.scene); S.tray.parent = root; S.tray.position.set(0, 0.55, -3.3); S.tray.rotation.x = -0.62;
 		const bed = B.MeshBuilder.CreateBox('tray-bed', { width: 4.5, height: 0.16, depth: 4.5 }, W.scene);
 		bed.parent = S.tray; bed.position.y = -0.1; bed.isPickable = false;
-		bed.material = W.mat('walnut', () => (W.dark ? new B.Color3(0.24, 0.16, 0.1) : new B.Color3(0.36, 0.24, 0.15)), 1, 0.05);
+		bed.material = W.mat('walnut', () => W.wood(0.36, 0.24, 0.15), 1, 0.05);
 		S.tiles = [];
 		for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
 			const t = B.MeshBuilder.CreateBox(`tile:${a}${b}`, { width: 1.8, height: 0.14, depth: 1.8 }, W.scene);

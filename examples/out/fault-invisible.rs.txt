@@ -1,0 +1,5 @@
+hot_unit: invisible false, right on 64 of 100
+output_bias: invisible false, right on 90 of 100
+swapped_outputs: invisible true, right on 10 of 100
+mirrored_inputs: invisible true, right on 10 of 100
+healthy against itself: invisible true

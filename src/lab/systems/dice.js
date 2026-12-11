@@ -57,7 +57,7 @@ export default {
 			// a walnut tray for each stream, as long as its draws
 			const strip = B.MeshBuilder.CreateBox(`lane:${name}`, { width: LANE * 0.84, height: 0.16, depth: 1 }, W.scene);
 			strip.parent = root; strip.position.set(x, 0.08, 0);
-			strip.material = W.mat('tray', () => (W.dark ? new B.Color3(0.2, 0.13, 0.09) : new B.Color3(0.33, 0.22, 0.15)), 1, 0.04);
+			strip.material = W.mat('tray', () => W.wood(0.33, 0.22, 0.15), 1, 0.04);
 			strip.isPickable = false;
 			// its name on a brass plate at the head of the tray, leaning back toward the camera: the stream's name
 			// large, its part of the run small above it. A stream switched off turns its plate to walnut
@@ -68,7 +68,7 @@ export default {
 			const label = W.label(last, 0.46, ENGRAVE, plate, new B.Vector3(0, -0.12, -0.005), { align: 'centre' });
 			const small = W.label(`${pre}.`, 0.26, ENGRAVE_SOFT, plate, new B.Vector3(0, 0.3, -0.005), { align: 'centre' });
 			const leg = B.MeshBuilder.CreateBox(`plate-leg:${name}`, { width: 0.16, height: 0.6, depth: 0.16 }, W.scene);
-			leg.parent = root; leg.position.set(x, 0.3, -1.3); leg.isPickable = false; leg.material = W.mat('tray', () => (W.dark ? new B.Color3(0.2, 0.13, 0.09) : new B.Color3(0.33, 0.22, 0.15)), 1, 0.04);
+			leg.parent = root; leg.position.set(x, 0.3, -1.3); leg.isPickable = false; leg.material = W.mat('tray', () => W.wood(0.33, 0.22, 0.15), 1, 0.04);
 			label.__small = small; label.__slab = slab;
 			const hit = B.MeshBuilder.CreateBox(`lanehit:${name}`, { width: LANE * 0.8, height: 1.2, depth: 0.5 }, W.scene);
 			hit.parent = root; hit.position.set(x, 0.62, -1.45); hit.isVisible = false; hit.metadata = { lane: name };
@@ -95,7 +95,7 @@ export default {
 		for (const lane of S.lanes.values()) { const len = S.k * PITCH + 0.9; lane.strip.scaling.z = len; lane.strip.position.z = len / 2 - 0.45; }
 		for (const name of NAMES) {
 			const lane = S.lanes.get(name), on = S.on.has(name);
-			lane.label.__slab.material = on ? W.mat('plate-on', () => new B.Color3(0.78, 0.6, 0.3), 1, 0.3) : W.mat('plate-off', () => (W.dark ? new B.Color3(0.24, 0.17, 0.12) : new B.Color3(0.45, 0.34, 0.25)), 1, 0.08);
+			lane.label.__slab.material = on ? W.mat('plate-on', () => new B.Color3(0.78, 0.6, 0.3), 1, 0.3) : W.mat('plate-off', () => W.wood(0.45, 0.34, 0.25), 1, 0.08);
 			lane.label.__setColour(on ? ENGRAVE : OFF_TEXT); lane.label.__small.__setColour(on ? ENGRAVE_SOFT : OFF_TEXT);
 			for (let k = 0; k < 12; k++) {
 				const id = `${name}:${k}`, want = on && k < S.k;

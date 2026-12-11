@@ -1,0 +1,4 @@
+reference: passes
+at most 50: size
+two outputs: shape
+NaN and 2e7: finite bound

@@ -1,0 +1,2 @@
+written zeros 31/57 distinct 7
+random zeros 0 distinct 15

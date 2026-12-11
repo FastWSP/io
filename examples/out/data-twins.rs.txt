@@ -1,0 +1,9 @@
+D7: ball, paddle -> stay, left, right
+  reference right on 100 of 100
+  ball 5, paddle 2: right
+D7 relabelled: ball, paddle -> right, stay, left
+  reference right on 100 of 100
+  ball 5, paddle 2: right
+D7 with features 0 and 1 exchanged: paddle, ball -> stay, left, right
+  reference right on 100 of 100
+  paddle 2, ball 5: right

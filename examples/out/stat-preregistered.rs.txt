@@ -1,0 +1,6 @@
+rule P1
+size-limit 57
+recorded 0c965110049daea320313d64bcc358e81c93311346c5d2e2b6fc78632eaf3cf1
+right everywhere, 57 weights: success
+63/64 right, 60 weights: failed; agreement 63/64, not 1; 60 weights over the limit 57
+the limit moved after the run: OutsideDomain a judgement is not defined here: the rule is not the one recorded before the run

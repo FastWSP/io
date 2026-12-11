@@ -34,14 +34,16 @@ export function makeWorld(canvas) {
 			mute: B.Color3.Lerp(col('--bg'), col('--fg'), 0.5), faint: B.Color3.Lerp(col('--bg'), col('--fg'), 0.25) };
 		scene.clearColor = B.Color4.FromColor3(W.C.bg, 1);
 		// warm light: the site's paper by day, a warm night
-		scene.ambientColor = dark ? new B.Color3(0.2, 0.18, 0.16) : new B.Color3(0.42, 0.39, 0.35);
-		sky.intensity = dark ? 0.6 : 0.95; sky.diffuse = dark ? new B.Color3(1, 0.96, 0.9) : new B.Color3(1, 0.97, 0.92);
+		scene.ambientColor = dark ? new B.Color3(0.19, 0.185, 0.175) : new B.Color3(0.42, 0.39, 0.35);
+		sky.intensity = dark ? 0.6 : 0.95; sky.diffuse = dark ? new B.Color3(1, 0.98, 0.95) : new B.Color3(1, 0.97, 0.92);
 		sky.groundColor = dark ? W.C.bg2 : new B.Color3(0.82, 0.77, 0.7);
 		key.intensity = dark ? 0.7 : 0.45;
 		W.glowBase = dark ? 0.7 : 0.22; glow.intensity = W.glowBase;
 		scene.fogMode = B.Scene.FOGMODE_EXP2; scene.fogColor = W.C.bg; W.fogBase = dark ? 0.006 : 0.004; scene.fogDensity = W.fogBase;
 		for (const [k, m] of W.mats) if (m.__c) W.mat(k, m.__c(W.C), m.alpha, m.__e);
 	};
+	// wood: walnut by day; at night a warm charcoal, never brown (the dark theme is warm grey: Peter, 2026-12-11)
+	W.wood = (r, g, b) => (W.dark ? new B.Color3(0.205, 0.195, 0.18) : new B.Color3(r, g, b));
 	// a shared material by key; c may be a colour or a function of the theme's colours (kept for a theme change)
 	W.mat = (key, c, alpha = 1, emissive = 0.25) => {
 		let m = W.mats.get(key);

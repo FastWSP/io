@@ -1,0 +1,3 @@
+agreement 1 275/512
+majority floor 275/512
+score 1 49/65

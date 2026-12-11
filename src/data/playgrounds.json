@@ -22,13 +22,47 @@
    ]
   },
   {
+   "id": "field",
+   "name": "every point of a table",
+   "who": "written for fastwsp",
+   "lede": "Each of the library's eight tables as a field of tiles, one for every point. A network decides them all: see which it gets right, where two networks differ, and how the points are split.",
+   "codes": [
+    "DATA-RULE-TABLE",
+    "TABLE-EXHAUSTIVE",
+    "TABLE-AGREEMENT",
+    "TABLE-SAME-FUNCTION",
+    "DATA-SPLIT"
+   ]
+  },
+  {
+   "id": "gatehouse",
+   "name": "four gates before any score",
+   "who": "Gross 2026 · Reini 2026",
+   "lede": "A candidate walks through four gates: the shape, finite numbers, the bound, the size. The first it fails stops it; one that passes all four meets the spot check.",
+   "codes": [
+    "GATE-VALIDITY",
+    "GATE-SPOT-CHECK"
+   ]
+  },
+  {
    "id": "grow",
    "name": "grow without forgetting",
    "who": "Chen, Goodfellow & Shlens 2015",
    "lede": "Four units on a glass dish draw a curve. Split a cell, add a layer, or let a silent one bud: the library checks all 65 points, and the curve stays.",
    "codes": [
     "GROW-NET2WIDER",
-    "GROW-NET2DEEPER"
+    "GROW-NET2DEEPER",
+    "GROW-SILENT-UNIT"
+   ]
+  },
+  {
+   "id": "lectern",
+   "name": "read it back as rules",
+   "who": "Rivest 1987",
+   "lede": "A network read back as a decision list, a card for each rule, and every point of its table coloured by the reading. The library grades it: how often it agrees, and how short it is.",
+   "codes": [
+    "READ-DECISION-LIST",
+    "READ-GRADE"
    ]
   },
   {
@@ -59,6 +93,57 @@
    "lede": "Each bit that is 1 raises the water a step; the lamp at the end of the pier says odd or even. Tap the stones, add bits, let the water stand between two steps.",
    "codes": [
     "BUILD-PARITY"
+   ]
+  },
+  {
+   "id": "press",
+   "name": "a network, set in type",
+   "who": "Reini 2026 · Farnschläder 2026",
+   "lede": "Every number of a network at its own address, set like type, and the text the library prints from it, which reads back to the same network. Count the numbers, measure the text, slip in a misprint.",
+   "codes": [
+    "NET-VALUE",
+    "COUNT-PARAMS",
+    "TEXT-GRAMMAR",
+    "TEXT-LENGTH"
+   ]
+  },
+  {
+   "id": "scale",
+   "name": "exact, or nearly",
+   "who": "written for fastwsp",
+   "lede": "Two balances weigh the same two outputs: one in exact fractions, one in doubles. A tenth and two tenths against three tenths is a tie, until a double weighs it.",
+   "codes": [
+    "NUM-RATIONAL",
+    "NUM-FLOAT"
+   ]
+  },
+  {
+   "id": "socket",
+   "name": "the programmer's socket",
+   "who": "Takehi, Teoh, Zhang & Khattab 2026",
+   "lede": "Six problems, each a socket on a switchboard. A programmer plugs in, is handed the problem's view and a budget of oracle calls, and sends one answer, which the library scores.",
+   "codes": [
+    "SOCKET-PROGRAMMER",
+    "SOCKET-ZERO-FEEDBACK",
+    "SOCKET-BUDGETED",
+    "ORACLE-BUDGET",
+    "SOCKET-HEALTHY",
+    "TASK-PROBLEMS",
+    "STAT-OFFER"
+   ]
+  },
+  {
+   "id": "track",
+   "name": "every arm against its controls",
+   "who": "Brooks 1958 · Varam et al. 2026 · Gross 2026",
+   "lede": "A repair scored beside its controls: no edit, the reference, a placebo, random search and the majority, each a pillar of five repeats, run in an order the seed fixes first.",
+   "codes": [
+    "ARM-NO-EDIT",
+    "ARM-REFERENCE",
+    "ARM-PLACEBO",
+    "ARM-RANDOM-SEARCH",
+    "ARM-MAJORITY",
+    "PROTOCOL-RUN"
    ]
   }
  ],

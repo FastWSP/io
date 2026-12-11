@@ -1,5 +1,7 @@
 // fastwsp.com's frame and its helpers, shared by tools/pages.mjs (which writes the pages made from the library) and
 // vite.config.js (which puts the same head, header and footer round every page, written or made).
+import { tex } from "./tex.mjs";
+
 export const SITE = {
   name: "FastWSP",
   long: "Fast Weight-Space Programming",
@@ -21,8 +23,32 @@ export const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "
 export const slug = (code) => code.toLowerCase();
 export const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+// a small highlighter of our own, the lab's: comments, strings, keywords and numbers, as spans of the lab's colours
+const KEYWORDS = {
+  python: /\b(?:from|import|print|as|def|return|for|in|if|else|try|except|with|lambda|not|and|or|is|None|True|False)\b/,
+  javascript: /\b(?:import|from|const|let|for|of|if|else|try|catch|new|return|function|console|null|true|false)\b/,
+  rust: /\b(?:use|fn|let|mut|for|in|if|else|match|Ok|Err|Some|None|Result|Vec|self|println|assert_eq|assert|impl|struct|pub|return|as|true|false)\b/,
+  text: /\b(?:arch|relu|linear|tanh|if|elif|else|and)\b/,
+};
+export function highlight(code, lang = "text") {
+  const comment = lang === "python" || lang === "text" ? /#.*$/m : /\/\/.*$/m;
+  const string = lang === "python" ? /"""[\s\S]*?"""|"[^"\n]*"|'[^'\n]*'/ : lang === "rust" ? /r#"[\s\S]*?"#|"(?:[^"\\\n]|\\.)*"/ : /`[\s\S]*?`|"[^"\n]*"|'[^'\n]*'/;
+  const parts = new RegExp(`(${comment.source})|(${string.source})|(${(KEYWORDS[lang] || KEYWORDS.text).source})|(\\b\\d+\\b)`, "gm");
+  let at = 0, m, out = "";
+  while ((m = parts.exec(code))) {
+    out += esc(code.slice(at, m.index));
+    out += `<span class="${m[1] ? "tk-c" : m[2] ? "tk-s" : m[3] ? "tk-k" : "tk-n"}">${esc(m[0])}</span>`;
+    at = m.index + m[0].length;
+  }
+  return out + esc(code.slice(at));
+}
+const FENCE_LANG = { rust: "rust", rs: "rust", python: "python", py: "python", js: "javascript", javascript: "javascript", text: "text", "": "rust" };
+
 // the library's doc comments and the attributions are Markdown: paragraphs, lists, `code`, **bold**, [text](link)
-// and rustdoc's [`item`]; nothing else is needed, and nothing is trusted as HTML
+// and rustdoc's [`item`]; fenced code (rustdoc's examples, Rust unless named) and $$ formulas $$, drawn as MathML.
+// Nothing is trusted as HTML
+const SNIP_NAME = { rust: "Rust", python: "Python", javascript: "JavaScript", text: "text" };
+
 export function md(text, { inline = false } = {}) {
   const span = (t) => esc(t)
     .replace(/\[`([^`\]]+)`\](?:\([^)]*\))?/g, "<code>$1</code>")
@@ -30,8 +56,19 @@ export function md(text, { inline = false } = {}) {
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   if (inline) return span(text.replace(/\s*\n\s*/g, " "));
+  // fenced code and display formulas first: they may hold blank lines, and their text is not Markdown
+  const held = [];
+  text = text.replace(/^```([a-z]*)[^\n]*\n([\s\S]*?)^```\s*$/gm, (m, lang, body) => {
+    const l = FENCE_LANG[lang] || "text";
+    // rustdoc runs the lines that start with "# " but never shows them; neither does this page
+    if (l === "rust") body = body.split("\n").filter((x) => !/^\s*#(?: |$)/.test(x)).join("\n");
+    held.push(`<div class="snip" data-lang="${l}"><div class="snip-bar"><span>${SNIP_NAME[l] || l}</span></div><pre><code>${highlight(body.replace(/\s+$/, ""), l)}</code></pre></div>`);
+    return `\n\n\u0000${held.length - 1}\u0000\n\n`;
+  }).replace(/\$\$([\s\S]+?)\$\$/g, (m, f) => { held.push(`<div class="tex">${tex(f)}</div>`); return `\n\n\u0000${held.length - 1}\u0000\n\n`; });
   const out = [];
-  for (const block of text.split(/\n\s*\n/)) {
+  for (const block of text.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean)) {
+    const h = /^\u0000(\d+)\u0000$/.exec(block);
+    if (h) { out.push(held[+h[1]]); continue; }
     const lines = block.split("\n");
     if (lines.every((l) => /^\s*- /.test(l) || /^\s{2,}\S/.test(l))) {
       const items = block.split(/\n(?=\s*- )/).map((l) => `<li>${span(l.replace(/^\s*- /, "").replace(/\s*\n\s*/g, " "))}</li>`);

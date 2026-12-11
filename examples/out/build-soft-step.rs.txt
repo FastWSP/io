@@ -1,0 +1,8 @@
+arch 1-1 tanh
+L1.W[:, :] = [4]
+L1.b[:] = [-8]
+x = 1: -0.999329
+x = 2: 0.000000
+x = 3: 0.999329
+miss at 3: 0.000671
+InexactRefused tanh has no exact result; it is refused, never approximated

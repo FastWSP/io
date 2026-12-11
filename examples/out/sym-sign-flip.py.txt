@@ -1,0 +1,7 @@
+arch 2-2-1 tanh linear
+L1.W[:, :] = [1, -1, -1/2, -1]
+L1.b[:] = [0, 1]
+L2.W[:, :] = [2, -3]
+L2.b[:] = [0]
+before 4.483031206365821 after 4.483031206365821
+OutsideDomain a sign flip is not defined here: relu is not odd, so negating a relu unit changes the function

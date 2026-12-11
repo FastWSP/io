@@ -1,0 +1,6 @@
+arch 2-1 linear
+L1.W[0, 0] = 1/3
+dense 51
+sparse 32
+dense, 4 decimals 54
+D5 dense 286 sparse 409

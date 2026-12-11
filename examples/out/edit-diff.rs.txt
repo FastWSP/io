@@ -1,0 +1,3 @@
+fault: L3.b[1] = 3
+repair: L3.b[1] = 0
+statements 1 repaired true

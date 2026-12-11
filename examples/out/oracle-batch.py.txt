@@ -1,0 +1,2 @@
+hot unit, 5 batches of 64: 15/32 27/64 15/32 29/64 1/2
+hot unit, all 255 aim points: 109/255

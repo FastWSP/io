@@ -1,0 +1,6 @@
+plain: arch 2-2-2-1 relu relu linear layers L1 L1a L2
+  -> arch 2-2-1 relu linear (the network it grew from)
+paired: arch 2-2-4-1 relu relu linear layers L1 L1a L2
+  -> arch 2-2-1 relu linear (the network it grew from)
+near, tanh: arch 2-2-2-1 relu tanh linear layers L1 L1a L2
+  -> arch 2-2-2-1 relu tanh linear layers L1 L1a L2 (kept)

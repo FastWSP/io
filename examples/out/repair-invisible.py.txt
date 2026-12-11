@@ -1,0 +1,9 @@
+outputs [1, 0, 2]: agreement 0
+outputs [2, 1, 0]: agreement 0
+outputs [0, 2, 1]: agreement 1
+inputs [1, 0, 2]: agreement 31/128
+inputs [2, 1, 0]: agreement 207/256
+inputs [0, 2, 1]: agreement 59/256
+swapped_outputs: outputs [0, 2, 1]
+mirrored_inputs: inputs [2, 1, 0]
+hot_unit: not repaired

@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SITE, esc, slug, cap, md, plain, named, personId, crumbs, crumbsLd, meta } from "./site.mjs";
+import { SITE, esc, slug, cap, md, plain, named, personId, crumbs, crumbsLd, meta, highlight } from "./site.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const L = JSON.parse(readFileSync(join(root, "src/data/library.json"), "utf8"));
@@ -146,12 +146,38 @@ const peopleLine = (c, { big = false } = {}) => {
 const badge = (c) => `<span class="band" title="WSPDS ${c.cds} of 100 · ${esc(c.band)}: ${esc(MEANS[c.band])}"><i class="bd bd-${c.band.toLowerCase()}"></i>${esc(c.band)} <b>${c.cds}</b></span>`;
 const PLAYMARK = { place: "a place of its own", scene: "a scene in the lab", tool: "a tool on the bench" };
 
+// its example, in three languages: a program each, read from examples/ and run by tools/examples.mjs, with what it printed
+const EX = join(root, "examples");
+const LANGS = [["python", "Python", (s) => join(EX, "python", `${s}.py`), "py"], ["javascript", "JavaScript", (s) => join(EX, "js", `${s}.mjs`), "js"], ["rust", "Rust", (s) => join(EX, "rust", "examples", `${s.replace(/-/g, "_")}.rs`), "rs"]];
+const exampleOf = (c) => Object.fromEntries(LANGS.map(([id, , file, short]) => {
+  const f = file(slug(c.code)), o = join(EX, "out", `${slug(c.code)}.${short}.txt`);
+  return [id, existsSync(f) ? { code: readFileSync(f, "utf8").replace(/\s+$/, ""), out: existsSync(o) ? readFileSync(o, "utf8").replace(/\s+$/, "") : null } : null];
+}));
+const JS_HAS = "the npm package has ground, make.data, make.fault and host so far";
+const editor = (c) => {
+  const ex = exampleOf(c), first = LANGS.find(([id]) => ex[id])?.[0] || "python";
+  return `<div class="editor" data-first="${first}">
+      <div class="ed-tabs" role="tablist" aria-label="${esc(name(c))} in three languages">${LANGS.map(([id, text]) => `<button type="button" role="tab" id="ed-${id}" aria-controls="ed-p-${id}" aria-selected="${id === first}" data-lang="${id}"${ex[id] ? "" : ' class="none"'}>${text}</button>`).join("")}</div>
+      ${LANGS.map(([id, text]) => `<div class="ed-panel${id === first ? " on" : ""}" role="tabpanel" id="ed-p-${id}" aria-labelledby="ed-${id}" data-lang="${id}">
+        ${ex[id] ? `<pre class="ed-code"><code>${highlight(ex[id].code, id)}</code></pre>${ex[id].out ? `<div class="ed-out"><p>prints</p><pre><code>${esc(ex[id].out)}</code></pre></div>` : ""}`
+          : `<p class="ed-none">${id === "javascript" ? `Not in @fastwsp/fastwsp ${esc(V)} yet: ${JS_HAS}. The Python and Rust programs run it.` : `No ${text} example yet.`}</p>`}
+      </div>`).join("\n      ")}
+    </div>`;
+};
+
+// a score as a little clock: the share of 100 filled from twelve o'clock round, so 25, 50, 75 read at a glance
+const pie = (p) => {
+  const a = (Math.min(100, Math.max(0, p)) / 100) * 2 * Math.PI, x = (8 + 7 * Math.sin(a)).toFixed(2), y = (8 - 7 * Math.cos(a)).toFixed(2);
+  const f = p >= 100 ? '<circle class="pie-f" cx="8" cy="8" r="7"/>' : p > 0 ? `<path class="pie-f" d="M8 8V1A7 7 0 ${p > 50 ? 1 : 0} 1 ${x} ${y}Z"/>` : "";
+  return `<svg class="pie" viewBox="0 0 16 16" aria-hidden="true"><circle class="pie-t" cx="8" cy="8" r="7"/>${f}</svg>`;
+};
+
 // the switcher: every algorithm, by stratum, one tap away; the current one marked
 const switcher = (current) => `<aside class="switcher" aria-label="All algorithms">
   <details class="sw" open>
     <summary>All ${caps.length} algorithms</summary>
     <input type="search" class="sw-q" placeholder="Find: a name, a person, a year" aria-label="Find an algorithm" autocomplete="off" spellcheck="false">
-    ${L.strata.map((t) => `<div class="sw-group"><p class="sw-h"><a href="/algorithms/${t.name}/">${t.name}</a></p><ul>${caps.filter((c) => c.stratum === t.name).map((c) => `<li><a href="/algorithms/${slug(c.code)}/" data-find="${esc(`${c.name} ${c.code} ${c.credit}`.toLowerCase())}"${c === current ? ' aria-current="page"' : ""}>${esc(c.name)}${playOf(c) ? '<span class="pg" title="has a playground"></span>' : ""}</a></li>`).join("")}</ul></div>`).join("\n    ")}
+    ${L.strata.map((t) => `<div class="sw-group"><p class="sw-h"><a href="/algorithms/${t.name}/">${t.name}</a></p><ul>${caps.filter((c) => c.stratum === t.name).map((c) => `<li><a href="/algorithms/${slug(c.code)}/" data-find="${esc(`${c.name} ${c.code} ${c.credit}`.toLowerCase())}"${c === current ? ' aria-current="page"' : ""}>${esc(c.name)}<span class="sr">, WSPDS ${c.cds}</span>${pie(c.cds)}</a></li>`).join("")}</ul></div>`).join("\n    ")}
   </details>
 </aside>`;
 
@@ -172,21 +198,10 @@ function algorithmPage(c, i) {
     isPartOf: { "@type": "WebSite", name: `${SITE.name}, ${SITE.long}`, url: SITE.url + "/" },
     citation: works.map((w) => ({ "@type": w.section === "Articles & Inspiration" ? "Article" : "ScholarlyArticle", name: w.title, datePublished: String(w.year), ...(w.link ? { url: w.link } : {}), author: w.people.map((p) => ({ "@type": "Person", familyName: p.family, givenName: p.given })) })),
   }];
-  const code = c.docs.map((d) => {
-    const [mod, ...rest] = d.entry.split("::");
-    const js = jsOf(c, d.entry);
-    const rust = `use fastwsp::${c.stratum}::${mod}::${rest[0]};${d.sig ? `\n\n${d.sig}` : ""}`;
-    const py = `from fastwsp.${c.stratum}.${mod} import ${rest[0]}${rest.length > 1 ? `\n# ${rest.join(".")}` : ""}`;
-    return `<div class="entry">
+  const docs = c.docs.map((d) => `<div class="entry">
       <h3><code>${esc(d.entry)}</code></h3>
       ${d.doc ? `<div class="doc">${md(d.doc)}</div>` : ""}
-      <div class="langs" role="group" aria-label="${esc(d.entry)} in three languages">
-        <figure class="lang"><figcaption>Rust <span>crate ${esc(V)}</span></figcaption><pre><code>${esc(rust)}</code></pre></figure>
-        <figure class="lang"><figcaption>Python <span>${d.python ? esc(L.sources.python.replace(/ \(PyPI\)/, "")) + " from PyPI" : "not in the Python package yet"}</span></figcaption>${d.python ? `<pre><code>${esc(py)}</code></pre>` : ""}</figure>
-        <figure class="lang"><figcaption>JavaScript <span>${js ? `npm ${esc(V)}` : "not in the npm package yet"}</span></figcaption>${js ? `<pre><code>${esc(`import { ${c.stratum} } from "@fastwsp/fastwsp";\n\n${js}`)}</code></pre>` : ""}</figure>
-      </div>
-    </div>`;
-  }).join("\n");
+    </div>`).join("\n");
   const body = `<div class="algo-layout">
 ${switcher(c)}
 <article class="algo" data-code="${c.code}">
@@ -209,7 +224,7 @@ ${switcher(c)}
   </section>` : ""}
   <section id="how" class="sec" aria-labelledby="how-h">
     <h2 id="how-h">How it works</h2>
-    ${code.replace(/<div class="langs"[\s\S]*?<\/div>\s*<\/div>/g, "</div>")}
+    ${docs}
     ${moduleDoc ? `<details class="context"><summary>Its module, <code>${esc(c.stratum)}::${esc(c.module)}</code></summary>${md(moduleDoc)}</details>` : ""}
   </section>
   <section id="score" class="sec" aria-labelledby="score-h">
@@ -230,9 +245,9 @@ ${switcher(c)}
     ${c.credit && c.credit.includes("run backwards") ? `<p class="note">The library credits it as ${esc(c.credit)}.</p>` : ""}
   </section>
   <section id="code" class="sec" aria-labelledby="code-h">
-    <h2 id="code-h">Code <span class="sub">the same call in three languages</span></h2>
-    ${code.replace(/<div class="doc">[\s\S]*?<\/div>\s*(?=<div class="langs")/g, "")}
-    <p class="install"><code>cargo add fastwsp@${esc(V)}</code> <code>pip install fastwsp</code> <code>npm install @fastwsp/fastwsp@${esc(V)}</code></p>
+    <h2 id="code-h">Code <span class="sub">run against fastwsp ${esc(V)}</span></h2>
+    ${editor(c)}
+    <p class="note">Each program ran against fastwsp ${esc(V)}, from PyPI, npm and crates.io; what it printed is under it.</p>
   </section>
   <section id="notebook" class="sec" aria-labelledby="notebook-h">
     <h2 id="notebook-h">In the notebook <span class="sub">${esc(anchorText(c.anchor))}</span></h2>
@@ -318,7 +333,7 @@ ${credited.map((w) => `<li class="credit" id="${personId(w.people[0])}-${w.year}
     <p class="credit-who">${w.people.map((p) => `<span id="${personId(p)}-${w.year}-${w.people.indexOf(p)}">${esc(`${p.given} ${p.family}`)}</span>`).join(", ")}</p>
     <p class="credit-title">${w.link ? `<a href="${esc(w.link)}" rel="noopener">${esc(w.title)}</a>` : esc(w.title)}</p>
     ${w.note ? `<p class="credit-note">${md(w.note, { inline: true })}</p>` : ""}
-    <ul class="credit-algos">${w.credited.map((code) => `<li><a href="/algorithms/${slug(code)}/">${esc(name(byCode[code]))}</a>${playOf(byCode[code]) ? '<span class="pg" title="has a playground"></span>' : ""}</li>`).join("")}</ul>
+    <ul class="credit-algos">${w.credited.map((code) => `<li><a href="/algorithms/${slug(code)}/">${esc(name(byCode[code]))}</a><span class="sr">, WSPDS ${byCode[code].cds}</span>${pie(byCode[code].cds)}</li>`).join("")}</ul>
   </div>
 </li>`).join("\n")}
 </ol>

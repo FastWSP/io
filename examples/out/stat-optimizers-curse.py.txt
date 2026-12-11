@@ -1,0 +1,5 @@
+best of 1: false gain -71/25600 = -0.0028, bound 0.0000
+best of 2: false gain 1011/51200 = 0.0197, bound 0.0451
+best of 4: false gain 389/10240 = 0.0380, bound 0.0637
+best of 8: false gain 2743/51200 = 0.0536, bound 0.0781
+best of 16: false gain 3353/51200 = 0.0655, bound 0.0901

@@ -1,0 +1,5 @@
+D5: fuel, load, dist -> wait, refuel, deliver
+  reference right on 512 of 512
+D1: x -> no, yes
+  reference right on 16 of 16
+D1 with seed 20261204 says yes from x = 10

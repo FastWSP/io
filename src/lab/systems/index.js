@@ -20,12 +20,20 @@ import parity from './parity.js';
 import ledger from './ledger.js';
 import curse from './curse.js';
 import grow from './grow.js';
+import scale from './scale.js';
+import press from './press.js';
+import gatehouse from './gatehouse.js';
+import field from './field.js';
+import lectern from './lectern.js';
+import track from './track.js';
+import socket from './socket.js';
 
-export const SYSTEMS = [logic, curse, dice, ledger, parity, grow];
+// the first ring (40 from the bench, a sixth of a turn apart) and the second (64, between and behind it)
+export const SYSTEMS = [logic, curse, dice, ledger, parity, scale, press, gatehouse, field, lectern, track, grow, socket];
 export const systemOf = (code) => SYSTEMS.find((s) => s.codes.includes(code)) || null;
 
 // where a system stands: a ring round the bench, out of the bench's own shot (which looks along +z); a system may
-// stand on an outer ring of its own (ring), between and behind the first
+// stand on the outer ring (ring), between and behind the first: eight places there, 38° apart, from 56° to 170° each side
 export const RING = 40;
 export function stageOf(s) {
 	const B = window.BABYLON, R = s.ring || RING;

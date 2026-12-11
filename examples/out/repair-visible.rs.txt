@@ -1,0 +1,6 @@
+hot_unit: agreement 7/16 -> 1, by the program
+L1.W[3, :] *= 1/20
+L1.b[3] *= 1/20
+output_bias: agreement 11/32 -> 1, by the program
+L3.b[0] = 1
+swapped_outputs: agreement 3/32, not repaired

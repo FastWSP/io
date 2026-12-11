@@ -1,0 +1,11 @@
+[package]
+name = "fastwsp-examples"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Each algorithm's Rust example on fastwsp.com, one file in examples/, run by tools/examples.mjs at the version the
+# site pins (package.json); keep this pin equal to it.
+[dependencies]
+# "trained" adds no dependency: it is the arm that trains a network (ARM-TRAINED), off by default in the crate
+fastwsp = { version = "=0.2.1", features = ["trained"] }

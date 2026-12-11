@@ -1,0 +1,4 @@
+float 0.30000000000000004 False
+exact 3/10 True
+6/-4 is -3/2 numerator -3 denominator 2
+OutsideDomain rational division is not defined here: division by zero

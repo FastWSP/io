@@ -1,0 +1,6 @@
+max refuel: 10 at [1, 7, 0]
+tree: 19 leaves, 18 branches, 60 fixed
+verify: 0 reasons
+forged bound 9: 13 reasons, the first: x gives 10, not the bound 9
+refuel <= 9: counterexample [1, 7, 0]
+refuel <= 10: proven 10

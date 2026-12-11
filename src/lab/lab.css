@@ -20,12 +20,12 @@
 	color-scheme: light;
 }
 [data-theme="dark"] {
-	/* a warm night, the site's dark theme warmed */
-	--bg: #23201d; --bg2: #2e2a26; --fg: #f1ece4; --label: #b3aba0; --dim: #756e65;
-	--accent: #f3c54d; --accent-rgb: 243, 197, 77; --on-accent: #23201d;
-	--panel: rgba(28, 25, 22, 0.82); --border: rgba(241, 236, 228, 0.12); --border-bright: rgba(241, 236, 228, 0.36); --well: rgba(255, 255, 255, 0.05);
-	--ink: 241, 236, 228;
-	--cyan: #7fc8f0; --blue: #5aa2ff; --amber: #f3c54d; --coral: #ff6b5e; --good: #6fd3a0; --pos: #cfc5b8; --neg: #b3a5f7; --zero: #4a443d;
+	/* a quiet night: warm neutral grays, never brown and never blue, and a soft gold used for little */
+	--bg: #1c1b19; --bg2: #262523; --fg: #ecebe7; --label: #a29e97; --dim: #6c6964;
+	--accent: #d2b06c; --accent-rgb: 210, 176, 108; --on-accent: #1c1b19;
+	--panel: rgba(28, 27, 25, 0.84); --border: rgba(236, 235, 231, 0.1); --border-bright: rgba(236, 235, 231, 0.3); --well: rgba(255, 255, 255, 0.05);
+	--ink: 236, 235, 231;
+	--cyan: #7fc8f0; --blue: #5aa2ff; --amber: #d2b06c; --coral: #ff6b5e; --good: #6fd3a0; --pos: #c9c6bf; --neg: #b3a5f7; --zero: #45433f;
 	--c0: #6ab8ff; --c1: #5fd3a6; --c2: #ff8a50;
 	color-scheme: dark;
 }

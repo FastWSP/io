@@ -1,0 +1,3 @@
+moved 35 of 57
+same function true
+same canonical form true

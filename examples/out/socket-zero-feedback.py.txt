@@ -1,0 +1,4 @@
+tried the oracle: BudgetSpent, the budget of 0 evaluations is spent
+recovery 1, edit 1/57, full True
+calls 0
+OutsideDomain: a socket is not defined here: the zero-feedback setting has no calls, and the oracle has 5 left

@@ -1,0 +1,7 @@
+arch 2-3-1 relu linear
+L1.W[:, :] = [1, -1, -1, 1, 5, -7]
+L1.b[:] = [0, 0, 3]
+L2.W[:, :] = [1, 1, 0]
+L2.b[:] = [0]
+weights: 9 -> 13
+same function on 0..3 x 0..3: true

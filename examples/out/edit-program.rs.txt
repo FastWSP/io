@@ -1,0 +1,6 @@
+3 statements
+arch 2-1 linear
+L1.W[:, :] = [3, 5]
+L1.b[:] = [1/2]
+line 1: index 2 is outside 0..1
+line 2: there is no layer L2

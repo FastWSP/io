@@ -1,0 +1,11 @@
+if x0 < 2: 1
+elif x1 >= 1 and x0 - x2 >= 1: 2
+elif x1 >= 1: 1
+else: 0
+symmetric copy: the same reading
+outputs 1 and 2 swapped:
+if x0 < 2: 2
+elif x1 >= 1 and x0 - x2 >= 1: 1
+elif x1 >= 1: 2
+else: 0
+hot unit 3: no reading

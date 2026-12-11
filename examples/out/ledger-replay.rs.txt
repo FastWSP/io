@@ -1,0 +1,6 @@
+reference: 1
+hot unit: 1/2
+report: 1
+5 records, replayed: every byte reproduced
+the end cut off: no end
+a score changed: record 2, field out.score

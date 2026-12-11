@@ -93,13 +93,44 @@ if (tabs.length && "IntersectionObserver" in window) {
   for (const s of secs) io.observe(s);
 }
 
-// code: a copy button on each block
-for (const pre of $$(".lang pre")) {
+// the example's editor: three tabs, Python, JavaScript and Rust. The language read last is remembered, so every page
+// opens in it (or in the first it has, where this algorithm has none in that language); arrow keys move between tabs
+const LANG_KEY = "fastwsp.lang";
+const pick = (ed, lang, focus = false) => {
+  for (const t of $$("[role=tab]", ed)) { const on = t.dataset.lang === lang; t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); }
+  for (const p of $$(".ed-panel", ed)) p.classList.toggle("on", p.dataset.lang === lang);
+};
+for (const ed of $$(".editor")) {
+  ed.classList.add("live");
+  const tabs = $$("[role=tab]", ed);
+  let want = null; try { want = localStorage.getItem(LANG_KEY); } catch (_) {}
+  const has = (l) => tabs.some((t) => t.dataset.lang === l && !t.classList.contains("none"));
+  pick(ed, want && has(want) ? want : ed.dataset.first);
+  for (const t of tabs) {
+    t.addEventListener("click", () => { pick(ed, t.dataset.lang); if (!t.classList.contains("none")) try { localStorage.setItem(LANG_KEY, t.dataset.lang); } catch (_) {} });
+    t.addEventListener("keydown", (e) => {
+      const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!k) return;
+      e.preventDefault(); const i = (tabs.indexOf(t) + k + tabs.length) % tabs.length; pick(ed, tabs[i].dataset.lang, true);
+    });
+  }
+}
+
+// code: a copy button in the bar above each program (the editor's tab row, copying the open tab) and each example in
+// the docs; it sits outside the code, so it never covers a line or scrolls away with it
+const copier = (bar, code) => {
   const b = document.createElement("button");
   b.type = "button"; b.className = "copy"; b.textContent = "copy";
-  b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(pre.querySelector("code").textContent); b.textContent = "copied"; } catch (_) { b.textContent = "select it"; } setTimeout(() => (b.textContent = "copy"), 1400); });
-  pre.append(b);
+  b.addEventListener("click", async () => { const c = code(); if (!c) return; try { await navigator.clipboard.writeText(c.textContent); b.textContent = "copied"; } catch (_) { b.textContent = "select it"; } setTimeout(() => (b.textContent = "copy"), 1400); });
+  bar.append(b);
+  return b;
+};
+for (const ed of $$(".editor")) {
+  const b = copier($(".ed-tabs", ed), () => $(".ed-panel.on .ed-code code", ed));
+  const sync = () => { b.hidden = !$(".ed-panel.on .ed-code", ed); };
+  for (const t of $$("[role=tab]", ed)) { t.addEventListener("click", sync); t.addEventListener("keydown", () => setTimeout(sync)); }
+  sync();
 }
+for (const s of $$(".snip")) copier($(".snip-bar", s), () => $("pre code", s));
 
 // WSPDS's table: find by name, code or stratum, filter by band, order by any column (a second tap reverses it)
 const scores = $("#scores");

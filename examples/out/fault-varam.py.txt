@@ -1,0 +1,4 @@
+hot_unit: 3 changed, right on 64 of 100
+output_bias: 1 changed, right on 90 of 100
+swapped_outputs: 4 changed, right on 10 of 100
+mirrored_inputs: 8 changed, right on 10 of 100

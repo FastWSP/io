@@ -1,0 +1,4 @@
+wait in [1, 1]
+refuel in [0, 62]
+deliver in [0, 52]
+fuel 1, load 7, dist 0: [1, 1] [10, 10] [4, 4]

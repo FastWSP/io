@@ -1,0 +1,7 @@
+D1: 9 tables, smallest class share 1/4
+  compiled list right on every point: True
+D2: 72 tables, smallest class share 1/8
+  compiled list right on every point: True
+D6: 325 tables, smallest class share 25/256
+  compiled list right on every point: True
+OutsideDomain every draw is not defined here: D5 has no drawn classes to check; the drawn tables with classes are D1, D2 and D6

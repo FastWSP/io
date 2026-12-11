@@ -1,0 +1,5 @@
+not a network: fails shape, calls 0
+a weight of 10^7: fails bound, calls 0
+one unit more: fails size, calls 0
+the reference: score 1, calls 1
+one unit more, budget spent: fails size, calls 1

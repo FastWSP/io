@@ -1,0 +1,6 @@
+arch 1-1-1 relu linear
+L1.W[:, :] = [1]
+L1.b[:] = [-1]
+L2.W[:, :] = [5]
+L2.b[:] = [0]
+at x = 3: 10 before, 10 after

@@ -1,0 +1,8 @@
+fuel 0..7, load 0..7, dist 0..7
+  L1: unstable unstable active unstable unstable unstable
+  L2: unstable unstable unstable
+  L3: not relu
+fuel 0..1, load 0..7, dist 0..7
+  L1: dead dead active unstable unstable dead
+  L2: active unstable unstable
+  L3: not relu

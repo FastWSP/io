@@ -28,4 +28,7 @@ for page in dist/index.html dist/algorithms/index.html dist/people/index.html di
   grep -q 'http-equiv="Content-Security-Policy"' "$page" || { echo "FAIL $page has no Content-Security-Policy"; exit 1; }
 done
 
+# every algorithm's examples are there, and the JavaScript ones print today what examples/out records
+node tools/examples.mjs --check --lang js || { echo "FAIL the examples (tools/examples.mjs)"; exit 1; }
+
 echo "ok @fastwsp/fastwsp $have: $wasm sha256 $out, same as npm; no foreign scripts or stylesheets"

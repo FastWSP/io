@@ -1,0 +1,4 @@
+width, 4 fresh candidates: 369/625
+depth, 1 revised 3 times, rho 1/10: 521/1250, below width
+depth, 1 revised 3 times, rho 1/5: 369/625, equal
+depth, 1 revised 3 times, rho 3/10: 907/1250, above width

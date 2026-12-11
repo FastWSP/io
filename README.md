@@ -25,6 +25,12 @@ npm run verify
 - `npm run build` runs `tools/pages.mjs` first: a page for each algorithm (`/algorithms/<code>/`), each stratum,
   the index, WSPDS (`/wspds/`, with its data as CSV and JSON), the people, the 404, the sitemap and `llms.txt`, all from `library.json`. They are generated and
   ignored by git. Then Vite builds every HTML page.
+- `examples/` holds the code each algorithm's page shows: one program in Python and one in Rust for each algorithm,
+  one in JavaScript where the npm package has the entry, and what each printed (`examples/out/`). The page shows the
+  program and its output together. `node tools/examples.mjs` runs them against the pinned version and records what
+  they print (Python needs `FASTWSP_PYTHON`, a Python with fastwsp at that version; Rust builds in `examples/rust`,
+  which pins the crate); `--check` reruns them and compares. `npm run verify` stops the deploy if an algorithm lacks
+  a program or its output, and reruns the JavaScript ones. Run them all after a version bump.
 - `src/lab/`, `lab/index.html`, `notebook/index.html` and `src/data/playgrounds.json` are exported from the source
   of the lab on styk.tv. A change made here is overwritten by the next export.
 - No page loads anything from another site. Each page carries the same Content-Security-Policy (`tools/site.mjs`),

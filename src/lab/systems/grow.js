@@ -1,5 +1,5 @@
-/* styk.tv lab, a system: growing without forgetting (GROW-NET2WIDER, GROW-NET2DEEPER; Chen, Goodfellow & Shlens
- * 2015, Net2Net; the silent unit, GROW-SILENT-UNIT, is a tool on the bench and a knob here). The library's curve
+/* styk.tv lab, a system: growing without forgetting (GROW-NET2WIDER, GROW-NET2DEEPER, GROW-SILENT-UNIT; Chen,
+ * Goodfellow & Shlens 2015, Net2Net). The library's curve
  * table (make.data D8: 65 points of x from 0 to 1) and the network written for it, four units, 1-4-1. Its units are cells on a glass dish; the curve it draws hangs on a glass
  * plate above them. Grow the network: a cell divides in two (the same way in, its way out shared a and 1 − a), a layer
  * is added that passes each unit on, or a silent unit buds with its way out at zero. Each time the library runs the
@@ -41,7 +41,7 @@ const fmt = (v) => String(v).replace('-', '−');
 const text = (arch, acts, layers) => [`arch ${arch} ${acts}`, ...layers.flatMap(([W, b], i) => [`L${i + 1}.W[:, :] = [${W.flat().join(', ')}]`, `L${i + 1}.b[:] = [${b.join(', ')}]`])].join('\n');
 
 export default {
-	id: 'grow', codes: ['GROW-NET2WIDER', 'GROW-NET2DEEPER'], phi: -Math.PI / 2, ring: 62,
+	id: 'grow', codes: ['GROW-NET2WIDER', 'GROW-NET2DEEPER', 'GROW-SILENT-UNIT'], phi: (-94 * Math.PI) / 180, ring: 64,
 	name: 'grow without forgetting', who: 'Chen, Goodfellow & Shlens 2015',
 	headline: ['Grow the network.', 'Keep every answer.'],
 	lede: 'Four units on a glass dish draw a curve. Split a cell, add a layer, or let a silent one bud: the library checks all 65 points, and the curve stays.',
