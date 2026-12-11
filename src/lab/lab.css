@@ -333,3 +333,4 @@ pre.code { padding: 6px; font: 9.5px/1.5 var(--mono); background: var(--well); b
 html.embed #rail-left, html.embed #rail-right, html.embed .dock, html.embed [data-panel="history"], html.embed #scenes, html.embed #top-end .txt, html.embed #opening { display: none !important; }
 .mt5 { margin-top: 5px; }
 .mt4 { margin-top: 4px; }
+.spec-acts a { align-self: center; margin: 0 4px; font: 10.5px var(--mono); color: var(--accent); }

@@ -56,7 +56,7 @@ export const M = {
 		const band = c.cds >= 95 ? 'Law' : c.cds >= 80 ? 'Proof' : c.cds >= 60 ? 'Bound' : c.cds >= 40 ? 'Trial' : 'Frontier';
 		const low = { Law: 95, Proof: 80, Bound: 60, Trial: 40, Frontier: 0 }[band];
 		const box = document.createElement('div'); box.className = 'maths';
-		box.append(block(mt('score'), mo('='), mt('guarantee'), mo('+'), mt('check'), mo('+'), mt('cost'), mo('+'), mt('scope')),
+		box.append(block(mt('WSPDS'), mo('='), mt('guarantee'), mo('+'), mt('check'), mo('+'), mt('cost'), mo('+'), mt('scope')),
 			block(mo('='), mn(c.g), mo('+'), mn(c.k), mo('+'), mn(c.c), mo('+'), mn(c.s), mo('='), mn(c.cds, 'hot')),
 			block(mn(c.cds), mo(c.cds >= low ? '≥' : '<'), mn(low), mo('⇒'), mt(band, 'hot')));
 		return box;

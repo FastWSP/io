@@ -8,3 +8,5 @@ tools/library/target/
 /public/sitemap.xml
 /public/llms.txt
 /src/lab/registry.json
+/wspds/
+/public/wspds/

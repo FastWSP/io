@@ -526,13 +526,18 @@ function renderBlock() {
 		d.title = `${n}: ${LEVELS[f][c[f]] || c[f]} (${c[f]} of ${top})`;
 		d.querySelector('i').style.setProperty('--w', `${Math.min(100, (c[f] / top) * 100)}%`); g.append(d);
 	}
-	const fixed = el('details', { className: 'fixed' }, el('summary', null, `how fixed it is: ${c.cds} of 100, ${c.band.toLowerCase()} · ${BAND_MEANS[c.band] || ''}`), g, M.cds(c));
+	// WSPDS, the Weight-Space Programming Determinism Score (the registry's CDS): fastwsp.com keeps its method and record
+	const fixed = el('details', { className: 'fixed' }, el('summary', null, `WSPDS ${c.cds} of 100, ${c.band.toLowerCase()} · ${BAND_MEANS[c.band] || ''}`), g, M.cds(c));
 	box.append(fixed);
 	const acts = el('div', { className: 'spec-acts' });
 	const home = SCENES.find((s) => s !== cur && s.id !== 'bench' && (s.caps || []).includes(c.code));
 	if (home) { const b = el('button', { type: 'button', textContent: `see it: ${home.id}` }); b.addEventListener('click', () => { enter(home.id); ctx.select(c.code); }); acts.append(b); }
 	if (cur.id !== 'bench' && (RUN.has(c.code) || systemOf(c.code))) { const b = el('button', { type: 'button', textContent: systemOf(c.code) ? 'go to its place' : 'use it on the bench' }); b.addEventListener('click', () => { enter('bench'); choose(c.code); }); acts.append(b); }
-	if (acts.children.length) box.append(acts);
+	// the block's own page and the score's, on fastwsp.com: the page in place when the lab is fastwsp.com's, a new tab elsewhere
+	const out = location.hostname === 'fastwsp.com' ? { target: '_top' } : { target: '_blank', rel: 'noopener' };
+	acts.append(el('a', { href: `https://fastwsp.com/algorithms/${c.code.toLowerCase()}/`, textContent: 'its page', ...out }),
+		el('a', { href: 'https://fastwsp.com/wspds/', textContent: 'the score', ...out }));
+	box.append(acts);
 	$('block-mode').textContent = `${c.stratum} · ${CAPS.indexOf(c) + 1} of ${CAPS.length}`;
 }
 

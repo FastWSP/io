@@ -6,7 +6,8 @@
     "build": "node tools/pages.mjs && vite build",
     "verify": "tools/verify.sh",
     "preview": "vite preview",
-    "library": "node tools/library.mjs"
+    "library": "node tools/library.mjs",
+    "wspds": "node tools/wspds.mjs"
   },
   "dependencies": {
     "@fastwsp/fastwsp": "0.2.1",

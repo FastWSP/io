@@ -59,7 +59,7 @@ function caps(el, codes, lead) {
 	for (const c of found) {
 		const s = document.createElement('span'); s.className = 'cap';
 		s.append(Object.assign(document.createElement('b'), { textContent: c.code }), ` ${c.name}`, c.credit ? `, after ${c.credit}` : '',
-			` · ${c.band}, CDS ${c.cds} · notebook ${anchorText(c.anchor)}`);
+			` · ${c.band}, WSPDS ${c.cds} · notebook ${anchorText(c.anchor)}`);
 		el.append(s);
 	}
 }

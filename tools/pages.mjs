@@ -22,13 +22,60 @@ const MEANS = {   // what each band means (the library's design, §4.2), and eac
   Law: "exact, cheap and general: a failure is a bug", Proof: "exact or certified, but costlier or narrower", Bound: "guaranteed within a declared error or class",
   Trial: "judged across seeds and repeats", Frontier: "an interface: the content belongs to whoever plugs in",
 };
+// each part: its name, what it asks, its levels in a phrase, and in a word or two (the score's box)
 const PART = {
-  g: ["Guarantee", "what its output promises", { exact: "exact", certified: "certified", bounded: "bounded", seeded: "seeded", open: "open" }],
-  k: ["Check", "how a second party confirms one output", { independent: "an independent check", exhaustive: "exhaustive", statistical: "statistical", unchecked: "no check" }],
-  c: ["Cost", "its cost law", { linear: "linear", polynomial: "polynomial", exponential: "exponential in one small parameter", none: "no cost law", unbounded: "no cost law" }],
-  s: ["Scope", "what it covers", { core: "every feed-forward network", subclass: "a declared subclass", family: "one construction family", convention: "one convention" }],
+  g: ["Guarantee", "what its output promises", { exact: "exact", certified: "certified", bounded: "bounded", seeded: "seeded", open: "open" }, { exact: "exact", certified: "certified", bounded: "bounded", seeded: "seeded", open: "open" }],
+  k: ["Check", "how a second party confirms one output", { independent: "an independent check", exhaustive: "exhaustive", statistical: "statistical", unchecked: "no check" }, { independent: "independent check", exhaustive: "exhaustive", statistical: "statistical", unchecked: "no check" }],
+  c: ["Cost", "its cost law", { linear: "linear", polynomial: "polynomial", exponential: "exponential in one small parameter", open: "no cost law" }, { linear: "linear", polynomial: "polynomial", exponential: "exponential", open: "no cost law" }],
+  s: ["Scope", "what it covers", { core: "every feed-forward network", subclass: "a declared subclass", family: "one construction family", convention: "one convention" }, { core: "every network", subclass: "a subclass", family: "one family", convention: "one convention" }],
 };
 const MAX = { g: 40, k: 25, c: 20, s: 15 };
+const KEYS = ["g", "k", "c", "s"];
+
+// ---------------------------------------------------------------- WSPDS, the Weight-Space Programming Determinism Score
+// as fastwsp publishes it at each release (tools/wspds.mjs). At the pinned release the published index must be the
+// registry's own, number for number, or nothing is built: the site never shows a score the library does not give.
+const W = JSON.parse(readFileSync(join(root, "src/data/wspds.json"), "utf8"));
+const REL = W.releases.find((r) => r.version === V);
+if (W.version !== V || !REL) throw new Error(`src/data/wspds.json is for fastwsp ${W.version}, the pin is ${V}: run npm run wspds`);
+for (const c of caps) {
+  const s = REL.scores.find((x) => x.code === c.code);
+  if (!s || KEYS.some((k) => s[k] !== c[k].points) || s.score !== c.cds || s.band !== c.band) throw new Error(`WSPDS: ${c.code} in the published index differs from the registry`);
+  if (c.g.points + c.k.points + c.c.points + c.s.points !== c.cds) throw new Error(`WSPDS: ${c.code}'s parts do not add up to its score`);
+}
+if (REL.scores.length !== caps.length) throw new Error("WSPDS: the published index and the registry list different algorithms");
+const METHOD = W.methods[W.methods.length - 1];                    // { n, fingerprint, since }
+const partOf = (k) => W.method.parts.find((p) => p.key === k);
+const levelOf = (c, k) => partOf(k).rows.find((r) => r.points === c[k].points);
+const bandOf = (name) => W.method.bands.find((b) => b.band === name);
+const TESTED = { Law: "an equality", Proof: "an equality", Bound: "a declared error", Trial: "a spread across seeds", Frontier: "a protocol" };   // the design, §4.3
+const mean = (list) => Math.round((list.reduce((a, c) => a + c.cds, 0) / list.length) * 10) / 10;
+// since which release an algorithm has had the score it has now, part for part
+const sinceOf = (c) => {
+  let v = V;
+  for (const r of [...W.releases].reverse()) { const s = r.scores.find((x) => x.code === c.code); if (!s || KEYS.some((k) => s[k] !== c[k].points)) break; v = r.version; }
+  return v;
+};
+// a level as the design words it; its name first, unless the design's own words already start with it
+const levelText = (k, word, lv) => {
+  const name = PART[k][2][word] || word;
+  if (!lv) return `<strong>${esc(cap(name))}.</strong>`;
+  if (/^\*\*/.test(lv.meaning) || lv.meaning.toLowerCase().startsWith(name.toLowerCase())) return md(lv.meaning, { inline: true });
+  return `<strong>${esc(cap(name))}${lv.letter ? ` (${lv.letter})` : ""}.</strong> ${md(lv.meaning, { inline: true })}`;
+};
+const bandTag = (name) => `<span class="band"><i class="bd bd-${name.toLowerCase()}"></i>${esc(name)}</span>`;
+// the four parts as one bar of 100: a slot as wide as each part can score, filled as far as this algorithm scores
+const SLOT = { g: 0, k: 40, c: 65, s: 85 };
+const wspdsBar = (c) => `<svg class="wb-bar" width="100%" height="12" role="img" aria-label="${KEYS.map((k) => `${k.toUpperCase()} ${c[k].points} of ${MAX[k]}`).join(", ")}">${KEYS.map((k) => `<rect class="slot" x="${SLOT[k]}%" y="0" width="${MAX[k] - 0.8}%" height="12" rx="3"/>${c[k].points ? `<rect class="wb-fill bd-${c.band.toLowerCase()}" x="${SLOT[k]}%" y="0" width="${Math.max(0.8, c[k].points - 0.8)}%" height="12" rx="3"><title>${PART[k][0]} ${c[k].points} of ${MAX[k]}: ${PART[k][2][c[k].word] || c[k].word}</title></rect>` : ""}`).join("")}</svg>`;
+// the score's box: the same on every algorithm's page and wherever an algorithm is shown with its score
+const wspdsBox = (c, { how = true } = {}) => `<aside class="wspds" aria-label="WSPDS ${c.cds} of 100, ${esc(c.band)}">
+    <p class="wb-top"><a href="/wspds/">WSPDS</a><span>method ${METHOD.n} · fastwsp ${esc(V)}</span></p>
+    <p class="wb-score"><b>${c.cds}</b><span class="of">/ 100</span>${bandTag(c.band)}</p>
+    ${wspdsBar(c)}
+    <ul class="wb-parts">${KEYS.map((k) => `<li><span class="wb-l" title="${esc(cap(partOf(k).name))}">${k.toUpperCase()}</span><span class="wb-n">${c[k].points}<small>/${MAX[k]}</small></span><span class="wb-w">${esc(PART[k][3][c[k].word] || c[k].word)}</span></li>`).join("")}</ul>
+    <p class="wb-sum">${KEYS.map((k) => c[k].points).join(" + ")} = <b>${c.cds}</b></p>
+    ${how ? `<a class="wb-how" href="/wspds/#method">How it is calculated</a>` : ""}
+  </aside>`;
 
 // ---------------------------------------------------------------- what is known of each algorithm
 const name = (c) => cap(c.name);
@@ -96,7 +143,7 @@ const peopleLine = (c, { big = false } = {}) => {
   if (!c.works.length) return `<span class="own">written for fastwsp</span>`;
   return worksOf(c).map((w) => `<a class="who" href="/people/#${personId(w.people[0])}-${w.year}">${esc(named(w.people.length > 4 ? [w.people[0]] : w.people))}${w.people.length > 4 ? " et al." : ""}</a> <span class="yr">${w.year}</span>`).join(big ? '<span class="sep">·</span>' : "; ");
 };
-const badge = (c) => `<span class="band band-${c.band.toLowerCase()}" title="${esc(c.band)}: ${esc(MEANS[c.band])}">${esc(c.band)} <b>${c.cds}</b></span>`;
+const badge = (c) => `<span class="band" title="WSPDS ${c.cds} of 100 · ${esc(c.band)}: ${esc(MEANS[c.band])}"><i class="bd bd-${c.band.toLowerCase()}"></i>${esc(c.band)} <b>${c.cds}</b></span>`;
 const PLAYMARK = { place: "a place of its own", scene: "a scene in the lab", tool: "a tool on the bench" };
 
 // the switcher: every algorithm, by stratum, one tap away; the current one marked
@@ -117,7 +164,7 @@ function algorithmPage(c, i) {
   const siblings = caps.filter((x) => x.module === c.module && x !== c);
   const chapter = chapterOf(c.anchor), group = L.notebook.groups.find((g) => g.chapter === chapter);
   const moduleDoc = (L.modules[c.module]?.doc || "").split(/\n\s*\n/).filter((p) => !/^Capabilities, indexed/.test(p) && !/^- [A-Z]+-/.test(p) && !/^`[a-z]+`:/.test(p)).join("\n\n");
-  const tabs = [play && ["playground", "Playground"], ["how", "How it works"], ["promise", "Its promise"], ["people", c.works.length ? "The people" : "Its origin"], ["code", "Code"], ["notebook", "Notebook"]].filter(Boolean);
+  const tabs = [play && ["playground", "Playground"], ["how", "How it works"], ["score", "Its score"], ["people", c.works.length ? "The people" : "Its origin"], ["code", "Code"], ["notebook", "Notebook"]].filter(Boolean);
   const ld = [{
     "@context": "https://schema.org", "@type": "TechArticle", headline: `${name(c)} (${c.code})`, description: describe(c), url: SITE.url + path,
     about: { "@type": "DefinedTerm", name: name(c), termCode: c.code, inDefinedTermSet: SITE.url + "/algorithms/" },
@@ -144,10 +191,13 @@ function algorithmPage(c, i) {
 ${switcher(c)}
 <article class="algo" data-code="${c.code}">
   <header class="algo-head">
-    <p class="kicker"><a href="/algorithms/${c.stratum}/">${esc(c.stratum)}</a> · <code>${esc(c.module)}</code> · <code>${esc(c.code)}</code> ${badge(c)}</p>
-    <h1>${esc(name(c))}</h1>
-    <p class="algo-people">${peopleLine(c, { big: true })}</p>
-    <div class="algo-lede">${md(lede(c), { inline: true }) ? `<p>${md(lede(c), { inline: true })}</p>` : ""}</div>
+    <div class="algo-id">
+      <p class="kicker"><a href="/algorithms/${c.stratum}/">${esc(c.stratum)}</a> · <code>${esc(c.module)}</code> · <code>${esc(c.code)}</code></p>
+      <h1>${esc(name(c))}</h1>
+      <p class="algo-people">${peopleLine(c, { big: true })}</p>
+      <div class="algo-lede">${md(lede(c), { inline: true }) ? `<p>${md(lede(c), { inline: true })}</p>` : ""}</div>
+    </div>
+    ${wspdsBox(c)}
     <nav class="algo-tabs" aria-label="On this page">${tabs.map(([id, text]) => `<a href="#${id}">${text}</a>`).join("")}</nav>
   </header>
   ${play ? `<section id="playground" class="sec play" aria-labelledby="playground-h">
@@ -162,10 +212,13 @@ ${switcher(c)}
     ${code.replace(/<div class="langs"[\s\S]*?<\/div>\s*<\/div>/g, "</div>")}
     ${moduleDoc ? `<details class="context"><summary>Its module, <code>${esc(c.stratum)}::${esc(c.module)}</code></summary>${md(moduleDoc)}</details>` : ""}
   </section>
-  <section id="promise" class="sec" aria-labelledby="promise-h">
-    <h2 id="promise-h">Its promise <span class="sub">Core Determinism Score ${c.cds} of 100</span></h2>
-    <p>How much of its result is fixed by mathematics inside the library, and how much is decided by something outside it. ${badge(c)} means ${esc(MEANS[c.band])}.</p>
-    <dl class="cds">${["g", "k", "c", "s"].map((k) => `<div class="part"><dt>${PART[k][0]} <span>${PART[k][1]}</span></dt><dd><span class="bar"><span class="fill w${Math.round((c[k].points / MAX[k]) * 20) * 5}"></span></span><b>${c[k].points}</b><span class="of">/ ${MAX[k]}</span> ${esc(PART[k][2][c[k].word] || c[k].word)}</dd></div>`).join("")}</dl>
+  <section id="score" class="sec" aria-labelledby="score-h">
+    <h2 id="score-h">Its score <span class="sub">WSPDS ${c.cds} of 100 · ${esc(c.band)}</span></h2>
+    <p>The <a href="/wspds/">Weight-Space Programming Determinism Score</a> measures ${esc((W.method.question || "how much of its result is fixed by mathematics inside the library, and how much is decided by something outside it?").replace(/\?$/, "."))} It is the sum of four parts.</p>
+    <dl class="score-parts">${KEYS.map((k) => { const p = partOf(k), lv = levelOf(c, k), same = caps.filter((x) => x[k].points === c[k].points).length;
+      return `<div class="sp"><dt><b>${k.toUpperCase()}</b> ${esc(cap(p.name))}${p.says ? `: <span>${esc(p.says)}</span>` : ""}</dt><dd><span class="sp-n">${c[k].points}<small> of ${MAX[k]}</small></span><span class="sp-m">${levelText(k, c[k].word, lv)} <a class="sp-same" href="/wspds/#${k}-${c[k].points}">${same} algorithm${same === 1 ? "" : "s"} score this</a></span></dd></div>`; }).join("")}</dl>
+    <p class="band-line"><span class="sum">${KEYS.map((k) => c[k].points).join(" + ")} = <b>${c.cds}</b></span>, in the band ${bandTag(c.band)} (${esc(bandOf(c.band).range)}). ${md(bandOf(c.band).meaning, { inline: true })} It is tested by ${TESTED[c.band]}.</p>
+    <p class="note">${(() => { const n = caps.filter((x) => x.cds === c.cds).length - 1; return n ? `<a href="/wspds/#score-${c.cds}">${n} other algorithm${n === 1 ? "" : "s"}</a> score ${c.cds}.` : `No other algorithm scores ${c.cds}.`; })()} Published at this score since fastwsp ${esc(sinceOf(c))}, by method ${METHOD.n}: <a href="/wspds/#releases">the record</a>.</p>
   </section>
   <section id="people" class="sec" aria-labelledby="people-h">
     <h2 id="people-h">${c.works.length ? "The people" : "Its origin"}</h2>
@@ -196,7 +249,7 @@ ${switcher(c)}
   write(path, page({ path, title, description: describe(c), type: "article", ld, trail, section: "algorithms", body, bodyClass: "with-switcher" }));
 }
 
-// a acard in a list of algorithms
+// a card in a list of algorithms
 function acard(c) {
   const play = playOf(c);
   return `<li class="acard" data-band="${c.band}" data-stratum="${c.stratum}" data-year="${yearOf(c) || 9999}" data-cds="${c.cds}" data-play="${play ? 1 : 0}" data-find="${esc(`${c.name} ${c.code} ${c.credit} ${c.module}`.toLowerCase())}">
@@ -220,7 +273,7 @@ function indexPage() {
     <input type="search" id="q" placeholder="Find: a name, a person, a year, a code" aria-label="Find an algorithm" autocomplete="off" spellcheck="false">
     <div class="chips" role="group" aria-label="Band">${L.bands.map((b) => `<button type="button" class="chip" data-band="${b.name}" aria-pressed="false" title="${esc(MEANS[b.name])}">${b.name}</button>`).join("")}</div>
     <div class="chips" role="group" aria-label="Show"><button type="button" class="chip" id="only-play" aria-pressed="false">with a playground</button><button type="button" class="chip" id="only-people" aria-pressed="false">with their people</button></div>
-    <label class="sort">Order <select id="sort"><option value="stratum">by stratum</option><option value="year">by year</option><option value="cds">by score</option><option value="name">by name</option></select></label>
+    <label class="sort">Order <select id="sort"><option value="stratum">by stratum</option><option value="year">by year</option><option value="cds">by WSPDS</option><option value="name">by name</option></select></label>
     <p class="count" id="count" aria-live="polite"></p>
   </div>
 </header>
@@ -240,7 +293,7 @@ function stratumPage(t) {
   const list = caps.filter((c) => c.stratum === t.name);
   const i = L.strata.indexOf(t), before = L.strata[i - 1], after = L.strata[i + 1];
   const body = `<header class="page-head">
-  <p class="kicker">stratum ${t.rank} of 7 · modules ${t.modules.map((m) => `<code>${m}</code>`).join(" ")}</p>
+  <p class="kicker">stratum ${t.rank} of 7 · modules ${t.modules.map((m) => `<code>${m}</code>`).join(" ")} · <a href="/wspds/">mean WSPDS</a> ${mean(list)}</p>
   <h1>${esc(cap(t.name))}</h1>
   <p class="lede big">${esc(t.question)}</p>
   <p>${list.length} algorithms. A stratum may use only the strata before it${before ? `: ${L.strata.slice(0, i).map((x) => `<a href="/algorithms/${x.name}/">${x.name}</a>`).join(", ")}` : ", and this is the first"}.</p>
@@ -274,6 +327,111 @@ ${more.length ? `<section class="sec"><h2>And who started it</h2>${more.map((w) 
   write(path, page({ path, title: `The people behind weight-space programming, 1931 to 2026 | ${SITE.name}`, description: `The researchers whose credit fastwsp's algorithms rest on: McCulloch and Pitts, Land and Doig, Moore, Haber and Stornetta, Chen, Goodfellow and Shlens, and the weight-space programming papers of 2026.`, trail, section: "people", body,
     ld: [{ "@context": "https://schema.org", "@type": "ItemList", name: "Works fastwsp rests on", itemListElement: credited.map((w, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "ScholarlyArticle", name: w.title, datePublished: String(w.year), ...(w.link ? { url: w.link } : {}), author: w.people.map((p) => ({ "@type": "Person", familyName: p.family, givenName: p.given })) } })) }] }));
 }
+// ---------------------------------------------------------------- WSPDS: the public score, its method and its record
+function wspdsPage() {
+  const path = "/wspds/";
+  const trail = [["FastWSP", "/"], ["WSPDS", path]];
+  const top = caps.filter((c) => c.cds === 100).length, low = Math.min(...caps.map((c) => c.cds));
+  const values = [...new Set(caps.map((c) => c.cds))].sort((a, b) => b - a);
+  const byScore = (a, b) => b.cds - a.cds || caps.indexOf(a) - caps.indexOf(b);
+  const csv = `/wspds/wspds-${V}.csv`, json = "/wspds/wspds.json";
+  const pct = (n) => Math.round((n / caps.length) * 1000) / 10;
+  const body = `<header class="page-head">
+  <p class="kicker">A public score · method ${METHOD.n} · fastwsp ${esc(V)} · ${caps.length} algorithms</p>
+  <h1>WSPDS</h1>
+  <p class="lede big">The Weight-Space Programming Determinism Score: how much of an algorithm's result is fixed by mathematics inside the library, and how much is decided by something outside it. From 0 to 100, where 100 is deterministic.</p>
+  <ul class="stats">
+    <li><b>${mean(caps)}</b><span>the mean over ${caps.length} algorithms</span></li>
+    <li><b>${top}</b><span>score 100</span></li>
+    <li><b>${caps.filter((c) => c.cds >= 80).length}</b><span>are Law or Proof: a failure is a bug</span></li>
+    <li><b>${low}</b><span>the lowest: an interface, open by design</span></li>
+  </ul>
+</header>
+
+<section class="sec" aria-labelledby="bands-h">
+  <h2 id="bands-h">The ${caps.length} algorithms by band</h2>
+  <ul class="hbars">${W.method.bands.map((b) => { const n = caps.filter((c) => c.band === b.band).length; return `<li><span class="hb-name">${bandTag(b.band)} <span class="hb-range">${esc(b.range)}</span></span><svg class="hb-bar" width="100%" height="14" role="img" aria-label="${b.band}: ${n} of ${caps.length}"><rect class="bd-${b.band.toLowerCase()}" x="0" y="1" width="${Math.max(0.6, pct(n))}%" height="12" rx="3"><title>${b.band}: ${n} of ${caps.length}</title></rect></svg><span class="hb-n">${n}</span></li>`; }).join("")}</ul>
+  <p class="note">Each band says what kind of test its algorithms need: an equality for Law and Proof, a declared error for Bound, a spread across seeds for Trial, a protocol for Frontier.</p>
+</section>
+
+<section class="sec" aria-labelledby="ladder-h">
+  <h2 id="ladder-h">From deterministic to open</h2>
+  <p>Every algorithm at its score. Each name opens its page, its playground and its score's box.</p>
+  <ol class="ladder">${values.map((v) => { const at = caps.filter((c) => c.cds === v); return `<li id="score-${v}"><span class="ld-v"><b>${v}</b>${bandTag(at[0].band)}</span><span class="ld-list">${at.map((c) => `<a href="/algorithms/${slug(c.code)}/" title="${esc(c.code)}: ${KEYS.map((k) => c[k].points).join(" + ")}">${esc(c.name)}</a>`).join("")}</span></li>`; }).join("")}</ol>
+</section>
+
+<section class="sec" id="method" aria-labelledby="method-h">
+  <h2 id="method-h">The method <span class="sub">method ${METHOD.n}, unchanged since fastwsp ${esc(METHOD.since)}</span></h2>
+  <p class="formula" aria-label="WSPDS equals G plus K plus C plus S"><b>WSPDS</b> = <b>G</b> + <b>K</b> + <b>C</b> + <b>S</b> <span>(0 … 100)</span></p>
+  <p>Four parts, each scored on a fixed scale written into the library's design. G is how much its output promises; K how a second party can confirm one output; C the law its cost follows; S what it covers. The parts can score at most 40, 25, 20 and 15, so the guarantee weighs most.</p>
+  <div class="parts-grid">${KEYS.map((k) => { const p = partOf(k); return `<section class="part-card" id="part-${k}" aria-labelledby="part-${k}-h">
+    <h3 id="part-${k}-h"><b>${k.toUpperCase()}</b> ${esc(cap(p.name))}${p.says ? `<span>${esc(p.says)}</span>` : ""}</h3>
+    <table class="levels"><tbody>${p.rows.map((r) => { const n = caps.filter((c) => c[k].points === r.points); return `<tr id="${k}-${r.points}"><th scope="row">${r.points}</th><td>${r.level ? `<strong>${esc(r.level)}</strong>. ` : ""}${md(r.meaning, { inline: true })}${n.length ? `<details class="who-here"><summary>${n.length} algorithm${n.length === 1 ? "" : "s"}</summary>${n.map((c) => `<a href="/algorithms/${slug(c.code)}/">${esc(c.name)}</a>`).join("")}</details>` : `<span class="none">none today</span>`}</td></tr>`; }).join("")}</tbody></table>
+  </section>`; }).join("")}</div>
+  <h3>Five bands</h3>
+  <div class="table-wrap"><table class="bands-table"><thead><tr><th scope="col">Band</th><th scope="col">WSPDS</th><th scope="col">What it means</th><th scope="col">Tested by</th><th scope="col" class="num">Algorithms</th></tr></thead><tbody>${W.method.bands.map((b) => `<tr><th scope="row">${bandTag(b.band)}</th><td class="nowrap">${esc(b.range)}</td><td>${md(b.meaning, { inline: true })}</td><td>${TESTED[b.band]}</td><td class="num">${caps.filter((c) => c.band === b.band).length}</td></tr>`).join("")}</tbody></table></div>
+  <h3>Five worked examples</h3>
+  <p>As the library's design reads them. The same box stands on every algorithm's page.</p>
+  <ul class="examples">${W.method.examples.map((e) => { const c = byCode[e.code]; return c ? `<li>${wspdsBox(c, { how: false })}<div><p class="ex-name"><a href="/algorithms/${slug(c.code)}/">${esc(name(c))}</a> <code>${esc(c.code)}</code></p><p>${md(e.reading, { inline: true })}</p></div></li>` : ""; }).join("")}</ul>
+  <p class="callout"><strong>It scores determinism, not usefulness.</strong> The position reader scores 85 and fails on every symmetric copy of a network; the programmer's interface scores 25 and is the reason the library exists. The score shows where proofs end and experiments begin, so that each algorithm is tested by the right kind of check.</p>
+</section>
+
+<section class="sec" aria-labelledby="strata-h">
+  <h2 id="strata-h">By stratum</h2>
+  <ul class="hbars strata-bars">${L.strata.map((t) => { const list = caps.filter((c) => c.stratum === t.name), m = mean(list); return `<li><span class="hb-name"><a href="/algorithms/${t.name}/">${t.name}</a> <span class="hb-range">${list.length}</span></span><svg class="hb-bar" width="100%" height="14" role="img" aria-label="${t.name}: mean ${m}"><rect class="mean" x="0" y="1" width="${m}%" height="12" rx="3"><title>${t.name}: mean WSPDS ${m} over ${list.length}</title></rect></svg><span class="hb-n">${m}</span></li>`; }).join("")}</ul>
+  <p class="note">The mean WSPDS of each stratum's algorithms, on the scale of 0 to 100. Each stratum may use only those before it; determinism falls as the questions move from what a network is to what a programmer does with it.</p>
+</section>
+
+<section class="sec" aria-labelledby="table-h">
+  <h2 id="table-h">Every score</h2>
+  <div class="filters table-filters" role="search">
+    <input type="search" id="wq" placeholder="Find: a name, a code, a stratum" aria-label="Find an algorithm" autocomplete="off" spellcheck="false">
+    <div class="chips" role="group" aria-label="Band">${W.method.bands.map((b) => `<button type="button" class="chip" data-band="${b.band}" aria-pressed="false">${b.band}</button>`).join("")}</div>
+    <p class="count" id="wcount" aria-live="polite"></p>
+    <p class="downloads"><a href="${csv}" download>CSV</a><a href="${json}" download>JSON</a></p>
+  </div>
+  <div class="table-wrap"><table class="scores" id="scores">
+    <thead><tr><th scope="col" data-sort="name">Algorithm</th><th scope="col" data-sort="stratum">Stratum</th>${KEYS.map((k) => `<th scope="col" class="num" data-sort="${k}" title="${esc(cap(partOf(k).name))}, of ${MAX[k]}">${k.toUpperCase()}</th>`).join("")}<th scope="col" class="num" data-sort="cds" aria-sort="descending">WSPDS</th><th scope="col" data-sort="band">Band</th></tr></thead>
+    <tbody>${[...caps].sort(byScore).map((c) => `<tr data-band="${c.band}" data-find="${esc(`${c.name} ${c.code} ${c.stratum} ${c.module}`.toLowerCase())}" data-name="${esc(c.name)}" data-stratum="${L.strata.findIndex((t) => t.name === c.stratum)}" data-cds="${c.cds}" data-band-rank="${W.method.bands.findIndex((b) => b.band === c.band)}" ${KEYS.map((k) => `data-${k}="${c[k].points}"`).join(" ")}><th scope="row"><a href="/algorithms/${slug(c.code)}/">${esc(name(c))}</a><code>${esc(c.code)}</code></th><td>${esc(c.stratum)}</td>${KEYS.map((k) => `<td class="num" title="${esc(PART[k][2][c[k].word] || c[k].word)}">${c[k].points}</td>`).join("")}<td class="num"><b>${c.cds}</b></td><td>${bandTag(c.band)}</td></tr>`).join("")}</tbody>
+  </table></div>
+</section>
+
+<section class="sec" id="releases" aria-labelledby="releases-h">
+  <h2 id="releases-h">The record</h2>
+  <p>The score is published again with every release of the library, from its own index of itself. Each release is read at its tag: the scores, and the method's text, whose fingerprint shows when the method changes.</p>
+  <div class="table-wrap"><table class="record"><thead><tr><th scope="col">fastwsp</th><th scope="col">Date</th><th scope="col" class="num">Scored</th><th scope="col" class="num">Mean</th>${W.method.bands.map((b) => `<th scope="col" class="num">${b.band}</th>`).join("")}<th scope="col">What changed</th><th scope="col">Method</th></tr></thead>
+  <tbody>${[...W.releases].reverse().map((r) => `<tr${r.version === V ? ' class="now"' : ""}><th scope="row"><a href="${SITE.repo}/blob/v${esc(r.version)}/FASTWSP-DETERMINISM-SCORE-INDEX.csv" rel="noopener">${esc(r.version)}</a></th><td class="nowrap">${esc(r.date)}</td><td class="num">${r.n}</td><td class="num">${r.mean}</td>${W.method.bands.map((b) => `<td class="num">${r.bands[b.band] ?? 0}</td>`).join("")}<td>${!r.changes ? "the first published" : r.changes.method ? "the method changed" : r.changes.changed.length || r.changes.added.length || r.changes.removed.length ? esc([r.changes.changed.length && `${r.changes.changed.length} rescored (${r.changes.changed.map((x) => `${x.code} ${x.from} → ${x.to}`).join(", ")})`, r.changes.added.length && `${r.changes.added.length} added`, r.changes.removed.length && `${r.changes.removed.length} removed`].filter(Boolean).join("; ")) : "nothing"}</td><td>${W.methods.find((m) => m.fingerprint === r.fingerprint).n} <code title="the method's fingerprint">${esc(r.fingerprint.slice(0, 8))}</code></td></tr>`).join("")}</tbody></table></div>
+</section>
+
+<section class="sec" aria-labelledby="use-h">
+  <h2 id="use-h">Use it</h2>
+  <p>Cite it as <q>WSPDS (Weight-Space Programming Determinism Score), method ${METHOD.n}, fastwsp ${esc(V)}, ${SITE.url}/wspds/</q>. The scores are data: <a href="${csv}" download>CSV</a> and <a href="${json}" download>JSON</a>, under the library's licence, Apache-2.0.</p>
+  <p>Where they come from: the library's registry, which its tests hold to the code; the <a href="${esc(W.sources.index)}" rel="noopener">score index</a> fastwsp publishes at the same release; and the method in <a href="${esc(W.sources.design)}" rel="noopener">§4 of its design</a>. This site is built only when the three agree. In the design and the registry the same score is named the Core Determinism Score (CDS).</p>
+</section>`;
+  const ld = [{
+    "@context": "https://schema.org", "@type": "Dataset",
+    name: "WSPDS: the Weight-Space Programming Determinism Score", alternateName: ["WSPDS", "Core Determinism Score (CDS)"],
+    description: `How much of each of fastwsp's ${caps.length} algorithms' results is fixed by mathematics inside the library: WSPDS = G + K + C + S, from 0 to 100, where 100 is deterministic. Method ${METHOD.n}, fastwsp ${V}.`,
+    url: SITE.url + path, version: `method ${METHOD.n}, fastwsp ${V}`, dateModified: REL.date, license: "https://www.apache.org/licenses/LICENSE-2.0",
+    creator: { "@type": "Person", name: SITE.author.name, url: SITE.author.url },
+    isBasedOn: [W.sources.index, W.sources.design],
+    measurementTechnique: "WSPDS = G (guarantee, 0-40) + K (checkability, 0-25) + C (cost law, 0-20) + S (scope, 0-15), as fastwsp's design §4 defines them",
+    variableMeasured: [...KEYS.map((k) => ({ "@type": "PropertyValue", name: `${k.toUpperCase()}, ${partOf(k).name}`, minValue: 0, maxValue: MAX[k] })), { "@type": "PropertyValue", name: "WSPDS", minValue: 0, maxValue: 100 }],
+    distribution: [{ "@type": "DataDownload", encodingFormat: "text/csv", contentUrl: SITE.url + csv }, { "@type": "DataDownload", encodingFormat: "application/json", contentUrl: SITE.url + json }],
+  }];
+  write(path, page({ path, title: `WSPDS: the Weight-Space Programming Determinism Score of ${caps.length} algorithms | ${SITE.name}`, description: `A public score for every algorithm of weight-space programming: how much of its result is fixed by mathematics, from 0 to 100. Mean ${mean(caps)}; the method, the record and the data.`, trail, section: "wspds", body, ld }));
+
+  // the data, for anyone to take: one row per algorithm, and the method with the record
+  mkdirSync(join(root, "public/wspds"), { recursive: true });
+  const q = (s) => (/[",\n]/.test(String(s)) ? `"${String(s).replace(/"/g, '""')}"` : String(s ?? ""));
+  writeFileSync(join(root, "public", csv), ["code,name,stratum,module,class,G,K,C,S,WSPDS,band,url", ...caps.map((c) => [c.code, c.name, c.stratum, c.module, c.g.letter, c.g.points, c.k.points, c.c.points, c.s.points, c.cds, c.band, `${SITE.url}/algorithms/${slug(c.code)}/`].map(q).join(","))].join("\n") + "\n");
+  writeFileSync(join(root, "public", json), JSON.stringify({
+    name: "WSPDS", long: "Weight-Space Programming Determinism Score", version: V, method: { n: METHOD.n, fingerprint: METHOD.fingerprint, since: METHOD.since, formula: "WSPDS = G + K + C + S", ...W.method },
+    sources: W.sources, record: W.releases.map(({ scores, ...r }) => r),
+    scores: caps.map((c) => ({ code: c.code, name: c.name, stratum: c.stratum, g: c.g.points, k: c.k.points, c: c.c.points, s: c.s.points, wspds: c.cds, band: c.band, url: `${SITE.url}/algorithms/${slug(c.code)}/` })),
+  }, null, 1) + "\n");
+}
+
 function notFound() {
   const body = `<header class="page-head"><h1>Not here</h1><p class="lede">This page does not exist, or not any more. The <a href="/algorithms/">algorithms</a> are all on one page, and each one is a tap away from the list on its left.</p></header>`;
   const html = page({ path: "/404.html", title: `Not found | ${SITE.name}`, description: "This page does not exist.", section: "", body }).replace("<meta charset=\"utf-8\">", '<meta charset="utf-8">\n<meta name="robots" content="noindex">');
@@ -281,11 +439,12 @@ function notFound() {
 }
 
 // ---------------------------------------------------------------- write them all
-for (const d of ["algorithms", "people"]) rmSync(join(root, d), { recursive: true, force: true });
+for (const d of ["algorithms", "people", "wspds", "public/wspds"]) rmSync(join(root, d), { recursive: true, force: true });
 indexPage();
 L.strata.forEach(stratumPage);
 caps.forEach(algorithmPage);
 peoplePage();
+wspdsPage();
 notFound();
 
 // the lab's own index of the blocks, in the shape it reads (its parts as numbers), next to its modules
@@ -294,23 +453,24 @@ writeFileSync(join(root, "src/lab/registry.json"), JSON.stringify({ version: V, 
   credit: c.credit, guarantee: c.g.letter, entry: c.entry, extension: c.extension, status: c.status })) }));
 
 // for search engines and agents: every page in a sitemap, and the whole site in a few lines (llms.txt)
-const all = ["/", "/algorithms/", ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/people/", "/notebook/", "/lab/"];
+const all = ["/", "/algorithms/", ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", "/notebook/", "/lab/"];
 mkdirSync(join(root, "public"), { recursive: true });
 writeFileSync(join(root, "public/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map((p) => `  <url><loc>${SITE.url}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(root, "public/llms.txt"), `# ${SITE.name}: ${SITE.long}
 
 > ${SITE.tagline} ${SITE.lede} The library is fastwsp ${V}: Rust (crates.io), Python (PyPI) and WebAssembly (npm), Apache-2.0, by ${SITE.author.name} (${SITE.author.url}).
 
-Every algorithm has a page: what it does (from the library's own documentation), the people whose credit it rests on, its Core Determinism Score, the same call in Rust, Python and JavaScript, its place in the notebook, and a playground where it has one.
+Every algorithm has a page: what it does (from the library's own documentation), the people whose credit it rests on, its WSPDS (the Weight-Space Programming Determinism Score, 0 to 100, where 100 is deterministic; ${SITE.url}/wspds/), the same call in Rust, Python and JavaScript, its place in the notebook, and a playground where it has one.
 
 ## Pages
 - [All algorithms](${SITE.url}/algorithms/): the ${caps.length}, by stratum
+- [WSPDS](${SITE.url}/wspds/): the Weight-Space Programming Determinism Score of every algorithm, its method (WSPDS = G + K + C + S) and its record by release; data as [CSV](${SITE.url}/wspds/wspds-${V}.csv) and [JSON](${SITE.url}/wspds/wspds.json)
 - [The people](${SITE.url}/people/): the works the algorithms rest on, ${L.works.filter((w) => w.credited.length).map((w) => w.year).sort()[0]} to 2026
 - [The notebook](${SITE.url}/notebook/): the notebook's checks and repair puzzles, run in the browser
 - [The lab](${SITE.url}/lab/): a full-screen world with a place for each of several algorithms
 - [Source of the library](${SITE.repo})
 
 ## Algorithms
-${L.strata.map((t) => `### ${t.name}: ${t.question}\n${caps.filter((c) => c.stratum === t.name).map((c) => `- [${name(c)}](${SITE.url}/algorithms/${slug(c.code)}/) (${c.code}, ${c.band} ${c.cds}${c.credit ? `; ${c.credit}` : ""}): ${describe(c).replace(/\s*After .*$/, "")}`).join("\n")}`).join("\n\n")}
+${L.strata.map((t) => `### ${t.name}: ${t.question}\n${caps.filter((c) => c.stratum === t.name).map((c) => `- [${name(c)}](${SITE.url}/algorithms/${slug(c.code)}/) (${c.code}, WSPDS ${c.cds} ${c.band}${c.credit ? `; ${c.credit}` : ""}): ${describe(c).replace(/\s*After .*$/, "")}`).join("\n")}`).join("\n\n")}
 `);
 console.log(`pages: ${out.length} written from fastwsp ${V} (${caps.filter(playOf).length} with a playground); sitemap ${all.length} urls`);

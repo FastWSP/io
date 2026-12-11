@@ -1,5 +1,6 @@
 // fastwsp.com's few behaviours: the light or dark switch, finding and ordering the algorithms, the playground that
-// starts when it is in view, the tabs of an algorithm's page, copying code, and keys for moving between algorithms.
+// starts when it is in view, the tabs of an algorithm's page, WSPDS's table, copying code, and keys for moving between
+// algorithms.
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
@@ -98,6 +99,42 @@ for (const pre of $$(".lang pre")) {
   b.type = "button"; b.className = "copy"; b.textContent = "copy";
   b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(pre.querySelector("code").textContent); b.textContent = "copied"; } catch (_) { b.textContent = "select it"; } setTimeout(() => (b.textContent = "copy"), 1400); });
   pre.append(b);
+}
+
+// WSPDS's table: find by name, code or stratum, filter by band, order by any column (a second tap reverses it)
+const scores = $("#scores");
+if (scores) {
+  const body = $("tbody", scores), rows = $$("tr", body), wq = $("#wq"), count = $("#wcount");
+  const on = new Set();
+  const show = () => {
+    const t = wq.value.trim().toLowerCase();
+    let n = 0;
+    for (const r of rows) { r.hidden = (!!t && !r.dataset.find.includes(t)) || (on.size > 0 && !on.has(r.dataset.band)); if (!r.hidden) n++; }
+    count.textContent = n === rows.length ? `${n} algorithms` : `${n} of ${rows.length}`;
+  };
+  wq.addEventListener("input", show);
+  for (const b of $$(".table-filters .chip[data-band]")) b.addEventListener("click", () => {
+    const k = b.dataset.band; if (on.has(k)) on.delete(k); else on.add(k);
+    b.setAttribute("aria-pressed", on.has(k)); show();
+  });
+  const key = { name: (r) => r.dataset.name, stratum: (r) => +r.dataset.stratum, band: (r) => +r.dataset.bandRank, cds: (r) => +r.dataset.cds, g: (r) => +r.dataset.g, k: (r) => +r.dataset.k, c: (r) => +r.dataset.c, s: (r) => +r.dataset.s };
+  // names and strata start at the top of their order, scores at the highest; the same column again reverses it
+  const first = { name: "ascending", stratum: "ascending", band: "ascending" };
+  for (const th of $$("th[data-sort]", scores)) {
+    th.tabIndex = 0;
+    const sort = () => {
+      const by = th.dataset.sort, start = first[by] || "descending";
+      const now = th.getAttribute("aria-sort") === start ? (start === "ascending" ? "descending" : "ascending") : start;
+      for (const h of $$("th[data-sort]", scores)) h.removeAttribute("aria-sort");
+      th.setAttribute("aria-sort", now);
+      const f = key[by], sign = now === "ascending" ? 1 : -1;
+      rows.sort((a, b) => { const x = f(a), y = f(b); const d = typeof x === "string" ? x.localeCompare(y) : x - y; return sign * d || +b.dataset.cds - +a.dataset.cds; });
+      body.append(...rows);
+    };
+    th.addEventListener("click", sort);
+    th.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sort(); } });
+  }
+  show();
 }
 
 // keys: [ and ] for the previous and the next algorithm, / to find one

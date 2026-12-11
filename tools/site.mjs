@@ -51,6 +51,7 @@ export const personId = (p) => `${p.family}-${p.given.replace(/[^A-Za-z]/g, "")}
 
 const NAV = [
   ["algorithms", "/algorithms/", "Algorithms"],
+  ["wspds", "/wspds/", "WSPDS"],
   ["people", "/people/", "People"],
   ["notebook", "/notebook/", "Notebook"],
   ["lab", "/lab/", "Lab"],
@@ -117,7 +118,7 @@ export function meta({ title, description, path, type = "website", image = "/og/
 <meta property="og:image" content="${SITE.url}${image}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta name="twitter:acard" content="summary_large_image">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${SITE.url}${image}">
@@ -139,6 +140,11 @@ const home = {
     return `<li class="acard place"><a href="/algorithms/${slug(c.code)}/"><span class="acard-name">${esc(cap(p.name))}</span><span class="acard-who">${esc(p.who)}</span><span class="acard-text">${esc(p.lede)}</span></a></li>`;
   }).join(""),
   strata: (L) => L.strata.map((t) => `<li><a href="/algorithms/${t.name}/"><span class="st-name">${t.name}</span><span class="st-q">${esc(t.question)}</span><span class="st-n">${L.capabilities.filter((c) => c.stratum === t.name).length}</span></a></li>`).join(""),
+  // the score in brief: each band's share of the algorithms, and the mean
+  wspds: (L) => {
+    const C = L.capabilities, n = C.length, mean = Math.round((C.reduce((a, c) => a + c.cds, 0) / n) * 10) / 10;
+    return `<p class="wspds-mean"><b>${mean}</b> the mean of ${n} algorithms, out of 100</p><ul class="hbars">${L.bands.map((b) => { const k = C.filter((c) => c.band === b.name).length; return `<li><span class="hb-name"><span class="band"><i class="bd bd-${b.name.toLowerCase()}"></i>${b.name}</span></span><svg class="hb-bar" width="100%" height="14" role="img" aria-label="${b.name}: ${k} of ${n}"><rect class="bd-${b.name.toLowerCase()}" x="0" y="1" width="${Math.max(0.6, Math.round((k / n) * 1000) / 10)}%" height="12" rx="3"><title>${b.name}: ${k} of ${n}</title></rect></svg><span class="hb-n">${k}</span></li>`; }).join("")}</ul>`;
+  },
   people: (L) => L.works.filter((w) => w.credited.length).sort((a, b) => a.year - b.year).map((w) => `<li><a href="/people/#${personId(w.people[0])}-${w.year}"><span class="yr">${w.year}</span> ${esc(w.people.length > 3 ? `${w.people[0].family} et al.` : w.people.map((p) => p.family).join(w.people.length > 2 ? ", " : " & "))}</a></li>`).join(""),
 };
 

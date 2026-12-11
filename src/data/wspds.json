@@ -1,0 +1,2729 @@
+{
+ "version": "0.2.1",
+ "sources": {
+  "index": "https://github.com/FastWSP/fastwsp/blob/v0.2.1/FASTWSP-DETERMINISM-SCORE-INDEX.csv",
+  "design": "https://github.com/FastWSP/fastwsp/blob/v0.2.1/FASTWSP-SPEC-LLD.md#4-the-core-determinism-score-cds"
+ },
+ "method": {
+  "question": "how much of its result is fixed by mathematics inside the crate, and how much is decided by something outside it?",
+  "parts": [
+   {
+    "key": "g",
+    "max": 40,
+    "rows": [
+     {
+      "level": "E exact",
+      "letter": "E",
+      "points": 40,
+      "meaning": "The output is the mathematical answer: an equality, with no tolerance."
+     },
+     {
+      "level": "C certified",
+      "letter": "C",
+      "points": 32,
+      "meaning": "The output is a sound enclosure or a proof. It is never wrong, but it may be loose, or answer \"unknown\"."
+     },
+     {
+      "level": "B bounded",
+      "letter": "B",
+      "points": 24,
+      "meaning": "Right within a stated error, or complete only within a declared class."
+     },
+     {
+      "level": "S seeded",
+      "letter": "S",
+      "points": 12,
+      "meaning": "A random procedure, reproducible from the seed. Its meaning is a distribution."
+     },
+     {
+      "level": "O open",
+      "letter": "O",
+      "points": 0,
+      "meaning": "Decided by a programmer outside the crate. fastwsp hosts it, measures it and records it."
+     }
+    ],
+    "name": "the guarantee",
+    "says": "what the output promises"
+   },
+   {
+    "key": "k",
+    "max": 25,
+    "rows": [
+     {
+      "points": 25,
+      "meaning": "**An independent check**: cheaper than producing the output, and trusting nothing of the producer. Examples: recount, re-evaluate, verify a certificate."
+     },
+     {
+      "points": 18,
+      "meaning": "**Exhaustive**: only by enumerating a finite domain or a finite class."
+     },
+     {
+      "points": 10,
+      "meaning": "**Statistical**: only across repeats or seeds, with a standard error."
+     },
+     {
+      "points": 0,
+      "meaning": "No check."
+     }
+    ],
+    "name": "checkability",
+    "says": "how a second party confirms one output"
+   },
+   {
+    "key": "c",
+    "max": 20,
+    "rows": [
+     {
+      "points": 20,
+      "meaning": "Linear in the size of the input: weights, characters or table points."
+     },
+     {
+      "points": 15,
+      "meaning": "Polynomial."
+     },
+     {
+      "points": 8,
+      "meaning": "Exponential in one declared small parameter (input bits, unstable units, a size cap), and polynomial otherwise."
+     },
+     {
+      "points": 0,
+      "meaning": "No law: the cost is whatever a programmer spends within the budget."
+     }
+    ],
+    "name": "the cost law",
+    "says": null
+   },
+   {
+    "key": "s",
+    "max": 15,
+    "rows": [
+     {
+      "points": 15,
+      "meaning": "The whole core class: every feed-forward network of NB §1.1, both activations, every architecture."
+     },
+     {
+      "points": 10,
+      "meaning": "A declared subclass: ReLU only, tanh only, integer inputs, or a finite domain."
+     },
+     {
+      "points": 5,
+      "meaning": "One construction family: the networks the compiler writes, or the four planted faults."
+     },
+     {
+      "points": 0,
+      "meaning": "One convention: it relies on a layout that the symmetries destroy."
+     }
+    ],
+    "name": "the scope",
+    "says": null
+   }
+  ],
+  "bands": [
+   {
+    "band": "Law",
+    "range": "≥ 95",
+    "meaning": "Ships as a law: exact, cheap and general. A failure is a bug."
+   },
+   {
+    "band": "Proof",
+    "range": "80–94",
+    "meaning": "Exact or certified, but costlier or narrower. A failure is a bug in its domain."
+   },
+   {
+    "band": "Bound",
+    "range": "60–79",
+    "meaning": "Guaranteed within a declared error or class. The declaration is part of the API."
+   },
+   {
+    "band": "Trial",
+    "range": "40–59",
+    "meaning": "Judged across seeds and repeats. Its result is a distribution with a spread."
+   },
+   {
+    "band": "Frontier",
+    "range": "< 40",
+    "meaning": "An interface. The content belongs to whoever plugs in."
+   }
+  ],
+  "examples": [
+   {
+    "code": "COUNT-PARAMS",
+    "label": "COUNT-PARAMS, the parameter-count law",
+    "g": 40,
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100,
+    "reading": "Exact. Anyone can recount it. Linear. Holds for every network."
+   },
+   {
+    "code": "BOUND-BRANCH-AND-BOUND",
+    "label": "BOUND-BRANCH-AND-BOUND, the complete bound",
+    "g": 40,
+    "k": 25,
+    "c": 8,
+    "s": 10,
+    "score": 83,
+    "reading": "Exact, with an independently checkable certificate. Exponential in the number of unstable units. ReLU only."
+   },
+   {
+    "code": "READ-POSITION",
+    "label": "READ-POSITION, the position reader",
+    "g": 40,
+    "k": 25,
+    "c": 20,
+    "s": 0,
+    "score": 85,
+    "reading": "Exact on what it reads, but it relies on the compiler's unit order: it reads none of the symmetric copies (NB §13, takeaway 4). **It exists as the control the structure reader must beat.**"
+   },
+   {
+    "code": "CHOOSE-BEST-OF-K",
+    "label": "CHOOSE-BEST-OF-K, choose among k",
+    "g": 24,
+    "k": 10,
+    "c": 20,
+    "s": 15,
+    "score": 69,
+    "reading": "Its value lies between a random pick and the offer (NB §8.3), and is known only statistically."
+   },
+   {
+    "code": "SOCKET-PROGRAMMER",
+    "label": "SOCKET-PROGRAMMER, the programmer interface",
+    "g": 0,
+    "k": 10,
+    "c": 0,
+    "s": 15,
+    "score": 25,
+    "reading": "Open. Statistical across repeats. Its cost is whatever the programmer spends. Fully general."
+   }
+  ],
+  "fingerprint": "6eda51d840194772"
+ },
+ "methods": [
+  {
+   "n": 1,
+   "fingerprint": "6eda51d840194772",
+   "since": "0.1.0"
+  }
+ ],
+ "releases": [
+  {
+   "version": "0.1.0",
+   "date": "2026-12-11",
+   "n": 91,
+   "mean": 87.7,
+   "bands": {
+    "Law": 49,
+    "Proof": 26,
+    "Bound": 7,
+    "Trial": 7,
+    "Frontier": 2
+   },
+   "changes": null,
+   "fingerprint": "6eda51d840194772",
+   "scores": [
+    {
+     "code": "NUM-RATIONAL",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 15,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "NUM-INTERVAL",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 92,
+     "band": "Proof"
+    },
+    {
+     "code": "NUM-FLOAT",
+     "g": 24,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 84,
+     "band": "Proof"
+    },
+    {
+     "code": "SEED-STREAMS",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "NET-VALUE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "NET-FORWARD",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "TEXT-GRAMMAR",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "TEXT-LENGTH",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "EDIT-PROGRAM",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "EDIT-DIFF",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "EDIT-PROJECT",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 15,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "GATE-VALIDITY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "GATE-SPOT-CHECK",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "COUNT-PARAMS",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "COUNT-EDIT",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "COUNT-COMPILED",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "COUNT-SIGNATURE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "COUNT-ROUNDING",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 92,
+     "band": "Proof"
+    },
+    {
+     "code": "SYM-PERMUTE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "SYM-RESCALE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "SYM-SIGN-FLIP",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "SYM-CANONICAL",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof"
+    },
+    {
+     "code": "SYM-COPY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "TABLE-EXHAUSTIVE",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof"
+    },
+    {
+     "code": "TABLE-SAME-FUNCTION",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof"
+    },
+    {
+     "code": "TABLE-AGREEMENT",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof"
+    },
+    {
+     "code": "BUILD-STEP",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-MCCULLOCH-PITTS",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-PARITY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-PRIORITY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-DECISION-LIST",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-PIECEWISE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-SOFT-STEP",
+     "g": 24,
+     "k": 18,
+     "c": 20,
+     "s": 10,
+     "score": 72,
+     "band": "Bound"
+    },
+    {
+     "code": "BUILD-SYMMETRIC",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-TRUTH-TABLE",
+     "g": 40,
+     "k": 18,
+     "c": 8,
+     "s": 15,
+     "score": 81,
+     "band": "Proof"
+    },
+    {
+     "code": "BUILD-RECIPE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "GROW-SILENT-UNIT",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "GROW-NET2WIDER",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "GROW-NET2DEEPER",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "GROW-DEEPER-TANH",
+     "g": 24,
+     "k": 18,
+     "c": 20,
+     "s": 10,
+     "score": 72,
+     "band": "Bound"
+    },
+    {
+     "code": "DATA-RULE-TABLE",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof"
+    },
+    {
+     "code": "DATA-EVERY-DRAW",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof"
+    },
+    {
+     "code": "DATA-TWINS",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "DATA-SPLIT",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "FAULT-VARAM",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "FAULT-INVISIBLE",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 15,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "BOUND-INTERVAL",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 92,
+     "band": "Proof"
+    },
+    {
+     "code": "BOUND-LINEAR-RELAXATION",
+     "g": 32,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 82,
+     "band": "Proof"
+    },
+    {
+     "code": "BOUND-BRANCH-AND-BOUND",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof"
+    },
+    {
+     "code": "BOUND-SAFE-DECISION",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 92,
+     "band": "Proof"
+    },
+    {
+     "code": "BOUND-UNIT-STATUS",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 87,
+     "band": "Proof"
+    },
+    {
+     "code": "READ-DECISION-LIST",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "READ-GRADE",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof"
+    },
+    {
+     "code": "READ-STRUCTURE",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 5,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "READ-POSITION",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 0,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "READ-GENERAL",
+     "g": 24,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 67,
+     "band": "Bound"
+    },
+    {
+     "code": "SHRINK-DEAD",
+     "g": 32,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 82,
+     "band": "Proof"
+    },
+    {
+     "code": "SHRINK-MERGE",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof"
+    },
+    {
+     "code": "SHRINK-SILENT",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "SHRINK-IDENTITY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "ORACLE-BUDGET",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ORACLE-FREE-GATES",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ORACLE-HOST",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ORACLE-BATCH",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ORACLE-RESCORE",
+     "g": 24,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 84,
+     "band": "Proof"
+    },
+    {
+     "code": "STAT-STANDARD-ERROR",
+     "g": 40,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "STAT-OPTIMIZERS-CURSE",
+     "g": 40,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "STAT-OFFER",
+     "g": 40,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "STAT-WIDTH-DEPTH",
+     "g": 40,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "STAT-GAINS",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "STAT-PREREGISTERED",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "LEDGER-HASH-CHAIN",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "LEDGER-REPLAY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ARM-NO-EDIT",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ARM-REFERENCE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ARM-PLACEBO",
+     "g": 12,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 57,
+     "band": "Trial"
+    },
+    {
+     "code": "ARM-RANDOM-SEARCH",
+     "g": 12,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 57,
+     "band": "Trial"
+    },
+    {
+     "code": "ARM-MAJORITY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ARM-TRAINED",
+     "g": 12,
+     "k": 10,
+     "c": 15,
+     "s": 10,
+     "score": 47,
+     "band": "Trial"
+    },
+    {
+     "code": "REPAIR-VISIBLE",
+     "g": 24,
+     "k": 18,
+     "c": 15,
+     "s": 5,
+     "score": 62,
+     "band": "Bound"
+    },
+    {
+     "code": "REPAIR-INVISIBLE",
+     "g": 40,
+     "k": 18,
+     "c": 15,
+     "s": 5,
+     "score": 78,
+     "band": "Bound"
+    },
+    {
+     "code": "REPAIR-BY-READING",
+     "g": 24,
+     "k": 18,
+     "c": 15,
+     "s": 5,
+     "score": 62,
+     "band": "Bound"
+    },
+    {
+     "code": "CHOOSE-BEST-OF-K",
+     "g": 24,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 69,
+     "band": "Bound"
+    },
+    {
+     "code": "TASK-PROBLEMS",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "PROTOCOL-RUN",
+     "g": 40,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "SOCKET-PROGRAMMER",
+     "g": 0,
+     "k": 10,
+     "c": 0,
+     "s": 15,
+     "score": 25,
+     "band": "Frontier"
+    },
+    {
+     "code": "SOCKET-ZERO-FEEDBACK",
+     "g": 0,
+     "k": 18,
+     "c": 20,
+     "s": 15,
+     "score": 53,
+     "band": "Trial"
+    },
+    {
+     "code": "SOCKET-BUDGETED",
+     "g": 0,
+     "k": 10,
+     "c": 0,
+     "s": 15,
+     "score": 25,
+     "band": "Frontier"
+    },
+    {
+     "code": "SOCKET-RECIPE",
+     "g": 0,
+     "k": 18,
+     "c": 20,
+     "s": 15,
+     "score": 53,
+     "band": "Trial"
+    },
+    {
+     "code": "SOCKET-READER",
+     "g": 0,
+     "k": 18,
+     "c": 8,
+     "s": 15,
+     "score": 41,
+     "band": "Trial"
+    },
+    {
+     "code": "SOCKET-HEALTHY",
+     "g": 0,
+     "k": 18,
+     "c": 20,
+     "s": 15,
+     "score": 53,
+     "band": "Trial"
+    }
+   ]
+  },
+  {
+   "version": "0.2.0",
+   "date": "2026-12-11",
+   "n": 91,
+   "mean": 87.7,
+   "bands": {
+    "Law": 49,
+    "Proof": 26,
+    "Bound": 7,
+    "Trial": 7,
+    "Frontier": 2
+   },
+   "changes": {
+    "added": [],
+    "removed": [],
+    "changed": [],
+    "method": false
+   },
+   "fingerprint": "6eda51d840194772",
+   "scores": [
+    {
+     "code": "NUM-RATIONAL",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 15,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "NUM-INTERVAL",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 92,
+     "band": "Proof"
+    },
+    {
+     "code": "NUM-FLOAT",
+     "g": 24,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 84,
+     "band": "Proof"
+    },
+    {
+     "code": "SEED-STREAMS",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "NET-VALUE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "NET-FORWARD",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "TEXT-GRAMMAR",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "TEXT-LENGTH",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "EDIT-PROGRAM",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "EDIT-DIFF",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "EDIT-PROJECT",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 15,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "GATE-VALIDITY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "GATE-SPOT-CHECK",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "COUNT-PARAMS",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "COUNT-EDIT",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "COUNT-COMPILED",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "COUNT-SIGNATURE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "COUNT-ROUNDING",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 92,
+     "band": "Proof"
+    },
+    {
+     "code": "SYM-PERMUTE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "SYM-RESCALE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "SYM-SIGN-FLIP",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "SYM-CANONICAL",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof"
+    },
+    {
+     "code": "SYM-COPY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "TABLE-EXHAUSTIVE",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof"
+    },
+    {
+     "code": "TABLE-SAME-FUNCTION",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof"
+    },
+    {
+     "code": "TABLE-AGREEMENT",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof"
+    },
+    {
+     "code": "BUILD-STEP",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-MCCULLOCH-PITTS",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-PARITY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-PRIORITY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-DECISION-LIST",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-PIECEWISE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-SOFT-STEP",
+     "g": 24,
+     "k": 18,
+     "c": 20,
+     "s": 10,
+     "score": 72,
+     "band": "Bound"
+    },
+    {
+     "code": "BUILD-SYMMETRIC",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-TRUTH-TABLE",
+     "g": 40,
+     "k": 18,
+     "c": 8,
+     "s": 15,
+     "score": 81,
+     "band": "Proof"
+    },
+    {
+     "code": "BUILD-RECIPE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "GROW-SILENT-UNIT",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "GROW-NET2WIDER",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "GROW-NET2DEEPER",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "GROW-DEEPER-TANH",
+     "g": 24,
+     "k": 18,
+     "c": 20,
+     "s": 10,
+     "score": 72,
+     "band": "Bound"
+    },
+    {
+     "code": "DATA-RULE-TABLE",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof"
+    },
+    {
+     "code": "DATA-EVERY-DRAW",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof"
+    },
+    {
+     "code": "DATA-TWINS",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "DATA-SPLIT",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "FAULT-VARAM",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "FAULT-INVISIBLE",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 15,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "BOUND-INTERVAL",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 92,
+     "band": "Proof"
+    },
+    {
+     "code": "BOUND-LINEAR-RELAXATION",
+     "g": 32,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 82,
+     "band": "Proof"
+    },
+    {
+     "code": "BOUND-BRANCH-AND-BOUND",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof"
+    },
+    {
+     "code": "BOUND-SAFE-DECISION",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 92,
+     "band": "Proof"
+    },
+    {
+     "code": "BOUND-UNIT-STATUS",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 87,
+     "band": "Proof"
+    },
+    {
+     "code": "READ-DECISION-LIST",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "READ-GRADE",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof"
+    },
+    {
+     "code": "READ-STRUCTURE",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 5,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "READ-POSITION",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 0,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "READ-GENERAL",
+     "g": 24,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 67,
+     "band": "Bound"
+    },
+    {
+     "code": "SHRINK-DEAD",
+     "g": 32,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 82,
+     "band": "Proof"
+    },
+    {
+     "code": "SHRINK-MERGE",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof"
+    },
+    {
+     "code": "SHRINK-SILENT",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "SHRINK-IDENTITY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "ORACLE-BUDGET",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ORACLE-FREE-GATES",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ORACLE-HOST",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ORACLE-BATCH",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ORACLE-RESCORE",
+     "g": 24,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 84,
+     "band": "Proof"
+    },
+    {
+     "code": "STAT-STANDARD-ERROR",
+     "g": 40,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "STAT-OPTIMIZERS-CURSE",
+     "g": 40,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "STAT-OFFER",
+     "g": 40,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "STAT-WIDTH-DEPTH",
+     "g": 40,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "STAT-GAINS",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "STAT-PREREGISTERED",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "LEDGER-HASH-CHAIN",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "LEDGER-REPLAY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ARM-NO-EDIT",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ARM-REFERENCE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ARM-PLACEBO",
+     "g": 12,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 57,
+     "band": "Trial"
+    },
+    {
+     "code": "ARM-RANDOM-SEARCH",
+     "g": 12,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 57,
+     "band": "Trial"
+    },
+    {
+     "code": "ARM-MAJORITY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ARM-TRAINED",
+     "g": 12,
+     "k": 10,
+     "c": 15,
+     "s": 10,
+     "score": 47,
+     "band": "Trial"
+    },
+    {
+     "code": "REPAIR-VISIBLE",
+     "g": 24,
+     "k": 18,
+     "c": 15,
+     "s": 5,
+     "score": 62,
+     "band": "Bound"
+    },
+    {
+     "code": "REPAIR-INVISIBLE",
+     "g": 40,
+     "k": 18,
+     "c": 15,
+     "s": 5,
+     "score": 78,
+     "band": "Bound"
+    },
+    {
+     "code": "REPAIR-BY-READING",
+     "g": 24,
+     "k": 18,
+     "c": 15,
+     "s": 5,
+     "score": 62,
+     "band": "Bound"
+    },
+    {
+     "code": "CHOOSE-BEST-OF-K",
+     "g": 24,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 69,
+     "band": "Bound"
+    },
+    {
+     "code": "TASK-PROBLEMS",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "PROTOCOL-RUN",
+     "g": 40,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "SOCKET-PROGRAMMER",
+     "g": 0,
+     "k": 10,
+     "c": 0,
+     "s": 15,
+     "score": 25,
+     "band": "Frontier"
+    },
+    {
+     "code": "SOCKET-ZERO-FEEDBACK",
+     "g": 0,
+     "k": 18,
+     "c": 20,
+     "s": 15,
+     "score": 53,
+     "band": "Trial"
+    },
+    {
+     "code": "SOCKET-BUDGETED",
+     "g": 0,
+     "k": 10,
+     "c": 0,
+     "s": 15,
+     "score": 25,
+     "band": "Frontier"
+    },
+    {
+     "code": "SOCKET-RECIPE",
+     "g": 0,
+     "k": 18,
+     "c": 20,
+     "s": 15,
+     "score": 53,
+     "band": "Trial"
+    },
+    {
+     "code": "SOCKET-READER",
+     "g": 0,
+     "k": 18,
+     "c": 8,
+     "s": 15,
+     "score": 41,
+     "band": "Trial"
+    },
+    {
+     "code": "SOCKET-HEALTHY",
+     "g": 0,
+     "k": 18,
+     "c": 20,
+     "s": 15,
+     "score": 53,
+     "band": "Trial"
+    }
+   ]
+  },
+  {
+   "version": "0.2.1",
+   "date": "2026-12-11",
+   "n": 91,
+   "mean": 87.7,
+   "bands": {
+    "Law": 49,
+    "Proof": 26,
+    "Bound": 7,
+    "Trial": 7,
+    "Frontier": 2
+   },
+   "changes": {
+    "added": [],
+    "removed": [],
+    "changed": [],
+    "method": false
+   },
+   "fingerprint": "6eda51d840194772",
+   "scores": [
+    {
+     "code": "NUM-RATIONAL",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 15,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "NUM-INTERVAL",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 92,
+     "band": "Proof"
+    },
+    {
+     "code": "NUM-FLOAT",
+     "g": 24,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 84,
+     "band": "Proof"
+    },
+    {
+     "code": "SEED-STREAMS",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "NET-VALUE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "NET-FORWARD",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "TEXT-GRAMMAR",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "TEXT-LENGTH",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "EDIT-PROGRAM",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "EDIT-DIFF",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "EDIT-PROJECT",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 15,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "GATE-VALIDITY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "GATE-SPOT-CHECK",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "COUNT-PARAMS",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "COUNT-EDIT",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "COUNT-COMPILED",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "COUNT-SIGNATURE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "COUNT-ROUNDING",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 92,
+     "band": "Proof"
+    },
+    {
+     "code": "SYM-PERMUTE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "SYM-RESCALE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "SYM-SIGN-FLIP",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "SYM-CANONICAL",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof"
+    },
+    {
+     "code": "SYM-COPY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "TABLE-EXHAUSTIVE",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof"
+    },
+    {
+     "code": "TABLE-SAME-FUNCTION",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof"
+    },
+    {
+     "code": "TABLE-AGREEMENT",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof"
+    },
+    {
+     "code": "BUILD-STEP",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-MCCULLOCH-PITTS",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-PARITY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-PRIORITY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-DECISION-LIST",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-PIECEWISE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-SOFT-STEP",
+     "g": 24,
+     "k": 18,
+     "c": 20,
+     "s": 10,
+     "score": 72,
+     "band": "Bound"
+    },
+    {
+     "code": "BUILD-SYMMETRIC",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "BUILD-TRUTH-TABLE",
+     "g": 40,
+     "k": 18,
+     "c": 8,
+     "s": 15,
+     "score": 81,
+     "band": "Proof"
+    },
+    {
+     "code": "BUILD-RECIPE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "GROW-SILENT-UNIT",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "GROW-NET2WIDER",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "GROW-NET2DEEPER",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "GROW-DEEPER-TANH",
+     "g": 24,
+     "k": 18,
+     "c": 20,
+     "s": 10,
+     "score": 72,
+     "band": "Bound"
+    },
+    {
+     "code": "DATA-RULE-TABLE",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof"
+    },
+    {
+     "code": "DATA-EVERY-DRAW",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof"
+    },
+    {
+     "code": "DATA-TWINS",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "DATA-SPLIT",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "FAULT-VARAM",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "FAULT-INVISIBLE",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 15,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "BOUND-INTERVAL",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 92,
+     "band": "Proof"
+    },
+    {
+     "code": "BOUND-LINEAR-RELAXATION",
+     "g": 32,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 82,
+     "band": "Proof"
+    },
+    {
+     "code": "BOUND-BRANCH-AND-BOUND",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof"
+    },
+    {
+     "code": "BOUND-SAFE-DECISION",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 92,
+     "band": "Proof"
+    },
+    {
+     "code": "BOUND-UNIT-STATUS",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 87,
+     "band": "Proof"
+    },
+    {
+     "code": "READ-DECISION-LIST",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "READ-GRADE",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof"
+    },
+    {
+     "code": "READ-STRUCTURE",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 5,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "READ-POSITION",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 0,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "READ-GENERAL",
+     "g": 24,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 67,
+     "band": "Bound"
+    },
+    {
+     "code": "SHRINK-DEAD",
+     "g": 32,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 82,
+     "band": "Proof"
+    },
+    {
+     "code": "SHRINK-MERGE",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof"
+    },
+    {
+     "code": "SHRINK-SILENT",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "SHRINK-IDENTITY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law"
+    },
+    {
+     "code": "ORACLE-BUDGET",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ORACLE-FREE-GATES",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ORACLE-HOST",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ORACLE-BATCH",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ORACLE-RESCORE",
+     "g": 24,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 84,
+     "band": "Proof"
+    },
+    {
+     "code": "STAT-STANDARD-ERROR",
+     "g": 40,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "STAT-OPTIMIZERS-CURSE",
+     "g": 40,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "STAT-OFFER",
+     "g": 40,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "STAT-WIDTH-DEPTH",
+     "g": 40,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "STAT-GAINS",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "STAT-PREREGISTERED",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "LEDGER-HASH-CHAIN",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "LEDGER-REPLAY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ARM-NO-EDIT",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ARM-REFERENCE",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ARM-PLACEBO",
+     "g": 12,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 57,
+     "band": "Trial"
+    },
+    {
+     "code": "ARM-RANDOM-SEARCH",
+     "g": 12,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 57,
+     "band": "Trial"
+    },
+    {
+     "code": "ARM-MAJORITY",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "ARM-TRAINED",
+     "g": 12,
+     "k": 10,
+     "c": 15,
+     "s": 10,
+     "score": 47,
+     "band": "Trial"
+    },
+    {
+     "code": "REPAIR-VISIBLE",
+     "g": 24,
+     "k": 18,
+     "c": 15,
+     "s": 5,
+     "score": 62,
+     "band": "Bound"
+    },
+    {
+     "code": "REPAIR-INVISIBLE",
+     "g": 40,
+     "k": 18,
+     "c": 15,
+     "s": 5,
+     "score": 78,
+     "band": "Bound"
+    },
+    {
+     "code": "REPAIR-BY-READING",
+     "g": 24,
+     "k": 18,
+     "c": 15,
+     "s": 5,
+     "score": 62,
+     "band": "Bound"
+    },
+    {
+     "code": "CHOOSE-BEST-OF-K",
+     "g": 24,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 69,
+     "band": "Bound"
+    },
+    {
+     "code": "TASK-PROBLEMS",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law"
+    },
+    {
+     "code": "PROTOCOL-RUN",
+     "g": 40,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 85,
+     "band": "Proof"
+    },
+    {
+     "code": "SOCKET-PROGRAMMER",
+     "g": 0,
+     "k": 10,
+     "c": 0,
+     "s": 15,
+     "score": 25,
+     "band": "Frontier"
+    },
+    {
+     "code": "SOCKET-ZERO-FEEDBACK",
+     "g": 0,
+     "k": 18,
+     "c": 20,
+     "s": 15,
+     "score": 53,
+     "band": "Trial"
+    },
+    {
+     "code": "SOCKET-BUDGETED",
+     "g": 0,
+     "k": 10,
+     "c": 0,
+     "s": 15,
+     "score": 25,
+     "band": "Frontier"
+    },
+    {
+     "code": "SOCKET-RECIPE",
+     "g": 0,
+     "k": 18,
+     "c": 20,
+     "s": 15,
+     "score": 53,
+     "band": "Trial"
+    },
+    {
+     "code": "SOCKET-READER",
+     "g": 0,
+     "k": 18,
+     "c": 8,
+     "s": 15,
+     "score": 41,
+     "band": "Trial"
+    },
+    {
+     "code": "SOCKET-HEALTHY",
+     "g": 0,
+     "k": 18,
+     "c": 20,
+     "s": 15,
+     "score": 53,
+     "band": "Trial"
+    }
+   ]
+  }
+ ]
+}
