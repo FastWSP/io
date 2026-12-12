@@ -1,0 +1,75 @@
+# Addresses of fastwsp.com that other sites link to, with the page that links to each. Each must keep working:
+# tests/site.test.mjs checks that its page is built and that a lab address's block, place or scene still exists.
+# Add a line whenever a new outside link is found; never remove one.
+/	https://styk.tv/research/weight-space-programming
+/algorithms/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/arm-majority/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/arm-no-edit/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/arm-placebo/	https://styk.tv/research/weight-space-programming/determinism-score https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/arm-random-search/	https://styk.tv/research/weight-space-programming/determinism-score https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/arm-reference/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/arm-trained/	https://styk.tv/research/weight-space-programming/determinism-score
+/algorithms/bound-branch-and-bound/	https://styk.tv/research/weight-space-programming/determinism-score
+/algorithms/build-mcculloch-pitts/	https://styk.tv/research/weight-space-programming https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/build-parity/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/build-soft-step/	https://styk.tv/research/weight-space-programming/determinism-score
+/algorithms/build-step/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/build-truth-table/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/choose-best-of-k/	https://styk.tv/research/weight-space-programming/determinism-score https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/count-params/	https://styk.tv/research/weight-space-programming/determinism-score https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/data-rule-table/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/data-split/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/fault-varam/	https://styk.tv/research/weight-space-programming
+/algorithms/gate-spot-check/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/gate-validity/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/grow-deeper-tanh/	https://styk.tv/research/weight-space-programming/determinism-score
+/algorithms/grow-net2deeper/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/grow-net2wider/	https://styk.tv/research/weight-space-programming https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/grow-silent-unit/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/ledger-hash-chain/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/ledger-replay/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/net-value/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/num-float/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/num-rational/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/oracle-budget/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/protocol-run/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/read-decision-list/	https://styk.tv/research/weight-space-programming https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/read-general/	https://styk.tv/research/weight-space-programming/determinism-score
+/algorithms/read-grade/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/read-position/	https://styk.tv/research/weight-space-programming/determinism-score
+/algorithms/repair-by-reading/	https://styk.tv/research/weight-space-programming/determinism-score
+/algorithms/repair-invisible/	https://styk.tv/research/weight-space-programming/determinism-score
+/algorithms/repair-visible/	https://styk.tv/research/weight-space-programming/determinism-score
+/algorithms/seed-streams/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/socket-budgeted/	https://styk.tv/research/weight-space-programming/determinism-score https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/socket-healthy/	https://styk.tv/research/weight-space-programming/determinism-score https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/socket-programmer/	https://styk.tv/research/weight-space-programming/determinism-score https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/socket-reader/	https://styk.tv/research/weight-space-programming/determinism-score
+/algorithms/socket-recipe/	https://styk.tv/research/weight-space-programming/determinism-score
+/algorithms/socket-zero-feedback/	https://styk.tv/research/weight-space-programming/determinism-score https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/stat-offer/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/stat-optimizers-curse/	https://styk.tv/research/weight-space-programming https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/stat-standard-error/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/table-agreement/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/table-exhaustive/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/table-same-function/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/task-problems/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/text-grammar/	https://styk.tv/research/weight-space-programming/playgrounds
+/algorithms/text-length/	https://styk.tv/research/weight-space-programming/playgrounds
+/lab/	https://styk.tv/research/weight-space-programming/playgrounds
+/lab/?block=ARM-NO-EDIT	https://styk.tv/research/weight-space-programming/playgrounds
+/lab/?block=BUILD-MCCULLOCH-PITTS	https://styk.tv/research/weight-space-programming/playgrounds
+/lab/?block=BUILD-PARITY	https://styk.tv/research/weight-space-programming/playgrounds
+/lab/?block=DATA-RULE-TABLE	https://styk.tv/research/weight-space-programming/playgrounds
+/lab/?block=GATE-VALIDITY	https://styk.tv/research/weight-space-programming/playgrounds
+/lab/?block=GROW-NET2WIDER	https://styk.tv/research/weight-space-programming/playgrounds
+/lab/?block=LEDGER-HASH-CHAIN	https://styk.tv/research/weight-space-programming/playgrounds
+/lab/?block=NET-VALUE	https://styk.tv/research/weight-space-programming/playgrounds
+/lab/?block=NUM-RATIONAL	https://styk.tv/research/weight-space-programming/playgrounds
+/lab/?block=READ-DECISION-LIST	https://styk.tv/research/weight-space-programming/playgrounds
+/lab/?block=SEED-STREAMS	https://styk.tv/research/weight-space-programming/playgrounds
+/lab/?block=SOCKET-PROGRAMMER	https://styk.tv/research/weight-space-programming/playgrounds
+/lab/?block=STAT-OPTIMIZERS-CURSE	https://styk.tv/research/weight-space-programming/playgrounds
+/notebook/	https://styk.tv/research/weight-space-programming/playgrounds
+/people/	https://styk.tv/research/weight-space-programming
+/wspds/	https://styk.tv/research/weight-space-programming/determinism-score

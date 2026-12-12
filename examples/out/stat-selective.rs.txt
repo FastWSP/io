@@ -1,0 +1,4 @@
+the truck, margin 0: right 512, wrong 0, asked 0; coverage 1, risk 0
+one bias moved, margin 0: right 176, wrong 147, asked 189; coverage 323/512, risk 147/323
+one bias moved, margin 2: right 176, wrong 0, asked 336; coverage 11/32, risk 0
+one bias moved, margin 2 against margin 0: 147 won, 0 lost

@@ -1,4 +1,4 @@
-/* styk.tv lab, a system: growing without forgetting (GROW-NET2WIDER, GROW-NET2DEEPER, GROW-SILENT-UNIT; Chen,
+/* fastwsp.com lab, a system: growing without forgetting (GROW-NET2WIDER, GROW-NET2DEEPER, GROW-SILENT-UNIT; Chen,
  * Goodfellow & Shlens 2015, Net2Net). The library's curve
  * table (make.data D8: 65 points of x from 0 to 1) and the network written for it, four units, 1-4-1. Its units are cells on a glass dish; the curve it draws hangs on a glass
  * plate above them. Grow the network: a cell divides in two (the same way in, its way out shared a and 1 − a), a layer

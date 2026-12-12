@@ -1,4 +1,4 @@
-/* styk.tv: the fastwsp lab. A full-screen world in which each scene shows one part of the library working: the bench
+/* fastwsp.com: the fastwsp lab. A full-screen world in which each scene shows one part of the library working: the bench
  * (a problem the library poses, a network you turn by hand, and round it a world of the blocks' own places, each a
  * system to play with), the symmetries of weight space, numbers that carry their own error, a broken network to
  * repair. Each scene plays by itself on the timeline at the bottom, in a loop; touch any knob and the play pauses, and
@@ -9,9 +9,10 @@
  * the library (every block, found by name, author or year); on the right the maths (each part folds to its result),
  * the block (what it does, who first worked it out, and on the bench the tool itself) and the code.
  *
- * The library is fastwsp's WebAssembly build from npm (fastwsp/), served from this site; what the npm package does
- * not have is read from the Python twin at build time (registry.json) or worked out in exact fractions here
- * (exact.js, interval.js, sym.js) and checked against the Python twin by the build.
+ * The library is fastwsp's WebAssembly build from npm (@fastwsp/fastwsp), served from this site; what the npm package
+ * does not have is read from the library's registry at build time (registry.json, written by tools/pages.mjs) or
+ * worked out in exact fractions here (exact.js, interval.js, sym.js) and checked against the Python package by
+ * tools/lab-check.mjs.
  *
  * ?scene=<id> opens a scene, ?t=<seconds> a moment of it, ?play=0 holds it still, ?theme=dark|light picks the theme.
  */
@@ -19,7 +20,7 @@ import { makeWorld } from './world.js';
 import { highlight } from './code.js';
 import { M } from './mathml.js';
 import { el, group, knob, chips, chip, lamp } from './controls.js';
-import { yearOf, originOf, anchorText, LEVELS, BAND_MEANS } from './blocks.js';
+import { yearOf, yearSpan, originOf, anchorText, LEVELS, BAND_MEANS } from './blocks.js';
 import { SAY, RUN, people } from './toolbox.js';
 import bench from './scenes/bench.js';
 import symmetry from './scenes/symmetry.js';
@@ -41,7 +42,7 @@ let themeChoice = Q.get('theme') || stored();
 const setTheme = () => { document.documentElement.dataset.theme = themeChoice === 'dark' || themeChoice === 'light' ? themeChoice : mq.matches ? 'dark' : 'light'; };
 setTheme();
 
-// ---------------------------------------------------------------- the library and what the build read from its twin
+// ---------------------------------------------------------------- the library, and its registry as the build wrote it
 const statusText = $('status-text');
 let fw;
 try { fw = await import("@fastwsp/fastwsp"); } catch (e) { statusText.textContent = `fastwsp did not load (${e.name})`; throw e; }
@@ -391,7 +392,9 @@ function buildBeats(a) {
 // ---------------------------------------------------------------- the scene panel
 function renderScene() {
 	const a = act();
-	$('scene-title').replaceChildren(a.headline[0], ' ', el('span', { textContent: a.headline[1] }));
+	// a headline is two lines, or made from the lab's context when it says a count of the library
+	const head = typeof a.headline === 'function' ? a.headline(ctx) : a.headline;
+	$('scene-title').replaceChildren(head[0], ' ', el('span', { textContent: head[1] }));
 	$('lede').textContent = a.lede;
 	$('idea').textContent = a.idea;
 	$('scene-mode').textContent = a.mode || '';
@@ -401,7 +404,7 @@ function renderScene() {
 		b.addEventListener('click', () => choose(code));
 		box.append(b);
 	}
-	$('op-h').replaceChildren(a.headline[0], el('span', { textContent: a.headline[1] }));
+	$('op-h').replaceChildren(head[0], el('span', { textContent: head[1] }));
 	$('op-p').textContent = a.lede;
 }
 $('more').addEventListener('click', () => { const open = $('idea').hidden; $('idea').hidden = !open; $('more').setAttribute('aria-pressed', String(open)); });
@@ -430,7 +433,7 @@ const LIB = { q: '', bands: new Set(BANDS), strata: new Set(STRATA.map((s) => s.
 }
 function renderLibrary() {
 	const list = $('lib-list'); list.replaceChildren();
-	if (!CAPS.length) { list.append(el('p', { className: 'note', textContent: 'The capability index was not built (tools/build_fastwsp.js --python).' })); return; }
+	if (!CAPS.length) { list.append(el('p', { className: 'note', textContent: 'The capability index did not load: the site\'s build writes it (registry.json).' })); return; }
 	const words = LIB.q.split(/\s+/).filter(Boolean);
 	const hay = (c) => `${c.code} ${c.name} ${c.credit} ${c.module} ${c.stratum} ${c.band} ${yearOf(c) || 'fastwsp'} ${SAY[c.code] || ''}`.toLowerCase();
 	const shown = CAPS.filter((c) => LIB.bands.has(c.band) && LIB.strata.has(c.stratum) && words.every((w) => hay(c).includes(w)));
@@ -454,7 +457,10 @@ function renderLibrary() {
 function renderHistory() {
 	const box = $('hist'); box.replaceChildren(el('div', { className: 'axis' }));
 	if (!CAPS.length) return;
-	const Y0 = 1925, Y1 = 2021, RES = 76;                     // research on the first 76 per cent; then 2026's papers, then fastwsp's own
+	// the years are the registry's: research on the first 76 per cent, from its first decade to its last year; then the
+	// papers of 2026, then fastwsp's own
+	const ry = CAPS.filter((c) => originOf(c) === 'research').map(yearOf), py = CAPS.filter((c) => originOf(c) === 'paper').map(yearOf);
+	const Y0 = Math.min(1925, Math.floor(Math.min(...ry) / 10) * 10 - 5), Y1 = Math.max(2021, Math.max(...ry) + 3), RES = 76;
 	const x = (y) => ((y - Y0) / (Y1 - Y0)) * RES;
 	const groups = new Map();
 	for (const c of CAPS) {
@@ -477,11 +483,11 @@ function renderHistory() {
 	for (const [key, list] of groups) if (typeof key === 'number') put('', x(key), list.sort((a, b) => b.cds - a.cds));
 	put('p26', RES + 3, groups.get('paper') || []);
 	put('ours', RES + 12, (groups.get('fastwsp') || []).sort((a, b) => b.cds - a.cds));
-	for (let y = 1930; y <= 2020; y += 10) { const d = el('span', { className: 'dec', textContent: String(y) }); d.style.left = `${x(y)}%`; box.append(d); }
-	const d26 = el('span', { className: 'dec', textContent: '2026' }); d26.style.left = `calc(${RES + 3}% + 20px)`; box.append(d26);
+	for (let y = Math.ceil(Y0 / 10) * 10; y < Y1; y += 10) { const d = el('span', { className: 'dec', textContent: String(y) }); d.style.left = `${x(y)}%`; box.append(d); }
+	if (py.length) { const d26 = el('span', { className: 'dec', textContent: yearSpan(py) }); d26.style.left = `calc(${RES + 3}% + 20px)`; box.append(d26); }
 	const dus = el('span', { className: 'dec', textContent: 'fastwsp' }); dus.style.left = `calc(${RES + 12}% + 44px)`; box.append(dus);
-	const research = CAPS.filter((c) => originOf(c) === 'research').length, papers = CAPS.filter((c) => originOf(c) === 'paper').length;
-	const HIST_SAY = `${research} from research 1931–2018 · ${papers} papers of 2026 · ${CAPS.length - research - papers} for fastwsp`;
+	const HIST_SAY = [ry.length ? `${ry.length} from research ${yearSpan(ry)}` : '', py.length ? `${py.length} papers of ${yearSpan(py)}` : '',
+		`${CAPS.length - ry.length - py.length} for fastwsp`].filter(Boolean).join(' · ');
 	$('hist-say').textContent = HIST_SAY;
 	box.onpointermove = (e) => { const m = e.target.closest('i[data-code]'); $('hist-say').textContent = m ? m.title : HIST_SAY; };
 	box.onpointerleave = () => { $('hist-say').textContent = HIST_SAY; };
@@ -742,7 +748,7 @@ if (Q.get('sys') && systemOf(Q.get('sys'))) { if (cur.id !== 'bench') enter('ben
 else if (Q.get('block') && CAPS.find((c) => c.code === Q.get('block'))) { const on = TL.playing; choose(Q.get('block')); if (Q.get('embed')) TL.playing = on; }
 setPlaying(TL.playing);
 
-// ---------------------------------------------------------------- for the headless audit (tests/fastwsp-lab.spec.js)
+// ---------------------------------------------------------------- for the headless audit (tests/lab/lab.spec.mjs)
 window.lab = {
 	ready: true,
 	// the blocks that are a tool on the bench (and not a place of their own)

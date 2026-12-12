@@ -1,4 +1,4 @@
-/* styk.tv: the fastwsp lab's world. One Babylon scene that every lab scene builds into: the site's warm paper (and
+/* fastwsp.com: the fastwsp lab's world. One Babylon scene that every lab scene builds into: the site's warm paper (and
  * its warm night in the dark theme), labels, materials, a camera that glides between poses, and a network
  * drawer any scene can use. Nothing here computes the library's answers; scenes ask the library (or exact.js).
  */

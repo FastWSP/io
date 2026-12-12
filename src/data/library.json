@@ -1,9 +1,9 @@
 {
- "version": "0.2.1",
+ "version": "0.3.8",
  "sources": {
-  "crate": "fastwsp 0.2.1 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.2.1/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.2.0 (PyPI)"
+  "crate": "fastwsp 0.3.8 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.3.8/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.3.8 (PyPI)"
  },
  "strata": [
   {
@@ -184,7 +184,7 @@
   },
   "net": {
    "stratum": "ground",
-   "doc": "`net`: network value, architecture, addresses; forward pass and decision.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- NET-VALUE network value, architecture, addresses: [`Network`], [`Address`], implemented\n- NET-FORWARD forward pass and decision: [`forward`], [`decide`], implemented\n\nA network is a chain of fully connected layers. Layer ℓ has a weight matrix `W` with one row\nper unit and one column per input, a bias `b`, and an activation, so it computes\n`act(W h + b)` (NB §1.1). Its weights are always listed in one order: layer by layer, `W`\nrow by row, then `b`."
+   "doc": "`net`: network value, architecture, addresses; forward pass and decision; decide, or abstain within a margin.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- NET-VALUE network value, architecture, addresses: [`Network`], [`Address`], implemented\n- NET-FORWARD forward pass and decision: [`forward`], [`decide`], implemented\n- NET-REJECT-OPTION decide, or abstain within a margin: [`decide_or_abstain`], implemented\n\nA network is a chain of fully connected layers. Layer ℓ has a weight matrix `W` with one row\nper unit and one column per input, a bias `b`, and an activation, so it computes\n`act(W h + b)` (NB §1.1). Its weights are always listed in one order: layer by layer, `W`\nrow by row, then `b`."
   },
   "text": {
    "stratum": "ground",
@@ -208,7 +208,7 @@
   },
   "table": {
    "stratum": "law",
-   "doc": "`table`: exhaustive table; functional equality on a domain; agreement, score, majority floor.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- TABLE-EXHAUSTIVE exhaustive table: [`tabulate`], implemented\n- TABLE-SAME-FUNCTION functional equality on a domain: [`same_function`], implemented\n- TABLE-AGREEMENT agreement, score, majority floor: [`agreement`], [`score`], [`majority_floor`], implemented\n\nA domain gives each input a finite list of values. Its points are every combination, in\nlexicographic order: the first input changes slowest, as in Python's `itertools.product`. Every\npoint is evaluated exactly, so a table has no sampling error (NB §4.1)."
+   "doc": "`table`: exhaustive table; functional equality on a domain; agreement, score, majority floor; support: where the points lie.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- TABLE-EXHAUSTIVE exhaustive table: [`tabulate`], implemented\n- TABLE-SAME-FUNCTION functional equality on a domain: [`same_function`], implemented\n- TABLE-AGREEMENT agreement, score, majority floor: [`agreement`], [`score`], [`majority_floor`], implemented\n- TABLE-SUPPORT support: where the points lie: [`support`], implemented\n\nA domain gives each input a finite list of values. Its points are every combination, in\nlexicographic order: the first input changes slowest, as in Python's `itertools.product`. Every\npoint is evaluated exactly, so a table has no sampling error (NB §4.1)."
   },
   "build": {
    "stratum": "make",
@@ -216,11 +216,11 @@
   },
   "grow": {
    "stratum": "make",
-   "doc": "`grow`: wider: a unit nobody listens to; wider: a unit split in two; deeper with ReLU; deeper with tanh.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- GROW-SILENT-UNIT wider: a unit nobody listens to: [`add_silent_unit`], implemented\n- GROW-NET2WIDER wider: a unit split in two: [`split_unit`], implemented\n- GROW-NET2DEEPER deeper with ReLU: [`add_identity_layer`], implemented\n- GROW-DEEPER-TANH deeper with tanh: [`add_near_identity_layer`], implemented\n\nA move that widens a layer appends its new unit **last**, so every unit keeps its row and\nevery address survives the growth (NB §2.4). Only a hidden layer is widened: a new unit in the\noutput layer would be a new output.\n\nA move that deepens a network **renames nothing**. The layers it inserts after a layer `N`\ntake, in order, the first free names `N` + suffix, the suffixes in shortlex order\n`a, b, …, z, aa, ab, …`: after `L2` the first is `L2a`, and a second insertion after `L2`\ngives `L2b`, placed directly after `L2`, so the layers read `L1 L2 L2b L2a L3`. The order of\nthe layers is the network's, never the order of their names."
+   "doc": "`grow`: wider: a unit nobody listens to; wider: a unit split in two; deeper with ReLU; deeper with tanh; an input nobody listens to.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- GROW-SILENT-UNIT wider: a unit nobody listens to: [`add_silent_unit`], implemented\n- GROW-NET2WIDER wider: a unit split in two: [`split_unit`], implemented\n- GROW-NET2DEEPER deeper with ReLU: [`add_identity_layer`], implemented\n- GROW-DEEPER-TANH deeper with tanh: [`add_near_identity_layer`], implemented\n- GROW-SILENT-INPUT an input nobody listens to: [`add_silent_input`], implemented\n\nA move that widens a layer appends its new unit **last**, so every unit keeps its row and\nevery address survives the growth (NB §2.4). Only a hidden layer is widened: a new unit in the\noutput layer would be a new output.\n\nA move that deepens a network **renames nothing**. The layers it inserts after a layer `N`\ntake, in order, the first free names `N` + suffix, the suffixes in shortlex order\n`a, b, …, z, aa, ab, …`: after `L2` the first is `L2a`, and a second insertion after `L2`\ngives `L2b`, placed directly after `L2`, so the layers read `L1 L2 L2b L2a L3`. The order of\nthe layers is the network's, never the order of their names."
   },
   "data": {
    "stratum": "make",
-   "doc": "`data`: rule tables with reference networks; every allowed parameter checked; relabelled and feature twins; aim, select, report split.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- DATA-RULE-TABLE rule tables with reference networks: [`from_rule`], [`from_rules`], implemented\n- DATA-EVERY-DRAW every allowed parameter checked: [`check_every_draw`], implemented\n- DATA-TWINS relabelled and feature twins: [`relabel_twin`], [`feature_twin`], implemented\n- DATA-SPLIT aim, select, report split: [`split`], implemented\n\nA table is the whole table of a rule (NB §4.1): every point of its domain, first input\nslowest, with the answer the **rule** gives there, computed from the rule and never from a\nnetwork. Beside it stands a reference network built by the compilers, so the ceiling is 100%\nby construction, and a test of the table is a test of the compiler.\n\n| | features | classes | rule | drawn |\n| --- | --- | --- | --- | --- |\n| D1 | x in 0..15 | no, yes | `x >= c` | `c = 4 + below(9)` |\n| D2 | x in 0..31 | no, yes | `x >= lo` and `x < hi + 1` | `lo = 4 + below(9)`, then `hi = lo + 3 + below(8)` |\n| D3 | a, b in 0..1 | no, yes | `a + b >= 1` and `a + b < 2` | nothing |\n| D4 | b0 … b5 in 0..1 | even, odd | the sum is odd | nothing |\n| D5 | fuel, load, dist in 0..7 | wait, refuel, deliver | `fuel < 2`: refuel; `load >= 1` and `fuel − dist >= 1`: deliver; `load >= 1`: refuel; else wait | nothing |\n| D6 | x1, x2 in 0..15 | no, yes | `x1 >= p` and `x2 >= q` and `x1 + 2 x2 < t` | `p = 1 + below(5)`, `q = 1 + below(5)`, `t = 24 + below(13)` |\n| D7 | ball, paddle in 0..9 | stay, left, right | `ball − paddle >= 1`: right; `ball − paddle < 0`: left; else stay | nothing |\n| D8 | x = i/64, i in 0..64 | (a curve) | piecewise linear through `(i/4, y_i)` | `y_i = (below(9) − 4)/2`, `i = 0 … 4` |\n\nThe rules use only the two basic comparisons, `>=` and `<`, the form a reading stores\n(NB §13.2), so `x ≤ hi` is written `x < hi + 1` and `a + b = 1` as `a + b ≥ 1` and `a + b < 2`.\nThe compiled networks are the same either way.\n\nEach drawn table reads its own stream, `data.D1`, `data.D2`, `data.D6` or `data.D8`, and draws\nits parameters in the order the table names them. The references are the weighted compiled\nrule list for D1 to D3 and D5 to D7; for D4 the parity network's hidden layer with the outputs\n`1 − parity` and `parity`; for D8 the curve through the five knots."
+   "doc": "`data`: rule tables with reference networks; observed tables with their ceiling and conflicts; every allowed parameter checked; relabelled and feature twins; aim, select, report split.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- DATA-RULE-TABLE rule tables with reference networks: [`from_rule`], [`from_rules`], implemented\n- DATA-OBSERVED-TABLE observed tables with their ceiling and conflicts: [`from_points`], [`Observed`], [`split_given`], [`SplitGiven`], implemented\n- DATA-EVERY-DRAW every allowed parameter checked: [`check_every_draw`], implemented\n- DATA-TWINS relabelled and feature twins: [`relabel_twin`], [`feature_twin`], implemented\n- DATA-SPLIT aim, select, report split: [`split`], implemented\n\nA table is the whole table of a rule (NB §4.1): every point of its domain, first input\nslowest, with the answer the **rule** gives there, computed from the rule and never from a\nnetwork. Beside it stands a reference network built by the compilers, so the ceiling is 100%\nby construction, and a test of the table is a test of the compiler.\n\n| | features | classes | rule | drawn |\n| --- | --- | --- | --- | --- |\n| D1 | x in 0..15 | no, yes | `x >= c` | `c = 4 + below(9)` |\n| D2 | x in 0..31 | no, yes | `x >= lo` and `x < hi + 1` | `lo = 4 + below(9)`, then `hi = lo + 3 + below(8)` |\n| D3 | a, b in 0..1 | no, yes | `a + b >= 1` and `a + b < 2` | nothing |\n| D4 | b0 … b5 in 0..1 | even, odd | the sum is odd | nothing |\n| D5 | fuel, load, dist in 0..7 | wait, refuel, deliver | `fuel < 2`: refuel; `load >= 1` and `fuel − dist >= 1`: deliver; `load >= 1`: refuel; else wait | nothing |\n| D6 | x1, x2 in 0..15 | no, yes | `x1 >= p` and `x2 >= q` and `x1 + 2 x2 < t` | `p = 1 + below(5)`, `q = 1 + below(5)`, `t = 24 + below(13)` |\n| D7 | ball, paddle in 0..9 | stay, left, right | `ball − paddle >= 1`: right; `ball − paddle < 0`: left; else stay | nothing |\n| D8 | x = i/64, i in 0..64 | (a curve) | piecewise linear through `(i/4, y_i)` | `y_i = (below(9) − 4)/2`, `i = 0 … 4` |\n\nThe rules use only the two basic comparisons, `>=` and `<`, the form a reading stores\n(NB §13.2), so `x ≤ hi` is written `x < hi + 1` and `a + b = 1` as `a + b ≥ 1` and `a + b < 2`.\nThe compiled networks are the same either way.\n\nEach drawn table reads its own stream, `data.D1`, `data.D2`, `data.D6` or `data.D8`, and draws\nits parameters in the order the table names them. The references are the weighted compiled\nrule list for D1 to D3 and D5 to D7; for D4 the parity network's hidden layer with the outputs\n`1 − parity` and `parity`; for D8 the curve through the five knots."
   },
   "fault": {
    "stratum": "make",
@@ -236,7 +236,7 @@
   },
   "shrink": {
    "stratum": "know",
-   "doc": "`shrink`: remove dead units; merge proportional duplicates; remove units nobody listens to; remove identity layers.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SHRINK-DEAD remove dead units: [`drop_dead`], implemented\n- SHRINK-MERGE merge proportional duplicates: [`merge_duplicates`], implemented\n- SHRINK-SILENT remove units nobody listens to: [`drop_unheard`], implemented\n- SHRINK-IDENTITY remove identity layers: [`drop_identity_layers`], implemented\n\nThe growth laws of NB §6, run backwards. **Shrinking keeps the lower index**, and growth\nappends last, so shrinking what growth added gives back the network it grew from, exactly,\nweight for weight and name for name. Only hidden units are removed: an output is never\ndropped, and a layer never goes to width 0, keeping its lowest unit when every unit would go."
+   "doc": "`shrink`: remove dead units; merge proportional duplicates; remove units nobody listens to; remove identity layers; remove an input nobody listens to.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SHRINK-DEAD remove dead units: [`drop_dead`], implemented\n- SHRINK-MERGE merge proportional duplicates: [`merge_duplicates`], implemented\n- SHRINK-SILENT remove units nobody listens to: [`drop_unheard`], implemented\n- SHRINK-IDENTITY remove identity layers: [`drop_identity_layers`], implemented\n- SHRINK-UNHEARD-INPUT remove an input nobody listens to: [`drop_unheard_input`], implemented\n\nThe growth laws of NB §6, run backwards. **Shrinking keeps the lower index**, and growth\nappends last, so shrinking what growth added gives back the network it grew from, exactly,\nweight for weight and name for name. Only hidden units are removed: an output is never\ndropped, and a layer never goes to width 0, keeping its lowest unit when every unit would go."
   },
   "oracle": {
    "stratum": "measure",
@@ -244,7 +244,7 @@
   },
   "stat": {
    "stratum": "measure",
-   "doc": "`stat`: standard error and paired SE; false gain from choosing; offer and choice; width against depth; four gains; success rules fixed before a run.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- STAT-STANDARD-ERROR standard error and paired SE: [`se`], [`se_paired`], [`se_variance`], [`se_paired_variance`], implemented\n- STAT-OPTIMIZERS-CURSE false gain from choosing: [`selection_gain`], implemented\n- STAT-OFFER offer and choice: [`offer`], [`random_pick`], [`random_pick_cases`], implemented\n- STAT-WIDTH-DEPTH width against depth: [`width`], [`depth`], implemented\n- STAT-GAINS four gains: [`gains`], [`Gains`], implemented\n- STAT-PREREGISTERED success rules fixed before a run: [`SuccessRule`], [`judge`], [`Evidence`], [`Verdict`], [`above`], implemented\n\nThe laws of NB §8, in exact arithmetic wherever the law is rational. The probabilities of\noffer, choice, width and depth are exact, and so are the squares of the standard errors; a\nstandard error itself is a square root, and is a float. The false gain from choosing is\nmeasured by simulation on the stream `stat.selection`, and the gain it measures is exact. The\nfour gains of a run are read from the host's record of it, and are exact."
+   "doc": "`stat`: standard error and paired SE; false gain from choosing; offer and choice; width against depth; four gains; success rules fixed before a run; coverage and risk of a classifier that may abstain; the lean of a classifier that may abstain, and answers that never came.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- STAT-STANDARD-ERROR standard error and paired SE: [`se`], [`se_paired`], [`se_variance`], [`se_paired_variance`], implemented\n- STAT-OPTIMIZERS-CURSE false gain from choosing: [`selection_gain`], implemented\n- STAT-OFFER offer and choice: [`offer`], [`random_pick`], [`random_pick_cases`], implemented\n- STAT-WIDTH-DEPTH width against depth: [`width`], [`depth`], implemented\n- STAT-GAINS four gains: [`gains`], [`Gains`], implemented\n- STAT-PREREGISTERED success rules fixed before a run: [`SuccessRule`], [`judge`], [`Evidence`], [`Verdict`], [`above`], implemented\n- STAT-SELECTIVE coverage and risk of a classifier that may abstain: [`selective`], [`Selective`], [`selective_paired`], implemented\n- STAT-SELECTIVE-LEAN the lean of a classifier that may abstain, and answers that never came: [`selective_lean`], [`SelectiveLean`], [`SelectiveLeanFold`], [`selective_lean_paired`], [`SelectiveLeanPaired`], [`PairOrder`], [`Reply`], [`reply`], implemented\n\nThe laws of NB §8, in exact arithmetic wherever the law is rational. The probabilities of\noffer, choice, width and depth are exact, and so are the squares of the standard errors; a\nstandard error itself is a square root, and is a float. The false gain from choosing is\nmeasured by simulation on the stream `stat.selection`, and the gain it measures is exact. The\nfour gains of a run are read from the host's record of it, and are exact."
   },
   "ledger": {
    "stratum": "measure",
@@ -516,6 +516,26 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Chow, C. K.",
+   "people": [
+    {
+     "family": "Chow",
+     "given": "C. K."
+    }
+   ],
+   "year": 1957,
+   "when": null,
+   "title": "An optimum character recognition system using decision functions",
+   "link": "https://doi.org/10.1109/TEC.1957.5222035",
+   "note": "IRE Transactions on Electronic Computers, EC-6(4), 247–254. The decision to reject, and a test that rejects when the second-highest output comes within a set fraction of the highest (p. 248). Credited in `NET-REJECT-OPTION`, and in `STAT-SELECTIVE-LEAN`, whose lean is the highest output such a test turns down.",
+   "credited": [
+    "NET-REJECT-OPTION",
+    "STAT-SELECTIVE-LEAN"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Brooks, S. H.",
    "people": [
     {
@@ -620,6 +640,26 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Chow, C. K.",
+   "people": [
+    {
+     "family": "Chow",
+     "given": "C. K."
+    }
+   ],
+   "year": 1970,
+   "when": null,
+   "title": "On optimum recognition error and reject tradeoff",
+   "link": "https://doi.org/10.1109/TIT.1970.1054406",
+   "note": "IEEE Transactions on Information Theory, IT-16(1), 41–46. The error, reject and acceptance rates, with correct recognition equal to one less error and reject (eqs. 7–8), and the trade-off between error and reject. Credited in `STAT-SELECTIVE` and `STAT-SELECTIVE-LEAN`.",
+   "credited": [
+    "STAT-SELECTIVE",
+    "STAT-SELECTIVE-LEAN"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Rumelhart, D. E., Hinton, G. E., & Williams, R. J.",
    "people": [
     {
@@ -681,6 +721,50 @@
    "note": "In Advanced Neural Computers (pp. 129–135). Elsevier. Credited in `SYM-PERMUTE`.",
    "credited": [
     "SYM-PERMUTE"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "LeCun, Y., Boser, B., Denker, J. S., Henderson, D., Howard, R. E., Hubbard, W., & Jackel, L. D.",
+   "people": [
+    {
+     "family": "LeCun",
+     "given": "Y."
+    },
+    {
+     "family": "Boser",
+     "given": "B."
+    },
+    {
+     "family": "Denker",
+     "given": "J. S."
+    },
+    {
+     "family": "Henderson",
+     "given": "D."
+    },
+    {
+     "family": "Howard",
+     "given": "R. E."
+    },
+    {
+     "family": "Hubbard",
+     "given": "W."
+    },
+    {
+     "family": "Jackel",
+     "given": "L. D."
+    }
+   ],
+   "year": 1990,
+   "when": null,
+   "title": "Handwritten digit recognition with a back-propagation network",
+   "link": "https://proceedings.neurips.cc/paper/1989/hash/53c3bce66e43be4f209556518c2fcb54-Abstract.html",
+   "note": "In D. Touretzky (Ed.), Advances in Neural Information Processing Systems 2 (pp. 396–404). Morgan Kaufmann. Rejects unless the two most active outputs differ by more than a threshold, one of three conditions (p. 402). Credited in `NET-REJECT-OPTION`, and in `STAT-SELECTIVE-LEAN`, whose lean is the most active output such a test turns down.",
+   "credited": [
+    "NET-REJECT-OPTION",
+    "STAT-SELECTIVE-LEAN"
    ]
   },
   {
@@ -848,6 +932,30 @@
    "note": "Management Science, 52(3), 311–322. The best-looking of several equally good options looks better than it is. Credited in `STAT-OPTIMIZERS-CURSE`, named after the effect.",
    "credited": [
     "STAT-OPTIMIZERS-CURSE"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "El-Yaniv, R., & Wiener, Y.",
+   "people": [
+    {
+     "family": "El-Yaniv",
+     "given": "R."
+    },
+    {
+     "family": "Wiener",
+     "given": "Y."
+    }
+   ],
+   "year": 2010,
+   "when": null,
+   "title": "On the foundations of noise-free selective classification",
+   "link": "https://jmlr.org/papers/v11/el-yaniv10a.html",
+   "note": "Journal of Machine Learning Research, 11, 1605–1641. Coverage, and the risk of a classifier that may reject, counted over the answers it gives (Definitions 1 and 2). Credited in `STAT-SELECTIVE`, and in `STAT-SELECTIVE-LEAN`, whose lean is the classifier f of the pair (f, g) that those definitions count.",
+   "credited": [
+    "STAT-SELECTIVE",
+    "STAT-SELECTIVE-LEAN"
    ]
   },
   {
@@ -1629,8 +1737,8 @@
    ],
    "works": [
     5,
-    9,
-    11
+    10,
+    12
    ]
   },
   {
@@ -1710,9 +1818,9 @@
     }
    ],
    "works": [
-    16,
-    23,
-    24
+    19,
+    27,
+    28
    ]
   },
   {
@@ -1806,6 +1914,48 @@
    "works": []
   },
   {
+   "code": "NET-REJECT-OPTION",
+   "name": "decide, or abstain within a margin",
+   "stratum": "ground",
+   "module": "net",
+   "entry": "net::decide_or_abstain",
+   "anchor": "ext 1.1",
+   "credit": "Chow 1957; LeCun et al. 1990",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "net::decide_or_abstain",
+     "doc": "The decision at input `x`, or an abstention: the index of the largest output when it leads\nevery other output by more than `margin`, and `None` otherwise, so a tie always abstains. When\nit answers, it answers as [`decide`] does. Raising the margin never turns an abstention into\nan answer. Refused with `OutsideDomain` for a negative margin, a network with one output, and\ninterval mode.",
+     "sig": "pub fn decide_or_abstain(net: &Network<Rational>, x: &[Rational], margin: &Rational, mode: Mode) -> Result<Option<usize>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    8,
+    18
+   ]
+  },
+  {
    "code": "TEXT-GRAMMAR",
    "name": "one strict grammar: parse and render",
    "stratum": "ground",
@@ -1849,7 +1999,7 @@
     }
    ],
    "works": [
-    37
+    41
    ]
   },
   {
@@ -1890,8 +2040,8 @@
     }
    ],
    "works": [
-    37,
-    38
+    41,
+    42
    ]
   },
   {
@@ -1938,7 +2088,7 @@
     }
    ],
    "works": [
-    37
+    41
    ]
   },
   {
@@ -2018,7 +2168,7 @@
     }
    ],
    "works": [
-    36
+    40
    ]
   },
   {
@@ -2060,7 +2210,7 @@
    ],
    "works": [
     1,
-    37
+    41
    ]
   },
   {
@@ -2345,8 +2495,8 @@
     }
    ],
    "works": [
-    15,
-    19
+    17,
+    22
    ]
   },
   {
@@ -2387,8 +2537,8 @@
     }
    ],
    "works": [
-    25,
-    26
+    29,
+    30
    ]
   },
   {
@@ -2429,8 +2579,8 @@
     }
    ],
    "works": [
-    18,
-    19
+    21,
+    22
    ]
   },
   {
@@ -2471,8 +2621,8 @@
     }
    ],
    "works": [
-    19,
-    20
+    22,
+    23
    ]
   },
   {
@@ -2644,6 +2794,45 @@
    "works": []
   },
   {
+   "code": "TABLE-SUPPORT",
+   "name": "support: where the points lie",
+   "stratum": "law",
+   "module": "table",
+   "entry": "table::support",
+   "anchor": "ext 4.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 83,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 8,
+    "word": "exponential"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "table::support",
+     "doc": "Where the points of each part lie on the domain: every point of the domain with the network's\nexact outputs there and the number of each part's points at it, and the share of the domain\nthe first part reaches. The parts are given as their inputs, the part aimed at first, as a\nsplit orders them (NB §1.5, §4.3).\n\nA table built from a rule holds every point of its domain, so its answer is known everywhere\n(NB §4.1). Support says where that holds for the points actually given: a place no point of\nthe first part reaches is answered from no data.\n\n**Law.** For each part, the counts over all places add up to its number of points.\n\nRefused: what [`tabulate`] refuses; no parts at all; a domain that lists a value twice for one\ninput; and a point that does not lie on the domain, either for its number of values or for a\nvalue its input does not list.\n\n```\nuse fastwsp::ground::{num::Rational, text::parse};\nuse fastwsp::law::table::support;\nlet net = parse(\"arch 1-1 linear\\nL1.W[:, :] = [2]\")?;\nlet i = |n| Rational::integer(n);\nlet s = support(&net, &[vec![i(0), i(1), i(2)]], &[vec![vec![i(0)], vec![i(0)]], vec![vec![i(2)]]])?;\nlet counts: Vec<Vec<usize>> = s.places.iter().map(|p| p.counts.clone()).collect();\nassert_eq!(counts, [[2, 0], [0, 0], [0, 1]]);\nassert_eq!(s.reached, Rational::new(1, 3)?);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn support(net: &Network<Rational>, domain: &[Vec<Rational>], parts: &[Vec<Vec<Rational>>]) -> Result<Support, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
    "code": "BUILD-STEP",
    "name": "step on an integer form",
    "stratum": "make",
@@ -2741,7 +2930,7 @@
    ],
    "works": [
     6,
-    12
+    13
    ]
   },
   {
@@ -2782,7 +2971,7 @@
     }
    ],
    "works": [
-    13
+    15
    ]
   },
   {
@@ -2868,7 +3057,7 @@
     }
    ],
    "works": [
-    14
+    16
    ]
   },
   {
@@ -2909,8 +3098,8 @@
     }
    ],
    "works": [
-    21,
-    28
+    24,
+    32
    ]
   },
   {
@@ -3074,7 +3263,7 @@
     }
    ],
    "works": [
-    36
+    40
    ]
   },
   {
@@ -3238,6 +3427,45 @@
    "works": []
   },
   {
+   "code": "GROW-SILENT-INPUT",
+   "name": "an input nobody listens to",
+   "stratum": "make",
+   "module": "grow",
+   "entry": "grow::add_silent_input",
+   "anchor": "ext 6.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "grow::add_silent_input",
+     "doc": "An input nobody listens to (NB §6.1, moved to the input side): the network reads one more\ninput, last, and every unit of the first layer gives it weight 0. On the old inputs, with any\nvalue of the new one, the outputs do not change, for every activation. A first layer of `m`\nunits gains `m` weights.\n\nThe input goes last so that every address survives (L7): a weight is addressed by layer, row\nand column, and the new column comes after every old one. Inputs carry no names in the text,\nso nothing is renamed and nothing can clash. Every network accepts a silent input.",
+     "sig": "pub fn add_silent_input(net: &Network<Rational>) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
    "code": "DATA-RULE-TABLE",
    "name": "rule tables with reference networks",
    "stratum": "make",
@@ -3278,6 +3506,63 @@
      "doc": "The table of a rule list of one's own: every point of `domain` with the list's answer, and\nthe weighted compiled list as its reference. `actions` is the number of classes, and\n`domain` lists every value of each input, so `[0, 7]` is the two values 0 and 7. The\nfeatures are named `x0, x1, …` and the classes `0, 1, …`. Refused as the rule compiler\nrefuses.",
      "sig": "pub fn from_rules(rules: &[Rule], default: usize, actions: usize, domain: &[Vec<Rational>]) -> Result<Table, Error>",
      "python": false
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "DATA-OBSERVED-TABLE",
+   "name": "observed tables with their ceiling and conflicts",
+   "stratum": "make",
+   "module": "data",
+   "entry": "data::from_points, data::Observed, data::split_given, data::SplitGiven",
+   "anchor": "ext 4.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "data::from_points",
+     "doc": "The table of observed, labelled points: each point an input on `domain` with the index of\nits class among `classes`. The features are named `x0, x1, …`.\n\n- **The reference is the majority lookup.** One rule for each input seen, in increasing order:\n  when every input equals its value there, the answer is the input's commonest class, the\n  lowest on a tie. An input never seen gets the commonest class of all the points, the lowest\n  on a tie. The rule compiler builds it exactly, [`Layout::Layered`], so its weights after the\n  first layer stay in {−1, 0, 1} however many inputs are seen.\n- **Law.** The reference's agreement on the points is the ceiling, and the ceiling is 1\n  exactly when no input is seen in two classes. The order of the points changes nothing but\n  the order the table keeps them in.\n\nConflicts are allowed, and counted. Refused: no points; no classes; a domain that lists a\nvalue twice for one input; a point with the wrong number of values, a value its input does\nnot list, or a class out of range; and what the rule compiler refuses, as a value that is\nnot whole.\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::make::data::from_points;\nlet i = |n| vec![Rational::integer(n)];\nlet classes = [\"no\".to_string(), \"yes\".to_string()];\nlet points = [(i(0), 0), (i(0), 1), (i(0), 0), (i(1), 1)];\nlet o = from_points(&[vec![Rational::integer(0), Rational::integer(1)]], &classes, &points)?;\nassert_eq!(o.ceiling, Rational::new(3, 4)?);\nassert_eq!(o.conflicts, [i(0)]);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn from_points(domain: &[Vec<Rational>], classes: &[String], points: &[Point]) -> Result<Observed, Error>",
+     "python": true
+    },
+    {
+     "entry": "data::Observed",
+     "doc": "A table of observed points (an extension of NB §4.1), with its ceiling and its conflicts.\n\nA rule table holds every point of its domain once, with the rule's answer, so its reference\nis right everywhere. An observed table holds the points as they were seen: an input may be\nseen many times, in more than one class, and many inputs not at all. So no guarantee of\nNB §4.1 holds of it unless it is stated against the ceiling.",
+     "sig": "pub struct Observed",
+     "python": true
+    },
+    {
+     "entry": "data::split_given",
+     "doc": "Splits a table into aim and select, input by input as [`split`] does, and keeps `report`, a\npart given from outside, apart as the report part.\n\n- A table of fewer than `3 · minimum` points is not split: the whole table is aim and select.\n- Otherwise each class in turn shuffles its inputs as [`split`] does, from the same stream\n  `data.split`. The first `⌊2n/3⌋` inputs go to aim and the rest to select, so aim is about\n  twice select, as in [`split`].\n- The inputs the report part shares with the table are named in `shared`.\n\nRefused: a `minimum` of 0; a curve's table, or a table with no classes; a report part with no\npoints, with a point off the table's domain or with a class out of range, or under `minimum`\npoints; and a split that would leave aim or select under `minimum` points.",
+     "sig": "pub fn split_given(table: &Table, report: &[Point], seed: Seed, minimum: usize) -> Result<SplitGiven, Error>",
+     "python": true
+    },
+    {
+     "entry": "data::SplitGiven",
+     "doc": "A split whose report part was given from outside.",
+     "sig": "pub struct SplitGiven",
+     "python": true
     }
    ],
    "works": []
@@ -3400,7 +3685,7 @@
    "docs": [
     {
      "entry": "data::split",
-     "doc": "Splits a table into aim, select and report (NB §4.3), class by class.\n\n- A table of fewer than `4 · minimum` points is not split: the whole table plays every role.\n- Otherwise each class in turn, in class order (a curve is one class), shuffles its points,\n  taken in table order, by Fisher–Yates from the top: for `top = n − 1` down to `1`, exchange\n  place `top` with place `below(top + 1)`, all classes drawing from the one stream\n  `data.split`. The first `⌊n/2⌋` go to aim, the next `⌊n/4⌋` to select, the rest to report.\n- Each part keeps table order. A class of at least 4 points appears in every part, and no\n  point is in two parts or left out.\n\nRefused: a `minimum` of 0, and a split that would leave a part under `minimum` points, so a\ntable too small for three parts is never split into an empty one.",
+     "doc": "Splits a table into aim, select and report (NB §4.3), class by class, and input by input:\nevery point of one input goes to the same part, so no input plays two roles (NB §1.5).\n\n- A table of fewer than `4 · minimum` points is not split: the whole table plays every role.\n- Otherwise each input belongs to its commonest class, the lowest on a tie (a curve is one\n  class). Each class in turn, in class order, shuffles its `n` inputs, taken in the order\n  first seen, by Fisher–Yates from the top: for `top = n − 1` down to `1`, exchange place\n  `top` with place `below(top + 1)`, all classes drawing from the one stream `data.split`.\n  The first `⌊n/2⌋` inputs go to aim, the next `⌊n/4⌋` to select, the rest to report, each\n  with all its points.\n- A rule table holds each input once, so there an input is a point.\n- Each part keeps table order. A class of at least 4 inputs appears in every part, and no\n  point is in two parts or left out.\n\nRefused: a `minimum` of 0, and a split that would leave a part under `minimum` points, so a\ntable too small for three parts is never split into an empty one.",
      "sig": "pub fn split(table: &Table, seed: Seed, minimum: usize) -> Result<Split, Error>",
      "python": true
     }
@@ -3525,8 +3810,8 @@
     }
    ],
    "works": [
-    11,
-    30
+    12,
+    34
    ]
   },
   {
@@ -3567,10 +3852,10 @@
     }
    ],
    "works": [
-    31,
-    32,
-    33,
-    34
+    35,
+    36,
+    37,
+    38
    ]
   },
   {
@@ -3623,8 +3908,8 @@
     }
    ],
    "works": [
-    10,
-    29
+    11,
+    33
    ]
   },
   {
@@ -3706,8 +3991,8 @@
     }
    ],
    "works": [
-    27,
-    35
+    31,
+    39
    ]
   },
   {
@@ -3748,7 +4033,7 @@
     }
    ],
    "works": [
-    14
+    16
    ]
   },
   {
@@ -4074,6 +4359,45 @@
    ]
   },
   {
+   "code": "SHRINK-UNHEARD-INPUT",
+   "name": "remove an input nobody listens to",
+   "stratum": "know",
+   "module": "shrink",
+   "entry": "shrink::drop_unheard_input",
+   "anchor": "ext 6.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "shrink::drop_unheard_input",
+     "doc": "Removes `input` when nothing hears it: every unit of the first layer gives it weight 0 (NB §6.1\non the input side, run backwards). The inputs after it move down one, so a table read by the\nnetwork drops the same column. On the remaining inputs the function is unchanged, whatever\nvalue the removed input held. Dropping the input [`crate::make::grow::add_silent_input`]\nadded gives back the network it grew from, weight for weight and name for name.\n\nRefused: an input the network does not read, an input some unit listens to (the first such unit\nis named), and the network's only input.",
+     "sig": "pub fn drop_unheard_input(net: &Network<Rational>, input: usize) -> Result<Network<Rational>, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
    "code": "ORACLE-BUDGET",
    "name": "budget",
    "stratum": "measure",
@@ -4385,7 +4709,7 @@
     }
    ],
    "works": [
-    22
+    25
    ]
   },
   {
@@ -4577,6 +4901,140 @@
    ]
   },
   {
+   "code": "STAT-SELECTIVE",
+   "name": "coverage and risk of a classifier that may abstain",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": "stat::selective, stat::Selective, stat::selective_paired",
+   "anchor": "ext 8.1",
+   "credit": "Chow 1970; El-Yaniv & Wiener 2010",
+   "status": "implemented",
+   "extension": true,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "stat::selective",
+     "doc": "Counts `answers` against `key`, item by item, where `None` is an abstention. Refused with\n`OutsideDomain` when there are no items, or the answers and keys differ in number.",
+     "sig": "pub fn selective(answers: &[Option<usize>], key: &[usize]) -> Result<Selective, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::Selective",
+     "doc": "What a classifier that may abstain did on a set of items: each answer right or wrong, or\nasked when it abstained. `right + wrong + asked` is the number of items.",
+     "sig": "pub struct Selective",
+     "python": true
+    },
+    {
+     "entry": "stat::selective_paired",
+     "doc": "Compares two classifiers that may abstain on the same items: `a` wins an item when its\noutcome is better than `b`'s, right being better than asked and asked better than wrong, and\nloses it when worse. Gives `(wins, losses)`, ready for [`se_paired`]. Refused with\n`OutsideDomain` when there are no items, or the answers and keys differ in number.",
+     "sig": "pub fn selective_paired(a: &[Option<usize>], b: &[Option<usize>], key: &[usize]) -> Result<(u64, u64), Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    14,
+    26
+   ]
+  },
+  {
+   "code": "STAT-SELECTIVE-LEAN",
+   "name": "the lean of a classifier that may abstain, and answers that never came",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": "stat::selective_lean, stat::SelectiveLean, stat::SelectiveLeanFold, stat::selective_lean_paired, stat::SelectiveLeanPaired, stat::Reply, stat::reply",
+   "anchor": "ext 8.1",
+   "credit": "Chow 1957; Chow 1970; LeCun et al. 1990; El-Yaniv & Wiener 2010",
+   "status": "implemented",
+   "extension": true,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "stat::selective_lean",
+     "doc": "Counts `replies` against `key`, item by item: the fold over them. Refused with\n`OutsideDomain` when there are no items, the replies and keys differ in number, or a reply\nleans on a tie with no lean.",
+     "sig": "pub fn selective_lean(replies: &[Reply], key: &[usize]) -> Result<SelectiveLean, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::SelectiveLean",
+     "doc": "What a classifier that may abstain did on a set of items, keeping each ask's lean. Every\ncount is exact; `right + wrong + asked + nothing` is the number of items.",
+     "sig": "pub struct SelectiveLean",
+     "python": true
+    },
+    {
+     "entry": "stat::SelectiveLeanFold",
+     "doc": "A count of replies, item by item, that the caller holds and adds to: its result over the\nitems added is [`selective_lean`] over them, however they are split and merged.",
+     "sig": "pub struct SelectiveLeanFold",
+     "python": true
+    },
+    {
+     "entry": "stat::selective_lean_paired",
+     "doc": "Compares `a` against `b` on the same items under `order`: `a` wins an item when its outcome\nranks above `b`'s, and loses it when below. Nothing is never right, so it never wins. Refused\nwith `OutsideDomain` when there are no items, the replies and keys differ in number, or a\nreply leans on a tie with no lean.",
+     "sig": "pub fn selective_lean_paired(a: &[Reply], b: &[Reply], key: &[usize], order: PairOrder) -> Result<SelectiveLeanPaired, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::SelectiveLeanPaired",
+     "doc": "Two classifiers that may abstain, compared item by item under a declared order. The wins,\nlosses and items are ready for [`se_paired`]; beside them, the wins, losses and items in\nwhich either side gave nothing, so a count that leaves those items out is a subtraction.",
+     "sig": "pub struct SelectiveLeanPaired",
+     "python": true
+    },
+    {
+     "entry": "stat::Reply",
+     "doc": "What one item got from a classifier that may abstain: an answer, an ask, or nothing.",
+     "sig": "pub enum Reply",
+     "python": true
+    },
+    {
+     "entry": "stat::reply",
+     "doc": "The reply of a network at `x`: the answer of [`crate::ground::net::decide_or_abstain`] when\nit answers, and otherwise an ask that leans to [`crate::ground::net::decide`]'s class, with\n`tie` when the two largest outputs are equal. Refused as `decide_or_abstain` refuses: a\nnegative margin, a network with one output, interval mode, and what the forward pass refuses.",
+     "sig": "pub fn reply(net: &Network<Rational>, x: &[Rational], margin: &Rational, mode: Mode) -> Result<Reply, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    8,
+    14,
+    18,
+    26
+   ]
+  },
+  {
    "code": "LEDGER-HASH-CHAIN",
    "name": "append-only chained record",
    "stratum": "measure",
@@ -4632,7 +5090,7 @@
     }
    ],
    "works": [
-    17
+    20
    ]
   },
   {
@@ -4838,7 +5296,7 @@
    ],
    "works": [
     7,
-    8
+    9
    ]
   },
   {
@@ -5199,7 +5657,7 @@
     }
    ],
    "works": [
-    36
+    40
    ]
   },
   {
@@ -5240,7 +5698,7 @@
     }
    ],
    "works": [
-    36
+    40
    ]
   },
   {
@@ -5320,7 +5778,7 @@
     }
    ],
    "works": [
-    36
+    40
    ]
   },
   {
@@ -5403,7 +5861,7 @@
    ],
    "works": [
     3,
-    36
+    40
    ]
   }
  ]

@@ -1,4 +1,4 @@
-/* styk.tv lab, a system: one seed, named streams (SEED-STREAMS; Fowler, Noll & Vo 1991; Stafford 2011; Steele, Lea &
+/* fastwsp.com lab, a system: one seed, named streams (SEED-STREAMS; Fowler, Noll & Vo 1991; Stafford 2011; Steele, Lea &
  * Flood 2014). Six lanes of dice, one for each stream a run draws from by name; every die is one draw of the library,
  * Seed(s).draw(name, k), shown as (draw mod 6) + 1. A stream switched on or off moves no other die; the old way, one
  * shared stream dealt out in turn, moves nearly all of them when one more consumer joins.

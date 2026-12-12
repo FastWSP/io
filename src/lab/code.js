@@ -1,8 +1,10 @@
-/* styk.tv: the code view. What is on the screen, written as a program in each of fastwsp's three languages: the puzzle's
+/* fastwsp.com: the code view. What is on the screen, written as a program in each of fastwsp's three languages: the puzzle's
  * table, its planted fault, your edit and the decision at the situation shown. The three are twins (the same names,
- * snake_case in Python and Rust, camelCase in JavaScript); each was run against fastwsp 0.1.0 and printed the decision
- * the page shows (tools/build_fastwsp.js --verify-code, Rust with warnings refused). A small highlighter of our own colours them: no editor library.
+ * snake_case in Python and Rust, camelCase in JavaScript); tools/lab-check.mjs runs each against the release the site
+ * pins and checks it prints the decision the page shows (Rust with warnings refused). A small highlighter of our own
+ * colours them: no editor library.
  */
+import { VERSION } from './version.js';
 const PY_PLACE = { hot_unit: (p) => `unit=${p.unit}`, output_bias: (p) => `row=${p.row}`, swapped_outputs: (p) => `rows=(${p.rows.join(', ')})`, mirrored_inputs: (p) => `columns=(${p.columns.join(', ')})` };
 const JS_PLACE = { hot_unit: (p) => `{ unit: ${p.unit} }`, output_bias: (p) => `{ row: ${p.row} }`, swapped_outputs: (p) => `{ rows: [${p.rows.join(', ')}] }`, mirrored_inputs: (p) => `{ columns: [${p.columns.join(', ')}] }` };
 const RS_FAULT = { hot_unit: (p) => `Fault::HotUnit { unit: ${p.unit} }`, output_bias: (p) => `Fault::OutputBias { row: ${p.row} }`, swapped_outputs: (p) => `Fault::SwappedOutputs { rows: (${p.rows.join(', ')}) }`, mirrored_inputs: (p) => `Fault::MirroredInputs { columns: (${p.columns.join(', ')}) }` };
@@ -31,7 +33,7 @@ export function programs({ table, kind, place, edit, x, decision, label }) {
 		`console.log(ground.net.decide(mine, [${x.join(', ')}])); // ${said}`,
 	].join('\n');
 	const rs = [
-		'// Cargo.toml: fastwsp = "0.1.0"',
+		`// Cargo.toml: fastwsp = "${VERSION}"`,
 		`use fastwsp::ground::{${lines.length ? 'edit, ' : ''}net, num::Rational};`,
 		'use fastwsp::make::{data, fault::{self, Fault}};',
 		'',

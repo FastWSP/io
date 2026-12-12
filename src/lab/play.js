@@ -1,4 +1,4 @@
-/* styk.tv: the fastwsp test bench. The library (fastwsp/, the npm package @fastwsp/fastwsp) and Babylon.js are not
+/* fastwsp.com: the fastwsp test bench. The library (fastwsp/, the npm package @fastwsp/fastwsp) and Babylon.js are not
  * changed; this file is the site's own and only calls their public interfaces.
  *
  * First the self-check (checks.js). Then the play: a puzzle plants one fault (fastwsp.make.fault.plant) in a table's
@@ -9,8 +9,8 @@
  * exact (fastwsp.ground.net.decide); the formula's sums are exact fractions (exact.js) and agree with it. Only the
  * brightness of the units, which shows how active each one is, is worked out in floating point, for the picture.
  *
- * The page runs sandboxed under /3d/ with no storage: a puzzle starts afresh on every visit. ?theme=dark|light picks
- * the theme; without it the page follows the system.
+ * The page keeps nothing: a puzzle starts afresh on every visit. ?theme=dark|light picks the theme; without it the
+ * page follows the visitor's choice on this site, else the system.
  */
 import { runAll } from './checks.js';
 import { Q, q, str, div, float, trace, argmax } from './exact.js';
@@ -47,7 +47,7 @@ try { fw = await import("@fastwsp/fastwsp"); } catch (e) {
 const loadMs = performance.now() - t0;
 const { ground, make, host } = fw;
 
-// ---------------------------------------------------------------- the registry: who each step rests on (tools/build_fastwsp.js --python)
+// ---------------------------------------------------------------- the registry: who each step rests on (registry.json, written by tools/pages.mjs)
 let REG = null;
 try { const r = await fetch(new URL('./registry.json', import.meta.url)); if (r.ok) REG = await r.json(); } catch (_) { /* the page works without it */ }
 function caps(el, codes, lead) {
@@ -77,7 +77,7 @@ const rows = runAll(fw);
 			from = r.from;
 			const g = body.insertRow(); g.className = 'group';
 			const th = document.createElement('th'); th.colSpan = 5; th.scope = 'colgroup';
-			th.textContent = { 'the notebook': 'From the notebook (FASTWSP-NOTEBOOK.ipynb), in JavaScript', 'the README': 'From the README', 'the cards': 'From the explainer cards (drawn with fastwsp 0.0.48)' }[from] || from;
+			th.textContent = { 'the notebook': 'From the notebook (FASTWSP-NOTEBOOK.ipynb), in JavaScript', 'the README': 'From the README', 'the truck': 'The truck the puzzles are built on' }[from] || from;
 			g.appendChild(th);
 		}
 		const tr = body.insertRow(); tr.className = r.ok ? 'ok' : 'bad';
@@ -657,8 +657,6 @@ function choose(id) {
 	const n = PUZZLES.indexOf(p) + 1;
 	$('p-eyebrow').textContent = `Puzzle ${n} of ${PUZZLES.length} · ${NAMES[p.table]}`;
 	$('p-title').textContent = p.title; $('p-brief').textContent = p.brief;
-	const img = $('card'), fig = $('card-fig');
-	if (p.card) { img.src = p.card; img.alt = p.alt; fig.hidden = false; $('intro').classList.remove('nocard'); } else { fig.hidden = true; $('intro').classList.add('nocard'); }
 	$('game-controls').hidden = p.table !== 'D7';
 	canvas.setAttribute('role', 'img');
 	canvas.setAttribute('aria-label', p.table === 'D7'
@@ -695,7 +693,6 @@ PUZZLES.forEach((p, i) => {
 	b.addEventListener('click', () => choose(p.id));
 	pz.append(b);
 });
-$('card').addEventListener('error', () => { $('card-fig').hidden = true; $('intro').classList.add('nocard'); });
 $('apply').addEventListener('click', applyEdit);
 $('ask').addEventListener('click', ask);
 $('clear').addEventListener('click', () => choose(S.puzzle.id));
@@ -731,7 +728,7 @@ mq.addEventListener('change', () => { if (!chosen()) { setTheme(); readColours()
 new MutationObserver(() => { readColours(); layout(); legend(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 choose(PUZZLES[0].id);
 
-// ---------------------------------------------------------------- for the headless audit (tests/fastwsp.spec.js)
+// ---------------------------------------------------------------- for the headless audit (tests/lab/notebook.spec.mjs)
 window.bench = {
 	ready: true,
 	checks: rows.map(({ id, expected, got, ok }) => ({ id, expected, got, ok })),

@@ -1,0 +1,659 @@
+// The lab (/lab/): every scene played, every knob turned (by the keys, and some by a real drag, the wheel and a double
+// click), the library searched, the history pressed, the maths folded, the world tapped, and what it then shows read
+// back from the page and, where it can be, from the library itself, in a real browser (the installed Chrome), against
+// the site as built in dist/. The counts are the registry's and the lab's own, so they follow each release.
+//   npm run build && npm run test:lab
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { playgrounds } from '../../tools/playgrounds.mjs';
+import { inWords } from '../../src/lab/words.js';
+import { yearOf, yearSpan, originOf } from '../../src/lab/blocks.js';
+
+const REG = JSON.parse(readFileSync(new URL('../../src/lab/registry.json', import.meta.url), 'utf8'));
+const PG = playgrounds();
+const N = REG.capabilities.length;
+const WITH_PLACE = new Set(PG.places.flatMap((p) => p.codes));
+const ON_BENCH = PG.tools.filter((c) => !WITH_PLACE.has(c));
+const LAW = REG.capabilities.filter((c) => c.band === 'Law').length;
+
+async function open(page, query = '?play=0') {
+	const errors = [], hosts = new Set();
+	page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()}: ${m.text()}`); });
+	page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+	page.on('request', (r) => hosts.add(new URL(r.url()).host));
+	await page.goto('/lab/' + query);
+	await page.waitForFunction(() => window.lab && window.lab.ready, null, { timeout: 30000 });
+	return { errors, hosts, host: new URL(page.url()).host };
+}
+const probe = (page) => page.evaluate(() => window.lab.probe());
+// a panel by its icon on the edge (on a phone they start put away)
+async function panel(page, id) {
+	if (await page.locator(`[data-panel="${id}"]`).isHidden()) await page.locator(`button[data-open="${id}"]`).click();
+	await expect(page.locator(`[data-panel="${id}"]`)).toBeVisible();
+}
+// a knob, by its group's caption and its own label
+const kn = (page, group, label) => page.locator('#knobs .kgroup', { has: page.locator('.cap', { hasText: group }) })
+	.locator('.kn', { has: page.locator('.lab', { hasText: new RegExp(`^${label}$`) }) });
+async function turn(page, group, label, v) {
+	const k = kn(page, group, label);
+	await k.scrollIntoViewIfNeeded();
+	await k.focus();
+	if (v === +(await k.getAttribute('aria-valuemax'))) await k.press('End');
+	else {
+		await k.press('Home');
+		for (let i = 0; i < 800 && +(await k.getAttribute('aria-valuenow')) < v; i++) await k.press('ArrowUp');
+	}
+	expect(+(await k.getAttribute('aria-valuenow')), `${group} ${label}`).toBe(v);
+}
+const chip = (page, text) => page.locator('#knobs .chip', { hasText: text }).first().click();
+const press = (page, text) => page.locator('#knobs button:not(.chip):not(.lamp)', { hasText: text }).first().click();
+const screenOf = (page, name) => page.evaluate((n) => { const m = BABYLON.EngineStore.LastCreatedScene.getMeshByName(n); return window.lab.screenOf(m); }, name);
+
+test('loads from the site alone; every scene plays by itself and writes its maths', async ({ page }) => {
+	const { errors, hosts, host } = await open(page, '');
+	const ids = await page.evaluate(() => window.lab.scenes);
+	expect(ids).toEqual(['bench', 'symmetry', 'intervals', 'repair']);
+	for (const id of ids) {
+		await page.locator(`#scenes button[data-id="${id}"]`).click();
+		expect(await page.evaluate(() => window.lab.scene())).toBe(id);
+		await expect(page.locator(`#scenes button[data-id="${id}"]`)).toHaveAttribute('aria-pressed', 'true');
+		if (!(await page.evaluate(() => window.lab.playing()))) await page.click('#play');
+		const t0 = await page.evaluate(() => window.lab.t());
+		await page.waitForTimeout(900);
+		expect(await page.evaluate(() => window.lab.t()), `${id}: time moves`).toBeGreaterThan(t0);
+		await expect(page.locator('#caption')).not.toBeEmpty();
+		await expect(page.locator('#op-h')).not.toBeEmpty();
+		// the bench counts the library's blocks as its tools, from the registry, and says so in both its titles
+		if (id === 'bench') for (const t of ['#op-h', '#scene-title']) await expect(page.locator(t)).toContainText(`${inWords(N)} tools.`);
+		expect((await page.evaluate(() => window.lab.maths())).length, `${id}: the maths panel`).toBeGreaterThan(40);
+		expect(await page.locator('#knobs .kn, #knobs .chip').count(), `${id}: knobs`).toBeGreaterThan(1);
+	}
+	expect([...hosts], 'every request goes to the site itself (no CDN)').toEqual([host]);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+	// the panels leave the world most of the window
+	const free = await page.evaluate(() => window.lab.free());
+	expect(free.left + free.right).toBeLessThan(page.viewportSize().width - 200);
+	expect(errors).toEqual([]);
+});
+
+test('the player: pause, play, the track, a beat, the keys, speed, loop, from the start', async ({ page }) => {
+	const { errors } = await open(page, '?scene=symmetry');
+	await page.click('#play');
+	expect(await page.evaluate(() => window.lab.playing())).toBe(false);
+	await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play');
+	const tr = await page.locator('#track').boundingBox();
+	await page.mouse.click(tr.x + tr.width / 2, tr.y + tr.height / 2);
+	expect(await page.evaluate(() => window.lab.t())).toBeCloseTo(18, 0);
+	const beat = await page.locator('#beats .beat', { hasText: 'c below 0' }).boundingBox();
+	await page.mouse.click(beat.x + 2, beat.y + beat.height / 2);
+	expect(await page.evaluate(() => window.lab.t())).toBeGreaterThan(26.3);
+	await expect(page.locator('#beats .beat.now')).toHaveText('c below 0');
+	expect((await probe(page)).same, 'c = −1 breaks the function').toBeLessThan(512);
+	await page.locator('#track').focus();
+	await page.keyboard.press('ArrowLeft');
+	expect(await page.evaluate(() => window.lab.t())).toBeLessThan(23);
+	await page.click('#speed');
+	await expect(page.locator('#speed')).toHaveText('2×');
+	await page.click('#loop');
+	await expect(page.locator('#loop')).toHaveAttribute('aria-pressed', 'false');
+	await page.click('#loop');
+	await page.evaluate(() => window.lab.seek(35.7));
+	await page.click('#play');
+	await page.waitForTimeout(900);
+	expect(await page.evaluate(() => window.lab.t()), 'looped round to the start').toBeLessThan(5);
+	await page.click('#restart');
+	expect(await page.evaluate(() => window.lab.t())).toBeLessThan(1);
+	expect(await page.evaluate(() => window.lab.playing())).toBe(true);
+	expect(errors).toEqual([]);
+});
+
+// the bench's knobs: a chip in a group (by its caption), the answer's buttons, the block panel's tool
+const chipIn = (page, cap, text) => page.locator('#knobs .kgroup', { has: page.locator('.cap', { hasText: cap }) })
+	.locator('.chip', { hasText: new RegExp(`^${text}$`) });
+const answer = (page, name) => page.locator('#knobs').getByRole('button', { name }).click();
+const pose = async (page, kind, table) => { await chipIn(page, 'the problem', kind).click(); if (table) await chipIn(page, 'the table', table).click(); };
+
+test('the bench: six problems on eight tables, scored by the library; what it refuses is marked and refused', async ({ page }) => {
+	const { errors } = await open(page, '?scene=bench&play=0');
+	// on the truck, each problem as the library poses it, scored before anything is turned
+	const given = { write: ['3/32', 0, true], repair: ['0', '0', false], grow: [false, '275/512'], read: ['275/512', 0], healthy: [true, '0'], choose: [true, false, '1/3'] };
+	for (const [kind, score] of Object.entries(given)) {
+		await pose(page, kind, 'truck');
+		const p = await probe(page);
+		expect([p.kind, p.table, p.note], kind).toEqual([kind, 'D5', null]);
+		expect(p.score, `${kind} on the truck`).toEqual(score);
+		expect(await page.evaluate(() => window.lab.playing()), 'a knob pauses the play').toBe(false);
+	}
+	// nothing to write on parity (no rule list) or the curve (no classes): the chips say so, and the bench stays
+	await pose(page, 'write', 'xor');
+	for (const t of ['parity', 'curve']) {
+		await expect(chipIn(page, 'the table', t)).toHaveClass(/\bno\b/);
+		await expect(chipIn(page, 'the table', t)).toHaveAttribute('title', /.+/);
+		await chipIn(page, 'the table', t).click();
+		const p = await probe(page);
+		expect([p.table, typeof p.note], `write on ${t} is refused`).toEqual(['D3', 'string']);
+	}
+	await pose(page, 'grow', 'parity');
+	expect((await probe(page)).table).toBe('D4');
+	// four gates, all passed, and the library's decisions on every situation of the table
+	const p = await probe(page);
+	expect(p.gates).toEqual([]);
+	expect(p.n).toBe(64);
+	await expect(page.locator('#knobs .readout')).toContainText('gates passed');
+	expect(errors).toEqual([]);
+});
+
+test('repair on the truck: each fault; a knob turned back to R = 1; the library\'s repair; start again; zero feedback', async ({ page }) => {
+	const { errors } = await open(page, '?scene=bench&play=0');
+	await pose(page, 'repair', 'truck');
+	const right = { 'hot unit': ['hot_unit', 224], swapped: ['swapped_outputs', 48], mirrored: ['mirrored_inputs', 110], 'bias \\+3': ['output_bias', 176] };
+	for (const [chip, [fault, n]] of Object.entries(right)) {
+		await chipIn(page, 'the fault', chip).click();
+		const p = await probe(page);
+		expect([p.fault, p.right, p.score], chip).toEqual([fault, n, ['0', '0', false]]);
+	}
+	// the planted bias is on L3 unit 0: turned down six half steps, 4 → 1, and the library scores it whole
+	expect((await probe(page)).unit).toEqual([3, 0]);
+	const bias = page.locator('#knobs .kn', { has: page.locator('.lab', { hasText: /^bias$/ }) }).first();
+	await bias.scrollIntoViewIfNeeded();
+	await bias.focus();
+	for (let i = 0; i < 6; i++) await bias.press('ArrowDown');
+	let p = await probe(page);
+	expect([p.edit, p.score, p.right]).toEqual(['L3.b[0] = 1', ['1', '1/57', true], 512]);
+	await expect(bias.locator('.led')).toHaveClass(/\bon\b/);
+	await expect(page.locator('#knobs .readout')).toContainText('512 of 512');
+	await expect.poll(async () => (await probe(page)).calls, 'one oracle call, once the knob rests').toBe(1);
+	expect(await page.evaluate(() => window.lab.maths())).toMatch(/512\s+right,\s+from\s+176/);
+	await answer(page, /start again/i);
+	p = await probe(page);
+	expect([p.edit, p.score]).toEqual(['', ['0', '0', false]]);
+	await answer(page, /the library's repair/i);
+	p = await probe(page);
+	expect([p.edit, p.score]).toEqual(['L3.b[0] = 1', ['1', '1/57', true]]);
+	await page.locator('#knobs .nav button').nth(1).click();
+	expect((await probe(page)).unit).toEqual([3, 1]);
+	// zero feedback: the score waits for submit
+	await page.locator('#knobs').getByRole('switch', { name: /score as I go/ }).click();
+	expect((await probe(page)).shown).toBe(false);
+	await expect(page.locator('#knobs .readout').first()).toContainText('zero feedback');
+	await answer(page, /^submit$/i);
+	expect((await probe(page)).shown).toBe(true);
+	// in the world: tap a unit, and the knobs are its numbers
+	await page.waitForTimeout(900);
+	const u = await screenOf(page, 'n:1:2');
+	await page.mouse.click(u.x, u.y);
+	expect((await probe(page)).unit).toEqual([1, 2]);
+	expect(errors).toEqual([]);
+});
+
+test('read, choose, grow, write: a reading typed, a candidate kept, a silent unit, the reference', async ({ page }) => {
+	const { errors } = await open(page, '?scene=bench&play=0');
+	await pose(page, 'read', 'truck');
+	const rules = page.locator('#knobs textarea.rules');
+	await rules.fill('if x0 < 2: 1\nelif x1 >= 1 and x0 - x2 >= 1: 2\nelif x1 >= 1: 1\nelse: 0');
+	let p = await probe(page);
+	expect([p.score, p.readAt]).toEqual([['1', 4], true]);
+	await rules.fill('if x0 < 2: 1\nelse: 2');
+	expect((await probe(page)).score).toEqual(['317/512', 1]);
+	await rules.fill('if fuel < 2: 1');
+	expect((await probe(page)).score).toEqual(['refused', ['does not read']]);
+	await pose(page, 'choose');
+	for (const [c, n, kept] of [['a', 224, false], ['b', 512, true], ['c', 176, false]]) {
+		await page.locator('#knobs .chip', { hasText: new RegExp(`^${c}$`) }).click();
+		await answer(page, /keep this one/);
+		p = await probe(page);
+		expect([p.right, p.score[1]], `candidate ${c}`).toEqual([n, kept]);
+	}
+	await pose(page, 'grow');
+	expect((await probe(page)).score).toEqual([false, '275/512']);
+	await answer(page, /a silent unit/);
+	expect((await probe(page)).score).toEqual([true, '1']);
+	await pose(page, 'write', 'threshold');
+	p = await probe(page);
+	expect([p.score, p.right, p.n]).toEqual([['5/8', 0, true], 10, 16]);
+	await answer(page, /the reference/);
+	expect((await probe(page)).score).toEqual(['1', 8, true]);
+	expect(errors).toEqual([]);
+});
+
+test('the library and the world: names and people; a block with a place of its own flown to and back; a beacon; the history; the cameras', async ({ page }) => {
+	const { errors } = await open(page, '?scene=bench&play=0');
+	expect((await probe(page)).beacons).toBe(PG.places.length);
+	// the library: every block by name and people; amber, those with a place of their own; blue, those more that work on the bench
+	await panel(page, 'library');
+	await expect(page.locator('#lib-list .lib-row')).toHaveCount(N);
+	await expect(page.locator('#lib-list .lib-row.sys')).toHaveCount(WITH_PLACE.size);
+	await expect(page.locator('#lib-list .lib-row.run')).toHaveCount(ON_BENCH.length);
+	await page.fill('#lib-q', 'mcculloch');
+	await expect(page.locator('#lib-list .lib-row')).toHaveCount(1);
+	await expect(page.locator('#lib-list .lib-row b')).toHaveText('AND, OR, NOT, XOR');
+	await expect(page.locator('#lib-list .lib-row em')).toContainText('McCulloch & Pitts 1943');
+	// chosen, it is flown to: its own play, knobs, maths and cameras; the way back
+	await page.locator('#lib-list .lib-row').first().click();
+	expect(await page.evaluate(() => window.lab.system())).toBe('logic');
+	expect(await page.evaluate(() => window.lab.selected())).toBe('BUILD-MCCULLOCH-PITTS');
+	await expect(page.locator('#beats .beat').first()).toHaveText('AND');
+	await expect(page.locator('#knobs button', { hasText: 'back' })).toBeVisible();
+	await expect(page.locator('#cams button', { hasText: 'slate' })).toHaveCount(1);
+	expect(await page.evaluate(() => window.lab.beacon('logic').shown), 'its beacon steps aside').toBe(false);
+	expect(await page.evaluate(() => window.lab.maths())).toContain('relu');
+	await page.locator('#knobs button', { hasText: 'back' }).click();
+	expect(await page.evaluate(() => window.lab.system())).toBe(null);
+	await expect(page.locator('#beats .beat').first()).toHaveText('the bench');
+	await expect.poll(() => page.evaluate(() => window.lab.beacon('logic').shown), { timeout: 6000 }).toBe(true);
+	// the play rises over the world; a beacon tapped there goes to its place; Esc comes back
+	await page.evaluate(() => window.lab.seek(40));
+	await page.waitForTimeout(2500);
+	const at = await page.evaluate(() => window.lab.screenOf(window.lab.beacon('dice').hit));
+	await page.mouse.click(at.x, at.y);
+	expect(await page.evaluate(() => window.lab.system())).toBe('dice');
+	await page.keyboard.press('Escape');
+	expect(await page.evaluate(() => window.lab.system())).toBe(null);
+	// search reaches what a block does, not only its name; bands; by year
+	await panel(page, 'library');
+	await page.fill('#lib-q', 'parity');
+	expect(await page.locator('#lib-list .lib-row').count()).toBeGreaterThan(1);
+	await page.fill('#lib-q', '');
+	// every band starts shown: the law chip puts the Law band away, and back
+	await page.locator('#lib-bands .chip', { hasText: 'law' }).click();
+	await expect(page.locator('#lib-count')).toHaveText(`${N - LAW} of ${N}`);
+	await page.locator('#lib-bands .chip', { hasText: 'law' }).click();
+	await page.locator('#lib-sort button', { hasText: 'year' }).click();
+	await expect(page.locator('#lib-list .lib-row').first()).toHaveAttribute('data-code', 'NUM-INTERVAL');
+	// the history: a mark for each block
+	await panel(page, 'history');
+	expect(await page.locator('#hist i[data-code]').count()).toBe(N);
+	// what it says of them is counted and dated from the registry, not typed
+	const ry = REG.capabilities.filter((c) => originOf(c) === 'research').map(yearOf), py = REG.capabilities.filter((c) => originOf(c) === 'paper').map(yearOf);
+	await expect(page.locator('#hist-say')).toHaveText(`${ry.length} from research ${yearSpan(ry)} · ${py.length} papers of ${yearSpan(py)} · ${N - ry.length - py.length} for fastwsp`);
+	await page.locator('#hist i[data-code="NUM-INTERVAL"]').click();
+	expect(await page.evaluate(() => window.lab.selected())).toBe('NUM-INTERVAL');
+	await panel(page, 'block');
+	await expect(page.locator('#spec')).toContainText('Young');
+	// the cameras
+	for (const c of ['bench', 'world']) {
+		await page.locator('#cams button', { hasText: new RegExp(`^${c}$`) }).click();
+		await expect(page.locator('#cams button', { hasText: 'director' })).toHaveAttribute('aria-pressed', 'false');
+	}
+	await page.locator('#cams button', { hasText: 'director' }).click();
+	await expect(page.locator('#cams button', { hasText: 'director' })).toHaveAttribute('aria-pressed', 'true');
+	expect(errors).toEqual([]);
+});
+
+test('the systems: each one\'s numbers are the library\'s; its knobs and its world answer', async ({ page }) => {
+	test.setTimeout(120000);
+	const go = async (code) => { await page.evaluate((c) => window.lab.choose(c), code); await page.evaluate(() => window.lab.seek(0)); };
+	const sysChip = (group, text) => page.locator('#knobs .kgroup', { has: page.locator('.cap', { hasText: group }) }).locator('.chip', { hasText: new RegExp(`^${text}$`) });
+	const { errors } = await open(page, '?scene=bench&sys=BUILD-MCCULLOCH-PITTS&play=0');
+	// the logic workbench: the gates as make.build writes them, run by the library on all four tiles
+	expect(await page.evaluate(() => window.lab.system())).toBe('logic');
+	let p = await probe(page);
+	expect([p.gate, p.tiles, p.right]).toEqual(['AND', ['0', '0', '0', '1'], 4]);
+	for (const [g, tiles] of [['OR', ['0', '1', '1', '1']], ['XOR', ['0', '1', '1', '0']]]) {
+		await sysChip('the gate', g).click();
+		p = await probe(page);
+		expect([p.tiles, p.right], g).toEqual([tiles, 4]);
+	}
+	await page.locator('#knobs .chip', { hasText: /^one unit$/ }).click();
+	expect((await probe(page)).right, 'one line cannot split XOR').toBeLessThan(4);
+	await turn(page, 'one unit only', 'b', -3);
+	expect((await probe(page)).right).toBeLessThan(4);
+	// a lever pulled in the world
+	await page.waitForTimeout(800);
+	const lever = await page.evaluate(() => window.lab.screenOf(BABYLON.EngineStore.LastCreatedScene.getMeshByName('lever-knob:0')));
+	const x0 = (await probe(page)).x[0];
+	await page.mouse.click(lever.x, lever.y);
+	expect((await probe(page)).x[0]).toBe(1 - x0);
+	// parity: (n + 1)² numbers, every input run by the library; between counts, a triangle wave
+	await go('BUILD-PARITY');
+	expect(await page.evaluate(() => window.lab.system())).toBe('parity');
+	await turn(page, 'bits', 'n', 8);
+	p = await probe(page);
+	expect([p.n, p.all]).toEqual([8, { right: 256, of: 256 }]);
+	await turn(page, 'between counts', 's', 1.5);
+	p = await probe(page);
+	expect([p.frac, p.out]).toEqual([true, '1/2']);
+	expect(p.wave.slice(0, 5)).toEqual(['0:0', '0.25:1/4', '0.5:1/2', '0.75:3/4', '1:1']);
+	// dice: the faces for seed 2026; a named stream joins and nothing moves; dealt from one stream, nearly all move
+	await go('SEED-STREAMS');
+	p = await probe(page);
+	expect([0, 1, 2, 3, 4, 5].map((k) => p.vals[`data.split:${k}`])).toEqual([2, 1, 1, 6, 3, 1]);
+	await page.locator('#knobs .chip', { hasText: /^copy$/ }).click();
+	p = await probe(page);
+	expect([p.on.includes('sym.copy'), p.change.changed]).toEqual([true, 0]);
+	await page.locator('#knobs .chip', { hasText: /^one shared stream$/ }).click();
+	await page.locator('#knobs .chip', { hasText: /^selection$/ }).click();
+	p = await probe(page);
+	expect(p.change.changed).toBeGreaterThan(20);
+	// the ledger: the library's fingerprints; an edit breaks the next link; re-forged, the head gives it away
+	await go('LEDGER-HASH-CHAIN');
+	await expect.poll(async () => (await probe(page)).hash.join(' ')).toBe('13334780 eee7ce33 5f07a111 466c19f3 d2404611 4cbd743c');
+	await sysChip('the record', '2').click();
+	const sk = kn(page, 'the record', 'score');
+	await sk.focus(); await sk.press('End');
+	await expect.poll(async () => (await probe(page)).brk).toBe(3);
+	p = await probe(page);
+	expect([p.scores[2], p.hash[2], p.changed, p.same]).toEqual(['999', '93e0bed1', 60, true]);
+	await page.locator('#knobs button', { hasText: 're-forge the rest' }).click();
+	await expect.poll(async () => (await probe(page)).brk).toBe(null);
+	expect((await probe(page)).same, 'the head is not the one written down').toBe(false);
+	await page.locator('#knobs button', { hasText: 'as written' }).click();
+	await expect.poll(async () => (await probe(page)).same).toBe(true);
+	// the optimizer's curse: all trials in, the false gain is the library's exactly
+	await go('STAT-OPTIMIZERS-CURSE');
+	await sysChip('choose among', '10').click();
+	await expect.poll(async () => (await probe(page)).done, { timeout: 60000 }).toBe(2000);
+	expect((await probe(page)).gain).toBe('747/12500');
+	expect(await page.evaluate(() => window.lab.maths())).toContain('12500');
+	// growing without forgetting: every Net2Net growth keeps all 65 points of the library's curve; a careless copy does not
+	await go('GROW-NET2WIDER');
+	expect(await page.evaluate(() => window.lab.system())).toBe('grow');
+	p = await probe(page);
+	expect([p.kind, p.widths, p.differ, p.params]).toEqual(['none', [1, 4, 1], 0, 13]);
+	// the play: at 8 s a cell has divided and nothing moved; at 20 s the careless copy breaks the curve
+	for (const [t, kind, widths, differ] of [[8, 'wider', [1, 5, 1], 0], [20, 'careless', [1, 5, 1], 48], [26, 'deeper', [1, 4, 4, 1], 0]]) {
+		await page.evaluate((s) => window.lab.seek(s), t);
+		p = await probe(page);
+		expect([p.kind, p.widths, p.differ], `at ${t} s`).toEqual([kind, widths, differ]);
+	}
+	for (const [kind, widths, differ] of [['careless', [1, 5, 1], 48], ['deeper', [1, 4, 4, 1], 0], ['silent', [1, 5, 1], 0], ['as it was', [1, 4, 1], 0]]) {
+		await sysChip('the growth', kind).click();
+		p = await probe(page);
+		expect([p.widths, p.differ], kind).toEqual([widths, differ]);
+	}
+	for (const v of [0, 4]) { await turn(page, 'which cell', 'a', v); expect((await probe(page)).differ, `a at ${v}`).toBe(0); }
+	// a cell tapped divides
+	await sysChip('the growth', 'as it was').click();
+	await page.waitForTimeout(1200);
+	const cell = await page.evaluate(() => window.lab.screenOf(BABYLON.EngineStore.LastCreatedScene.getMeshByName('memb:h3')));
+	await page.mouse.click(cell.x, cell.y);
+	p = await probe(page);
+	expect([p.kind, p.unit, p.differ]).toEqual(['wider', 3, 0]);
+	expect(errors).toEqual([]);
+});
+
+test('the tools: those that work on the bench answer there; a fault planted, an interval; the network as text', async ({ page }) => {
+	const { errors } = await open(page, '?scene=bench&play=0');
+	await pose(page, 'repair', 'truck');
+	await panel(page, 'block');
+	const run = await page.evaluate(() => window.lab.tools());
+	expect(run).toEqual(ON_BENCH);
+	for (const code of run) {
+		await page.evaluate((c) => window.lab.choose(c), code);
+		await expect(page.locator('#spec'), code).toContainText('on the bench, now');
+	}
+	const spec = page.locator('#spec');
+	await page.evaluate(() => window.lab.choose('FAULT-VARAM'));
+	await spec.getByRole('button', { name: 'swapped' }).click();
+	expect((await probe(page)).right).toBe(48);
+	await page.evaluate(() => window.lab.choose('NUM-INTERVAL'));
+	await expect(spec.locator('.ins .readout')).toContainText('± 1/2');
+	// the network as the library writes it: typed back in, read by the library; a line it cannot read is named
+	await answer(page, /start again/i);
+	expect((await probe(page)).right, 'back to the planted bias').toBe(176);
+	await panel(page, 'code');
+	await page.locator('#code-tabs button', { hasText: /^network$/ }).click();
+	const code = page.locator('#code textarea.code-edit');
+	await expect(code).toBeVisible();
+	const text = await code.inputValue();
+	expect(text).toContain('L3.b[:] = [4, 0, 0]');
+	await code.fill('arch 3-6-3-3 relu relu linear\nL1.W[0, 0] = x');
+	await expect(page.locator('#code-note')).toContainText('not read: line 2');
+	await expect(page.locator('#code-note')).toHaveClass(/\bbad\b/);
+	await code.fill(text.replace('L3.b[:] = [4, 0, 0]', 'L3.b[:] = [1, 0, 0]'));
+	const p = await probe(page);
+	expect([p.edit, p.right, p.score[0]]).toEqual(['L3.b[0] = 1', 512, '1']);
+	expect(errors).toEqual([]);
+});
+
+// the places of the second ring: each opened at its own address and played, then its knobs turned; every number is
+// the library's (worked out beside it in node against @fastwsp/fastwsp)
+test('the second ring: scale, press, gatehouse, field, lectern, arms, socket; their play and their knobs', async ({ page }) => {
+	test.setTimeout(180000);
+	const errs = [];
+	const at = async (code, t) => {
+		const { errors } = await open(page, `?scene=bench&sys=${code}&play=0`);
+		errs.push(errors);
+		await page.evaluate((s) => window.lab.seek(s), t);
+		return probe(page);
+	};
+	const pick = async (text) => { await page.locator('#knobs .chip', { hasText: new RegExp(`^${text}$`) }).first().click(); return probe(page); };
+	const push = async (text) => { await press(page, text); return probe(page); };
+	// the scale: 1/10 + 2/10 against 3/10, a tie exactly and not in doubles; in quarters, a tie in both
+	let p = await at('NUM-RATIONAL', 0);
+	expect([p.exact, p.float, p.d, p.fd]).toEqual([['3/10', '3/10'], [0.3, 0.30000000000000004], 0, 1]);
+	expect(p.err).toBeGreaterThan(1e-16);
+	p = await pick('quarters');
+	expect([p.den, p.exact, p.fd, p.err]).toEqual([4, ['3/4', '3/4'], 0, 0]);
+	// the press: the truck's 57 numbers as sorts; its text dense and sparse, by length
+	p = await at('NET-VALUE', 0);
+	expect([p.count, p.sorts, p.len, p.lines, p.errors]).toEqual([57, 57, { dense: 286, sparse: 409 }, 7, []]);
+	p = await pick('sparse');
+	expect([p.layout, p.lines]).toEqual(['sparse', 27]);
+	// the gatehouse: the truck's network walks through; 147 numbers stop at the size gate
+	p = await at('GATE-VALIDITY', 0);
+	expect([p.cand, p.fails, p.P, p.limit]).toEqual(['truck', [], 57, 114]);
+	p = await pick('147 numbers');
+	expect([p.cand, p.fails, p.P]).toEqual(['many', ['size'], 147]);
+	// the field: every point of the truck's table; the floor; the split; a planted fault right at 176
+	p = await at('DATA-RULE-TABLE', 0);
+	expect([p.n, p.right, p.floor, p.split]).toEqual([512, 512, 275, [255, 127, 130]]);
+	p = await pick('a planted fault');
+	expect([p.net, p.right]).toEqual(['fault', 176]);
+	// … and two hidden units swapped: four numbers move, no output does (the same function)
+	p = await at('TABLE-SAME-FUNCTION', 20);
+	expect([p.net, p.compare, p.moved, p.differ]).toEqual(['shuffled', true, 4, 0]);
+	// the lectern: the threshold read back, graded by the library; off by two, 14 of 16
+	p = await at('READ-DECISION-LIST', 0);
+	expect([p.text, p.grade, p.agree]).toEqual(['if x0 >= 10: 1\nelse: 0', ['1', 1], 16]);
+	p = await pick('off by two');
+	expect([p.grade, p.agree]).toEqual([['7/8', 1], 14]);
+	// the arms: five repeats of each, scored by the library; random search given 200 tries
+	p = await at('ARM-NO-EDIT', 30);
+	expect(p.mean).toEqual(['0', '1', '108/395', '259/395', '19/79']);
+	expect(p.order[1]).toEqual([1, 2, 3, 4, 0]);
+	p = await pick('200');
+	expect([p.B, p.mean[3]]).toEqual([200, '383/395']);
+	p = await push('run it');
+	expect(p.done).toBeLessThan(25);
+	await expect.poll(async () => (await probe(page)).done, { timeout: 15000 }).toBe(25);
+	// the socket: with feedback, four calls and R = 1; blind, R = 48/79; the healthy one left alone; the right one kept
+	p = await at('SOCKET-PROGRAMMER', 25.6);
+	expect([p.prob, p.calls, p.answer, p.aim, p.score, p.coins]).toEqual(['P2', 4, 'L3.b[0] = 1', 255, ['1', '1/57', true], 46]);
+	p = await at('SOCKET-ZERO-FEEDBACK', 29);
+	expect([p.fb, p.answer, p.score, p.coins]).toEqual([false, 'L3.b[0] = 3', ['48/79', '1/57', false], 0]);
+	p = await at('SOCKET-HEALTHY', 38);
+	expect([p.prob, p.answer, p.score]).toEqual(['P5', 'L3.b[1] = -1', [false, '147/512']]);
+	p = await pick('B = 50');
+	await pick('P5 healthy');
+	p = await push('ask the oracle');
+	expect([p.calls, p.aim, p.coins], 'the blind step costs 76 aim points').toEqual([1, 179, 49]);
+	await turn(page, 'your edit', 'bias', 0);
+	p = await push('ask the oracle');
+	expect([p.answer, p.calls, p.aim, p.coins], 'put back').toEqual(['', 2, 255, 48]);
+	p = await push('send it');
+	expect(p.score).toEqual([true, '0']);
+	await pick('P6 choose');
+	await pick('network 3');
+	p = await push('send it');
+	expect(p.score).toEqual([true, true, '1/4']);
+	await pick('P4 read');
+	p = await push('ask the oracle');
+	expect([p.calls, p.aim], 'a reading has no oracle').toEqual([0, null]);
+	p = await push('send it');
+	expect(p.score).toEqual(['1', 4]);
+	for (const e of errs) expect(e).toEqual([]);
+});
+
+// a block named (an algorithm's page embeds the lab with ?block=CODE): its place's or its scene's film starts at the beat
+// that shows it, not at the place's opening; a beacon still visits a place from its start
+test('a block named plays its own part of the film; a beacon visits a place from its start', async ({ page }) => {
+	const errs = [];
+	const now = () => page.evaluate(() => ({ t: window.lab.t(), beat: document.querySelector('#beats .beat.now').textContent, sys: window.lab.system(), scene: window.lab.scene() }));
+	for (const [query, at, beat, where] of [
+		['?block=BUILD-MCCULLOCH-PITTS', 0, 'AND', 'logic'], ['?block=SOCKET-ZERO-FEEDBACK', 27, 'no feedback', 'socket'],
+		['?block=STAT-OFFER', 40, 'choose', 'socket'], ['?block=ARM-PLACEBO', 16, 'placebo', 'track'], ['?block=DATA-SPLIT', 25, 'the split', 'field'],
+		['?block=GROW-SILENT-UNIT', 31, 'a silent unit', 'grow'], ['?block=READ-GRADE', 17, 'one too many', 'lectern'],
+		['?scene=symmetry&block=SYM-RESCALE', 19, 'rescale', 'symmetry'], ['?scene=intervals&block=SHRINK-DEAD', 16, 'take them out', 'intervals'],
+		['?scene=repair&block=FAULT-INVISIBLE', 18, 'spot the difference', 'repair'],
+	]) {
+		const { errors } = await open(page, `${query}&embed=1&play=0`);
+		errs.push(...errors);
+		const n = await now();
+		expect([n.t, n.beat, n.sys || n.scene], query).toEqual([at, beat, where]);
+	}
+	// from the library the film plays from the block's beat; from a beacon (the world) the place opens at its start
+	await open(page, '?scene=bench&play=0');
+	await page.evaluate(() => window.lab.choose('SOCKET-PROGRAMMER'));
+	let n = await now();
+	expect([n.sys, n.beat]).toEqual(['socket', 'the socket']);
+	expect(n.t).toBeGreaterThanOrEqual(7);
+	await page.evaluate(() => window.lab.back());
+	await page.evaluate(() => window.lab.choose('SOCKET-PROGRAMMER', { from: 'world' }));
+	n = await now();
+	expect([n.sys, n.beat]).toEqual(['socket', 'six problems']);
+	expect(n.t).toBeLessThan(2);
+	expect(errs).toEqual([]);
+});
+
+test('symmetry: any order and any c > 0 keep all 512; c = −1 breaks it; two units tapped swap; the canonical form', async ({ page }) => {
+	const { errors } = await open(page, '?scene=symmetry&play=0');
+	await turn(page, 'order', 'L1', 719);
+	let p = await probe(page);
+	expect(p.o1).toEqual([5, 4, 3, 2, 1, 0]);
+	expect([p.same, p.canonSame]).toEqual([512, true]);
+	// the wheel and a double click, on a real knob
+	const l2 = kn(page, 'order', 'L2');
+	await l2.hover();
+	await page.mouse.wheel(0, -100);
+	expect((await probe(page)).k2).toBe(1);
+	await l2.dblclick();
+	expect((await probe(page)).k2).toBe(0);
+	await turn(page, 'rescale', 'unit 5', 7);          // c = 3
+	p = await probe(page);
+	expect(p.scales[5]).toBe('3');
+	expect([p.same, p.canonSame, p.illegal]).toEqual([512, true, false]);
+	await expect(page.locator('#knobs .readout')).toContainText('512 of 512');
+	await turn(page, 'rescale', 'unit 5', 0);          // c = −1
+	p = await probe(page);
+	expect(p.illegal).toBe(true);
+	expect(p.same).toBeLessThan(512);
+	await expect(page.locator('#knobs .readout')).toContainText('✗');
+	await expect(kn(page, 'rescale', 'unit 5').locator('.led')).toHaveClass(/bad/);
+	expect(await page.evaluate(() => window.lab.maths())).toContain('≠');
+	await press(page, 'canonical');
+	p = await probe(page);
+	expect([p.same, p.canonSame, p.illegal]).toEqual([512, true, false]);
+	await press(page, 'shuffle');
+	expect((await probe(page)).same).toBe(512);
+	await press(page, 'as built');
+	p = await probe(page);
+	expect([p.k1, p.k2]).toEqual([0, 0]);
+	// in the world: tap unit 0 of the first layer, then unit 1: they swap places
+	await page.waitForTimeout(900);
+	const a = await screenOf(page, 'n:1:0'); await page.mouse.click(a.x, a.y);
+	const b = await screenOf(page, 'n:1:1'); await page.mouse.click(b.x, b.y);
+	p = await probe(page);
+	expect(p.o1.slice(0, 2)).toEqual([1, 0]);
+	expect(p.same).toBe(512);
+	// the code panel: three languages
+	await panel(page, 'code');
+	for (const tab of ['python', 'javascript', 'rust']) await expect(page.locator('#code-tabs button', { hasText: tab })).toHaveCount(1);
+	await expect(page.locator('#code')).toContainText('sym.permute');
+	expect(errors).toEqual([]);
+});
+
+test('intervals: a box, its dead units and their lights, taken out, the same decisions; one situation tapped', async ({ page }) => {
+	const { errors } = await open(page, '?scene=intervals&play=0');
+	expect((await probe(page)).inBox).toBe(512);
+	// a real drag: the fuel "to" knob pulled down six steps, 7 → 1
+	const k = kn(page, 'fuel', 'to');
+	await k.scrollIntoViewIfNeeded();
+	const kb = await k.boundingBox();
+	await page.mouse.move(kb.x + kb.width / 2, kb.y + 14);
+	await page.mouse.down();
+	for (let i = 1; i <= 10; i++) await page.mouse.move(kb.x + kb.width / 2, kb.y + 14 + i * 13);
+	await page.mouse.up();
+	let p = await probe(page);
+	expect(p.box[0]).toEqual([0, 1]);
+	expect(p.inBox).toBe(128);
+	expect(p.status[0]).toEqual(['dead', 'dead', 'active', 'unstable', 'unstable', 'dead']);
+	expect(await page.locator('#knobs .lamp.dead').count(), 'three dead lights').toBe(3);
+	await page.locator('#knobs .chip', { hasText: 'take out the dead' }).click();
+	p = await probe(page);
+	expect(p.widths).toEqual([3, 3, 3, 3]);
+	expect(p.same).toBe(128);
+	await expect(page.locator('#knobs .readout')).toContainText('57 → 36');
+	await turn(page, 'load', 'to', 1);
+	await turn(page, 'dist', 'from', 1);
+	p = await probe(page);
+	expect([p.inBox, p.same]).toEqual([28, 28]);
+	expect(p.widths).toEqual([3, 1, 2, 3]);
+	// a unit's light: the maths works that unit out (the dead are put back to show it)
+	await page.locator('#knobs .lamp').nth(4).click();
+	expect((await probe(page)).shrink).toBe(false);
+	expect(await page.evaluate(() => window.lab.maths())).toContain('L1 unit 4');
+	await press(page, 'whole truck');
+	expect((await probe(page)).inBox).toBe(512);
+	// in the world: tap a small cube, and the box is that one situation
+	await page.waitForTimeout(900);
+	const c = await screenOf(page, 'situations');
+	await page.mouse.click(c.x, c.y);
+	p = await probe(page);
+	expect(p.inBox, 'a box of one situation').toBe(1);
+	expect(p.box.every(([lo, hi]) => lo === hi)).toBe(true);
+	expect(errors).toEqual([]);
+});
+
+test('repair: each fault, broken and put back, and part of the way', async ({ page }) => {
+	const { errors } = await open(page, '?scene=repair&play=0');
+	const broken = { 'one-number': 176, 'hot-unit': 297, 'spot-the-difference': 48, mirrored: 110 };
+	for (const [name, right] of Object.entries(broken)) {
+		await chip(page, name.replace(/-/g, ' '));
+		await turn(page, 'repair', 'put back', 0);
+		let p = await probe(page);
+		expect([p.fault, p.right], `${name} broken`).toEqual([name, right]);
+		await turn(page, 'repair', 'put back', 8);
+		p = await probe(page);
+		expect(p.right, `${name} put back`).toBe(512);
+		await expect(page.locator('#knobs .readout')).toContainText('512 of 512');
+		await turn(page, 'repair', 'put back', 3);
+		p = await probe(page);
+		expect(p.edit.split('\n')).toHaveLength(p.changed);
+	}
+	expect(await page.evaluate(() => window.lab.maths())).toContain('argmax');
+	expect(errors).toEqual([]);
+});
+
+test('panels: put away and back, a whole side, the maths folded; the theme; the cameras', async ({ page }) => {
+	const { errors } = await open(page, '?scene=intervals&play=0');
+	await panel(page, 'maths');
+	await page.locator('[data-panel="maths"] h3 .min').click();
+	await expect(page.locator('[data-panel="maths"]')).toBeHidden();
+	await page.locator('button[data-open="maths"]').click();
+	await expect(page.locator('[data-panel="maths"]')).toBeVisible();
+	// a part of the maths folds to its result, and opens again; then every part at once
+	await page.locator('#maths .fh').first().click();
+	await expect(page.locator('#maths .fold.shut')).toHaveCount(1);
+	await page.locator('#maths .fold.shut .fh').click();
+	await expect(page.locator('#maths .fold.shut')).toHaveCount(0);
+	await page.click('#fold-all');
+	expect(await page.locator('#maths .fold.shut').count()).toBeGreaterThan(2);
+	await page.click('#fold-all');
+	await expect(page.locator('#maths .fold.shut')).toHaveCount(0);
+	// the whole right side away and back
+	await page.locator('#rail-right button').last().click();
+	expect(await page.locator('#right .panel:visible').count()).toBe(0);
+	await page.locator('#rail-right button').last().click();
+	expect(await page.locator('#right .panel:visible').count()).toBeGreaterThan(0);
+	const theme = await page.evaluate(() => document.documentElement.dataset.theme);
+	await page.click('#theme');
+	expect(await page.evaluate(() => document.documentElement.dataset.theme)).not.toBe(theme);
+	expect(await page.evaluate(() => window.lab.scene())).toBe('intervals');
+	await page.locator('#cams button', { hasText: 'cube' }).click();
+	await expect(page.locator('#cams button', { hasText: 'director' })).toHaveAttribute('aria-pressed', 'false');
+	await page.locator('#cams button', { hasText: 'director' }).click();
+	await expect(page.locator('#cams button', { hasText: 'director' })).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('#full')).toBeVisible();
+	expect(errors).toEqual([]);
+});

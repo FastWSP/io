@@ -1,4 +1,4 @@
-/* styk.tv lab, a system: four gates before any score (GATE-VALIDITY, GATE-SPOT-CHECK; Gross 2026; Reini 2026). A
+/* fastwsp.com lab, a system: four gates before any score (GATE-VALIDITY, GATE-SPOT-CHECK; Gross 2026; Reini 2026). A
  * candidate answer walks a path through four arches: the shape (a network with the inputs and outputs asked for), finite
  * (every number a number), the bound (every weight inside ±10⁶), the size (no more numbers than the limit). The
  * library's ground.gate.check names every gate it fails, and never throws: the candidate stops at the first. One that

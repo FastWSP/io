@@ -1,9 +1,11 @@
-/* styk.tv: reading the library's capability index (registry.json, from fastwsp.registry at build time). */
+/* fastwsp.com: reading the library's capability index (registry.json, from fastwsp.registry at build time). */
 
 // the year a block was first worked out: the earliest year its credit names; null for a block written for fastwsp
 export const yearOf = (c) => { const ys = (c.credit.match(/\b(19|20)\d\d\b/g) || []).map(Number); return ys.length ? Math.min(...ys) : null; };
 // where it comes from: research before 2026, a paper of 2026, or written for fastwsp (no credit)
 export const originOf = (c) => (!c.credit ? 'fastwsp' : yearOf(c) >= 2026 ? 'paper' : 'research');
+// the years a list of blocks spans, as a reader says them: one year, or the first and the last with a dash between
+export const yearSpan = (ys) => { const a = Math.min(...ys), b = Math.max(...ys); return a === b ? String(a) : `${a}–${b}`; };
 // the notebook's places: 11.3 is a section, P2 a problem, ext 15.1 an extension's section
 export const anchorText = (a) => a.split(', ').map((x) => x.replace(/^ext /, 'extension ').replace(/(^|\s)(\d[\d.]*)/, '$1§$2').replace(/(^|\s)P(\d)/, '$1problem P$2')).join(', ');
 // solid: exact or certified (a failure is a bug); hollow: not yet fully fixed (below 80, the studio's line)

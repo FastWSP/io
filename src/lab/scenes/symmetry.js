@@ -1,4 +1,4 @@
-/* styk.tv lab: many networks, one function. The truck's units put in another order, or one unit's incoming weights
+/* fastwsp.com lab: many networks, one function. The truck's units put in another order, or one unit's incoming weights
  * turned up by c and its outgoing ones down by 1/c: other numbers, the same decision in all 512 situations. Turn c
  * below zero and the function breaks: relu does not let a sign through. At the end every order falls into the one
  * canonical form the library writes them all as. fastwsp's law.sym (notebook §2.1, §2.2, §13.4).

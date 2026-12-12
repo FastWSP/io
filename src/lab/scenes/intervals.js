@@ -1,4 +1,4 @@
-/* styk.tv lab: numbers that carry their own error. Pick a box of situations (a range for fuel, load and distance);
+/* fastwsp.com lab: numbers that carry their own error. Pick a box of situations (a range for fuel, load and distance);
  * every unit's input becomes an interval over the whole box, worked out exactly (interval.js). A unit that can never
  * switch on in the box is dead, and can be taken out: on the box, nothing changes. The library's know.bound and
  * know.shrink, after Young 1931, Moore 1966 and Tjeng, Xiao & Tedrake 2019.

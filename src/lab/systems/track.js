@@ -1,4 +1,4 @@
-/* styk.tv lab, a system: every arm against its controls (ARM-NO-EDIT, ARM-REFERENCE, ARM-PLACEBO, ARM-RANDOM-SEARCH,
+/* fastwsp.com lab, a system: every arm against its controls (ARM-NO-EDIT, ARM-REFERENCE, ARM-PLACEBO, ARM-RANDOM-SEARCH,
  * ARM-MAJORITY, PROTOCOL-RUN; Varam, Aminosharieh Najafi & Atienza 2026; Anderson 1953; Brooks 1958; Gross 2026). A
  * repair of the truck's network (host.task, P2, one planted fault) scored as the library scores it, R, beside the arms a
  * run measures it against: no edit (R = 0), the reference repair (R = 1), a placebo (an edit of the same size, drawn at

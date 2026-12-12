@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The gate between build and deploy: dist/ must carry the wasm npm published, byte for byte, at the version
-# package.json pins, and no page may load a script or stylesheet from another origin.
+# package.json pins, no page may load a script or stylesheet from another origin, and the site's tests must pass.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -30,5 +30,9 @@ done
 
 # every algorithm's examples are there, and the JavaScript ones print today what examples/out records
 node tools/examples.mjs --check --lang js || { echo "FAIL the examples (tools/examples.mjs)"; exit 1; }
+
+# what the site promises: no published address or outside link lost, the sitemap, llms.txt and every page's cards
+# and structured data in step with what is built, every version the pin, the notices served, nothing private
+node --test tests/site.test.mjs || { echo "FAIL the site's tests (tests/site.test.mjs)"; exit 1; }
 
 echo "ok @fastwsp/fastwsp $have: $wasm sha256 $out, same as npm; no foreign scripts or stylesheets"

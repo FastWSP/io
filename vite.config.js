@@ -6,9 +6,10 @@ import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { frame } from "./tools/site.mjs";
+import { playgrounds } from "./tools/playgrounds.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
-const SKIP = new Set(["node_modules", "dist", "tools", "public", "src", ".git", ".github"]);
+const SKIP = new Set(["node_modules", "dist", "tools", "public", "src", "tests", "examples", ".lab-check", ".git", ".github"]);
 const pages = (dir, out = []) => {
   for (const n of readdirSync(dir)) {
     const p = join(dir, n);
@@ -18,11 +19,11 @@ const pages = (dir, out = []) => {
 };
 const read = (f, or) => (existsSync(join(root, f)) ? JSON.parse(readFileSync(join(root, f), "utf8")) : or);
 const library = read("src/data/library.json");
-const playgrounds = read("src/data/playgrounds.json", { places: [], scenes: [], tools: [] });
+const PG = playgrounds();
 
 export default defineConfig({
   appType: "mpa",
-  plugins: [{ name: "fastwsp-frame", transformIndexHtml: { order: "pre", handler: (html) => frame(html, library, playgrounds) } }],
+  plugins: [{ name: "fastwsp-frame", transformIndexHtml: { order: "pre", handler: (html) => frame(html, library, PG) } }],
   build: {
     target: "es2022",
     assetsInlineLimit: 0,

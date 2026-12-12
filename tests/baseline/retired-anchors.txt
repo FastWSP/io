@@ -1,0 +1,4 @@
+# Anchors taken off a page on purpose. A URL is never retired; an anchor may be, only when nothing links to it from
+# outside (tests/baseline/inbound.txt) and with the reason here. One per line: <url>#<id><TAB><why>
+/notebook/#card	the explainer card's image, never shown on this site (no puzzle had a card), removed with its figure
+/notebook/#card-fig	the explainer card's figure, never shown on this site, removed

@@ -1,4 +1,4 @@
-/* styk.tv lab, the places' shared kit: exact fractions as the library writes them, a network's count of numbers, the
+/* fastwsp.com lab, the places' shared kit: exact fractions as the library writes them, a network's count of numbers, the
  * reading of a decision list (the bench's own, worked out here to colour a table; the library grades it), and a field of
  * tiles, one for each point of one of the library's tables, laid out by the table's own features.
  */

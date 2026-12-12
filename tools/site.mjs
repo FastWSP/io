@@ -22,6 +22,10 @@ export const CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; co
 export const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 export const slug = (code) => code.toLowerCase();
 export const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+// a count as prose writes it (seven, and past twelve in figures), and a list as a sentence names it (a, b and c)
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+export const words = (n) => WORDS[n] ?? String(n);
+export const said = (list) => (list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`);
 
 // a small highlighter of our own, the lab's: comments, strings, keywords and numbers, as spans of the lab's colours
 const KEYWORDS = {
@@ -137,7 +141,7 @@ export const footer = (version) => `<footer class="site-foot">
   <div class="foot-lib">
     <p class="foot-k">The library</p>
     <p class="foot-links"><a href="${SITE.repo}" rel="noopener">Source</a><a href="${SITE.crate}" rel="noopener">crates.io</a><a href="${SITE.pypi}" rel="noopener">PyPI</a><a href="${SITE.npm}" rel="noopener">npm</a></p>
-    <p class="foot-small">fastwsp ${esc(version)} · Apache-2.0 · every number on this site is the library's, computed in your browser by its WebAssembly build, served from here and never from another site · <a href="${SITE.repo}/blob/v${esc(version)}/ATTRIBUTIONS.md" rel="noopener">attributions</a> · <a href="${SITE.site}" rel="noopener">this site's source</a></p>
+    <p class="foot-small">fastwsp ${esc(version)} · Apache-2.0 · every score and every program's output on this site is the library's, at this version; the playgrounds run in your browser with its WebAssembly build. Everything is served from this site, nothing from another · <a href="${SITE.repo}/blob/v${esc(version)}/ATTRIBUTIONS.md" rel="noopener">attributions</a> · <a href="/licenses/">licences</a> · <a href="${SITE.site}" rel="noopener">this site's source</a></p>
   </div>
 </footer>`;
 
@@ -171,6 +175,8 @@ export const headBare = () => `<meta http-equiv="Content-Security-Policy" conten
 // the home page's parts, made from the library and the lab's list of playgrounds
 const home = {
   count: (L) => String(L.capabilities.length),
+  questions: (L) => words(L.strata.length),
+  Questions: (L) => cap(words(L.strata.length)),
   version: (L) => esc(L.version),
   places: (L, PG) => PG.places.map((p) => {
     const c = L.capabilities.find((x) => x.code === p.codes[0]);
@@ -186,10 +192,10 @@ const home = {
 };
 
 // a page in the frame: <!--frame:head-->, <!--frame:head:bare-->, <!--frame:header:SECTION-->, <!--frame:footer-->,
-// and on the home page <!--home:PART--> filled in
+// and <!--home:PART--> filled in (the home page's parts; count also in the lab's page). A part not known stops the build
 export const frame = (html, L, PG) => html
   .replace("<!--frame:head:bare-->", headBare())
   .replace("<!--frame:head-->", head())
   .replace(/<!--frame:header:([a-z]*)-->/, (_, a) => header(a))
   .replace("<!--frame:footer-->", footer(L.version))
-  .replace(/<!--home:([a-z]+)-->/g, (_, k) => home[k](L, PG));
+  .replace(/<!--home:([A-Za-z]+)-->/g, (_, k) => { if (!home[k]) throw new Error(`<!--home:${k}-->: no such part`); return home[k](L, PG); });

@@ -1,4 +1,4 @@
-/* styk.tv: the lab's formulas, in the notebook's own symbols (FASTWSP-NOTEBOOK.ipynb: W_ℓ, b_ℓ, h_ℓ, f_θ, ‖Δ‖₀,
+/* fastwsp.com: the lab's formulas, in the notebook's own symbols (FASTWSP-NOTEBOOK.ipynb: W_ℓ, b_ℓ, h_ℓ, f_θ, ‖Δ‖₀,
  * Π, relu), as MathML, which the browser draws itself: no maths library. Numbers are exact (exact.js); a fraction is
  * drawn as one, a minus sign is a true minus. A class on any part colours it: hot (the part that changed or is
  * selected), mute (a zero), k0/k1/k2 (the outputs' colours).

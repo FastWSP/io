@@ -1,10 +1,10 @@
-/* styk.tv: the fastwsp test bench's self-check. Checks from fastwsp's own notebook (FASTWSP-NOTEBOOK.ipynb), written
+/* fastwsp.com: the fastwsp test bench's self-check. Checks from fastwsp's own notebook (FASTWSP-NOTEBOOK.ipynb), written
  * again in JavaScript against the npm package: the Python and JavaScript bindings are twins, the same names in
  * camelCase. A check is taken only where everything it calls is in the npm package (ground, make.data, make.fault,
  * host.task); the notebook's law.table.agreement and law.count.edit_size are a few lines here (agreement: the share of
  * points decided right; edit_size: the statements of the difference). Each row keeps the notebook's group, number and
- * claim, and expects exactly what the notebook asserts. Then the README's JavaScript example, and the figures on the
- * explainer cards the puzzles open with (drawn with fastwsp 0.0.48), measured again on this release.
+ * claim, and expects exactly what the notebook asserts. Then the README's JavaScript example, and the truck the
+ * puzzles are built on: its four faults, one number moved, and two networks of the same numbers, measured on this release.
  */
 const SEED = 20261204;
 
@@ -174,16 +174,16 @@ export function checks(fw) {
 				return host.task.score(task, 'L1.W[3, :] *= 1/20\nL1.b[3] *= 1/20').join(' ');
 			} },
 
-		// ------------------------------------------------------------ the explainer cards (fastwsp 0.0.48), again
-		{ from: 'the cards', id: 'algo-fault-varam', claim: 'the truck\'s four faults, as the card draws them: a hot unit (unit 1), an output bias, swapped outputs, mirrored inputs; points of 512 still right',
+		// ------------------------------------------------------------ the truck the puzzles are built on
+		{ from: 'the truck', id: 'algo-fault-varam', claim: 'the truck\'s four faults: a hot unit (unit 1), an output bias, swapped outputs, mirrored inputs; points of 512 still right',
 			expected: '297 176 48 110', run: () => [['hot_unit', { unit: 1 }], ['output_bias', { row: 0 }], ['swapped_outputs', { rows: [1, 2] }], ['mirrored_inputs', { columns: [0, 2] }]]
 				.map(([k, p]) => d5t.points.filter(([x, y]) => ground.net.decide(make.fault.plant(d5, k, p), x) === y).length).join(' ') },
-		{ from: 'the cards', id: 'one-number', claim: 'what the truck decides in 512 situations (wait, refuel, deliver), before and after one bias moves by 3',
+		{ from: 'the truck', id: 'one-number', claim: 'what the truck decides in 512 situations (wait, refuel, deliver), before and after one bias moves by 3',
 			expected: '48 275 189 → 384 128 0', run: () => {
 				const count = (net) => { const c = [0, 0, 0]; for (const [x] of d5t.points) c[ground.net.decide(net, x)]++; return c.join(' '); };
 				return `${count(d5)} → ${count(make.fault.plant(d5, 'output_bias', { row: 0 }))}`;
 			} },
-		{ from: 'the cards', id: 'same-numbers', claim: 'two networks built from the same 57 numbers: one right on 512 of 512, the other on 48',
+		{ from: 'the truck', id: 'same-numbers', claim: 'two networks built from the same 57 numbers: one right on 512 of 512, the other on 48',
 			expected: 'true 512 48', run: () => {
 				const b = make.fault.plant(d5, 'swapped_outputs', { rows: [1, 2] });
 				const right = (n) => d5t.points.filter(([x, y]) => ground.net.decide(n, x) === y).length;

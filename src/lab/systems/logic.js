@@ -1,4 +1,4 @@
-/* styk.tv lab, a system: the logic workbench (BUILD-MCCULLOCH-PITTS; McCulloch & Pitts 1943, Minsky & Papert 1969).
+/* fastwsp.com lab, a system: the logic workbench (BUILD-MCCULLOCH-PITTS; McCulloch & Pitts 1943, Minsky & Papert 1969).
  * A slate with a gate chalked on it, as fastwsp's make.build writes it (relu, then linear): AND, OR, NOT and XOR. Two
  * levers are the inputs, a bulb the output; on the floor, the square of the four inputs, each tile lit where the gate
  * says 1. Every value is the library's: the network is written as text, read by ground.text.parse and run exactly by

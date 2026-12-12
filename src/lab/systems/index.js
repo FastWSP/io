@@ -1,4 +1,4 @@
-/* styk.tv lab: the systems. A block of the library that has its own place in the world: chosen (in the library, the
+/* fastwsp.com lab: the systems. A block of the library that has its own place in the world: chosen (in the library, the
  * history, or by its beacon around the bench), it is built there, the camera flies to it, and the timeline, the knobs,
  * the maths and the code are its own until you go back to the bench.
  *

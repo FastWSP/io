@@ -8,6 +8,9 @@ tools/library/target/
 /public/sitemap.xml
 /public/llms.txt
 /src/lab/registry.json
+/src/lab/version.js
 /wspds/
 /public/wspds/
+/licenses/
 examples/rust/target/
+.lab-check/

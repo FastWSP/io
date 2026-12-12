@@ -1,4 +1,4 @@
-/* styk.tv lab, a system: the programmer's socket (SOCKET-PROGRAMMER, SOCKET-ZERO-FEEDBACK, SOCKET-BUDGETED, ORACLE-BUDGET,
+/* fastwsp.com lab, a system: the programmer's socket (SOCKET-PROGRAMMER, SOCKET-ZERO-FEEDBACK, SOCKET-BUDGETED, ORACLE-BUDGET,
  * SOCKET-HEALTHY, TASK-PROBLEMS, STAT-OFFER; Takehi, Teoh, Zhang & Khattab 2026; Varam, Aminosharieh Najafi & Atienza 2026).
  * The library's six problems (host.task, NB §5) on the truck's table, each a socket on a switchboard. A programmer plugs in
  * and is handed the problem's view (host.task.view), never the rule; it may ask an oracle how many aim points its answer

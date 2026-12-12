@@ -1,4 +1,4 @@
-/* styk.tv lab, a system: read it back as rules (READ-DECISION-LIST, READ-GRADE; Rivest 1987). A network written for
+/* fastwsp.com lab, a system: read it back as rules (READ-DECISION-LIST, READ-GRADE; Rivest 1987). A network written for
  * one of the library's tables is read back as a decision list: rules in order, the first that fires decides, an else at
  * the end. The reading stands on a lectern, a card for each rule; beside it every point of the table, in the colour the
  * reading gives it, raised and coral where the reading and the network disagree. The library grades the reading

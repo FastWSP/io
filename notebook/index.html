@@ -19,7 +19,8 @@
 <meta name="twitter:description" content="fastwsp's WebAssembly build checks itself against its notebook and README in your browser, exactly; then you repair small broken networks by editing their weights, and the library's host judges the repair.">
 <meta name="twitter:image" content="https://fastwsp.com/og/fastwsp.png">
 <meta name="author" content="Peter Styk">
-
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"The notebook in your browser: fastwsp's checks and repair puzzles","url":"https://fastwsp.com/notebook/","description":"fastwsp's WebAssembly build checks itself against its notebook and README in your browser, exactly; then you repair small broken networks by editing their weights, and the library's host judges the repair.","isPartOf":{"@type":"WebSite","name":"FastWSP, Fast Weight-Space Programming","url":"https://fastwsp.com/"},"author":{"@type":"Person","name":"Peter Styk","url":"https://styk.tv","sameAs":["https://www.linkedin.com/in/peterstyk"]}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"FastWSP","item":"https://fastwsp.com/"},{"@type":"ListItem","position":2,"name":"Notebook","item":"https://fastwsp.com/notebook/"}]}</script>
 <link rel="stylesheet" href="/src/lab/bench.css">
 <!--frame:head-->
 </head>
@@ -37,7 +38,7 @@
 
 	<section id="checks" aria-labelledby="checks-h">
 		<h2 id="checks-h">Self-check</h2>
-		<p>Each row calls the library in this browser and compares the answer with what fastwsp's notebook, its README or an explainer card says it should be. The notebook's checks are written in Python; these are the same checks in JavaScript, taken where everything they call is in the npm package.</p>
+		<p>Each row calls the library in this browser and compares the answer with what fastwsp's notebook or its README says it should be; the last rows measure the truck that the puzzles below are built on. The notebook's checks are written in Python; these are the same checks in JavaScript, taken where everything they call is in the npm package.</p>
 		<details id="checks-list">
 		<summary id="checks-sum">Show the checks</summary>
 		<div class="scroll">
@@ -55,7 +56,6 @@
 		<div class="puzzles" id="puzzles" aria-label="Puzzles"></div>
 
 		<div class="intro" id="intro">
-			<figure class="card" id="card-fig"><img id="card" alt="" width="1080" height="1350"><figcaption>A card from the explainer series, drawn with fastwsp 0.0.48. Its figures are measured again on this release in the self-check above.</figcaption></figure>
 			<div class="brief">
 				<p class="eyebrow" id="p-eyebrow"></p>
 				<h3 id="p-title"></h3>
@@ -143,7 +143,7 @@
 	</section>
 
 	<footer>
-		<p id="credits">fastwsp is a library by Peter Styk, Apache License 2.0. Babylon.js, Apache License 2.0. Both are served from this site.</p>
+		<p id="credits">fastwsp is a library by Peter Styk, Apache License 2.0. Babylon.js, Apache License 2.0. Both are served from this site, with <a href="/licenses/">their licences and notices</a>.</p>
 	</footer>
 </main>
 <!--frame:footer-->

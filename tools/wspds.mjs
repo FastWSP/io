@@ -3,7 +3,8 @@
 // release. fastwsp's design calls the score the Core Determinism Score (CDS); this site publishes it as WSPDS.
 //   - the method: §4 of FASTWSP-SPEC-LLD.md at the pinned release's tag (the four components and their levels, the
 //     five bands, the worked examples), and a fingerprint of it at every release, so a change of method shows;
-//   - the scores: FASTWSP-DETERMINISM-SCORE-INDEX.csv at every release's tag, with what changed from the one before.
+//   - the scores: FASTWSP-DETERMINISM-SCORE-INDEX.csv at the tag of every release up to the pinned one, row for row,
+//     with what changed from the one before.
 // Run it after pinning a new release (it needs the network); commit what it writes. tools/pages.mjs refuses to build
 // when the scores at the pinned release differ from the crate's registry in src/data/library.json.
 import { createHash } from "node:crypto";
@@ -84,10 +85,11 @@ const method = (spec) => {
   return { question, parts, bands, examples, fingerprint };
 };
 
-// every release tag, oldest first, with its date
+// every release tag up to the pinned one, oldest first, with its date: the record is the pinned release's history
+const order = (a, b) => a.split(".").map(Number).reduce((d, x, i) => d || x - b.split(".").map(Number)[i], 0);
 const tags = ((await get(`https://api.github.com/repos/${REPO}/tags?per_page=100`, "json")) || [])
-  .filter((t) => /^v\d+\.\d+\.\d+$/.test(t.name))
-  .sort((a, b) => a.name.slice(1).split(".").map(Number).reduce((d, x, i) => d || x - b.name.slice(1).split(".").map(Number)[i], 0));
+  .filter((t) => /^v\d+\.\d+\.\d+$/.test(t.name) && order(t.name.slice(1), pin) <= 0)
+  .sort((a, b) => order(a.name.slice(1), b.name.slice(1)));
 if (!tags.find((t) => t.name === `v${pin}`)) throw new Error(`no tag v${pin} in ${REPO}`);
 
 const releases = [];
@@ -124,7 +126,9 @@ const out = {
   method: current.method,
   // the method's own number: it goes up each time the fingerprint changes from one release to the next
   methods: releases.reduce((a, r) => (a.length && a[a.length - 1].fingerprint === r.method.fingerprint ? a : [...a, { n: a.length + 1, fingerprint: r.method.fingerprint, since: r.version }]), []),
-  releases: releases.map(({ method: m, scores, ...r }) => ({ ...r, fingerprint: m.fingerprint, scores: scores.map(({ code, g, k, c, s, score, band }) => ({ code, g, k, c, s, score, band })) })),
+  // each release's rows as its index has them, so that its data is published as it was (tools/pages.mjs writes a CSV
+  // for every release)
+  releases: releases.map(({ method: m, scores, ...r }) => ({ ...r, fingerprint: m.fingerprint, scores: scores.map(({ code, name, stratum, module, class: cls, g, k, c, s, score, band }) => ({ code, name, stratum, module, class: cls, g, k, c, s, score, band })) })),
 };
 mkdirSync(join(root, "src", "data"), { recursive: true });
 writeFileSync(join(root, "src", "data", "wspds.json"), JSON.stringify(out, null, 1) + "\n");

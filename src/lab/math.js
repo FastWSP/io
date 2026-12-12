@@ -1,4 +1,4 @@
-/* styk.tv: the formula panel. One unit of the network, its formula in general and then with the numbers it holds at the
+/* fastwsp.com: the formula panel. One unit of the network, its formula in general and then with the numbers it holds at the
  * situation shown, worked out exactly (exact.js). Written in MathML, which browsers draw themselves: no maths library.
  */
 import { q, abs, str, isZero } from './exact.js';

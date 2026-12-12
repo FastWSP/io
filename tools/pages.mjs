@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 // Writes the pages made from the library (src/data/library.json) before Vite builds the site: the index of the
-// algorithms, a page for each stratum and for each of the 91 algorithms, the people, a 404, and for search engines
-// and agents public/sitemap.xml and public/llms.txt. Each page gets the frame (head, header, footer) from vite.config.js
+// algorithms, a page for each stratum and for each algorithm, the people, the score (WSPDS) with its data for every
+// release, the licences, a 404, and for search engines and agents public/sitemap.xml and public/llms.txt. Each page gets the frame (head, header, footer) from vite.config.js
 // through tools/site.mjs. The pages are not committed: `npm run build` writes them each time.
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SITE, esc, slug, cap, md, plain, named, personId, crumbs, crumbsLd, meta, highlight } from "./site.mjs";
+import { SITE, esc, slug, cap, md, plain, named, personId, crumbs, crumbsLd, meta, highlight, words, said } from "./site.mjs";
+import { playgrounds } from "./playgrounds.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const L = JSON.parse(readFileSync(join(root, "src/data/library.json"), "utf8"));
-const PG = existsSync(join(root, "src/data/playgrounds.json")) ? JSON.parse(readFileSync(join(root, "src/data/playgrounds.json"), "utf8")) : { places: [], scenes: [], tools: [] };
+const PG = playgrounds();
 const api = await import("@fastwsp/fastwsp");
 const V = L.version;
 const NB = `${SITE.repo}/blob/v${V}/FASTWSP-NOTEBOOK.ipynb`;
@@ -48,6 +49,8 @@ const METHOD = W.methods[W.methods.length - 1];                    // { n, finge
 const partOf = (k) => W.method.parts.find((p) => p.key === k);
 const levelOf = (c, k) => partOf(k).rows.find((r) => r.points === c[k].points);
 const bandOf = (name) => W.method.bands.find((b) => b.band === name);
+const CSV_HEAD = "code,name,stratum,module,class,G,K,C,S,WSPDS,band,url";   // the columns of every release's CSV, never changed
+const csvOf = (v) => `/wspds/wspds-${v}.csv`;
 const TESTED = { Law: "an equality", Proof: "an equality", Bound: "a declared error", Trial: "a spread across seeds", Frontier: "a protocol" };   // the design, §4.3
 const mean = (list) => Math.round((list.reduce((a, c) => a + c.cds, 0) / list.length) * 10) / 10;
 // since which release an algorithm has had the score it has now, part for part
@@ -155,7 +158,8 @@ const exampleOf = (c) => Object.fromEntries(LANGS.map(([id, , file, short]) => {
   const f = file(slug(c.code)), o = join(EX, "out", `${slug(c.code)}.${short}.txt`);
   return [id, existsSync(f) ? { code: readFileSync(f, "utf8").replace(/\s+$/, ""), out: existsSync(o) ? readFileSync(o, "utf8").replace(/\s+$/, "") : null } : null];
 }));
-const JS_HAS = "the npm package has ground, make.data, make.fault and host so far";
+// what the npm package has so far, read from the package itself: a stratum it has whole, else its modules
+const JS_HAS = `the npm package has ${said(L.strata.flatMap((t) => { const o = api[t.name]; if (!o) return []; const m = t.modules.filter((x) => x in o); return m.length === t.modules.length ? [t.name] : m.map((x) => `${t.name}.${x}`); }))} so far`;
 const editor = (c) => {
   const ex = exampleOf(c), first = LANGS.find(([id]) => ex[id])?.[0] || "python";
   return `<div class="editor" data-first="${first}">
@@ -286,7 +290,7 @@ function indexPage() {
   const playable = caps.filter(playOf).length;
   const body = `<header class="page-head">
   <h1>All ${caps.length} algorithms</h1>
-  <p class="lede">Everything fastwsp can do, from exact numbers to a programmer's answer judged, in seven strata, each answering one question. ${caps.filter((c) => c.works.length).length} rest on the credit of people named with them; the rest were written for fastwsp. ${playable} have a playground.</p>
+  <p class="lede">Everything fastwsp can do, from exact numbers to a programmer's answer judged, in ${words(L.strata.length)} strata, each answering one question. ${caps.filter((c) => c.works.length).length} rest on the credit of people named with them; the rest were written for fastwsp. ${playable} have a playground.</p>
   <div class="filters" role="search">
     <input type="search" id="q" placeholder="Find: a name, a person, a year, a code" aria-label="Find an algorithm" autocomplete="off" spellcheck="false">
     <div class="chips" role="group" aria-label="Band">${L.bands.map((b) => `<button type="button" class="chip" data-band="${b.name}" aria-pressed="false" title="${esc(MEANS[b.name])}">${b.name}</button>`).join("")}</div>
@@ -311,7 +315,7 @@ function stratumPage(t) {
   const list = caps.filter((c) => c.stratum === t.name);
   const i = L.strata.indexOf(t), before = L.strata[i - 1], after = L.strata[i + 1];
   const body = `<header class="page-head">
-  <p class="kicker">stratum ${t.rank} of 7 · modules ${t.modules.map((m) => `<code>${m}</code>`).join(" ")} · <a href="/wspds/">mean WSPDS</a> ${mean(list)}</p>
+  <p class="kicker">stratum ${t.rank} of ${L.strata.length} · modules ${t.modules.map((m) => `<code>${m}</code>`).join(" ")} · <a href="/wspds/">mean WSPDS</a> ${mean(list)}</p>
   <h1>${esc(cap(t.name))}</h1>
   <p class="lede big">${esc(t.question)}</p>
   <p>${list.length} algorithms. A stratum may use only the strata before it${before ? `: ${L.strata.slice(0, i).map((x) => `<a href="/algorithms/${x.name}/">${x.name}</a>`).join(", ")}` : ", and this is the first"}.</p>
@@ -324,10 +328,14 @@ function peoplePage() {
   const path = "/people/";
   const trail = [["FastWSP", "/"], ["People", path]];
   const credited = L.works.filter((w) => w.credited.length).sort((a, b) => a.year - b.year || a.people[0].family.localeCompare(b.people[0].family));
+  const first = credited[0].year, last = credited[credited.length - 1].year;
+  // the works the attributions list that no algorithm is credited with (and that are not a dataset named in passing),
+  // under the attributions' own section names, word for word
   const more = L.works.filter((w) => !w.credited.length && !w.label);
+  const sections = [...new Set(more.map((w) => w.section))];
   const body = `<header class="page-head">
   <h1>The people</h1>
-  <p class="lede">Weight-space programming rests on ninety years of other people's credit. Each algorithm of fastwsp names the credit it rests on; here is each of those works, from ${credited[0].year} to ${credited[credited.length - 1].year}, with what fastwsp takes from it and where you can play with it.</p>
+  <p class="lede">Weight-space programming rests on other people's work. Each algorithm of fastwsp names the credit it rests on; here is each of those works, from ${first} to ${last}, with what fastwsp takes from it and where you can play with it.</p>
 </header>
 <ol class="timeline">
 ${credited.map((w) => `<li class="credit" id="${personId(w.people[0])}-${w.year}">
@@ -340,9 +348,9 @@ ${credited.map((w) => `<li class="credit" id="${personId(w.people[0])}-${w.year}
   </div>
 </li>`).join("\n")}
 </ol>
-${more.length ? `<section class="sec"><h2>And who started it</h2>${more.map((w) => `<div class="credit"><p class="credit-who">${esc(named(w.people))} <span class="yr">${w.year}</span></p><p class="credit-title">${w.link ? `<a href="${esc(w.link)}" rel="noopener">${esc(w.title)}</a>` : esc(w.title)}</p>${w.note ? `<p class="credit-note">${md(w.note, { inline: true })}</p>` : ""}</div>`).join("")}</section>` : ""}
+${sections.map((s) => `<section class="sec" aria-labelledby="${slug(s).replace(/[^a-z0-9]+/g, "-")}"><h2 id="${slug(s).replace(/[^a-z0-9]+/g, "-")}">${esc(s)}</h2>${more.filter((w) => w.section === s).map((w) => `<div class="credit"><p class="credit-who">${esc(named(w.people))} <span class="yr">${w.year}</span></p><p class="credit-title">${w.link ? `<a href="${esc(w.link)}" rel="noopener">${esc(w.title)}</a>` : esc(w.title)}</p>${w.note ? `<p class="credit-note">${md(w.note, { inline: true })}</p>` : ""}</div>`).join("")}</section>`).join("\n")}
 <p class="note">Every name here is credited in full in fastwsp's <a href="${SITE.repo}/blob/v${V}/ATTRIBUTIONS.md" rel="noopener">attributions</a>. If something of yours is used and not credited, or credited wrongly, <a href="${SITE.repo}/issues" rel="noopener">open an issue</a>.</p>`;
-  write(path, page({ path, title: `The people behind weight-space programming, 1931 to 2026 | ${SITE.name}`, description: `The researchers whose credit fastwsp's algorithms rest on: McCulloch and Pitts, Land and Doig, Moore, Haber and Stornetta, Chen, Goodfellow and Shlens, and the weight-space programming papers of 2026.`, trail, section: "people", body,
+  write(path, page({ path, title: `The people behind weight-space programming, ${first} to ${last} | ${SITE.name}`, description: `The researchers whose credit fastwsp's algorithms rest on: McCulloch and Pitts, Land and Doig, Moore, Haber and Stornetta, Chen, Goodfellow and Shlens, and the weight-space programming papers of 2026.`, trail, section: "people", body,
     ld: [{ "@context": "https://schema.org", "@type": "ItemList", name: "Works fastwsp rests on", itemListElement: credited.map((w, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "ScholarlyArticle", name: w.title, datePublished: String(w.year), ...(w.link ? { url: w.link } : {}), author: w.people.map((p) => ({ "@type": "Person", familyName: p.family, givenName: p.given })) } })) }] }));
 }
 // ---------------------------------------------------------------- WSPDS: the public score, its method and its record
@@ -352,7 +360,7 @@ function wspdsPage() {
   const top = caps.filter((c) => c.cds === 100).length, low = Math.min(...caps.map((c) => c.cds));
   const values = [...new Set(caps.map((c) => c.cds))].sort((a, b) => b - a);
   const byScore = (a, b) => b.cds - a.cds || caps.indexOf(a) - caps.indexOf(b);
-  const csv = `/wspds/wspds-${V}.csv`, json = "/wspds/wspds.json";
+  const csv = csvOf(V), json = "/wspds/wspds.json";
   const pct = (n) => Math.round((n / caps.length) * 1000) / 10;
   const body = `<header class="page-head">
   <p class="kicker">A public score · method ${METHOD.n} · fastwsp ${esc(V)} · ${caps.length} algorithms</p>
@@ -416,9 +424,9 @@ function wspdsPage() {
 
 <section class="sec" id="releases" aria-labelledby="releases-h">
   <h2 id="releases-h">The record</h2>
-  <p>The score is published again with every release of the library, from its own index of itself. Each release is read at its tag: the scores, and the method's text, whose fingerprint shows when the method changes.</p>
-  <div class="table-wrap"><table class="record"><thead><tr><th scope="col">fastwsp</th><th scope="col">Date</th><th scope="col" class="num">Scored</th><th scope="col" class="num">Mean</th>${W.method.bands.map((b) => `<th scope="col" class="num">${b.band}</th>`).join("")}<th scope="col">What changed</th><th scope="col">Method</th></tr></thead>
-  <tbody>${[...W.releases].reverse().map((r) => `<tr${r.version === V ? ' class="now"' : ""}><th scope="row"><a href="${SITE.repo}/blob/v${esc(r.version)}/FASTWSP-DETERMINISM-SCORE-INDEX.csv" rel="noopener">${esc(r.version)}</a></th><td class="nowrap">${esc(r.date)}</td><td class="num">${r.n}</td><td class="num">${r.mean}</td>${W.method.bands.map((b) => `<td class="num">${r.bands[b.band] ?? 0}</td>`).join("")}<td>${!r.changes ? "the first published" : r.changes.method ? "the method changed" : r.changes.changed.length || r.changes.added.length || r.changes.removed.length ? esc([r.changes.changed.length && `${r.changes.changed.length} rescored (${r.changes.changed.map((x) => `${x.code} ${x.from} → ${x.to}`).join(", ")})`, r.changes.added.length && `${r.changes.added.length} added`, r.changes.removed.length && `${r.changes.removed.length} removed`].filter(Boolean).join("; ")) : "nothing"}</td><td>${W.methods.find((m) => m.fingerprint === r.fingerprint).n} <code title="the method's fingerprint">${esc(r.fingerprint.slice(0, 8))}</code></td></tr>`).join("")}</tbody></table></div>
+  <p>The score is published again with every release of the library, from its own index of itself. Each release is read at its tag: the scores, and the method's text, whose fingerprint shows when the method changes. Each release's scores stay here as data, as they were published.</p>
+  <div class="table-wrap"><table class="record"><thead><tr><th scope="col">fastwsp</th><th scope="col">Date</th><th scope="col" class="num">Scored</th><th scope="col" class="num">Mean</th>${W.method.bands.map((b) => `<th scope="col" class="num">${b.band}</th>`).join("")}<th scope="col">What changed</th><th scope="col">Method</th><th scope="col">Data</th></tr></thead>
+  <tbody>${[...W.releases].reverse().map((r) => `<tr${r.version === V ? ' class="now"' : ""}><th scope="row"><a href="${SITE.repo}/blob/v${esc(r.version)}/FASTWSP-DETERMINISM-SCORE-INDEX.csv" rel="noopener">${esc(r.version)}</a></th><td class="nowrap">${esc(r.date)}</td><td class="num">${r.n}</td><td class="num">${r.mean}</td>${W.method.bands.map((b) => `<td class="num">${r.bands[b.band] ?? 0}</td>`).join("")}<td>${!r.changes ? "the first published" : r.changes.method ? "the method changed" : r.changes.changed.length || r.changes.added.length || r.changes.removed.length ? esc([r.changes.changed.length && `${r.changes.changed.length} rescored (${r.changes.changed.map((x) => `${x.code} ${x.from} → ${x.to}`).join(", ")})`, r.changes.added.length && `${r.changes.added.length} added`, r.changes.removed.length && `${r.changes.removed.length} removed`].filter(Boolean).join("; ")) : "nothing"}</td><td>${W.methods.find((m) => m.fingerprint === r.fingerprint).n} <code title="the method's fingerprint">${esc(r.fingerprint.slice(0, 8))}</code></td><td><a href="${csvOf(r.version)}" download>CSV</a></td></tr>`).join("")}</tbody></table></div>
 </section>
 
 <section class="sec" aria-labelledby="use-h">
@@ -439,15 +447,76 @@ function wspdsPage() {
   }];
   write(path, page({ path, title: `WSPDS: the Weight-Space Programming Determinism Score of ${caps.length} algorithms | ${SITE.name}`, description: `A public score for every algorithm of weight-space programming: how much of its result is fixed by mathematics, from 0 to 100. Mean ${mean(caps)}; the method, the record and the data.`, trail, section: "wspds", body, ld }));
 
-  // the data, for anyone to take: one row per algorithm, and the method with the record
+  // the data, for anyone to take: one row per algorithm at every release (the pinned one from the registry, each one
+  // before it as its own index had it, so that a file once published stays as it was), and the method with the record
   mkdirSync(join(root, "public/wspds"), { recursive: true });
   const q = (s) => (/[",\n]/.test(String(s)) ? `"${String(s).replace(/"/g, '""')}"` : String(s ?? ""));
-  writeFileSync(join(root, "public", csv), ["code,name,stratum,module,class,G,K,C,S,WSPDS,band,url", ...caps.map((c) => [c.code, c.name, c.stratum, c.module, c.g.letter, c.g.points, c.k.points, c.c.points, c.s.points, c.cds, c.band, `${SITE.url}/algorithms/${slug(c.code)}/`].map(q).join(","))].join("\n") + "\n");
+  const pageOf = (code) => (byCode[code] ? `${SITE.url}/algorithms/${slug(code)}/` : "");
+  for (const r of W.releases) {
+    const rows = r.version === V
+      ? caps.map((c) => [c.code, c.name, c.stratum, c.module, c.g.letter, c.g.points, c.k.points, c.c.points, c.s.points, c.cds, c.band, pageOf(c.code)])
+      : r.scores.map((s) => { if (!s.name || !s.stratum || !s.module || !s.class) throw new Error(`src/data/wspds.json: fastwsp ${r.version}'s rows have no name, stratum, module or class: run npm run wspds`);
+        return [s.code, s.name, s.stratum, s.module, s.class, s.g, s.k, s.c, s.s, s.score, s.band, pageOf(s.code)]; });
+    writeFileSync(join(root, "public", csvOf(r.version)), [CSV_HEAD, ...rows.map((x) => x.map(q).join(","))].join("\n") + "\n");
+  }
   writeFileSync(join(root, "public", json), JSON.stringify({
     name: "WSPDS", long: "Weight-Space Programming Determinism Score", version: V, method: { n: METHOD.n, fingerprint: METHOD.fingerprint, since: METHOD.since, formula: "WSPDS = G + K + C + S", ...W.method },
-    sources: W.sources, record: W.releases.map(({ scores, ...r }) => r),
+    sources: W.sources, record: W.releases.map(({ scores, ...r }) => ({ ...r, csv: SITE.url + csvOf(r.version) })),
     scores: caps.map((c) => ({ code: c.code, name: c.name, stratum: c.stratum, g: c.g.points, k: c.k.points, c: c.c.points, s: c.s.points, wspds: c.cds, band: c.band, url: `${SITE.url}/algorithms/${slug(c.code)}/` })),
   }, null, 1) + "\n");
+}
+
+// ---------------------------------------------------------------- the licences of what this site serves
+// read from the packages it is built from, at the versions it is built with, and word for word
+function licensesPage() {
+  const path = "/licenses/";
+  const trail = [["FastWSP", "/"], ["Licences", path]];
+  const mod = (name, ...file) => join(root, "node_modules", name, ...file);
+  const pkg = (name) => JSON.parse(readFileSync(mod(name, "package.json"), "utf8"));
+  const text = (f) => readFileSync(f, "utf8").replace(/\r\n/g, "\n").replace(/\s+$/, "");
+  const fw = pkg("@fastwsp/fastwsp"), by = pkg("babylonjs"), vi = pkg("vite");
+  if (fw.version !== V) throw new Error(`node_modules has @fastwsp/fastwsp ${fw.version}, the library data is of ${V}: run npm ci`);
+  const apache = text(mod("@fastwsp/fastwsp", "LICENSE"));
+  if (!/Apache License\s+Version 2\.0, January 2004/.test(apache)) throw new Error("@fastwsp/fastwsp's LICENSE is not the Apache License 2.0");
+  // Vite's own licence: the head of its LICENSE.md, before the licences of what Vite itself bundles (none of it is served)
+  const mit = text(mod("vite", "LICENSE.md")).split(/^# Licenses of bundled dependencies/m)[0].replace(/^# Vite core license\s*\nVite is released under the MIT license:\s*/, "").trim();
+  if (!/^MIT License/.test(mit)) throw new Error("vite's LICENSE.md no longer starts with its MIT licence");
+  const fonts = [["Inter", "LICENSE-Inter.txt"], ["Space Grotesk", "LICENSE-SpaceGrotesk.txt"]];
+  for (const [, f] of fonts) if (!existsSync(join(root, "public", "fonts", f))) throw new Error(`public/fonts/${f} is missing`);
+  const legal = (s) => `<pre class="legal" tabindex="0"><code>${esc(s)}</code></pre>`;
+  const body = `<header class="page-head">
+  <h1>Licences and notices</h1>
+  <p class="lede">What this site serves that others wrote, each under the licence it was published with and with its notice word for word, and this site's own licence.</p>
+</header>
+<section class="sec" id="fastwsp" aria-labelledby="fastwsp-h">
+  <h2 id="fastwsp-h">fastwsp ${esc(fw.version)}</h2>
+  <p>The npm package <code>${esc(fw.name)}</code> ${esc(fw.version)}: the library's WebAssembly build and the JavaScript round it, served from this site to the pages that run the library. Under the Apache License 2.0 (<a href="#apache-2-0">below</a>). Its notice:</p>
+  ${legal(text(mod("@fastwsp/fastwsp", "NOTICE")))}
+</section>
+<section class="sec" id="babylonjs" aria-labelledby="babylonjs-h">
+  <h2 id="babylonjs-h">Babylon.js ${esc(by.version)}</h2>
+  <p>The npm package <code>${esc(by.name)}</code> ${esc(by.version)}, which draws the lab and the notebook, served from this site with them. Under the Apache License 2.0 (<a href="#apache-2-0">below</a>). Its notice:</p>
+  ${legal(text(mod("babylonjs", "NOTICE.md")))}
+</section>
+<section class="sec" id="vite" aria-labelledby="vite-h">
+  <h2 id="vite-h">Vite ${esc(vi.version)}</h2>
+  <p>Vite builds this site, and two small helpers of its own, which load a page's scripts ahead of need, are part of the scripts it serves. Under the MIT License:</p>
+  ${legal(mit)}
+</section>
+<section class="sec" id="fonts" aria-labelledby="fonts-h">
+  <h2 id="fonts-h">Fonts</h2>
+  <p>${fonts.map(([n]) => n).join(" and ")}, served from this site, under the SIL Open Font License 1.1: ${fonts.map(([n, f]) => `<a href="/fonts/${f}">${esc(n)}'s licence</a>`).join(" and ")}.</p>
+</section>
+<section class="sec" id="this-site" aria-labelledby="this-site-h">
+  <h2 id="this-site-h">This site</h2>
+  <p>Its source, <a href="${SITE.site}" rel="noopener">FastWSP/io</a>, is under the Apache License 2.0, with its own notice. The scores it publishes as data are the library's, under the library's licence. The works each algorithm rests on are credited on <a href="/people/">the people page</a> and in fastwsp's <a href="${SITE.repo}/blob/v${esc(V)}/ATTRIBUTIONS.md" rel="noopener">attributions</a>.</p>
+</section>
+<section class="sec" id="apache-2-0" aria-labelledby="apache-2-0-h">
+  <h2 id="apache-2-0-h">The Apache License 2.0</h2>
+  <p>As fastwsp ${esc(fw.version)} ships it.</p>
+  ${legal(apache)}
+</section>`;
+  write(path, page({ path, title: `Licences and notices: fastwsp, Babylon.js, Vite and the fonts | ${SITE.name}`, description: `The licences and notices of what fastwsp.com serves: fastwsp ${fw.version} and Babylon.js ${by.version} under the Apache License 2.0, Vite's helpers under the MIT License, and the fonts under the SIL Open Font License.`, trail, section: "", body }));
 }
 
 function notFound() {
@@ -457,21 +526,24 @@ function notFound() {
 }
 
 // ---------------------------------------------------------------- write them all
-for (const d of ["algorithms", "people", "wspds", "public/wspds"]) rmSync(join(root, d), { recursive: true, force: true });
+for (const d of ["algorithms", "people", "wspds", "licenses", "public/wspds"]) rmSync(join(root, d), { recursive: true, force: true });
 indexPage();
 L.strata.forEach(stratumPage);
 caps.forEach(algorithmPage);
 peoplePage();
 wspdsPage();
+licensesPage();
 notFound();
 
-// the lab's own index of the blocks, in the shape it reads (its parts as numbers), next to its modules
+// the lab's own index of the blocks, in the shape it reads (its parts as numbers), and the version it shows, next to
+// its modules
 writeFileSync(join(root, "src/lab/registry.json"), JSON.stringify({ version: V, bands: L.bands, strata: L.strata, capabilities: caps.map((c) => ({
   code: c.code, name: c.name, module: c.module, stratum: c.stratum, anchor: c.anchor, band: c.band, cds: c.cds, g: c.g.points, k: c.k.points, c: c.c.points, s: c.s.points,
   credit: c.credit, guarantee: c.g.letter, entry: c.entry, extension: c.extension, status: c.status })) }));
+writeFileSync(join(root, "src/lab/version.js"), `// written by tools/pages.mjs: the release of fastwsp this site pins\nexport const VERSION = ${JSON.stringify(V)};\n`);
 
 // for search engines and agents: every page in a sitemap, and the whole site in a few lines (llms.txt)
-const all = ["/", "/algorithms/", ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", "/notebook/", "/lab/"];
+const all = ["/", "/algorithms/", ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", "/notebook/", "/lab/", "/licenses/"];
 mkdirSync(join(root, "public"), { recursive: true });
 writeFileSync(join(root, "public/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map((p) => `  <url><loc>${SITE.url}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(root, "public/llms.txt"), `# ${SITE.name}: ${SITE.long}
@@ -483,10 +555,12 @@ Every algorithm has a page: what it does (from the library's own documentation),
 ## Pages
 - [All algorithms](${SITE.url}/algorithms/): the ${caps.length}, by stratum
 - [WSPDS](${SITE.url}/wspds/): the Weight-Space Programming Determinism Score of every algorithm, its method (WSPDS = G + K + C + S) and its record by release; data as [CSV](${SITE.url}/wspds/wspds-${V}.csv) and [JSON](${SITE.url}/wspds/wspds.json)
-- [The people](${SITE.url}/people/): the works the algorithms rest on, ${L.works.filter((w) => w.credited.length).map((w) => w.year).sort()[0]} to 2026
+- [The people](${SITE.url}/people/): the works the algorithms rest on, ${Math.min(...L.works.filter((w) => w.credited.length).map((w) => w.year))} to ${Math.max(...L.works.filter((w) => w.credited.length).map((w) => w.year))}
 - [The notebook](${SITE.url}/notebook/): the notebook's checks and repair puzzles, run in the browser
 - [The lab](${SITE.url}/lab/): a full-screen world with a place for each of several algorithms
+- [Licences](${SITE.url}/licenses/): the licences and notices of what the site serves
 - [Source of the library](${SITE.repo})
+- [Source of this site](${SITE.site})
 
 ## Algorithms
 ${L.strata.map((t) => `### ${t.name}: ${t.question}\n${caps.filter((c) => c.stratum === t.name).map((c) => `- [${name(c)}](${SITE.url}/algorithms/${slug(c.code)}/) (${c.code}, WSPDS ${c.cds} ${c.band}${c.credit ? `; ${c.credit}` : ""}): ${describe(c).replace(/\s*After .*$/, "")}`).join("\n")}`).join("\n\n")}

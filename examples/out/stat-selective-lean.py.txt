@@ -1,0 +1,6 @@
+right 176, wrong 0, asked 335, nothing 1
+asks with a lean 335, on a tie 189, the lean right 0
+the top class right 176 of 511; coverage 176/511, risk 0
+two halves folded and merged, the same counts: True
+margin 2 against margin 0, right-asked-wrong: 146 won, 0 lost of 512
+margin 2 against margin 0, right-or-not: 0 won, 0 lost of 512

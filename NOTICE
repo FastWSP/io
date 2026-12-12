@@ -1,0 +1,12 @@
+fastwsp.com
+Copyright 2026 Peter Styk (https://styk.tv)
+
+Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+The site serves, from its own origin, the work of others under their own licences:
+- fastwsp, the npm package @fastwsp/fastwsp: Copyright 2026 Peter Styk, Apache License 2.0;
+- Babylon.js, the npm package babylonjs: Copyright 2023 The Babylon.js team, Apache License 2.0;
+- two helpers of Vite in the scripts it builds: Copyright (c) 2019-present, VoidZero Inc. and Vite contributors,
+  MIT License;
+- the fonts Inter and Space Grotesk: SIL Open Font License 1.1, in public/fonts.
+Their licences and notices, at the versions the site is built with, are served at https://fastwsp.com/licenses/.

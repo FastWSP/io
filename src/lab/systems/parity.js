@@ -1,4 +1,4 @@
-/* styk.tv lab, a system: parity with n units (BUILD-PARITY; Rumelhart, Hinton & Williams 1986), as a harbour.
+/* fastwsp.com lab, a system: parity with n units (BUILD-PARITY; Rumelhart, Hinton & Williams 1986), as a harbour.
  * The bits are stones on a pier; the count s is the water, one step higher for every bit that is 1. Hidden unit k is
  * relu(s − k): exactly the depth of water over step k. The output adds the depths with the signs 1, −2, 2, −2 … and
  * the lamp at the end of the pier burns when that sum is 1: odd. The network is fastwsp's make.build.parity(n), written

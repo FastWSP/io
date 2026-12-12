@@ -1,0 +1,5 @@
+3 1 1 -> 1 2 4 | margin 0: deliver | margin 2: abstains
+1 1 1 -> 1 10 0 | margin 0: refuel | margin 2: refuel
+3 0 1 -> 1 0 0 | margin 0: wait | margin 2: abstains
+3 3 -> decide says 0 | margin 0: abstains
+OutsideDomain a decision that may abstain is not defined here: a margin of -1; a margin is at least 0

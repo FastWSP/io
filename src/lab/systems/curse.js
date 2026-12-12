@@ -1,4 +1,4 @@
-/* styk.tv lab, a system: the optimizer's curse (STAT-OPTIMIZERS-CURSE, CHOOSE-BEST-OF-K, STAT-STANDARD-ERROR; Smith &
+/* fastwsp.com lab, a system: the optimizer's curse (STAT-OPTIMIZERS-CURSE, CHOOSE-BEST-OF-K, STAT-STANDARD-ERROR; Smith &
  * Winkler 2006). k candidates, every one truly right on 80 of 100 items, are each measured on m items; the best measured
  * is kept. Trial after trial its measured score lands above 80: the gain came from choosing, not from the candidate.
  * Measured again on fresh items, it falls back to 80.

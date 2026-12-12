@@ -1,4 +1,4 @@
-/* styk.tv lab, a system: the hash chain (LEDGER-HASH-CHAIN, LEDGER-REPLAY; Haber & Stornetta 1991). Six records of a
+/* fastwsp.com lab, a system: the hash chain (LEDGER-HASH-CHAIN, LEDGER-REPLAY; Haber & Stornetta 1991). Six records of a
  * run's calls stand on a rail, each linked to the one before by the fingerprint (SHA-256) of its bytes; at the end, the
  * head, written down where others can see it. Change a score: its fingerprint changes, the next record no longer points
  * at it and the link snaps. Re-forge every record after it: the chain holds again, but the head is not the one that was

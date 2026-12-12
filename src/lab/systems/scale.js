@@ -1,4 +1,4 @@
-/* styk.tv lab, a system: exact, or nearly (NUM-RATIONAL, NUM-FLOAT). Two balances weigh the same two outputs of one
+/* fastwsp.com lab, a system: exact, or nearly (NUM-RATIONAL, NUM-FLOAT). Two balances weigh the same two outputs of one
  * small network, 2-2 linear at the input (1, 1): the left pan holds output 0 (one weight), the right pan output 1 (two
  * weights, added). The left balance weighs them exactly, as fractions (ground.net.forward, exact); the right one in
  * doubles (the same call, float). Three tenths against one tenth and two tenths is a tie: the exact balance stays level

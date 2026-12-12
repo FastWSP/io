@@ -1,0 +1,5 @@
+widths 3-6-3-3 -> 4-6-3-3
+weights: 57 -> 63
+the new input at 0: 512 of 512 decisions the same
+the new input at 5: 512 of 512 decisions the same
+the new input at -3: 512 of 512 decisions the same

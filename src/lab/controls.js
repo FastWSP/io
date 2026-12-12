@@ -1,4 +1,4 @@
-/* styk.tv lab: the controls, after the Wireface editor's. A micro knob with an LED over it (drag up or down, the
+/* fastwsp.com lab: the controls, after the Wireface editor's. A micro knob with an LED over it (drag up or down, the
  * wheel, the arrow keys; a double click puts it back where it started), a chip with an LED (a switch, or one of a
  * row), a group with a small caption, a lamp (an LED on its own: a unit's state). Plain DOM, no dependencies.
  */

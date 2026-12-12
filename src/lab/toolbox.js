@@ -1,5 +1,5 @@
-/* styk.tv: the 91 blocks as tools. For each, what it does in one plain sentence (written here from the notebook's own
- * words and the studio's explainers), and the people who first worked it out, short enough for a plaque. The names,
+/* fastwsp.com: the library's blocks as tools. For each, what it does in one plain sentence (written here from the
+ * notebook's own words), and the people who first worked it out, short enough for a plaque. The names,
  * credits and places come from the library's registry (registry.json); nothing here changes them.
  */
 import { yearOf, originOf } from './blocks.js';

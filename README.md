@@ -4,7 +4,8 @@ The source of [fastwsp.com](https://fastwsp.com). The project itself is [FastWSP
 
 GitHub Actions builds the site with Vite and deploys it to GitHub Pages on every push to `main`
 (`.github/workflows/pages.yml`). The WebAssembly is the npm package `@fastwsp/fastwsp` at the version
-`package.json` pins; the deploy stops unless the site carries those bytes unchanged (`tools/verify.sh`).
+`package.json` pins; the deploy stops unless the site carries those bytes unchanged and its tests pass
+(`tools/verify.sh`).
 
 ```sh
 npm ci
@@ -15,23 +16,48 @@ npm run verify
 ## How the pages are made
 
 - `src/data/library.json` is the library's own account of itself at the pinned version: the registry
-  (91 capabilities, strata, bands), each entry's doc comment and signature from the crate, and the works in
+  (its capabilities, strata and bands), each entry's doc comment and signature from the crate, and the works in
   `ATTRIBUTIONS.md` at the same tag. `npm run library` regenerates it (it needs Rust, and optionally
   `--python <a Python with fastwsp>` to mark which entries the Python package has). Run it after a version bump.
 - `src/data/wspds.json` is WSPDS, the Weight-Space Programming Determinism Score (the library's design calls it the
-  Core Determinism Score, CDS), at every release: the method from §4 of the design and the score index, each read at
-  the release's tag, with what changed and a fingerprint of the method. `npm run wspds` regenerates it after a version
-  bump. The build stops if the scores at the pinned release differ from the registry in `library.json`.
+  Core Determinism Score, CDS), at every release up to the pinned one: the method from §4 of the design and the score
+  index, each read at the release's tag, row for row, with what changed and a fingerprint of the method.
+  `npm run wspds` regenerates it after a version bump. The build stops if the scores at the pinned release differ
+  from the registry in `library.json`.
 - `npm run build` runs `tools/pages.mjs` first: a page for each algorithm (`/algorithms/<code>/`), each stratum,
-  the index, WSPDS (`/wspds/`, with its data as CSV and JSON), the people, the 404, the sitemap and `llms.txt`, all from `library.json`. They are generated and
-  ignored by git. Then Vite builds every HTML page.
+  the index, WSPDS (`/wspds/`, with its data as JSON and a CSV for every release), the people, the licences
+  (`/licenses/`), the 404, the sitemap and `llms.txt`, all from `library.json`, `wspds.json` and the installed
+  packages. They are generated and ignored by git. Then Vite builds every HTML page.
 - `examples/` holds the code each algorithm's page shows: one program in Python and one in Rust for each algorithm,
   one in JavaScript where the npm package has the entry, and what each printed (`examples/out/`). The page shows the
   program and its output together. `node tools/examples.mjs` runs them against the pinned version and records what
   they print (Python needs `FASTWSP_PYTHON`, a Python with fastwsp at that version; Rust builds in `examples/rust`,
   which pins the crate); `--check` reruns them and compares. `npm run verify` stops the deploy if an algorithm lacks
   a program or its output, and reruns the JavaScript ones. Run them all after a version bump.
-- `src/lab/`, `lab/index.html`, `notebook/index.html` and `src/data/playgrounds.json` are exported from the source
-  of the lab on styk.tv. A change made here is overwritten by the next export.
+- The lab (`lab/index.html`) and the notebook (`notebook/index.html`) are written here, in `src/lab/`. Which
+  algorithm has a place of its own, a scene or a tool on the bench is read from that source at each build
+  (`tools/playgrounds.mjs`), and the version the lab shows comes from the pin.
 - No page loads anything from another site. Each page carries the same Content-Security-Policy (`tools/site.mjs`),
   which allows no inline script or style.
+
+## Tests
+
+- `npm test` (`tests/site.test.mjs`, run by `npm run verify` on every deploy) checks the build in `dist/` against
+  what the site has promised: every address it has ever served and every anchor on its pages
+  (`tests/baseline/`), every address other sites link to, the sitemap, `robots.txt`, `llms.txt`, each page's
+  title, description, canonical address, link-preview cards and structured data, every version against the pin,
+  every score against the library, the notices of what it redistributes, and that nothing private is served.
+  After a build that adds pages, `node tests/baseline.mjs` adds them to the baseline; it never removes anything.
+- `npm run lab-check` runs the programs the lab and the notebook show, in Python, JavaScript and Rust, against the
+  pinned release, and checks the lab's own exact arithmetic (`interval.js`, `sym.js`) against the Python package
+  (`FASTWSP_PYTHON`, as above; Rust needs cargo).
+- `npm run test:lab` presses every control of the lab and the notebook in a real browser (the installed Chrome,
+  headless) and reads back what the library computed, against the site as built.
+
+Run all three after a version bump.
+
+## Licence
+
+Apache License 2.0 (`LICENSE`, `NOTICE`). The site serves fastwsp and Babylon.js, both under the Apache License 2.0,
+two helpers of Vite under the MIT License, and the fonts Inter and Space Grotesk under the SIL Open Font License;
+their licences and notices are at [fastwsp.com/licenses/](https://fastwsp.com/licenses/).

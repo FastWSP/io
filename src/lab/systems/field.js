@@ -1,4 +1,4 @@
-/* styk.tv lab, a system: every point of a table (DATA-RULE-TABLE, TABLE-EXHAUSTIVE, TABLE-AGREEMENT,
+/* fastwsp.com lab, a system: every point of a table (DATA-RULE-TABLE, TABLE-EXHAUSTIVE, TABLE-AGREEMENT,
  * TABLE-SAME-FUNCTION, DATA-SPLIT). The library's eight rule tables (make.data D1 to D8), each laid out as a field of
  * tiles, one for every point of its domain: nothing sampled. A network decides every tile (ground.net.decide); the
  * field shows the decisions, which are right, the floor any network reaches by always giving the commonest answer, where

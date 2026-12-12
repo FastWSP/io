@@ -1,9 +1,11 @@
-/* styk.tv lab: the code panel's programs, one set per scene, in fastwsp's three languages, written from what is on the
+/* fastwsp.com lab: the code panel's programs, one set per scene, in fastwsp's three languages, written from what is on the
  * screen. Each returns { python, javascript, rust, note, expect }: expect holds the lines each program prints, and
- * tools/build_fastwsp.js --verify-code runs the three against fastwsp 0.1.0 and compares (Rust with warnings refused).
- * No DOM and no Babylon here, so the build can import it.
+ * tools/lab-check.mjs runs the three against the release the site pins and compares (Rust with warnings refused).
+ * No DOM and no Babylon here, so the check can import it.
  */
-const RS_HEAD = '// Cargo.toml: fastwsp = "0.1.0"';
+import { VERSION } from './version.js';
+
+const RS_HEAD = `// Cargo.toml: fastwsp = "${VERSION}"`;
 const pyList = (xs) => `[${xs.map((s) => `'${s}'`).join(', ')}]`;
 const rsStatus = (xs) => `Some([${xs.map((s) => s[0].toUpperCase() + s.slice(1)).join(', ')}])`;
 const rangeOf = (box) => box.map(([a, b]) => `(${a}, ${b})`).join(', ');

@@ -1,8 +1,8 @@
-/* styk.tv lab: numbers that carry their own error. Interval arithmetic (Young 1931, Sunaga 1958; made a method of
+/* fastwsp.com lab: numbers that carry their own error. Interval arithmetic (Young 1931, Sunaga 1958; made a method of
  * computation by Moore 1966), carried layer by layer through a network over a box of inputs, in exact fractions:
  *   w·[a, b] = [w a, w b] for w ≥ 0 and [w b, w a] for w < 0;  [a, b] + [c, d] = [a + c, b + d];  relu([a, b]) = [relu a, relu b].
  * A unit whose input interval lies wholly at or below zero is dead on the box, wholly at or above zero active, else
- * unstable (after Tjeng, Xiao & Tedrake 2019). tools/build_fastwsp.js checks all of it against the Python twin
+ * unstable (after Tjeng, Xiao & Tedrake 2019). tools/lab-check.mjs checks all of it against the Python package
  * (fastwsp.know.bound.interval, unit_status and fastwsp.know.shrink.drop_dead) on thousands of boxes. */
 import { q, add, mul, cmp, ZERO, str } from './exact.js';
 

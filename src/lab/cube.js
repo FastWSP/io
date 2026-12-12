@@ -1,4 +1,4 @@
-/* styk.tv lab: the truck's 512 situations as a cube of small cubes (fuel along, load up, distance in depth), each in
+/* fastwsp.com lab: the truck's 512 situations as a cube of small cubes (fuel along, load up, distance in depth), each in
  * the colour of the decision the library gives there. inside(i) may dim the ones outside a box. */
 const B = window.BABYLON;
 export function makeCube(W, table, root, { cell = 0.56, origin = B.Vector3.Zero(), tilt = 0.38, turn = 0.62 } = {}) {

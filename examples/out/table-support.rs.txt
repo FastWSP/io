@@ -1,0 +1,5 @@
+situations: 512 | the aim part reaches 255/512
+  aim: 255 points on 255 situations
+  select: 127 points on 127 situations
+  report: 130 points on 130 situations
+answered from no data: 257 situations

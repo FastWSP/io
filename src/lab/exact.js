@@ -1,6 +1,6 @@
-/* styk.tv: exact rationals on BigInt, for reading the library's exact texts ("3", "-7/2", "0.857") and for working out a
+/* fastwsp.com: exact rationals on BigInt, for reading the library's exact texts ("3", "-7/2", "0.857") and for working out a
  * network's every unit exactly, as the formula panel shows it. The library itself does the deciding; the page asks it
- * (fastwsp.ground.net.decide), and checks that what is worked out here agrees (tests/fastwsp.spec.js).
+ * (fastwsp.ground.net.decide), and checks that what is worked out here agrees (tests/lab/notebook.spec.mjs).
  */
 const gcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
 export function Q(n, d = 1n) {

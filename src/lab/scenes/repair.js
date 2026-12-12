@@ -1,4 +1,4 @@
-/* styk.tv lab: a broken network, put back a step at a time. The library plants one of four faults in the truck's
+/* fastwsp.com lab: a broken network, put back a step at a time. The library plants one of four faults in the truck's
  * network (fastwsp.make.fault.plant); the repair is the library's diff back to the healthy one (ground.edit.diff), and
  * the knob slides every changed number from where the fault left it to where it belongs, in eighths, each step applied
  * by the library (ground.edit.apply). The cube fills in as the situations come right. The forward pass is written out

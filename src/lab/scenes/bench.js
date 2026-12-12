@@ -1,4 +1,4 @@
-/* styk.tv lab: the bench. A network on a workbench, a problem the library poses about it; round it, in the world, the
+/* fastwsp.com lab: the bench. A network on a workbench, a problem the library poses about it; round it, in the world, the
  * places of the blocks that have a system of their own (systems/), each marked by a beacon: its likeness, its name and
  * the people who first worked it out.
  *
@@ -17,6 +17,7 @@ import { q, str, add, mul, trace, argmax } from '../exact.js';
 import { m, block, row, mi, mn, mo, mt, num, says, vec, relu, frac, Wl, bl, hl, ftheta, delta0, paren } from '../mathml.js';
 import { SAY, RUN, people } from '../toolbox.js';
 import { SYSTEMS, stageOf, RING } from '../systems/index.js';
+import { inWords } from '../words.js';
 
 const B = window.BABYLON;
 const SEED = 20261204;
@@ -82,7 +83,8 @@ function readRules(text, nIn) {
 export default {
 	id: 'bench', title: 'The bench: a problem, a network, and the places of the library round it',
 	icon: '<path d="M3 12h18M6 12v7M18 12v7M8 5h8l2 7H6z"/>',
-	headline: ['Ninety-one tools.', 'One bench.'],
+	// as many tools as the library has blocks, counted from its registry (the build writes it), never typed
+	headline: ({ REG }) => [REG ? `${inWords(REG.capabilities.length)} tools.` : 'The library\'s tools.', 'One bench.'],
 	lede: 'The library poses a problem, you turn a network\'s numbers, and it scores your answer exactly. Round the bench, places of their own: blocks you can play with.',
 	idea: 'The six problems are the notebook\'s §5, as the library poses them (host.task): write a network from zero, repair a planted fault, grow without changing an answer, read a network back as rules, leave a healthy one alone, choose among candidates. Every number you turn is applied by the library and every decision on the table is the library\'s; the score is its own, exact, with the four gates it runs first. Choose a block in the library: one that works on the bench turns the block panel into its tool; one with a place of its own is flown to.',
 	mode: 'host.task · ground · make',

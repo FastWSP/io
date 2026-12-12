@@ -1,4 +1,4 @@
-/* styk.tv lab, a system: a network, set in type (NET-VALUE, COUNT-PARAMS, TEXT-GRAMMAR, TEXT-LENGTH; Reini 2026;
+/* fastwsp.com lab, a system: a network, set in type (NET-VALUE, COUNT-PARAMS, TEXT-GRAMMAR, TEXT-LENGTH; Reini 2026;
  * Farnschläder 2026). The library's network for one of its tables is a value: an architecture and its numbers, each at
  * an address. Here its numbers are sorts in a printer's case, layer by layer, a zero a blank; behind it the proof: the
  * network as the library sets it in text (ground.text.render), dense or sparse, measured (ground.text.length), and read

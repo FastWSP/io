@@ -7,13 +7,17 @@
     "verify": "tools/verify.sh",
     "preview": "vite preview",
     "library": "node tools/library.mjs",
-    "wspds": "node tools/wspds.mjs"
+    "wspds": "node tools/wspds.mjs",
+    "test": "node --test tests/site.test.mjs",
+    "test:lab": "playwright test -c tests/lab/playwright.config.mjs",
+    "lab-check": "node tools/lab-check.mjs"
   },
   "dependencies": {
-    "@fastwsp/fastwsp": "0.2.1",
+    "@fastwsp/fastwsp": "0.3.8",
     "babylonjs": "9.38.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "vite": "8.4.2"
   }
 }
