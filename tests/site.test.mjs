@@ -296,6 +296,30 @@ test("no count of the library is typed into the source: each is read from the li
   assert.match(read("src/lab/scenes/bench.js"), /headline: \(\{ REG \}\) => \[REG \? `\$\{inWords\(REG\.capabilities\.length\)\} tools\.`/, "the bench's headline no longer counts the registry");
 });
 
+test("what the lab says the npm package lacks, the npm package at the pinned version lacks", async () => {
+  // such a claim names the entry as JavaScript would call it, so it can be looked up in the package itself; when a
+  // release adds the entry, this fails until the lab uses it, or says what it does instead
+  const api = await import("@fastwsp/fastwsp");
+  const NAME = "[a-z]+(?:\\.[A-Za-z]+)+";
+  const files = ["index.html", "lab/index.html", "notebook/index.html", "tools/pages.mjs"];
+  const walk = (d) => { for (const n of readdirSync(join(root, d))) { const p = `${d}/${n}`; if (statSync(join(root, p)).isDirectory()) walk(p); else if (/\.(js|mjs|html)$/.test(n)) files.push(p); } };
+  walk("src/lab"); walk("src/site");
+  const claims = [], loose = [];
+  for (const f of files) {
+    const text = read(f).replace(/\n\s*(?:\*|\/\/)\s*/g, " ");   // a comment's sentence, on one line
+    for (const m of text.matchAll(new RegExp(`npm package has no (${NAME})`, "g"))) claims.push([f, m[1]]);
+    for (const m of text.matchAll(new RegExp(`(${NAME})(?: and (${NAME}))? (?:is|are) not (?:yet )?in the npm package`, "g"))) {
+      for (const n of [m[1], m[2]].filter(Boolean)) claims.push([f, n]);
+    }
+    // a claim that cannot be looked up: no JavaScript name, or another way of saying it
+    for (const m of text.matchAll(/npm package has (?:no (?![a-z]+\.[A-Za-z])|neither|it not|not )|(?:^|[\s'"(])(?![a-z]+\.[A-Za-z])[\w.]+ (?:is|are) not (?:yet )?in the npm package/g)) loose.push(`${f}: "${m[0].trim()}"`);
+  }
+  assert.deepEqual(loose, [], 'say what the npm package lacks by its JavaScript name: "the npm package has no a.b" or "a.b is not in the npm package"');
+  const has = (name) => name.split(".").reduce((o, k) => (o == null ? undefined : o[k]), api) !== undefined;
+  const wrong = claims.filter(([, n]) => has(n)).map(([f, n]) => `${f}: ${n}`);
+  assert.deepEqual(wrong, [], `the npm package ${pin} has what the site says it lacks: use it, or say what is done instead`);
+});
+
 // ----------------------------------------------------------------------------------- notices out, private things in
 test("the notices of everything the site redistributes are served and linked from every page", () => {
   assert.ok(isServed("/licenses/"), "no /licenses/ page");

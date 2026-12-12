@@ -33,7 +33,7 @@ export function intervalsCode({ box, status, small, p0, p1, same, inside }) {
 		'import { ground, make } from "@fastwsp/fastwsp";',
 		'',
 		'const table = make.data.fromRule("D5", 20261204);',
-		'// know.bound and know.shrink are not in the npm package yet: this is what',
+		'// know.bound and know.shrink.dropDead are not in the npm package yet: this is what',
 		'// Python\'s and Rust\'s drop_dead give for the box',
 		'const small = ground.text.parse(`', small, '`);',
 		`const box = [${box.map(([a, b]) => `[${a}, ${b}]`).join(', ')}];`,
@@ -73,7 +73,7 @@ export function intervalsCode({ box, status, small, p0, p1, same, inside }) {
 	].join('\n');
 	return {
 		python, javascript, rust,
-		note: 'know.bound and know.shrink are in Python and Rust; the npm package has neither yet, so this page works the intervals out in exact fractions and the JavaScript checks the result.',
+		note: 'know.bound and know.shrink.dropDead are not in the npm package yet, only in Python and Rust (know.shrink.drop_dead), so this page works the intervals out in exact fractions and the JavaScript checks the result.',
 		expect: { python: [pyList(status), `${p0} ${p1}`, `${same} ${inside}`], javascript: [`${same} ${inside}`], rust: [rsStatus(status), `${p0} ${p1}`, `${same} ${inside}`] },
 	};
 }
@@ -135,7 +135,7 @@ export function symmetryCode({ scales, o1, o2, moved, same, canonicalSame }) {
 	].join('\n');
 	return {
 		python, javascript, rust,
-		note: 'law.sym is in Python and Rust; the npm package has it not yet, so JavaScript reads the moved network as text.',
+		note: 'law.sym is not in the npm package yet, only in Python and Rust, so JavaScript reads the moved network as text.',
 		expect: { python: [String(same), canonicalSame ? 'True' : 'False'], javascript: [String(same)], rust: [String(same), String(canonicalSame)] },
 	};
 }

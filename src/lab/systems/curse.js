@@ -5,9 +5,9 @@
  *
  * The draws are fastwsp's own (src/measure/stat.rs, selection_gain): one stream "stat.selection" whose counter runs
  * across trials, then candidates, then items; an item is right when below(q) < a for p = a/q. The npm package has no
- * stat module, so the same arithmetic runs here (SplitMix64 after Steele, Lea & Flood, the name hashed after Fowler,
- * Noll & Vo), checked against the library: k = 10, p = 4/5, m = 100, 2000 trials, seed 7 gives 747/12500 exactly. The
- * fresh re-measure is the lab's own illustration, from a stream of its own ("lab.fresh").
+ * measure.stat.selectionGain, so the same arithmetic runs here (SplitMix64 after Steele, Lea & Flood, the name hashed
+ * after Fowler, Noll & Vo), checked against the library: k = 10, p = 4/5, m = 100, 2000 trials, seed 7 gives
+ * 747/12500 exactly. The fresh re-measure is the lab's own illustration, from a stream of its own ("lab.fresh").
  */
 import { block, row, mi, mn, mo, mt, says, sub, frac, paren } from '../mathml.js';
 

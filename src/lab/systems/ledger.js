@@ -6,7 +6,7 @@
  *
  * The bytes are fastwsp's (src/measure/ledger.rs): a field is "<name> <byte length>\n<value>\n", a record its kind,
  * prev, streams and then its own fields; prev is the lower-case hex SHA-256 of the previous record's whole bytes, the
- * first one 64 zeros. The npm package has no Ledger, so the chain is built here with the browser's SHA-256, in those
+ * first one 64 zeros. The npm package has no measure.ledger, so the chain is built here with the browser's SHA-256, in those
  * bytes: the six fingerprints are the library's own (13334780…, eee7ce33…, 5f07a111…), checked by the lab's test.
  */
 import { block, row, mi, mn, mo, mt, says, sub } from '../mathml.js';
@@ -36,7 +36,7 @@ export default {
 	name: 'append-only chained record', who: 'Haber & Stornetta 1991',
 	headline: ['A chain of fingerprints.', 'Edit one, and it shows.'],
 	lede: 'Six records of a run, each holding the fingerprint of the one before. Change a score and watch the link snap; re-forge the rest and the written-down head still gives it away.',
-	idea: 'fastwsp\'s measure.ledger keeps a run as records, each one\'s prev the SHA-256 of the previous record\'s whole bytes (Haber & Stornetta 1991, later inside Bitcoin). first_break names the first record whose prev does not match; replay re-runs a session to identical bytes. The npm package has no ledger, so these records are built here in the library\'s exact bytes, with the browser\'s SHA-256; the fingerprints are the library\'s own.',
+	idea: 'fastwsp\'s measure.ledger keeps a run as records, each one\'s prev the SHA-256 of the previous record\'s whole bytes (Haber & Stornetta 1991, later inside Bitcoin). first_break names the first record whose prev does not match; replay re-runs a session to identical bytes. The npm package has no measure.ledger yet, so these records are built here in the library\'s exact bytes, with the browser\'s SHA-256; the fingerprints are the library\'s own.',
 	mode: 'measure.ledger',
 	dur: DUR,
 	// where the film shows each of its blocks: one named in the address or chosen in the library starts there
