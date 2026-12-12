@@ -4,10 +4,12 @@
  * at it and the link snaps. Re-forge every record after it: the chain holds again, but the head is not the one that was
  * written down.
  *
- * The bytes are fastwsp's (src/measure/ledger.rs): a field is "<name> <byte length>\n<value>\n", a record its kind,
- * prev, streams and then its own fields; prev is the lower-case hex SHA-256 of the previous record's whole bytes, the
- * first one 64 zeros. The npm package has no measure.ledger, so the chain is built here with the browser's SHA-256, in those
- * bytes: the six fingerprints are the library's own (13334780…, eee7ce33…, 5f07a111…), checked by the lab's test.
+ * The chain is the library's, from its npm package: the sealed records are measure.ledger's Ledger, each fingerprint
+ * its sha256 and the break its firstBreak (13334780…, eee7ce33…, 5f07a111…, checked by the lab's test). A field is
+ * "<name> <byte length>\n<value>\n", a record its kind, prev, streams and then its own fields; prev is the lower-case
+ * hex SHA-256 of the previous record's whole bytes, the first one 64 zeros. What the library will not do, a forger's
+ * edit, is done here: a record written again with another score, or another prev, in those same bytes, which the lab
+ * checks against the library's own records whenever it seals.
  */
 import { block, row, mi, mn, mo, mt, says, sub } from '../mathml.js';
 
@@ -17,7 +19,9 @@ const ZERO = '0'.repeat(64);
 const enc = new TextEncoder();
 const field = (n, v) => { const b = enc.encode(v); return [...enc.encode(`${n} ${b.length}\n`), ...b, 10]; };
 const bytesOf = (r) => [...field('kind', 'call'), ...field('prev', r.prev), ...field('streams', '-'), ...field('n', r.n), ...field('score', r.score)];
-const sha = async (bytes) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(bytes)))].map((x) => x.toString(16).padStart(2, '0')).join('');
+// the library's measure.ledger, in this browser
+const LG = () => S.ctx.fw.measure.ledger;
+const sha = (bytes) => LG().sha256(new Uint8Array(bytes));
 const xOf = (i) => (i - (N - 1) / 2) * GAP - 1.6;
 const BEATS = [
 	{ at: 0, label: 'the chain', say: '**Haber & Stornetta, 1991**: each record carries the **fingerprint** (SHA-256) of the one before it. fastwsp keeps every call of a run this way.' },
@@ -36,7 +40,7 @@ export default {
 	name: 'append-only chained record', who: 'Haber & Stornetta 1991',
 	headline: ['A chain of fingerprints.', 'Edit one, and it shows.'],
 	lede: 'Six records of a run, each holding the fingerprint of the one before. Change a score and watch the link snap; re-forge the rest and the written-down head still gives it away.',
-	idea: 'fastwsp\'s measure.ledger keeps a run as records, each one\'s prev the SHA-256 of the previous record\'s whole bytes (Haber & Stornetta 1991, later inside Bitcoin). first_break names the first record whose prev does not match; replay re-runs a session to identical bytes. The npm package has no measure.ledger yet, so these records are built here in the library\'s exact bytes, with the browser\'s SHA-256; the fingerprints are the library\'s own.',
+	idea: 'fastwsp\'s measure.ledger keeps a run as records, each one\'s prev the SHA-256 of the previous record\'s whole bytes (Haber & Stornetta 1991, later inside Bitcoin). first_break names the first record whose prev does not match; replay re-runs a session to identical bytes. Here the sealed chain, every fingerprint and the first break are the library\'s, run in this browser; only the forger\'s edits are written by the page, in the library\'s bytes.',
 	mode: 'measure.ledger',
 	dur: DUR,
 	// where the film shows each of its blocks: one named in the address or chosen in the library starts there
@@ -84,24 +88,23 @@ export default {
 	},
 	exit() { S.root = null; S.cards = []; S.links = []; },
 
-	// the original chain, sealed: its prevs, its fingerprints, its head
+	// the original chain, sealed by the library: its records, their fingerprints, its head; and the page's way of writing
+	// a record checked against them, byte for byte
 	async seal() {
-		const recs = fresh();
-		let prev = ZERO;
-		const hash = [];
-		for (const r of recs) { r.prev = prev; prev = await sha(bytesOf(r)); hash.push(prev); }
-		S.orig = hash; S.head0 = prev;
+		const ledger = new (LG().Ledger)(), recs = fresh();
+		for (const r of recs) ledger.append('call', [['n', r.n], ['score', r.score]]);
+		const records = ledger.records;
+		S.orig = records.map((b) => LG().sha256(b)); S.head0 = ledger.head;
+		recs.forEach((r, i) => { r.prev = i ? S.orig[i - 1] : ZERO; });
+		S.bytesSame = recs.every((r, i) => { const b = bytesOf(r); return b.length === records[i].length && b.every((x, j) => x === records[i][j]); });
 		if (!S.recs[0].prev) S.recs.forEach((r, i) => { r.prev = recs[i].prev; });
 	},
-	// the chain as it stands: each record's fingerprint, and where the first prev does not match
+	// the chain as it stands: each record's fingerprint, and the first record whose prev does not match (the library's)
 	async compute() {
-		const hash = [];
-		for (const r of S.recs) hash.push(await sha(bytesOf(r)));
-		S.hash = hash;
-		S.brk = null;
-		if (S.recs[0].prev !== ZERO) S.brk = 0;
-		else for (let i = 1; i < N; i++) if (S.recs[i].prev !== hash[i - 1]) { S.brk = i; break; }
-		S.head = hash[N - 1];
+		const records = S.recs.map((r) => new Uint8Array(bytesOf(r)));
+		S.hash = records.map((b) => LG().sha256(b));
+		S.brk = LG().firstBreak(records);
+		S.head = S.hash[N - 1];
 	},
 	async sync(ctx) {
 		if (!S.root) return;
@@ -184,7 +187,7 @@ export default {
 	},
 	// rewrite every prev after record i with the chain as it now stands
 	async reforge(i) {
-		for (let j = i + 1; j < N; j++) S.recs[j].prev = await sha(bytesOf(S.recs[j - 1]));
+		for (let j = i + 1; j < N; j++) S.recs[j].prev = sha(bytesOf(S.recs[j - 1]));
 	},
 	// the camera: the chain from its first record, receding toward the seal; then round to the seal's side for the head;
 	// close on the edit; on the seal when the forgery is checked; and square on for your turn
@@ -266,10 +269,10 @@ export default {
 	},
 	code() {
 		const lines = S.recs.map((r, i) => `# record ${i}\nkind 4\ncall\nprev 64\n${r.prev}\nstreams 1\n-\nn ${r.n.length}\n${r.n}\nscore ${r.score.length}\n${r.score}\n# SHA-256: ${S.hash[i] || ''}`);
-		return { tabs: [{ id: 'bytes', label: 'bytes', text: lines.join('\n\n'), lang: 'text' }], note: 'Each record\'s bytes as fastwsp writes them (src/measure/ledger.rs), and its SHA-256.' };
+		return { tabs: [{ id: 'bytes', label: 'bytes', text: lines.join('\n\n'), lang: 'text' }], note: 'Each record\'s bytes as fastwsp writes them (measure.ledger), and its SHA-256 by the library\'s sha256, in this browser.' };
 	},
 	focus() {},
-	probe: () => ({ sel: S.sel, scores: S.recs.map((r) => r.score), hash: S.hash.map((h) => h.slice(0, 8)), brk: S.brk, head: (S.head || '').slice(0, 8), head0: S.head0.slice(0, 8), same: S.head === S.head0,
+	probe: () => ({ sel: S.sel, scores: S.recs.map((r) => r.score), hash: S.hash.map((h) => h.slice(0, 8)), brk: S.brk, head: (S.head || '').slice(0, 8), head0: S.head0.slice(0, 8), same: S.head === S.head0, bytesSame: S.bytesSame,
 		changed: (S.hash[S.sel] || '').split('').filter((ch, j) => ch !== (S.orig[S.sel] || '')[j]).length }),
 
 	// ---------------------------------------------------------------- its likeness: three links

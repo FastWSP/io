@@ -523,7 +523,7 @@ function renderBlock() {
 		const ins = el('div', { className: 'ins' });
 		const made = cur.instrument(ctx, c.code, ins);
 		if (made) { box.append(el('div', { className: 'ins-h', textContent: 'on the bench, now' }), ins); blockIns = made; made.update(); }
-		else if (RUN.has(c.code) === false) box.append(el('p', { className: 'note', textContent: 'Not in the browser yet: it runs in Python and Rust (below).' }));
+		else if (RUN.has(c.code) === false) box.append(el('p', { className: 'note', textContent: c.js ? 'Not on the bench yet: it runs in JavaScript, as in Python and Rust (below).' : 'Not in the browser yet: it runs in Python and Rust (below).' }));
 	}
 	box.append(el('div', { className: 'spec-tags' }, el('span', { className: 'tag code', textContent: c.code }), el('span', { className: `tag ${!c.credit ? '' : y >= 2026 ? 'p26' : 'year'}`, textContent: c.credit ? String(y) : 'fastwsp' }),
 		el('span', { className: 'tag', textContent: c.stratum })));

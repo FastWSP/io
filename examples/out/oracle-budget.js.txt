@@ -1,0 +1,6 @@
+budget 2:
+  score 1, calls 1, remaining 1
+  score 109/255, calls 2, remaining 0
+  BudgetSpent the budget of 2 evaluations is spent
+budget 0:
+  BudgetSpent the budget of 0 evaluations is spent

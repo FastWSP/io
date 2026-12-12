@@ -1,0 +1,4 @@
+arch 3-6-3-3 relu relu linear
+L3.b[1] = 1
+report part: start 61/130, final 7/13, reference 1
+calls 0, recovery 3/23

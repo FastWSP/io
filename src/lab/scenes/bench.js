@@ -630,7 +630,7 @@ export default {
 				}, 'Fifty random one-number edits from the seed; the best kept');
 				return () => { r.innerHTML = S.kind !== 'repair' ? 'random search needs a repair: pick repair' : S.searched ? `best of 50 random edits: <b>${S.searched.e}</b>, R = <b>${fmt(S.searched.s[0])}</b><br><span>dice, under the same budget, nobody reasoning</span>` : 'fifty random edits of one number, from the seed: how far does luck get?'; };
 			},
-			'STAT-STANDARD-ERROR': () => { const r = out(); return () => { const n = S.dec.length, p = S.right / n, se = Math.sqrt(p * (1 - p) / n); r.innerHTML = `a share of ${S.right}/${n} measured once wobbles by <b>± ${(se * 100).toFixed(1)}</b> points (SE = √(p(1 − p)/m), notebook §8.1, worked out here)`; }; },
+			'STAT-STANDARD-ERROR': () => { const r = out(); return () => { const n = S.dec.length, se = S.ctx.fw.measure.stat.se(`${S.right}/${n}`, n); r.innerHTML = `a share of ${S.right}/${n} measured once wobbles by <b>± ${(se * 100).toFixed(1)}</b> points (SE = √(p(1 − p)/m), notebook §8.1, the library's measure.stat.se)`; }; },
 			'ORACLE-BUDGET': () => { const r = out(); return () => { r.innerHTML = `calls spent <b>${S.calls}</b> of ${BUDGET}${S.spent ? ' · <b class="bad">spent</b>' : ''}<br><span>each change you pause on is one scored try</span>`; }; },
 			'PROTOCOL-RUN': () => { const r = out('ins-text'); return () => { const arms = ['no edit', 'reference', 'placebo', 'search']; r.textContent = fw.host.protocol.order(SEED, 4, 4).map((o, i) => `repeat ${i + 1}: ${o.map((a) => arms[a]).join(' → ')}`).join('\n'); }; },
 		};

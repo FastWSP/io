@@ -4,10 +4,12 @@
  * Measured again on fresh items, it falls back to 80.
  *
  * The draws are fastwsp's own (src/measure/stat.rs, selection_gain): one stream "stat.selection" whose counter runs
- * across trials, then candidates, then items; an item is right when below(q) < a for p = a/q. The npm package has no
- * measure.stat.selectionGain, so the same arithmetic runs here (SplitMix64 after Steele, Lea & Flood, the name hashed
- * after Fowler, Noll & Vo), checked against the library: k = 10, p = 4/5, m = 100, 2000 trials, seed 7 gives
- * 747/12500 exactly. The fresh re-measure is the lab's own illustration, from a stream of its own ("lab.fresh").
+ * across trials, then candidates, then items; an item is right when below(q) < a for p = a/q. The library's
+ * measure.stat.selectionGain gives the gain over all the trials at once; the place shows them one by one, so the same
+ * draws run here (SplitMix64 after Steele, Lea & Flood, the name hashed after Fowler, Noll & Vo), and when the last
+ * trial is in, the page's gain is set beside the library's, computed in this browser (k = 10, p = 4/5, m = 100, 2000
+ * trials, seed 7: 747/12500 in both). SE is the library's measure.stat.se. The fresh re-measure is the lab's own
+ * illustration, from a stream of its own ("lab.fresh").
  */
 import { block, row, mi, mn, mo, mt, says, sub, frac, paren } from '../mathml.js';
 
@@ -43,7 +45,7 @@ export default {
 	name: 'false gain from choosing', who: 'Smith & Winkler 2006',
 	headline: ['Choose the best,', 'and it looks better than it is.'],
 	lede: 'Candidates that are all equally good, measured with a little noise: the one you keep always measured high. Change how many you choose from, and how much you measure.',
-	idea: 'fastwsp\'s measure.stat.selection_gain(k, p, m, trials, seed) gives the false gain exactly: k candidates each right on a share p of m items, the best measured kept, averaged over the trials, minus p. It grows like √(2 ln k)·SE, where SE = √(p(1 − p)/m). The library\'s answer: choose among an aim part, score on a report part no choice has seen. Here the same draws run in the browser, trial by trial.',
+	idea: 'fastwsp\'s measure.stat.selection_gain(k, p, m, trials, seed) gives the false gain exactly: k candidates each right on a share p of m items, the best measured kept, averaged over the trials, minus p. It grows like √(2 ln k)·SE, where SE = √(p(1 − p)/m). The library\'s answer: choose among an aim part, score on a report part no choice has seen. Here the same draws run in the browser, trial by trial, and when the last one is in, the library\'s selectionGain, run in this browser too, gives its own gain beside the page\'s.',
 	mode: 'measure.stat · search.choose',
 	dur: DUR,
 	// where the film shows each of its blocks: one named in the address or chosen in the library starts there
@@ -146,6 +148,8 @@ export default {
 	},
 	// the gain, exact: Σ best / (m · trials) − p
 	gain() { return gainOf(S.run); },
+	// the standard error of p on m items, the library's
+	se() { return S.ctx.fw.measure.stat.se(`${A}/${Qd}`, S.run.m); },
 	frame(dt, ctx) {
 		if (!S.root || !S.run) return;
 		if (S.builtK !== S.k) this.build(ctx);
@@ -174,7 +178,11 @@ export default {
 		S.againEnds[0].position.set(x80, 3.6, 1.47); S.againEnds[1].position.set(xf, 3.6, 1.47);
 		for (const m of [S.againBar, ...S.againEnds]) m.setEnabled(S.fresh);
 		S.freshBar.position.set(3.6 + (fmean - 70) * 0.25, 0.24 + 3.36 / 2, 1.42); S.freshBar.setEnabled(S.fresh);
-		if (R.done === TRIALS && !S.doneShown) { S.doneShown = true; this.syncKnobs(); ctx.refresh(); }
+		if (R.done === TRIALS && !S.doneShown) {
+			// all trials in: the library's own gain for the same k, m and seed, beside the page's
+			S.doneShown = true; R.lib = ctx.fw.measure.stat.selectionGain(R.k, `${A}/${Qd}`, R.m, TRIALS, SEED)[0];
+			this.syncKnobs(); ctx.refresh();
+		}
 		const tick = `${Math.floor(R.done / 100)}:${S.fresh}`;
 		if (tick !== S.lastTick) { S.lastTick = tick; this.syncKnobs(); this.meanLabels(ctx, mean, fmean); ctx.refresh(); }
 	},
@@ -228,11 +236,12 @@ export default {
 	syncKnobs() {
 		const K = S.knobs; if (!K || !S.run) return;
 		K.k.set(S.k); K.m.set(S.m); K.fresh.set(S.fresh);
-		const R = S.run, g = this.gain(), se = Math.sqrt((A / Qd) * (1 - A / Qd) / R.m), bound = Math.sqrt(2 * Math.log(Math.max(1, R.k))) * se;
+		const R = S.run, g = this.gain(), se = this.se(), bound = Math.sqrt(2 * Math.log(Math.max(1, R.k))) * se;
 		const kept = R.done ? (R.kept / R.done / R.m) * 100 : 0, fresh = R.done ? (R.freshSum / R.done / R.m) * 100 : 0;
 		K.read.innerHTML = [
 			`${R.done} of ${TRIALS} trials · kept on average <b class="bad">${kept.toFixed(2)}</b> of 100${S.fresh ? ` · again: <b>${fresh.toFixed(2)}</b>` : ''}`,
 			`gain = <b>${g.num}/${g.den}</b> = ${(g.v * 100 >= 0 ? '+' : '')}${(g.v * 100).toFixed(3)} · bound +${(bound * 100).toFixed(2)}${R.done === TRIALS ? ' · all trials in' : ''}`,
+			...(R.lib ? [`the library's selectionGain: <b${R.lib === `${g.num}/${g.den}` ? '' : ' class="bad"'}>${R.lib}</b> ${R.lib === `${g.num}/${g.den}` ? '✓ the same' : '✗ not the same'}`] : []),
 			'<span>k, m · measure the kept one again</span>',
 		].join('<br>');
 	},
@@ -249,13 +258,13 @@ export default {
 		out.push(block(mi('gain'), mo('='), frac(row(mo('∑'), sub(mi('best'), mi('t'))), row(mi('m'), mo('·'), mi('T'))), mo('−'), mi('p')));
 		out.push(block(mi('gain'), mo('='), frac(mn(R.kept), row(mn(R.m), mo('·'), mn(done || 1))), mo('−'), frac(mn(A), mn(Qd)), mo('='), frac(mn(g.num), mn(g.den))));
 		out.push(says('how far it can go'));
-		out.push(block(mi('SE'), mo('='), m0sqrt(row(frac(row(mi('p'), paren(row(mn(1), mo('−'), mi('p')))), mi('m')))), mo('='), mn((Math.sqrt(0.16 / R.m)).toFixed(3))));
-		out.push(block(mi('gain'), mo('≲'), m0sqrt(row(mn(2), mi('ln'), mi('k'))), mo('·'), mi('SE'), mo('='), mn((Math.sqrt(2 * Math.log(Math.max(1, R.k))) * Math.sqrt(0.16 / R.m)).toFixed(4))));
+		out.push(block(mi('SE'), mo('='), m0sqrt(row(frac(row(mi('p'), paren(row(mn(1), mo('−'), mi('p')))), mi('m')))), mo('='), mn(this.se().toFixed(3))));
+		out.push(block(mi('gain'), mo('≲'), m0sqrt(row(mn(2), mi('ln'), mi('k'))), mo('·'), mi('SE'), mo('='), mn((Math.sqrt(2 * Math.log(Math.max(1, R.k))) * this.se()).toFixed(4))));
 		out.push(says(`k = ${R.k}, m = ${R.m}, p = 4/5, seed 7: ${done} of ${TRIALS} trials`));
 		return out;
 	},
 	focus() {},
-	probe: () => { const R = S.run, g = gainOf(R); return { k: S.k, m: S.m, fresh: S.fresh, done: R ? R.done : 0, kept: R ? R.kept : 0, gain: R && R.done ? `${g.num}/${g.den}` : null }; },
+	probe: () => { const R = S.run, g = gainOf(R); return { k: S.k, m: S.m, fresh: S.fresh, done: R ? R.done : 0, kept: R ? R.kept : 0, gain: R && R.done ? `${g.num}/${g.den}` : null, library: R && R.lib ? R.lib : null }; },
 
 	// ---------------------------------------------------------------- its likeness: columns, one taller and coral
 	emblem(W, node) {

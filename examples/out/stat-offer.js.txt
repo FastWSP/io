@@ -1,0 +1,5 @@
+k = 1: a right one among them 1/5, a random pick right 1/5
+k = 2: a right one among them 9/25, a random pick right 1/5
+k = 4: a right one among them 369/625, a random pick right 1/5
+k = 8: a right one among them 325089/390625, a random pick right 1/5
+cases of 1 right in 4, 2 in 4, 0 in 3: a random pick right 1/4

@@ -328,6 +328,7 @@ test('the systems: each one\'s numbers are the library\'s; its knobs and its wor
 	// the ledger: the library's fingerprints; an edit breaks the next link; re-forged, the head gives it away
 	await go('LEDGER-HASH-CHAIN');
 	await expect.poll(async () => (await probe(page)).hash.join(' ')).toBe('13334780 eee7ce33 5f07a111 466c19f3 d2404611 4cbd743c');
+	expect((await probe(page)).bytesSame, 'the page writes a record as the library\'s Ledger does, byte for byte').toBe(true);
 	await sysChip('the record', '2').click();
 	const sk = kn(page, 'the record', 'score');
 	await sk.focus(); await sk.press('End');
@@ -344,6 +345,9 @@ test('the systems: each one\'s numbers are the library\'s; its knobs and its wor
 	await sysChip('choose among', '10').click();
 	await expect.poll(async () => (await probe(page)).done, { timeout: 60000 }).toBe(2000);
 	expect((await probe(page)).gain).toBe('747/12500');
+	// and the library's own selectionGain, run in the browser when the last trial is in, says the same
+	await expect.poll(async () => (await probe(page)).library).toBe('747/12500');
+	await expect(page.locator('#knobs .readout')).toContainText("the library's selectionGain: 747/12500 ✓ the same");
 	expect(await page.evaluate(() => window.lab.maths())).toContain('12500');
 	// growing without forgetting: every Net2Net growth keeps all 65 points of the library's curve; a careless copy does not
 	await go('GROW-NET2WIDER');
@@ -381,6 +385,12 @@ test('the tools: those that work on the bench answer there; a fault planted, an 
 	for (const code of run) {
 		await page.evaluate((c) => window.lab.choose(c), code);
 		await expect(page.locator('#spec'), code).toContainText('on the bench, now');
+	}
+	// one that is not on the bench says where it runs: in JavaScript too exactly when the npm package has it
+	const off = REG.capabilities.filter((c) => !PG.tools.includes(c.code) && !WITH_PLACE.has(c.code));
+	for (const c of [off.find((x) => x.js), off.find((x) => !x.js)]) {
+		await page.evaluate((code) => window.lab.choose(code), c.code);
+		await expect(page.locator('#spec'), c.code).toContainText(c.js ? 'it runs in JavaScript, as in Python and Rust' : 'Not in the browser yet: it runs in Python and Rust');
 	}
 	const spec = page.locator('#spec');
 	await page.evaluate(() => window.lab.choose('FAULT-VARAM'));
