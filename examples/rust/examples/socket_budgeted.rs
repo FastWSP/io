@@ -2,7 +2,7 @@ use fastwsp::ground::edit::apply;
 use fastwsp::ground::gate::Candidate;
 use fastwsp::ground::net::Mode;
 use fastwsp::ground::seed::Seed;
-use fastwsp::host::socket::{budgeted, Answer, Oracle};
+use fastwsp::host::socket::{Answer, Session, Setting};
 use fastwsp::host::task::{Task, Verdict};
 use fastwsp::make::data::{from_rule, split, MINIMUM};
 use fastwsp::make::fault::{plant, Fault};
@@ -20,19 +20,22 @@ fn main() -> Result<(), Error> {
         "L1.W[3, :] *= 1/20\nL1.b[3] *= 1/20",
     ];
 
-    let mut programmer = |_: &[u8], oracle: &mut dyn Oracle| {
-        let mut scores = Vec::new();
-        for edit in edits {
-            let net = Candidate::from(&apply(&hot, edit).expect("the edit applies"));
-            scores.push(oracle.evaluate(&net).expect("a call is left").0);
-        }
-        let shown: Vec<String> = scores.iter().flatten().map(|s| s.to_string()).collect();
-        println!("aim scores {}", shown.join(" "));
-        let best = (0..edits.len()).max_by_key(|&i| scores[i]).unwrap_or(0);
-        Answer::Edit(edits[best].into())
-    };
-    let mut host = Host::new(&t, parts, Budget(5), None, Mode::Exact, None, None)?;
-    let out = budgeted(&task, &mut programmer, &mut host)?;
+    let host = Host::new(&t, parts, Budget(5), None, Mode::Exact, None, None)?;
+    let mut session = Session::start(Setting::Budgeted, &task, host)?;
+    let mut tickets = Vec::new();
+    for edit in edits {
+        tickets.push(session.offer(&Candidate::from(&apply(&hot, edit)?)));
+    }
+    let mut scores = Vec::new();
+    for ticket in tickets.iter().rev() {
+        scores.push(session.score(ticket)?.0);
+    }
+    scores.reverse();
+    let shown: Vec<String> = scores.iter().flatten().map(|s| s.to_string()).collect();
+    println!("aim scores {}", shown.join(" "));
+    let best = (0..edits.len()).max_by_key(|&i| scores[i]).unwrap_or(0);
+    let left = session.remaining();
+    let out = session.submit(Answer::Edit(edits[best].into()))?;
     if let Verdict::Repair {
         recovery: Some(recovery),
         edit,
@@ -41,6 +44,6 @@ fn main() -> Result<(), Error> {
     {
         println!("recovery {recovery}, edit {edit}, full {full}");
     }
-    println!("calls {}, left {}", out.calls, host.remaining());
+    println!("calls {}, left {left}", out.calls);
     Ok(())
 }

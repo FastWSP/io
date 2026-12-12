@@ -1,3 +1,4 @@
-shown 470 bytes, 0 calls left
-an object: edit -> recovery 1, full true, calls 0, view 1b3d9eca3502
-a closure: edit -> recovery 48/79, full false, calls 0, view 1b3d9eca3502
+shown 470 bytes in the setting once, 0 calls left
+one programmer: edit -> recovery 1, full true, calls 0, view 1b3d9eca3502
+shown 470 bytes in the setting once, 0 calls left
+another: edit -> recovery 48/79, full false, calls 0, view 1b3d9eca3502

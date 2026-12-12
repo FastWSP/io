@@ -296,14 +296,14 @@ test("no count of the library is typed into the source: each is read from the li
   assert.match(read("src/lab/scenes/bench.js"), /headline: \(\{ REG \}\) => \[REG \? `\$\{inWords\(REG\.capabilities\.length\)\} tools\.`/, "the bench's headline no longer counts the registry");
 });
 
-test("what the lab says the npm package lacks, the npm package at the pinned version lacks", async () => {
+test("what the lab and the JavaScript examples say the npm package lacks, the npm package at the pinned version lacks", async () => {
   // such a claim names the entry as JavaScript would call it, so it can be looked up in the package itself; when a
-  // release adds the entry, this fails until the lab uses it, or says what it does instead
+  // release adds the entry, this fails until the lab or the example uses it, or says what it does instead
   const api = await import("@fastwsp/fastwsp");
   const NAME = "[a-z]+(?:\\.[A-Za-z]+)+";
   const files = ["index.html", "lab/index.html", "notebook/index.html", "tools/pages.mjs"];
   const walk = (d) => { for (const n of readdirSync(join(root, d))) { const p = `${d}/${n}`; if (statSync(join(root, p)).isDirectory()) walk(p); else if (/\.(js|mjs|html)$/.test(n)) files.push(p); } };
-  walk("src/lab"); walk("src/site");
+  walk("src/lab"); walk("src/site"); walk("examples/js");
   const claims = [], loose = [];
   for (const f of files) {
     const text = read(f).replace(/\n\s*(?:\*|\/\/)\s*/g, " ");   // a comment's sentence, on one line

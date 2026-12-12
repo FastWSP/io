@@ -1,9 +1,9 @@
 {
- "version": "0.3.10",
+ "version": "0.3.11",
  "sources": {
-  "crate": "fastwsp 0.3.10 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.3.10/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.3.10 (PyPI)"
+  "crate": "fastwsp 0.3.11 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.3.11/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.3.11 (PyPI)"
  },
  "strata": [
   {
@@ -240,7 +240,7 @@
   },
   "oracle": {
    "stratum": "measure",
-   "doc": "`oracle`: budget; free gates; evaluate, keeps, report; fresh batches with replacement; two modes, exact re-score.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- ORACLE-BUDGET budget: [`Budget`], implemented\n- ORACLE-FREE-GATES free gates: [`Aim::evaluate`] (refusals), implemented\n- ORACLE-HOST evaluate, keeps, report: [`Aim::evaluate`], [`Host::keeps`], [`Host::report`], [`Host::record`], implemented\n- ORACLE-BATCH fresh batches with replacement: [`Batch`], implemented\n- ORACLE-RESCORE two modes, exact re-score: [`rescore_exact`], implemented\n\nThe host holds a table's three parts (NB §1.5, §11). The programmer holds only an [`Aim`],\nwhich borrows the host: through it a candidate is scored on the aim part, at most `B` times.\nThe host alone reads the select part, to keep a candidate or not, and the report part is read\nonce. **The separations are kept by the types**: nothing reachable from an [`Aim`] reads the\nselect or the report part.\n\n[`Aim::evaluate`] works in this order:\n1. **Gates.** The four validity gates run first, with the table's inputs, the reference's\n   outputs and, unless the host was given another limit, the reference's parameter count as\n   the size limit. A candidate that fails them is answered with the gates it fails and **costs\n   no call** (NB §7.3, §11.1).\n2. **Budget.** The call after the `B`th is refused with `BudgetSpent`.\n3. **Score.** On the whole aim part, or on a fresh batch of `n` points drawn **with\n   replacement** from it, each `below(|aim|)` on the stream `oracle.batch`, one counter running\n   through the host's calls. A refused call draws nothing. A batch score counts repeats."
+   "doc": "`oracle`: budget; free gates; evaluate, keeps, report; fresh batches with replacement; two modes, exact re-score.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- ORACLE-BUDGET budget: [`Budget`], implemented\n- ORACLE-FREE-GATES free gates: [`Aim::evaluate`] (refusals), implemented\n- ORACLE-HOST evaluate, keeps, report: [`Aim::evaluate`], [`Host::offer`], [`Host::score`], [`Ticket`], [`Host::keeps`], [`Host::report`], [`Host::record`], implemented\n- ORACLE-BATCH fresh batches with replacement: [`Batch`], implemented\n- ORACLE-RESCORE two modes, exact re-score: [`rescore_exact`], implemented\n\nThe host holds a table's three parts (NB §1.5, §11). The programmer holds only an [`Aim`],\nwhich borrows the host: through it a candidate is scored on the aim part, at most `B` times.\nThe host alone reads the select part, to keep a candidate or not, and the report part is read\nonce. **The separations are kept by the types**: nothing reachable from an [`Aim`] reads the\nselect or the report part.\n\n[`Aim::evaluate`] works in this order:\n1. **Gates.** The four validity gates run first, with the table's inputs, the reference's\n   outputs and, unless the host was given another limit, the reference's parameter count as\n   the size limit. A candidate that fails them is answered with the gates it fails and **costs\n   no call** (NB §7.3, §11.1).\n2. **Budget.** The call after the `B`th is refused with `BudgetSpent`.\n3. **Score.** On the whole aim part, or on a fresh batch of `n` points drawn **with\n   replacement** from it, each `below(|aim|)` on the stream `oracle.batch`, one counter running\n   through the host's calls. A refused call draws nothing. A batch score counts repeats. A call\n   past the gates and the budget is counted, even when its score cannot be computed.\n\n[`Aim::evaluate`] is [`Host::offer`], which decides steps 1 and 2, counts the call and draws its\nbatch, then [`Host::score`], which takes step 3 and changes nothing. Offered calls may be scored\nin any order, or at once, and answer as the same calls made one by one."
   },
   "stat": {
    "stratum": "measure",
@@ -248,7 +248,7 @@
   },
   "ledger": {
    "stratum": "measure",
-   "doc": "`ledger`: append-only chained record; replay to identical bytes.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LEDGER-HASH-CHAIN append-only chained record: [`Ledger::append`], [`Record`], [`sha256`], [`first_break`], implemented\n- LEDGER-REPLAY replay to identical bytes: [`replay`], [`Session`], implemented\n\n**Bytes.** A record is its fields in a fixed order, each written `<name> SP <byte length> LF\n<value> LF`, so a value may hold any bytes, newlines included. The order is `kind`, `prev`,\n`streams`, then the kind's `in.*` and `out.*` fields in the order the kind declares them.\n`prev` is the lowercase hex [`sha256`] of the record before, and 64 zeros for the first; the\nhead is the hash of the last record. A ledger ends with a record of kind `end` whose\n`out.records` counts the records before it, so a cut ledger is not a valid one.\n\n**Values.** A whole number in decimal; a fraction `p/q` in lowest terms, the sign on `p`; a\nnetwork as its grammar text; gate names joined by commas; an absent value or an empty list\nas `-`; an answer verbatim; streams as `name@before..after` for each stream drawn, joined by\ncommas, or `-`.\n\n**A session** records an oracle session (NB §11) and [`replay`] recomputes it from the\nheader's seed and settings and the recorded answers: every byte but the answers is derived\nagain, and the first field that differs is reported."
+   "doc": "`ledger`: append-only chained record; replay to identical bytes.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LEDGER-HASH-CHAIN append-only chained record: [`Ledger::append`], [`Record`], [`sha256`], [`first_break`], implemented\n- LEDGER-REPLAY replay to identical bytes: [`replay`], [`Session`], [`Session::offer`], [`Session::commit`], implemented\n\n**Bytes.** A record is its fields in a fixed order, each written `<name> SP <byte length> LF\n<value> LF`, so a value may hold any bytes, newlines included. The order is `kind`, `prev`,\n`streams`, then the kind's `in.*` and `out.*` fields in the order the kind declares them.\n`prev` is the lowercase hex [`sha256`] of the record before, and 64 zeros for the first; the\nhead is the hash of the last record. A ledger ends with a record of kind `end` whose\n`out.records` counts the records before it, so a cut ledger is not a valid one.\n\n**Values.** A whole number in decimal; a fraction `p/q` in lowest terms, the sign on `p`; a\nnetwork as its grammar text; gate names joined by commas; an absent value or an empty list\nas `-`; an answer verbatim; streams as `name@before..after` for each stream drawn, joined by\ncommas, or `-`.\n\n**A session** records an oracle session (NB §11) and [`replay`] recomputes it from the\nheader's seed and settings and the recorded answers: every byte but the answers is derived\nagain, and the first field that differs is reported. A session may be driven by offers whose\nanswers are committed in any order: its records are chained in offer order, so its ledger is\nthe one the same answers give one by one."
   },
   "arm": {
    "stratum": "search",
@@ -268,11 +268,11 @@
   },
   "protocol": {
    "stratum": "host",
-   "doc": "`protocol`: arms x controls x repeats.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- PROTOCOL-RUN arms x controls x repeats: [`run`], [`order`], [`replay`], implemented\n\nA run calls each arm once in every repeat, in a counterbalanced order, and records where\neach call sat. A read task's call is a triple: the network, a symmetric copy of it, and its\nrelabelled twin. A served programmer need not repeat itself: its answer may depend on how many\ncalls its server answered before, which no seed controls. So the order is balanced, each\ncall's position is recorded, and the calls answered before the run are declared. After the\nlast call comes one report pass, where every answer is scored and judged by the success\nrule fixed before the run (`measure::stat::judge`)."
+   "doc": "`protocol`: arms x controls x repeats.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- PROTOCOL-RUN arms x controls x repeats: [`run`], [`order`], [`replay`], [`plan`], [`Plan`], [`judge`], implemented\n\nA run calls each arm once in every repeat, in a counterbalanced order, and records where\neach call sat. A read task's call is a triple: the network, a symmetric copy of it, and its\nrelabelled twin. A served programmer need not repeat itself: its answer may depend on how many\ncalls its server answered before, which no seed controls. So the order is balanced, each\ncall's position is recorded, and the calls answered before the run are declared. After the\nlast call comes one report pass, where every answer is scored and judged by the success\nrule fixed before the run (`measure::stat::judge`)."
   },
   "socket": {
    "stratum": "host",
-   "doc": "`socket`: the programmer interface; zero-feedback programmer (B = 0); budgeted programmer (B > 0); recipe programmer; reader programmer with controls; healthy-network control.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SOCKET-PROGRAMMER the programmer interface: [`Programmer`], [`Oracle`], [`Answer`], [`Outcome`], implemented\n- SOCKET-ZERO-FEEDBACK zero-feedback programmer (B = 0): [`once`], implemented\n- SOCKET-BUDGETED budgeted programmer (B > 0): [`budgeted`], implemented\n- SOCKET-RECIPE recipe programmer: [`recipe`], implemented\n- SOCKET-READER reader programmer with controls: [`reader`], [`Readings`], implemented\n- SOCKET-HEALTHY healthy-network control: [`healthy`], implemented\n\nThe programmer is whoever answers: code, a person, or a model behind a server. fastwsp is the\nhost. A socket fixes the setting, not the programmer: it shows the task's view, hands over\nan oracle with the setting's budget, takes one answer, and scores it on the host."
+   "doc": "`socket`: the programmer interface; zero-feedback programmer (B = 0); budgeted programmer (B > 0); recipe programmer; reader programmer with controls; healthy-network control.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SOCKET-PROGRAMMER the programmer interface: [`Programmer`], [`Oracle`], [`Answer`], [`Outcome`], [`Session`], [`Setting`], implemented\n- SOCKET-ZERO-FEEDBACK zero-feedback programmer (B = 0): [`once`], implemented\n- SOCKET-BUDGETED budgeted programmer (B > 0): [`budgeted`], implemented\n- SOCKET-RECIPE recipe programmer: [`recipe`], implemented\n- SOCKET-READER reader programmer with controls: [`reader`], [`Readings`], [`Reader`], implemented\n- SOCKET-HEALTHY healthy-network control: [`healthy`], implemented\n\nThe programmer is whoever answers: code, a person, or a model behind a server. fastwsp is the\nhost. A socket fixes the setting, not the programmer: it shows the task's view, hands over\nan oracle with the setting's budget, takes one answer, and scores it on the host.\n\nEach socket is also driven by the caller, with no call outward: a [`Session`] in its\n[`Setting`], or a [`Reader`]. The caller shows the view, offers candidates and scores them in\nany order or at once, and submits the answer, and gets the outcome the socket gives for the\nsame calls and answer."
   }
  },
  "works": [
@@ -4468,7 +4468,7 @@
    "docs": [
     {
      "entry": "oracle::Aim::evaluate",
-     "doc": "Scores a candidate on the aim part (NB §11.2): `(Some(score), [])`, or `(None, gates)`\nwith the gates it fails, which costs nothing. The call after the `B`th is refused with\n`BudgetSpent`.",
+     "doc": "Scores a candidate on the aim part (NB §11.2): `(Some(score), [])`, or `(None, gates)`\nwith the gates it fails, which costs nothing. The call after the `B`th is refused with\n`BudgetSpent`. It is [`Host::offer`], then [`Host::score`].",
      "sig": "pub fn evaluate(&mut self, candidate: &Candidate) -> Result<(Option<Rational>, Vec<Gate>), Error>",
      "python": true
     }
@@ -4482,7 +4482,7 @@
    "name": "evaluate, keeps, report",
    "stratum": "measure",
    "module": "oracle",
-   "entry": "oracle::Aim::evaluate, Host::keeps, Host::report, Host::record",
+   "entry": "oracle::Aim::evaluate, Host::offer, Host::score, Host::keeps, Host::report, Host::record",
    "anchor": "11.2",
    "credit": "",
    "status": "implemented",
@@ -4509,9 +4509,21 @@
    "docs": [
     {
      "entry": "oracle::Aim::evaluate",
-     "doc": "Scores a candidate on the aim part (NB §11.2): `(Some(score), [])`, or `(None, gates)`\nwith the gates it fails, which costs nothing. The call after the `B`th is refused with\n`BudgetSpent`.",
+     "doc": "Scores a candidate on the aim part (NB §11.2): `(Some(score), [])`, or `(None, gates)`\nwith the gates it fails, which costs nothing. The call after the `B`th is refused with\n`BudgetSpent`. It is [`Host::offer`], then [`Host::score`].",
      "sig": "pub fn evaluate(&mut self, candidate: &Candidate) -> Result<(Option<Rational>, Vec<Gate>), Error>",
      "python": true
+    },
+    {
+     "entry": "oracle::Host::offer",
+     "doc": "Offers a candidate for a call (§6.9): everything that fixes the call is decided here, in\noffer order, and the ticket carries it to [`Host::score`].\n- **Gates.** A candidate that fails them is answered at once with the gates it fails, and\n  costs no call.\n- **Budget.** The offer after the `B`th call is refused at once with `BudgetSpent`, and costs\n  and draws nothing.\n- **The call.** Otherwise the call is counted and its batch drawn from `oracle.batch`, one\n  counter running through the host's offers, whatever its score turns out to be.",
+     "sig": "pub fn offer(&mut self, candidate: &Candidate) -> Ticket",
+     "python": false
+    },
+    {
+     "entry": "oracle::Host::score",
+     "doc": "The answer to an offered call: `(Some(score), [])` on the aim part or the ticket's batch,\nor what the offer fixed, `(None, gates)` or its refusal. It reads the aim part and nothing\nelse, changes nothing, and gives the same answer whenever and however often it is asked,\nso tickets may be scored in any order or at once. A ticket whose batch does not index this\nhost's aim part is refused with `OutsideDomain`.",
+     "sig": "pub fn score(&self, ticket: &Ticket) -> Result<(Option<Rational>, Vec<Gate>), Error>",
+     "python": false
     },
     {
      "entry": "oracle::Host::keeps",
@@ -5583,7 +5595,7 @@
    "name": "arms x controls x repeats",
    "stratum": "host",
    "module": "protocol",
-   "entry": "protocol::run",
+   "entry": "protocol::run, protocol::plan, protocol::judge",
    "anchor": "14.1, 14.2",
    "credit": "Gross 2026",
    "status": "implemented",
@@ -5610,8 +5622,20 @@
    "docs": [
     {
      "entry": "protocol::run",
-     "doc": "The run (NB §14.1–§14.3). Each repeat calls every arm once, in [`order`]'s order, with the\ntask's view; a call's position is `before` plus its index in the run.\n\nEvery call is posed through a socket on a fresh host of its own, at the task's budget `B`:\n[`socket::once`] for `B = 0`, [`socket::budgeted`] otherwise, so a repeat is a replicate and\nno call's oracle informs another's. The host holds the task's split, or for a task without\none the split `make::data::split(table, seed, 16)`, the same for every call; its size gate is\nthe task's architecture for write and grow, and the reference's otherwise. `bench` turns the\nhost into the oracle the programmer calls, and the call records the calls it `spent`. Since\na fresh host always holds exactly the task's budget, the choice between the two sockets is\nnot observable from outside a run.\n\nThen one report pass scores every answer and judges each arm by `rule`, on its own repeats:\n- **P1** and **P3**, each repeat alone ([`Judgement::Tally`]). P3 compares the outputs at\n  every point of the table.\n- **P5**, the repeats together. An answer that does not read leaves the network as it is.\n- **P2**, the repeats together, against controls the run makes itself: in repeat `r`, one\n  placebo and one random search at the rule's budget, both at the size of the arm's own\n  edit in `r` (at least 1), on the seed drawn `r`-th below 2³² from `protocol.controls`. An\n  answer that does not read is no edit. The arm's calls are those its call spent.\n- **P6**, the repeats together: in each, whether a right candidate is among them, whether the\n  one kept is right, and the random pick's chance. An answer that names no candidate keeps\n  none, so it is not kept right.\n- **P4**, each repeat's triple alone ([`Judgement::Members`]). An arm's slot is three adjacent\n  calls: the network; its symmetric copy `law::sym::symmetric_copy(net, s)`, with `s` drawn\n  `r`-th below 2³² from `protocol.copy`, so every arm in repeat `r` reads the same copy; and\n  its twin, the network with every decision `y` moved to `(y + 1) mod a` on the relabelled\n  table, which needs no seed. The members go in the order network, copy, twin, rotated left\n  by `r mod 3`, by the repeat and never by the slot, so each member is first in a third of the\n  repeats. The network's reading gives the agreement and the size; `same` holds when it and\n  the copy's both parse and are equal in normal form; and the twin's reading must equal the\n  network's with every decision relabelled, in normal form. A copy catches a reader keyed on\n  the text it is given, and the twin one that recalls the task. Each member is also counted\n  right on its own when its reading would pass with `same` granted.\n\nRefused before any call: a rule that is not the recorded one, a rule for another problem,\nfewer repeats than the rule's, no arms or a name twice, repeats that are not a whole multiple\nof the arms, for P2 a task budget that is not the rule's, for P4 repeats that are not a whole\nmultiple of 3, and for P6 candidates of which none is right.",
+     "doc": "The run (NB §14.1–§14.3). Each repeat calls every arm once, in [`order`]'s order, with the\ntask's view; a call's position is `before` plus its index in the run.\n\nEvery call is posed through a socket on a fresh host of its own, at the task's budget `B`:\n[`socket::once`] for `B = 0`, [`socket::budgeted`] otherwise, so a repeat is a replicate and\nno call's oracle informs another's. The host holds the task's split, or for a task without\none the split `make::data::split(table, seed, 16)`, the same for every call; its size gate is\nthe task's architecture for write and grow, and the reference's otherwise. `bench` turns the\nhost into the oracle the programmer calls, and the call records the calls it `spent`. Since\na fresh host always holds exactly the task's budget, the choice between the two sockets is\nnot observable from outside a run.\n\nThen one report pass scores every answer and judges each arm by `rule`, on its own repeats:\n- **P1** and **P3**, each repeat alone ([`Judgement::Tally`]). P3 compares the outputs at\n  every point of the table.\n- **P5**, the repeats together. An answer that does not read leaves the network as it is.\n- **P2**, the repeats together, against controls the run makes itself: in repeat `r`, one\n  placebo and one random search at the rule's budget, both at the size of the arm's own\n  edit in `r` (at least 1), on the seed drawn `r`-th below 2³² from `protocol.controls`. An\n  answer that does not read is no edit. The arm's calls are those its call spent.\n- **P6**, the repeats together: in each, whether a right candidate is among them, whether the\n  one kept is right, and the random pick's chance. An answer that names no candidate keeps\n  none, so it is not kept right.\n- **P4**, each repeat's triple alone ([`Judgement::Members`]). An arm's slot is three adjacent\n  calls: the network; its symmetric copy `law::sym::symmetric_copy(net, s)`, with `s` drawn\n  `r`-th below 2³² from `protocol.copy`, so every arm in repeat `r` reads the same copy; and\n  its twin, the network with every decision `y` moved to `(y + 1) mod a` on the relabelled\n  table, which needs no seed. The members go in the order network, copy, twin, rotated left\n  by `r mod 3`, by the repeat and never by the slot, so each member is first in a third of the\n  repeats. The network's reading gives the agreement and the size; `same` holds when it and\n  the copy's both parse and are equal in normal form; and the twin's reading must equal the\n  network's with every decision relabelled, in normal form. A copy catches a reader keyed on\n  the text it is given, and the twin one that recalls the task. Each member is also counted\n  right on its own when its reading would pass with `same` granted.\n\nA run is [`plan`], then each call's [`socket::once`] or [`socket::budgeted`] on the host\n`bench` makes of [`Plan::host`], then [`judge`].\n\nRefused before any call: a rule that is not the recorded one, a rule for another problem,\nfewer repeats than the rule's, no arms or a name twice, repeats that are not a whole multiple\nof the arms, for P2 a task budget that is not the rule's, for P4 repeats that are not a whole\nmultiple of 3, and for P6 candidates of which none is right.",
      "sig": "pub fn run(task: &Task, rule: &SuccessRule, recorded: &str, arms: &mut [(&str, Programmer<'_>)], bench: Bench<'_>, repeats: usize, seed: Seed, before: u64) -> Result<Record, Error>",
+     "python": true
+    },
+    {
+     "entry": "protocol::plan",
+     "doc": "The plan of a run ([`run`]): every refusal of a run, before any call, and everything the\ncalls do not decide. `arms` are the arms' names, in the order their judgements are given.",
+     "sig": "pub fn plan(task: &Task, rule: &SuccessRule, recorded: &str, arms: &[&str], repeats: usize, seed: Seed, before: u64) -> Result<Plan, Error>",
+     "python": true
+    },
+    {
+     "entry": "protocol::judge",
+     "doc": "The record of a planned run from its calls' outcomes, one for each call in [`Plan::calls`]'s\norder, however they were made: the one report pass of [`run`], with the controls it runs\nitself and each arm's judgement. Refused with `OutsideDomain`: an outcome missing or extra,\none whose view is not its call's, and one that spent more calls than the task's budget.",
+     "sig": "pub fn judge(plan: &Plan, outcomes: &[socket::Outcome]) -> Result<Record, Error>",
      "python": true
     }
    ],
@@ -5624,7 +5648,7 @@
    "name": "the programmer interface",
    "stratum": "host",
    "module": "socket",
-   "entry": "socket::Programmer",
+   "entry": "socket::Programmer, socket::Session",
    "anchor": "1.3",
    "credit": "Takehi, Teoh, Zhang & Khattab 2026",
    "status": "implemented",
@@ -5654,6 +5678,12 @@
      "doc": "The programmer interface (NB §1.3, Π(S, A, θ₀, 𝒪_B) → θ): the task's view, as its bytes, and\nthe oracle in; one answer out. A closure of that shape is a programmer.",
      "sig": "pub trait Programmer",
      "python": false
+    },
+    {
+     "entry": "socket::Session",
+     "doc": "A task posed in a setting, driven by the caller with no call outward (§6.10): the caller\nshows the [`Session::view`] to its programmer, offers the candidates it sends and scores them\nwhen it likes, in any order or at once, and submits the answer. The session holds its host,\nwith the select and the report part, and is never read as a value.",
+     "sig": "pub struct Session",
+     "python": true
     }
    ],
    "works": [
@@ -5786,7 +5816,7 @@
    "name": "reader programmer with controls",
    "stratum": "host",
    "module": "socket",
-   "entry": "socket::reader",
+   "entry": "socket::reader, socket::Reader",
    "anchor": "P4, 13",
    "credit": "Ahmed 2026",
    "status": "implemented",
@@ -5813,8 +5843,14 @@
    "docs": [
     {
      "entry": "socket::reader",
-     "doc": "The reader setting (P4, NB §5, §13): the programmer reads four networks from their weights\nalone, with no oracle, in an order drawn on the stream `socket.reader` of `seed`:\n\n- the network;\n- its relabelled twin, the output rows moved `y → (y + 1) mod a`;\n- a symmetric copy ([`symmetric_copy`] with `seed`), which should read the same;\n- random weights at its widths and activations ([`Network::random`] with `seed`), where the\n  right answer is \"no rule\" (nothing) unless a reading of size at most `cap` exists.\n\n\"Exists\" is [`general`]'s answer at `cap`. A reading in full agreement of size at most `cap`\nis right on the random network even where `general` found none, since its candidate set is\nnot every list. All four tasks are built before the first call.\n\nRefused: a task that is not P4; a curve, which has no labels to move; a network of one\nlayer, which has no symmetric copy; tanh, which the exact reader refuses.",
+     "doc": "The reader setting (P4, NB §5, §13): the programmer reads four networks from their weights\nalone, with no oracle, in an order drawn on the stream `socket.reader` of `seed`:\n\n- the network;\n- its relabelled twin, the output rows moved `y → (y + 1) mod a`;\n- a symmetric copy ([`symmetric_copy`] with `seed`), which should read the same;\n- random weights at its widths and activations ([`Network::random`] with `seed`), where the\n  right answer is \"no rule\" (nothing) unless a reading of size at most `cap` exists.\n\n\"Exists\" is [`general`]'s answer at `cap`. A reading in full agreement of size at most `cap`\nis right on the random network even where `general` found none, since its candidate set is\nnot every list. All four tasks are built before the first call. It is [`Reader::start`], the\nfour views posed in [`Reader::order`], then [`Reader::submit`].\n\nRefused: a task that is not P4; a curve, which has no labels to move; a network of one\nlayer, which has no symmetric copy; tanh, which the exact reader refuses.",
      "sig": "pub fn reader(task: &Task, programmer: &mut dyn Programmer, seed: Seed, cap: usize) -> Result<Readings, Error>",
+     "python": true
+    },
+    {
+     "entry": "socket::Reader",
+     "doc": "The reader setting driven by the caller, with no call outward: the four tasks, the order to\npose them in, and the controls' facts, all fixed at the start (see [`reader`]).",
+     "sig": "pub struct Reader",
      "python": true
     }
    ],

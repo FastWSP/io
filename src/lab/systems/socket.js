@@ -5,8 +5,10 @@
  * decides right, a coin a question, within a budget B; then it sends one answer, which the library scores (host.task.score)
  * on the report points. With B = 0 the answer goes blind. A healthy network posed as broken is the control for a programmer
  * that always edits; offer and choice say whether a right network was among the candidates and whether it was kept.
- * The socket itself is the library's Rust and Python (socket::Programmer); here its loop is played over host.task, a short
- * script playing the programmer in the film, the visitor in yours. Every score is the library's own.
+ * The socket is the library's, from its npm package: each question to the oracle is a call offered to a socket session
+ * (host.socket.Session) and scored by it, and the one answer is submitted to a session posed in its setting, B = 0 or a
+ * budget, or healthy for P5. The programmer is a short script in the film and the visitor in yours; the count of calls
+ * asked is the page's. Every score is the library's own.
  */
 import { block, row, mi, mn, mo, mt, says, sub, frac } from '../mathml.js';
 import { toNum, fmt, share } from './kit.js';
@@ -58,8 +60,8 @@ export default {
 	name: 'the programmer\'s socket', who: 'Takehi, Teoh, Zhang & Khattab 2026',
 	headline: ['Six problems,', 'one socket each.'],
 	lede: 'Six problems, each a socket on a switchboard. A programmer plugs in, is handed the problem\'s view and a budget of oracle calls, and sends one answer, which the library scores.',
-	idea: 'fastwsp poses its six problems (host.task, NB §5) to a programmer through one socket (socket::Programmer; Takehi, Teoh, Zhang & Khattab 2026). A person or a model is handed the problem\'s view, never the rule, and may ask an oracle how many aim points its answer decides right, within a budget of calls (oracle::Budget); then it sends one answer, scored on the report points. With B = 0 the answer goes blind. A healthy network posed as if broken is the control that catches a programmer who always edits (Varam, Aminosharieh Najafi & Atienza 2026), and offer and choice (stat::offer) tell whether a right answer was among the candidates and whether it was kept. The socket is the library\'s Rust and Python; here its loop is played over host.task, by a short script in the film and by you in yours.',
-	mode: 'host.task · socket',
+	idea: 'fastwsp poses its six problems (host.task, NB §5) to a programmer through one socket (socket::Programmer; Takehi, Teoh, Zhang & Khattab 2026). A person or a model is handed the problem\'s view, never the rule, and may ask an oracle how many aim points its answer decides right, within a budget of calls (oracle::Budget); then it sends one answer, scored on the report points. With B = 0 the answer goes blind. A healthy network posed as if broken is the control that catches a programmer who always edits (Varam, Aminosharieh Najafi & Atienza 2026), and offer and choice (stat::offer) tell whether a right answer was among the candidates and whether it was kept. The socket is the library\'s session (host.socket.Session), run in this browser: each question to the oracle is a call it is offered and scores, and the one answer is submitted to it in its setting, by a short script in the film and by you in yours.',
+	mode: 'host.task · host.socket',
 	dur: DUR,
 	// where the film shows each of its blocks: one named in the address or chosen in the library starts there
 	starts: { 'SOCKET-PROGRAMMER': 7, 'TASK-PROBLEMS': 0, 'ORACLE-BUDGET': 13, 'SOCKET-BUDGETED': 18, 'SOCKET-ZERO-FEEDBACK': 27, 'SOCKET-HEALTHY': 32, 'STAT-OFFER': 40 },
@@ -132,7 +134,7 @@ export default {
 		const card = B.MeshBuilder.CreateBox('sock-card', { width: 8.4, height: 1.3, depth: 0.04 }, W.scene);
 		card.parent = tk; card.material = W.mat('sock-card', () => (W.dark ? new B.Color3(0.84, 0.8, 0.72) : new B.Color3(0.97, 0.95, 0.9)), 1, W.dark ? 0.12 : 0.4); card.metadata = { ticket: true };
 		W.glow.addExcludedMesh(card);
-		W.label('the library\'s score · host.task.score', 0.3, new B.Color3(0.45, 0.4, 0.34), tk, new B.Vector3(-4, 0.42, -0.04), { align: 'left' });
+		W.label('the library\'s score · host.socket.Session', 0.3, new B.Color3(0.45, 0.4, 0.34), tk, new B.Vector3(-4, 0.42, -0.04), { align: 'left' });
 		S.ticket = tk; S.dyn = null;
 		this.paint(ctx);
 	},
@@ -162,25 +164,33 @@ export default {
 		};
 		const cands = [f2, f1, ref, f3];
 		S.texts = { P1: { ref: g.text.render(ref), refuel: g.text.render(zr), zeros: g.text.render(z) }, P3: { silent: grown([0, 0, 0]), loud: grown([1, 0, 0]), same: g.text.render(ref) } };
-		S.tasks = {
-			P1: fw.host.task.Task.write(T, [T.features, T.classes], arch, P, BUDGET),
-			P2: fw.host.task.Task.repair(T, f1, BUDGET, split),
-			P3: fw.host.task.Task.grow(T, ref, `arch 3-7-${ref.widths.map(Number).slice(2).join('-')} ${ref.acts.join(' ')}`, BUDGET),
-			P4: fw.host.task.Task.read(T, ref),
-			P5: fw.host.task.Task.healthy(T, ref, BUDGET),
-			P6: fw.host.task.Task.choose(T, cands, BUDGET),
-		};
+		// each problem posed twice: with the budget, and at B = 0, where the view says so
+		const growArch = `arch 3-7-${ref.widths.map(Number).slice(2).join('-')} ${ref.acts.join(' ')}`, Tk = fw.host.task.Task;
+		const pose = (b) => ({ P1: Tk.write(T, [T.features, T.classes], arch, P, b), P2: Tk.repair(T, f1, b, split), P3: Tk.grow(T, ref, growArch, b),
+			P4: Tk.read(T, ref), P5: Tk.healthy(T, ref, b), P6: Tk.choose(T, cands, b) });
+		S.tasks = pose(BUDGET); S.tasks0 = pose(0);
+		// a grown network is judged by the grow task's size, as the library's protocol does (protocol.Plan's host)
+		S.opts = { P3: { maxParams: growArch.split(' ')[1].split('-').map(Number).reduce((s, n, i, w) => (i ? s + (w[i - 1] + 1) * n : 0), 0) } };
+		S.T = T; S.split = split;
 		S.posed = { P2: f1, P5: ref };
 		S.lastB = { P2: f1.layers()[f1.layers().length - 1][1].map(Number), P5: L[L.length - 1][1].map(Number) };
 		S.lastName = ref.names[ref.names.length - 1];
 		S.cands = cands; S.aimPts = split.aim; S.nAim = S.aimPts.length; S.names = { classes: T.classes, features: T.features };
 		S.own = [T, split, z, zr, f1, f2, f3, ref];
-		S.memo = new Map();
+		S.memo = new Map(); S.judged = new Map();
 	},
 	drop() {
-		for (const t of Object.values(S.tasks || {})) t.free();
+		for (const t of [...Object.values(S.tasks || {}), ...Object.values(S.tasks0 || {})]) t.free();
 		for (const o of S.own || []) o.free();
-		S.tasks = null; S.own = null; S.posed = null; S.cands = null;
+		S.tasks = null; S.tasks0 = null; S.own = null; S.posed = null; S.cands = null; S.T = null; S.split = null;
+	},
+	// the task as posed: at B = 0 when there is no feedback; a reading has no oracle either way
+	posedTask(p, fb = S.fb) { return (fb || p === 'P4' ? S.tasks : S.tasks0)[p]; },
+	// the library's socket session for problem p, in its setting: healthy for P5, once at B = 0 and for a reading, else budgeted
+	session(p, fb = S.fb) {
+		const on = fb && p !== 'P4', fw = S.ctx.fw, b = new fw.measure.oracle.Budget(on ? BUDGET : 0);
+		try { return new fw.host.socket.Session(p === 'P5' ? 'healthy' : on ? 'budgeted' : 'once', this.posedTask(p, fb), S.T, S.split, b, S.opts[p] || {}); }
+		finally { b.free(); }
 	},
 	// what the programmer sends: a text, an edit, or an index
 	answer(p = S.prob) {
@@ -190,26 +200,41 @@ export default {
 		if (p === 'P6') return a;
 		return a.v === S.lastB[p][a.row] ? '' : `${S.lastName}.b[${a.row}] = ${a.v}`;
 	},
-	// the oracle: how many aim points the answer decides right (a reading has none)
+	// the oracle: how many aim points the answer decides right (a reading has none). One call, offered to the library's
+	// session and scored by it: its score is the share of the aim points, so the count is that share of them
 	aim(p = S.prob) {
 		if (!p || p === 'P4') return null;
 		const key = `${p}:${JSON.stringify(S.ans[p])}`;
 		if (S.memo.has(key)) return S.memo.get(key);
 		const g = S.ctx.fw.ground, a = this.answer(p);
-		let net = null, mine = false, v = null;
+		let net = null, mine = false, v = null, sess = null, ticket = null;
 		try {
 			if (p === 'P6') net = S.cands[a];
 			else if (p === 'P2' || p === 'P5') { if (a) { net = g.edit.apply(S.posed[p], a); mine = true; } else net = S.posed[p]; }
-			else { net = g.text.parse(a); mine = true; }
-			v = 0; for (const [x, y] of S.aimPts) if (Number(g.net.decide(net, x)) === Number(y)) v++;
+			sess = this.session(p, true); ticket = sess.offer(net || a);
+			const [score] = sess.score(ticket);
+			if (score != null) { const [n, d = '1'] = String(score).split('/'); v = (Number(n) * S.nAim) / Number(d); }
 		} catch (e) { v = null; }
+		if (ticket) ticket.free();
+		if (sess) sess.free();
 		if (mine && net) net.free();
 		S.memo.set(key, v);
 		return v;
 	},
-	// the library's score, and a reading of it
+	// the library's score: the one answer, submitted to a session in its setting, and a reading of it
+	judge(p = S.prob) {
+		const key = `${p}:${S.fb}:${JSON.stringify(S.ans[p])}`;
+		if (!S.judged.has(key)) {
+			const sess = this.session(p);
+			try { const setting = sess.setting, out = sess.submit(this.answer(p)); S.judged.set(key, { s: out.verdict, setting }); out.free(); } finally { sess.free(); }
+		}
+		return S.judged.get(key);
+	},
 	score(p = S.prob) {
-		const s = S.ctx.fw.host.task.score(S.tasks[p], this.answer(p));
+		const { s, setting } = this.judge(p), r = this.read(p, s);
+		return { ...r, setting };
+	},
+	read(p, s) {
 		if (s[0] === 'refused') return { s, text: `refused: ${[].concat(s[1]).join(', ')}`, good: false };
 		const yes = (b) => (b ? '✓' : '✗');
 		if (p === 'P1') return { s, text: `agrees ${fmt(s[0])} · ${s[1]} numbers not zero`, good: s[0] === '1' && s[2] };
@@ -237,7 +262,7 @@ export default {
 		// the view, written on the board
 		const vp = i >= 0 ? S.prob : S.cycle > 0 ? PROBS[S.cycle - 1][0] : null;
 		if (vp) {
-			const v = S.ctx.fw.host.task.view(S.tasks[vp]).filter(([k]) => !/^network$|^candidate|^rule$/.test(k) && k !== 'task');
+			const v = S.ctx.fw.host.task.view(this.posedTask(vp)).filter(([k]) => !/^network$|^candidate|^rule$/.test(k) && k !== 'task');
 			const k = PROBS.findIndex(([p]) => p === vp);
 			W.label(`${vp} · ${PROBS[k][1]}`, 0.52, CREAM, D, new B.Vector3(-4.7, 6.45, FACE - 0.05), { weight: 700 });
 			W.label(PROBS[k][2], 0.32, CREAM2, D, new B.Vector3(-4.7, 6.0, FACE - 0.05));
@@ -361,7 +386,7 @@ export default {
 		if (md.coin) return `an oracle call: one of B = ${BUDGET}${S.fb ? ` · ${S.calls} spent` : ''}`;
 		if (md.oracle) return `<b>the oracle</b>: how many of the ${S.nAim} aim points the answer decides right. Never the report points, which the score is judged on`;
 		if (md.plug) return '<b>the programmer</b>: a person or a model. Here a script in the film, and you in yours';
-		if (md.ticket) return S.res ? `host.task.score: <b>${S.res.text}</b><br>${JSON.stringify(S.res.s)}` : 'the library scores the one answer sent';
+		if (md.ticket) return S.res ? `the session's verdict, in the setting ${S.res.setting}: <b>${S.res.text}</b><br>${JSON.stringify(S.res.s)}` : 'the library scores the one answer sent';
 		return null;
 	},
 	tap(p, ctx) {
@@ -385,13 +410,13 @@ export default {
 	},
 	code() {
 		const p = S.prob || 'P2';
-		const v = S.ctx.fw.host.task.view(S.tasks[p]).map(([k, x]) => `${k}: ${String(x).includes('\n') ? `\n${x}` : x}`).join('\n');
+		const v = S.ctx.fw.host.task.view(this.posedTask(p)).map(([k, x]) => `${k}: ${String(x).includes('\n') ? `\n${x}` : x}`).join('\n');
 		const a = this.answer(p);
 		return { tabs: [{ id: 'view', label: `${p}'s view`, text: v, lang: 'text' }, { id: 'answer', label: 'the answer', text: p === 'P6' ? `keep candidate-${a}` : a || '(no edit)', lang: 'text' }],
-			note: 'What the programmer is handed (host.task.view), and the one answer it sends back, which host.task.score judges.' };
+			note: 'What the programmer is handed (host.task.view), and the one answer it sends back, which the library\'s socket session judges (host.socket.Session, submit).' };
 	},
 	focus() {},
-	probe() { return { prob: S.prob, fb: S.fb, calls: S.calls, asked: S.asked, sent: S.sent, answer: S.prob ? this.answer() : null, aim: S.asked && this.oracleHere() ? this.aim() : null, score: S.res ? S.res.s : null, text: S.res ? S.res.text : null, good: S.res ? S.res.good : null, coins: S.coins ? S.coins.filter((c) => c.isEnabled()).length : 0 }; },
+	probe() { return { prob: S.prob, fb: S.fb, calls: S.calls, asked: S.asked, sent: S.sent, answer: S.prob ? this.answer() : null, aim: S.asked && this.oracleHere() ? this.aim() : null, score: S.res ? S.res.s : null, text: S.res ? S.res.text : null, good: S.res ? S.res.good : null, setting: S.res ? S.res.setting : null, coins: S.coins ? S.coins.filter((c) => c.isEnabled()).length : 0 }; },
 
 	// ---------------------------------------------------------------- its likeness: a board of six sockets, one plugged
 	emblem(W, node) {

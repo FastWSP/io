@@ -1,7 +1,7 @@
 use fastwsp::ground::net::Mode;
 use fastwsp::ground::seed::Seed;
 use fastwsp::ground::text::{render, Digits, Layout};
-use fastwsp::host::socket::{recipe, Answer, Oracle};
+use fastwsp::host::socket::{Answer, Session, Setting};
 use fastwsp::host::task::{Task, Verdict};
 use fastwsp::make::build::Recipe;
 use fastwsp::make::data::{from_rule, split, MINIMUM};
@@ -19,8 +19,7 @@ fn main() -> Result<(), Error> {
     let d5 = Recipe::parse(&d5)?;
     println!("{}, {} characters", d5.name(), d5.length());
 
-    let mut cook = |_: &[u8], _: &mut dyn Oracle| Answer::Recipe(d5.clone());
-    let out = recipe(&task, &mut cook, &mut host()?)?;
+    let out = Session::start(Setting::Recipe, &task, host()?)?.submit(Answer::Recipe(d5))?;
     let form = out.answer.form();
     if let Verdict::Write {
         right,
@@ -31,8 +30,7 @@ fn main() -> Result<(), Error> {
         println!("{form} -> right {right}, used {used}, within {within}");
     }
     let network = render(&t.reference, Layout::Dense, Digits::Exact);
-    let mut write = |_: &[u8], _: &mut dyn Oracle| Answer::Network(network.clone());
-    let out = recipe(&task, &mut write, &mut host()?)?;
+    let out = Session::start(Setting::Recipe, &task, host()?)?.submit(Answer::Network(network))?;
     if let Verdict::Refused(reasons) = out.verdict {
         println!("{} -> refused: {}", out.answer.form(), reasons.join(", "));
     }

@@ -1,0 +1,6 @@
+order [[1, 0], [0, 1], [1, 0], [0, 1]] calls 8
+fix success: recovery 1, placebo -13/92, over search 85/92
+blank failed: recovery 0, placebo -5/46, over search -7/92
+  floor: mean recovery 0 under 1/2
+  over-placebo: mean recovery 0 not 1/4 above the placebo's -5/46
+  over-search: mean paired difference -7/92, variance of the mean 49/8464, not above by 2 standard errors

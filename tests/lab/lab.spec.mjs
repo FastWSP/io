@@ -467,13 +467,14 @@ test('the second ring: scale, press, gatehouse, field, lectern, arms, socket; th
 	p = await push('run it');
 	expect(p.done).toBeLessThan(25);
 	await expect.poll(async () => (await probe(page)).done, { timeout: 15000 }).toBe(25);
-	// the socket: with feedback, four calls and R = 1; blind, R = 48/79; the healthy one left alone; the right one kept
+	// the socket: with feedback, four calls and R = 1; blind, R = 48/79; the healthy one left alone; the right one kept.
+	// Every verdict is the library's socket session's, submitted in the setting the socket poses (host.socket.Session)
 	p = await at('SOCKET-PROGRAMMER', 25.6);
-	expect([p.prob, p.calls, p.answer, p.aim, p.score, p.coins]).toEqual(['P2', 4, 'L3.b[0] = 1', 255, ['1', '1/57', true], 46]);
+	expect([p.prob, p.calls, p.answer, p.aim, p.score, p.coins, p.setting]).toEqual(['P2', 4, 'L3.b[0] = 1', 255, ['1', '1/57', true], 46, 'budgeted']);
 	p = await at('SOCKET-ZERO-FEEDBACK', 29);
-	expect([p.fb, p.answer, p.score, p.coins]).toEqual([false, 'L3.b[0] = 3', ['48/79', '1/57', false], 0]);
+	expect([p.fb, p.answer, p.score, p.coins, p.setting]).toEqual([false, 'L3.b[0] = 3', ['48/79', '1/57', false], 0, 'once']);
 	p = await at('SOCKET-HEALTHY', 38);
-	expect([p.prob, p.answer, p.score]).toEqual(['P5', 'L3.b[1] = -1', [false, '147/512']]);
+	expect([p.prob, p.answer, p.score, p.setting]).toEqual(['P5', 'L3.b[1] = -1', [false, '147/512'], 'healthy']);
 	p = await pick('B = 50');
 	await pick('P5 healthy');
 	p = await push('ask the oracle');
@@ -482,16 +483,16 @@ test('the second ring: scale, press, gatehouse, field, lectern, arms, socket; th
 	p = await push('ask the oracle');
 	expect([p.answer, p.calls, p.aim, p.coins], 'put back').toEqual(['', 2, 255, 48]);
 	p = await push('send it');
-	expect(p.score).toEqual([true, '0']);
+	expect([p.score, p.setting]).toEqual([[true, '0'], 'healthy']);
 	await pick('P6 choose');
 	await pick('network 3');
 	p = await push('send it');
-	expect(p.score).toEqual([true, true, '1/4']);
+	expect([p.score, p.setting]).toEqual([[true, true, '1/4'], 'budgeted']);
 	await pick('P4 read');
 	p = await push('ask the oracle');
 	expect([p.calls, p.aim], 'a reading has no oracle').toEqual([0, null]);
 	p = await push('send it');
-	expect(p.score).toEqual(['1', 4]);
+	expect([p.score, p.setting]).toEqual([['1', 4], 'once']);
 	for (const e of errs) expect(e).toEqual([]);
 });
 

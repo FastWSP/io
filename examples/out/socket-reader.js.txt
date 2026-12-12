@@ -1,0 +1,4 @@
+recall, in the order random, twin, copy, network
+  network 1, twin 0, copy same true, random right false
+nothing, in the order random, twin, copy, network
+  network refused, twin refused, copy same false, random right true
