@@ -386,9 +386,12 @@ test('the tools: those that work on the bench answer there; a fault planted, an 
 		await page.evaluate((c) => window.lab.choose(c), code);
 		await expect(page.locator('#spec'), code).toContainText('on the bench, now');
 	}
-	// one that is not on the bench says where it runs: in JavaScript too exactly when the npm package has it
+	// one that is not on the bench says where it runs: in JavaScript too exactly when the npm package has it (since
+	// 0.4.7 every algorithm has its JavaScript, so there may be none that runs only in Python and Rust)
 	const off = REG.capabilities.filter((c) => !PG.tools.includes(c.code) && !WITH_PLACE.has(c.code));
-	for (const c of [off.find((x) => x.js), off.find((x) => !x.js)]) {
+	const ask = [off.find((x) => x.js), off.find((x) => !x.js)].filter(Boolean);
+	expect(ask.length, 'an algorithm off the bench, to ask where it runs').toBeGreaterThan(0);
+	for (const c of ask) {
 		await page.evaluate((code) => window.lab.choose(code), c.code);
 		await expect(page.locator('#spec'), c.code).toContainText(c.js ? 'it runs in JavaScript, as in Python and Rust' : 'Not in the browser yet: it runs in Python and Rust');
 	}

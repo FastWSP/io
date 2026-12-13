@@ -117,16 +117,6 @@ const playOf = (c) => {
     return { kind: "tool", href: `/lab/?block=${c.code}`, title: "On the bench", what: "The library poses a problem and hands you a network. Use this algorithm on it as a tool, turn the network's numbers with the knobs, and the library scores your answer exactly." };
   return null;
 };
-// how to call it: Rust from the crate's source, Python as PyPI's package has it, JavaScript when the npm package has it
-const camel = (s) => s.replace(/_([a-z0-9])/g, (_, x) => x.toUpperCase());
-const jsOf = (c, entry) => {
-  const [mod, ...path] = entry.split("::");
-  let o = api[c.stratum]?.[mod];
-  if (!o) return null;
-  const names = [];
-  for (const p of path) { const n = /^[A-Z]/.test(p) ? p : camel(p); if (!(n in o)) return names.length ? `${c.stratum}.${mod}.${names.join(".")}` : null; o = o[n]; names.push(n); }
-  return `${c.stratum}.${mod}.${names.join(".")}`;
-};
 const anchorText = (a) => a.split(", ").map((x) => x.replace(/^ext (.*)$/, "an extension of §$1").replace(/^(\d[\d.]*)$/, "§$1").replace(/^P(\d)$/, "problem P$1")).join(", ");
 const chapterOf = (a) => { const m = a.match(/(?:^|\s)(\d+)(?:\.|$|,)/); return m ? +m[1] : null; };
 

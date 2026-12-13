@@ -48,7 +48,13 @@ if (check) {
   const L = JSON.parse(readFileSync(join(root, "src", "data", "library.json"), "utf8"));
   const api = await import("@fastwsp/fastwsp");
   const camel = (x) => x.replace(/_([a-z0-9])/g, (_, y) => y.toUpperCase());
-  const inJs = (c) => c.docs.some((d) => { const [mod, first] = d.entry.split("::"); const o = api[c.stratum]?.[mod]; return !!o && (/^[A-Z]/.test(first) ? first : camel(first)) in o; });
+  // a Rust enum the npm package takes as a string, its variant's name, in the class it sets up: socket::Setting::Healthy
+  // is new host.socket.Session("healthy", ...)
+  const AS_TEXT = { "socket::Setting": "Session" };
+  const inJs = (c) => c.docs.some((d) => {
+    const [mod, first] = d.entry.split("::"), o = api[c.stratum]?.[mod];
+    return !!o && (AS_TEXT[`${mod}::${first}`] || (/^[A-Z]/.test(first) ? first : camel(first))) in o;
+  });
   for (const c of L.capabilities) {
     const s = c.code.toLowerCase();
     const want = [["py", join(ex, "python", `${s}.py`)], ["rs", join(ex, "rust", "examples", `${s.replace(/-/g, "_")}.rs`)], ...(inJs(c) ? [["js", join(ex, "js", `${s}.mjs`)]] : [])];

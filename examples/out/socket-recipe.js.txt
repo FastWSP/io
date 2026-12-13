@@ -1,0 +1,3 @@
+compile_rules, 118 characters
+recipe -> right 1, used 26, within true
+network -> refused: not a recipe

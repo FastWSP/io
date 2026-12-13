@@ -1,0 +1,2 @@
+leave it: nothing -> unchanged true, damage 0
+nudge: edit -> unchanged false, damage 15/512

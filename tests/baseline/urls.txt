@@ -144,4 +144,8 @@
 /wspds/wspds-0.4.1.csv
 /wspds/wspds-0.4.2.csv
 /wspds/wspds-0.4.3.csv
+/wspds/wspds-0.4.4.csv
+/wspds/wspds-0.4.5.csv
+/wspds/wspds-0.4.6.csv
+/wspds/wspds-0.4.7.csv
 /wspds/wspds.json
