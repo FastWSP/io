@@ -1,6 +1,6 @@
-//! Prints the fastwsp crate's capability index as JSON: its version, the seven strata, the five bands, the 91
-//! capabilities with each part of their Core Determinism Score, and the notebook's check groups. Nothing here is
-//! computed: every value is the crate's own (fastwsp::registry).
+//! Prints the fastwsp crate's capability index as JSON: its version, the seven strata, the five bands, the
+//! capabilities with each part of their Core Determinism Score and the published method each computes and how,
+//! and the notebook's check groups. Nothing here is computed: every value is the crate's own (fastwsp::registry).
 use fastwsp::registry::{Band, Stratum, CAPABILITIES, CONFORMANCE, NOTEBOOK_CHECKS};
 
 fn s(v: &str) -> String {
@@ -44,7 +44,7 @@ fn main() {
         .iter()
         .map(|c| {
             format!(
-                "{{\"code\":{},\"name\":{},\"stratum\":{},\"module\":{},\"entry\":{},\"anchor\":{},\"credit\":{},\"status\":{},\"extension\":{},\"cds\":{},\"band\":{},\"g\":{{\"points\":{},\"word\":{},\"letter\":{}}},\"k\":{{\"points\":{},\"word\":{}}},\"c\":{{\"points\":{},\"word\":{}}},\"s\":{{\"points\":{},\"word\":{}}}}}",
+                "{{\"code\":{},\"name\":{},\"stratum\":{},\"module\":{},\"entry\":{},\"anchor\":{},\"credit\":{},\"method\":{},\"relation\":{},\"departure\":{},\"status\":{},\"extension\":{},\"cds\":{},\"band\":{},\"g\":{{\"points\":{},\"word\":{},\"letter\":{}}},\"k\":{{\"points\":{},\"word\":{}}},\"c\":{{\"points\":{},\"word\":{}}},\"s\":{{\"points\":{},\"word\":{}}}}}",
                 s(c.code),
                 s(c.name),
                 s(c.stratum.name()),
@@ -52,6 +52,9 @@ fn main() {
                 s(c.entry),
                 s(c.anchor),
                 s(c.credit),
+                s(c.method),
+                s(c.relation.word()),
+                s(c.relation.departure()),
                 s(c.status.word()),
                 c.is_extension(),
                 c.cds(),
@@ -70,7 +73,14 @@ fn main() {
         .collect();
     let groups: Vec<String> = CONFORMANCE
         .iter()
-        .map(|g| format!("{{\"chapter\":{},\"name\":{},\"checks\":{}}}", g.chapter, s(g.name), g.total()))
+        .map(|g| {
+            format!(
+                "{{\"chapter\":{},\"name\":{},\"checks\":{}}}",
+                g.chapter,
+                s(g.name),
+                g.total()
+            )
+        })
         .collect();
     println!(
         "{{\"version\":{},\"strata\":[{}],\"bands\":[{}],\"capabilities\":[{}],\"notebook\":{{\"checks\":{},\"groups\":[{}]}}}}",

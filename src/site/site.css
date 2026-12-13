@@ -291,7 +291,9 @@ html:root[data-theme="dark"] .sw li a[aria-current="page"] .pie .pie-f { fill: v
 .algo-head .algo-tabs { grid-column: 1 / -1; }
 .algo-head .wspds { margin-top: 30px; }
 
-/* the people */
+/* the people, under the published method it computes and how */
+.relation { font-size: 16px; color: var(--body); max-width: 780px; margin-bottom: 10px; }
+.relation b { font-weight: 600; color: var(--fg); }
 .credit { padding: 14px 0; border-top: 1px solid var(--rule); }
 .credit:first-of-type { border-top: 0; }
 .credit-who { font: 500 19px/1.35 var(--display); color: var(--fg); margin-bottom: 4px; }

@@ -16,9 +16,11 @@ npm run verify
 ## How the pages are made
 
 - `src/data/library.json` is the library's own account of itself at the pinned version: the registry
-  (its capabilities, strata and bands), each entry's doc comment and signature from the crate, and the works in
-  `ATTRIBUTIONS.md` at the same tag. `npm run library` regenerates it (it needs Rust, and optionally
-  `--python <a Python with fastwsp>` to mark which entries the Python package has). Run it after a version bump.
+  (its capabilities, strata and bands, and the published method each computes and how), each entry's doc comment
+  and signature from the crate, and the works in `ATTRIBUTIONS.md` at the same tag. It stops if the crate and the
+  score index the release publishes at its tag name a method, relation or departure differently. `npm run library`
+  regenerates it (it needs Rust, and optionally `--python <a Python with fastwsp>` to mark which entries the Python
+  package has). Run it after a version bump.
 - `src/data/wspds.json` is WSPDS, the Weight-Space Programming Determinism Score (the library's design calls it the
   Core Determinism Score, CDS), at every release up to the pinned one: the method from §4 of the design and the score
   index, each read at the release's tag, row for row, with what changed and a fingerprint of the method.
@@ -50,6 +52,7 @@ npm run verify
   (`tests/baseline/`), every address other sites link to, the sitemap, `robots.txt`, `llms.txt`, each page's
   title, description, canonical address, link-preview cards and the picture they show, its structured data, every
   version against the pin, every score against the library, every credited work's link as the attributions wrote it,
+  the published method each algorithm computes and how, in the registry's words,
   the notices of what it redistributes, and that nothing private is served.
   After a build that adds pages, `node tests/baseline.mjs` adds them to the baseline; it never removes anything.
 - `npm run lab-check` runs the programs the lab and the notebook show, in Python, JavaScript and Rust, against the

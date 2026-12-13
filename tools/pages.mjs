@@ -93,6 +93,20 @@ const describe = (c) => {
   const one = s.length > 150 ? `${s.slice(0, 147).replace(/\s+\S*$/, "")}…` : s;
   return c.credit ? `${one} After ${c.credit}.` : one;
 };
+// the published method it computes and how fastwsp's relates to it, in the registry's words since 0.4.0 (the design's §7.4)
+const RELATIONS = { "as published": "as published", extended: "extended", own: "fastwsp's own" };
+for (const c of L.capabilities) {
+  if (!(c.relation in RELATIONS)) throw new Error(`${c.code}: a relation this site does not know: "${c.relation}"`);
+  if (!c.method !== (c.relation === "own")) throw new Error(`${c.code}: ${c.relation}, with ${c.method ? `the method "${c.method}"` : "no method"}`);
+  if (!c.departure !== (c.relation !== "extended")) throw new Error(`${c.code}: ${c.relation}, with ${c.departure ? "a departure" : "no departure"}`);
+}
+const METHODS = `${SITE.repo}/blob/v${V}/FASTWSP-SPEC-LLD.md#74-published-methods`;
+const relationLine = (c) => {
+  const pub = `a <a href="${METHODS}" rel="noopener">published method</a>, <b>${esc(c.method)}</b>`;
+  if (c.relation === "as published") return `It computes ${pub}, as its source publishes it.`;
+  if (c.relation === "extended") return `It computes ${pub}, with a departure: ${esc(c.departure.replace(/\.$/, ""))}.`;
+  return c.works.length ? `It computes no <a href="${METHODS}" rel="noopener">published method</a>: it is fastwsp's own, and its credit names the practice, figure or fact it rests on.` : "";
+};
 // its playground: a place of its own in the lab, a scene that shows it, or a tool on the lab's bench
 const playOf = (c) => {
   const p = PG.places.find((x) => x.codes.includes(c.code));
@@ -243,7 +257,8 @@ ${switcher(c)}
     <p class="note">${(() => { const n = caps.filter((x) => x.cds === c.cds).length - 1; return n ? `<a href="/wspds/#score-${c.cds}">${n} other algorithm${n === 1 ? "" : "s"}</a> score ${c.cds}.` : `No other algorithm scores ${c.cds}.`; })()} Published at this score since fastwsp ${esc(sinceOf(c))}, by method ${METHOD.n}: <a href="/wspds/#releases">the record</a>.</p>
   </section>
   <section id="people" class="sec" aria-labelledby="people-h">
-    <h2 id="people-h">${c.works.length ? "The people" : "Its origin"}</h2>
+    <h2 id="people-h">${c.works.length ? "The people" : "Its origin"} <span class="sub">${RELATIONS[c.relation]}</span></h2>
+    ${relationLine(c) ? `<p class="relation">${relationLine(c)}</p>` : ""}
     ${works.length ? works.map((w) => `<div class="credit">
       <p class="credit-who">${esc(named(w.people))} <span class="yr">${w.year}</span></p>
       <p class="credit-title">${w.link ? `<a href="${esc(w.link)}" rel="noopener">${esc(w.title)}</a>` : esc(w.title)}</p>
@@ -274,7 +289,7 @@ ${switcher(c)}
 // a card in a list of algorithms
 function acard(c) {
   const play = playOf(c);
-  return `<li class="acard" data-band="${c.band}" data-stratum="${c.stratum}" data-year="${yearOf(c) || 9999}" data-cds="${c.cds}" data-play="${play ? 1 : 0}" data-find="${esc(`${c.name} ${c.code} ${c.credit} ${c.module}`.toLowerCase())}">
+  return `<li class="acard" data-band="${c.band}" data-stratum="${c.stratum}" data-year="${yearOf(c) || 9999}" data-cds="${c.cds}" data-play="${play ? 1 : 0}" data-find="${esc(`${c.name} ${c.code} ${c.credit} ${c.method} ${c.module}`.toLowerCase())}">
     <a href="/algorithms/${slug(c.code)}/">
       <span class="acard-name">${esc(name(c))}</span>
       <span class="acard-who">${c.works.length ? esc(c.credit) : "written for fastwsp"}</span>
@@ -290,9 +305,9 @@ function indexPage() {
   const playable = caps.filter(playOf).length;
   const body = `<header class="page-head">
   <h1>All ${caps.length} algorithms</h1>
-  <p class="lede">Everything fastwsp can do, from exact numbers to a programmer's answer judged, in ${words(L.strata.length)} strata, each answering one question. ${caps.filter((c) => c.works.length).length} rest on the credit of people named with them; the rest were written for fastwsp. ${playable} have a playground.</p>
+  <p class="lede">Everything fastwsp can do, from exact numbers to a programmer's answer judged, in ${words(L.strata.length)} strata, each answering one question. ${caps.filter((c) => c.works.length).length} rest on the credit of people named with them, and ${caps.filter((c) => c.relation !== "own").length} of those compute a published method, ${caps.filter((c) => c.relation === "as published").length} as published and ${caps.filter((c) => c.relation === "extended").length} with a departure; the rest were written for fastwsp. ${playable} have a playground.</p>
   <div class="filters" role="search">
-    <input type="search" id="q" placeholder="Find: a name, a person, a year, a code" aria-label="Find an algorithm" autocomplete="off" spellcheck="false">
+    <input type="search" id="q" placeholder="Find: a name, a method, a person, a year, a code" aria-label="Find an algorithm" autocomplete="off" spellcheck="false">
     <div class="chips" role="group" aria-label="Band">${L.bands.map((b) => `<button type="button" class="chip" data-band="${b.name}" aria-pressed="false" title="${esc(MEANS[b.name])}">${b.name}</button>`).join("")}</div>
     <div class="chips" role="group" aria-label="Show"><button type="button" class="chip" id="only-play" aria-pressed="false">with a playground</button><button type="button" class="chip" id="only-people" aria-pressed="false">with their people</button></div>
     <label class="sort">Order <select id="sort"><option value="stratum">by stratum</option><option value="year">by year</option><option value="cds">by WSPDS</option><option value="name">by name</option></select></label>
@@ -550,7 +565,7 @@ writeFileSync(join(root, "public/llms.txt"), `# ${SITE.name}: ${SITE.long}
 
 > ${SITE.tagline} ${SITE.lede} The library is fastwsp ${V}: Rust (crates.io), Python (PyPI) and WebAssembly (npm), Apache-2.0, by ${SITE.author.name} (${SITE.author.url}).
 
-Every algorithm has a page: what it does (from the library's own documentation), the people whose credit it rests on, its WSPDS (the Weight-Space Programming Determinism Score, 0 to 100, where 100 is deterministic; ${SITE.url}/wspds/), the same call in Rust, Python and JavaScript, its place in the notebook, and a playground where it has one.
+Every algorithm has a page: what it does (from the library's own documentation), which published method it computes, if any, and how fastwsp's relates to it, the people whose credit it rests on, its WSPDS (the Weight-Space Programming Determinism Score, 0 to 100, where 100 is deterministic; ${SITE.url}/wspds/), the same call in Rust, Python and JavaScript, its place in the notebook, and a playground where it has one.
 
 ## Pages
 - [All algorithms](${SITE.url}/algorithms/): the ${caps.length}, by stratum
@@ -563,6 +578,6 @@ Every algorithm has a page: what it does (from the library's own documentation),
 - [Source of this site](${SITE.site})
 
 ## Algorithms
-${L.strata.map((t) => `### ${t.name}: ${t.question}\n${caps.filter((c) => c.stratum === t.name).map((c) => `- [${name(c)}](${SITE.url}/algorithms/${slug(c.code)}/) (${c.code}, WSPDS ${c.cds} ${c.band}${c.credit ? `; ${c.credit}` : ""}): ${describe(c).replace(/\s*After .*$/, "")}`).join("\n")}`).join("\n\n")}
+${L.strata.map((t) => `### ${t.name}: ${t.question}\n${caps.filter((c) => c.stratum === t.name).map((c) => `- [${name(c)}](${SITE.url}/algorithms/${slug(c.code)}/) (${c.code}, WSPDS ${c.cds} ${c.band}${c.credit ? `; ${c.credit}` : ""}): ${describe(c).replace(/\s*After .*$/, "")}${c.relation === "own" ? "" : ` It computes ${c.method}${c.relation === "extended" ? `, with a departure: ${c.departure.replace(/\.$/, "")}` : ", as published"}.`}`).join("\n")}`).join("\n\n")}
 `);
 console.log(`pages: ${out.length} written from fastwsp ${V} (${caps.filter(playOf).length} with a playground); sitemap ${all.length} urls`);

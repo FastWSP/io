@@ -316,6 +316,38 @@ test("every work's link is whole as the attributions wrote it, and each page tha
   }
 });
 
+test("each algorithm's page says the published method it computes and how, in the registry's words", () => {
+  // since 0.4.0 each registry entry names its method and its relation: as published, extended with the departure
+  // named, or fastwsp's own; the build refuses a relation it does not know, and this holds what the pages then say
+  const RELATIONS = { "as published": "as published", extended: "extended", own: "fastwsp's own" };
+  const llms = read("dist/llms.txt").split("\n");
+  for (const c of caps) {
+    const h = html[`/algorithms/${slug(c)}/`];
+    assert.ok(c.relation in RELATIONS, `${c.code}: a relation the site does not know: "${c.relation}"`);
+    assert.equal(!c.method, c.relation === "own", `${c.code}: ${c.relation}, method "${c.method}"`);
+    assert.equal(!c.departure, c.relation !== "extended", `${c.code}: ${c.relation}, departure "${c.departure}"`);
+    // the page says it has no attributable origin only of what computes no published method
+    if (!c.works.length) assert.equal(c.relation, "own", `${c.code} credits no one and computes ${c.method}`);
+    assert.ok(h.includes(`<h2 id="people-h">${c.works.length ? "The people" : "Its origin"} <span class="sub">${RELATIONS[c.relation]}</span></h2>`), `${c.code}'s page does not head its people with "${RELATIONS[c.relation]}"`);
+    const line = [...h.matchAll(/<p class="relation">([\s\S]*?)<\/p>/g)].map((m) => m[1]);
+    const llm = llms.filter((l) => l.includes(`/algorithms/${slug(c)}/) (${c.code},`));
+    assert.equal(llm.length, 1, `llms.txt lists ${c.code} ${llm.length} times`);
+    if (c.relation === "own") {
+      assert.equal(line.length, c.works.length ? 1 : 0, `${c.code}'s page says what it computes ${line.length} times`);
+      if (line.length) assert.match(line[0], /^It computes no <a [^>]*>published method<\/a>: it is fastwsp's own/, `${c.code}: ${line[0]}`);
+      assert.doesNotMatch(llm[0], /It computes /, `llms.txt says ${c.code} computes a published method`);
+    } else {
+      assert.equal(line.length, 1, `${c.code}'s page says what it computes ${line.length} times`);
+      assert.ok(line[0].includes(`published method</a>, <b>${esc(c.method)}</b>`), `${c.code}'s page does not name ${c.method}`);
+      const how = c.relation === "extended" ? `with a departure: ${esc(c.departure.replace(/\.$/, ""))}.` : "as its source publishes it.";
+      assert.ok(line[0].endsWith(how), `${c.code}'s page does not end "${how}": ${line[0]}`);
+      assert.ok(llm[0].includes(` It computes ${c.method}${c.relation === "extended" ? `, with a departure: ${c.departure.replace(/\.$/, "")}` : ", as published"}.`), `llms.txt does not say what ${c.code} computes`);
+    }
+  }
+  const n = (r) => caps.filter((c) => c.relation === r).length;
+  assert.ok(html["/algorithms/"].includes(`${caps.filter((c) => c.works.length).length} rest on the credit of people named with them, and ${n("as published") + n("extended")} of those compute a published method, ${n("as published")} as published and ${n("extended")} with a departure;`), "the index counts the published methods wrongly");
+});
+
 test("no count of the library is typed into the source: each is read from the library's data as it is built", () => {
   // a count typed by hand is right for one release and wrong from the next; the pages, the lab and the README
   // say their counts from library.json, wspds.json and the registry, or not at all

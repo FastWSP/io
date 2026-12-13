@@ -68,6 +68,14 @@ const itemDoc = (stratum, module, path) => {
   if (owner) { const at = L.findIndex((l) => new RegExp(`^\\s*impl(?:<[^>]*>)? ${owner}\\b`).test(l)); if (at >= 0) from = at; }
   let at = L.findIndex((l, i) => i >= from && item.test(l));
   if (at < 0) at = L.findIndex((l) => item.test(l));
+  // a variant of an enum, `socket::Setting::Once` (since 0.4.0): the line that names it in the enum's body
+  let variant = false;
+  if (at < 0 && owner) {
+    const head = L.findIndex((l) => new RegExp(`^\\s*pub enum ${owner}\\b`).test(l));
+    const end = head < 0 ? -1 : L.findIndex((l, i) => i > head && /^\s*}\s*$/.test(l) && l.search(/\S/) <= L[head].search(/\S/));
+    if (end > head) at = L.findIndex((l, i) => i > head && i < end && new RegExp(`^\\s*${name}\\s*(?:[,({]|$)`).test(l));
+    variant = at >= 0;
+  }
   if (at < 0) return null;
   const doc = [];
   for (let i = at - 1; i >= 0; i--) {
@@ -76,6 +84,7 @@ const itemDoc = (stratum, module, path) => {
     else if (t.startsWith("#[") || t.startsWith("#![")) continue;
     else break;
   }
+  if (variant) return { doc: doc.join("\n").trim() || null, sig: `${owner}::${L[at].trim().replace(/,$/, "")}` };
   // its signature: the item's lines up to its body or its end
   const sig = [];
   for (let i = at; i < L.length && sig.length < 12; i++) { const l = L[i]; sig.push(l.trim()); if (/[{;]\s*$/.test(l) || /\)\s*->.*\{$/.test(l)) break; }
@@ -128,6 +137,31 @@ for (const c of index.capabilities) {
     if (!hit || hit.length !== 1) throw new Error(`${c.code}: "${part}" names ${hit ? hit.length : 0} works in ATTRIBUTIONS.md`);
     if (!hit[0].credited.includes(c.code)) hit[0].credited.push(c.code);
   }
+}
+
+// the published method each computes, and how (since 0.4.0): the crate's registry and the index the release publishes
+// at its tag must say the same, word for word, or nothing is written
+if (index.capabilities.some((c) => "relation" in c)) {
+  const at = `https://raw.githubusercontent.com/FastWSP/fastwsp/v${pin}/FASTWSP-DETERMINISM-SCORE-INDEX.csv`;
+  const r = await fetch(at);
+  if (!r.ok) throw new Error(`${at}: ${r.status}`);
+  const fields = (line) => {
+    const o = []; let cur = "", q = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') { if (q && line[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+      else if (ch === "," && !q) { o.push(cur); cur = ""; } else cur += ch;
+    }
+    return [...o, cur];
+  };
+  const [head, ...rows] = (await r.text()).trim().split(/\r?\n/);
+  const H = fields(head), byCode = new Map(rows.map((l) => { const v = fields(l); return [v[H.indexOf("code")], Object.fromEntries(H.map((h, i) => [h, v[i]]))]; }));
+  for (const c of index.capabilities) {
+    const row = byCode.get(c.code);
+    if (!row) throw new Error(`${c.code} is in the crate's registry and not in ${at}`);
+    for (const f of ["method", "relation", "departure"]) if (row[f] !== c[f]) throw new Error(`${c.code}: the crate's ${f} is "${c[f]}", the index at the tag says "${row[f]}"`);
+  }
+  if (byCode.size !== index.capabilities.length) throw new Error(`${at} has ${byCode.size} rows, the crate's registry ${index.capabilities.length}`);
 }
 
 // every credit names work that is in the attributions

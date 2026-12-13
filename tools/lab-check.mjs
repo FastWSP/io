@@ -4,6 +4,7 @@
 //     each fault repaired three eighths of the way, at the first situation the two decide differently;
 //   - the lab's code panel (src/lab/labcode.js): the intervals scene on four boxes, the symmetry scene at four
 //     settings;
+//   - every item of the crate the lab names by its Rust path (socket::Session) is in the crate at the pin;
 //   - the lab's own work where the npm package does not have it: interval.js on 729 boxes against
 //     fastwsp.know.bound.interval, unit_status and fastwsp.know.shrink.drop_dead; sym.js on 60 moves against
 //     fastwsp.law.sym.rescale, permute and canonical, in Python.
@@ -13,7 +14,7 @@
 //
 // It needs cargo and the network (the crate, once), and src/lab/version.js and registry.json (npm run build writes
 // them). It works in .lab-check/, which is not committed, and changes nothing else.
-import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
@@ -144,6 +145,37 @@ for (const c of cases) {
   if (c.rust) writeFileSync(join(rs, "src", "bin", `${c.id}.rs`), c.rust);
 }
 run("cargo", ["build", "--release", "--quiet"], { cwd: rs, stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, CARGO_TARGET_DIR: join(rs, "target"), RUSTFLAGS: "-D warnings" } });
+
+// ---------------------------------------------------------------- the crate's items the lab names, by their Rust path
+// the lab's prose and code name items of the library as Rust does (socket::Session, fastwsp::make::data); each must be
+// in the crate the site pins, so that a release that removes or renames one fails here (0.4.0 removed
+// socket::Programmer, which the socket place still named)
+const meta = JSON.parse(run("cargo", ["metadata", "--format-version", "1", "--manifest-path", join(rs, "Cargo.toml")]));
+const crateSrc = join(dirname(meta.packages.find((p) => p.name === "fastwsp" && p.version === pin).manifest_path), "src");
+const { modules } = JSON.parse(readFileSync(join(root, "src/data/library.json"), "utf8"));
+const source = (...p) => { const f = join(crateSrc, ...p); return existsSync(f) ? readFileSync(f, "utf8") : null; };
+const item = (text, name) => new RegExp(`^\\s*pub (?:const |unsafe |async )*(?:fn|struct|enum|trait|type|static|const) ${name}\\b`, "m").test(text);
+const variantOrMethod = (text, name) => item(text, name) || new RegExp(`^\\s+${name}\\s*(?:[,({]|$)`, "m").test(text);
+const resolves = (path) => {
+  let segs = path.split("::");
+  if (segs[0] === "fastwsp") {
+    segs = segs.slice(1);
+    if (segs.length === 1) return /^[A-Z]/.test(segs[0]) ? new RegExp(`^pub use [\\w:]+::${segs[0]};`, "m").test(source("lib.rs")) : existsSync(join(crateSrc, segs[0]));
+    if (!source(segs[0], `${segs[1]}.rs`)) return false;
+    segs = segs.slice(1);
+  }
+  const m = modules[segs[0]], text = m && source(m.stratum, `${segs[0]}.rs`);
+  if (!text) return false;
+  return segs.length === 1 || (item(text, segs[1]) && segs.slice(2).every((n) => variantOrMethod(text, n)));
+};
+const cited = new Map();
+const scan = (d) => { for (const n of readdirSync(join(root, d))) { const p = `${d}/${n}`; if (statSync(join(root, p)).isDirectory()) scan(p); else if (/\.(js|html)$/.test(n)) for (const x of readFileSync(join(root, p), "utf8").matchAll(/(?<![\w:.])[a-z_]+(?:::[A-Za-z_]\w*)+/g)) if (!/^(?:std|core|alloc)::/.test(x[0])) cited.set(x[0], [...(cited.get(x[0]) || []), p]); } };
+scan("src/lab"); scan("lab"); scan("notebook");
+const unknown = [...cited].filter(([path]) => !resolves(path));
+for (const [path, where] of unknown) console.error(`BAD ${path}, named in ${[...new Set(where)].join(", ")}, is not in fastwsp ${pin}`);
+if (unknown.length) failed++;
+else console.log(`the ${cited.size} Rust paths the lab names are all in fastwsp ${pin}`);
+
 let bad = 0, runs = 0;
 for (const c of cases) {
   const got = {};
