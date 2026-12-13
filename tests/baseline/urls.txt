@@ -170,6 +170,7 @@
 /wspds/wspds-0.4.1.csv
 /wspds/wspds-0.4.10.csv
 /wspds/wspds-0.4.11.csv
+/wspds/wspds-0.4.12.csv
 /wspds/wspds-0.4.2.csv
 /wspds/wspds-0.4.3.csv
 /wspds/wspds-0.4.4.csv

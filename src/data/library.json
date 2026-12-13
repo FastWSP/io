@@ -1,9 +1,9 @@
 {
- "version": "0.4.11",
+ "version": "0.4.12",
  "sources": {
-  "crate": "fastwsp 0.4.11 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.4.11/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.4.11 (PyPI)"
+  "crate": "fastwsp 0.4.12 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.4.12/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.4.12 (PyPI)"
  },
  "strata": [
   {
