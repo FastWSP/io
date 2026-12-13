@@ -1,9 +1,9 @@
 {
- "version": "0.4.9",
+ "version": "0.4.10",
  "sources": {
-  "crate": "fastwsp 0.4.9 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.4.9/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.4.9 (PyPI)"
+  "crate": "fastwsp 0.4.10 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.4.10/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.4.10 (PyPI)"
  },
  "strata": [
   {
@@ -184,7 +184,7 @@
   },
   "net": {
    "stratum": "ground",
-   "doc": "`net`: network value, architecture, addresses; forward pass and decision; decide, or abstain within a margin.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- NET-VALUE network value, architecture, addresses: [`Network`], [`Address`], implemented\n- NET-FORWARD forward pass and decision: [`forward`], [`decide`], implemented\n- NET-REJECT-OPTION decide, or abstain within a margin: [`decide_or_abstain`], implemented\n\nA network is a chain of fully connected layers. Layer ℓ has a weight matrix `W` with one row\nper unit and one column per input, a bias `b`, and an activation, so it computes\n`act(W h + b)` (NB §1.1). Its weights are always listed in one order: layer by layer, `W`\nrow by row, then `b`."
+   "doc": "`net`: network value, architecture, addresses; forward pass and decision; decide, or abstain within a margin.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- NET-VALUE network value, architecture, addresses: [`Network`], [`Address`], implemented\n- NET-FORWARD forward pass and decision: [`forward`], [`decide`], implemented\n- NET-REJECT-OPTION decide, or abstain within a margin: [`decide_or_abstain`], [`decide_or_abstain_among`], implemented\n\nA network is a chain of fully connected layers. Layer ℓ has a weight matrix `W` with one row\nper unit and one column per input, a bias `b`, and an activation, so it computes\n`act(W h + b)` (NB §1.1). Its weights are always listed in one order: layer by layer, `W`\nrow by row, then `b`."
   },
   "text": {
    "stratum": "ground",
@@ -1959,12 +1959,12 @@
    "name": "decide, or abstain within a margin",
    "stratum": "ground",
    "module": "net",
-   "entry": "net::decide_or_abstain",
+   "entry": "net::decide_or_abstain, net::decide_or_abstain_among",
    "anchor": "ext 1.1",
    "credit": "Chow 1957; LeCun et al. 1990",
    "method": "the decision to reject",
    "relation": "extended",
-   "departure": "the margin is the gap between the two largest outputs, one of LeCun et al.'s three conditions, in place of Chow's fraction of the largest; a tie always abstains",
+   "departure": "the margin is the gap between the two largest outputs, one of LeCun et al.'s three conditions, in place of Chow's fraction of the largest; a tie always abstains; the decision may be among the outputs legal at the point, and then the others count for nothing",
    "status": "implemented",
    "extension": true,
    "cds": 95,
@@ -1991,6 +1991,12 @@
      "entry": "net::decide_or_abstain",
      "doc": "The decision at input `x`, or an abstention: the index of the largest output when it leads\nevery other output by more than `margin`, and `None` otherwise, so a tie always abstains. When\nit answers, it answers as [`decide`] does. Raising the margin never turns an abstention into\nan answer. Refused with `OutsideDomain` for a negative margin, a network with one output, and\ninterval mode.",
      "sig": "pub fn decide_or_abstain(net: &Network<Rational>, x: &[Rational], margin: &Rational, mode: Mode) -> Result<Option<usize>, Error>",
+     "python": true
+    },
+    {
+     "entry": "net::decide_or_abstain_among",
+     "doc": "The decision at input `x` among the outputs `legal`, the indices of the outputs allowed\nthere, or an abstention. With none legal it abstains, and with one it gives that one,\nwhatever the margin. With more, it gives the largest legal output when it leads every other\nlegal output by more than `margin`, and `None` otherwise, so a tie among them abstains and\nthe outputs that are not legal count for nothing. With every output legal it is\n[`decide_or_abstain`]. The network is run whatever is legal, so what [`forward`] refuses is\nrefused alike. Refused with `OutsideDomain` for a negative margin, an index past the\noutputs, an index given twice, and interval mode.",
+     "sig": "pub fn decide_or_abstain_among(net: &Network<Rational>, x: &[Rational], legal: &[usize], margin: &Rational, mode: Mode) -> Result<Option<usize>, Error>",
      "python": true
     }
    ],
