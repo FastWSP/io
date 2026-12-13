@@ -49,8 +49,8 @@ npm run verify
   what the site has promised: every address it has ever served and every anchor on its pages
   (`tests/baseline/`), every address other sites link to, the sitemap, `robots.txt`, `llms.txt`, each page's
   title, description, canonical address, link-preview cards and the picture they show, its structured data, every
-  version against the pin, every score against the library, the notices of what it redistributes, and that nothing
-  private is served.
+  version against the pin, every score against the library, every credited work's link as the attributions wrote it,
+  the notices of what it redistributes, and that nothing private is served.
   After a build that adds pages, `node tests/baseline.mjs` adds them to the baseline; it never removes anything.
 - `npm run lab-check` runs the programs the lab and the notebook show, in Python, JavaScript and Rust, against the
   pinned release, and checks the lab's own exact arithmetic (`interval.js`, `sym.js`) against the Python package

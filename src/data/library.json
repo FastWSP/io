@@ -1,9 +1,9 @@
 {
- "version": "0.3.12",
+ "version": "0.3.13",
  "sources": {
-  "crate": "fastwsp 0.3.12 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.3.12/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.3.12 (PyPI)"
+  "crate": "fastwsp 0.3.13 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.3.13/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.3.13 (PyPI)"
  },
  "strata": [
   {
@@ -208,7 +208,7 @@
   },
   "table": {
    "stratum": "law",
-   "doc": "`table`: exhaustive table; functional equality on a domain; agreement, score, majority floor; support: where the points lie.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- TABLE-EXHAUSTIVE exhaustive table: [`tabulate`], implemented\n- TABLE-SAME-FUNCTION functional equality on a domain: [`same_function`], implemented\n- TABLE-AGREEMENT agreement, score, majority floor: [`agreement`], [`score`], [`majority_floor`], implemented\n- TABLE-SUPPORT support: where the points lie: [`support`], implemented\n\nA domain gives each input a finite list of values. Its points are every combination, in\nlexicographic order: the first input changes slowest, as in Python's `itertools.product`. Every\npoint is evaluated exactly, so a table has no sampling error (NB §4.1)."
+   "doc": "`table`: exhaustive table; functional equality on a domain; agreement, score, majority floor; support: where the points lie; what a fold keeps, declared.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- TABLE-EXHAUSTIVE exhaustive table: [`tabulate`], implemented\n- TABLE-SAME-FUNCTION functional equality on a domain: [`same_function`], implemented\n- TABLE-AGREEMENT agreement, score, majority floor: [`agreement`], [`AgreementFold`], [`score`], [`majority_floor`], implemented\n- TABLE-SUPPORT support: where the points lie: [`support`], [`SupportFold`], implemented\n- TABLE-KEEP what a fold keeps, declared: [`Keep`], [`Filter`], [`Role`], [`Form`], [`Outcome`], implemented\n\nA domain gives each input a finite list of values. Its points are every combination, in\nlexicographic order: the first input changes slowest, as in Python's `itertools.product`. Every\npoint is evaluated exactly, so a table has no sampling error (NB §4.1)."
   },
   "build": {
    "stratum": "make",
@@ -220,7 +220,7 @@
   },
   "data": {
    "stratum": "make",
-   "doc": "`data`: rule tables with reference networks; observed tables with their ceiling and conflicts; every allowed parameter checked; relabelled and feature twins; aim, select, report split.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- DATA-RULE-TABLE rule tables with reference networks: [`from_rule`], [`from_rules`], implemented\n- DATA-OBSERVED-TABLE observed tables with their ceiling and conflicts: [`from_points`], [`Observed`], [`split_given`], [`SplitGiven`], implemented\n- DATA-EVERY-DRAW every allowed parameter checked: [`check_every_draw`], implemented\n- DATA-TWINS relabelled and feature twins: [`relabel_twin`], [`feature_twin`], implemented\n- DATA-SPLIT aim, select, report split: [`split`], implemented\n- DATA-TABLE-BYTES a table and its parts as ledger fields: [`Table::bytes`], [`Table::read`], [`Split::bytes`], [`Split::read`], [`Observed::bytes`], [`Observed::read`], [`SplitGiven::bytes`], [`SplitGiven::read`], implemented\n\nA table is the whole table of a rule (NB §4.1): every point of its domain, first input\nslowest, with the answer the **rule** gives there, computed from the rule and never from a\nnetwork. Beside it stands a reference network built by the compilers, so the ceiling is 100%\nby construction, and a test of the table is a test of the compiler.\n\n| | features | classes | rule | drawn |\n| --- | --- | --- | --- | --- |\n| D1 | x in 0..15 | no, yes | `x >= c` | `c = 4 + below(9)` |\n| D2 | x in 0..31 | no, yes | `x >= lo` and `x < hi + 1` | `lo = 4 + below(9)`, then `hi = lo + 3 + below(8)` |\n| D3 | a, b in 0..1 | no, yes | `a + b >= 1` and `a + b < 2` | nothing |\n| D4 | b0 … b5 in 0..1 | even, odd | the sum is odd | nothing |\n| D5 | fuel, load, dist in 0..7 | wait, refuel, deliver | `fuel < 2`: refuel; `load >= 1` and `fuel − dist >= 1`: deliver; `load >= 1`: refuel; else wait | nothing |\n| D6 | x1, x2 in 0..15 | no, yes | `x1 >= p` and `x2 >= q` and `x1 + 2 x2 < t` | `p = 1 + below(5)`, `q = 1 + below(5)`, `t = 24 + below(13)` |\n| D7 | ball, paddle in 0..9 | stay, left, right | `ball − paddle >= 1`: right; `ball − paddle < 0`: left; else stay | nothing |\n| D8 | x = i/64, i in 0..64 | (a curve) | piecewise linear through `(i/4, y_i)` | `y_i = (below(9) − 4)/2`, `i = 0 … 4` |\n\nThe rules use only the two basic comparisons, `>=` and `<`, the form a reading stores\n(NB §13.2), so `x ≤ hi` is written `x < hi + 1` and `a + b = 1` as `a + b ≥ 1` and `a + b < 2`.\nThe compiled networks are the same either way.\n\nEach drawn table reads its own stream, `data.D1`, `data.D2`, `data.D6` or `data.D8`, and draws\nits parameters in the order the table names them. The references are the weighted compiled\nrule list for D1 to D3 and D5 to D7; for D4 the parity network's hidden layer with the outputs\n`1 − parity` and `parity`; for D8 the curve through the five knots."
+   "doc": "`data`: rule tables with reference networks; observed tables with their ceiling and conflicts; teaching by counting, then compiling; every allowed parameter checked; relabelled and feature twins; aim, select, report split.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- DATA-RULE-TABLE rule tables with reference networks: [`from_rule`], [`from_rules`], implemented\n- DATA-OBSERVED-TABLE observed tables with their ceiling and conflicts: [`from_points`], [`Observed`], [`split_given`], [`SplitGiven`], implemented\n- DATA-COUNT-THEN-COMPILE teaching by counting, then compiling: [`ObservedFold`], [`Lookup`], implemented\n- DATA-EVERY-DRAW every allowed parameter checked: [`check_every_draw`], implemented\n- DATA-TWINS relabelled and feature twins: [`relabel_twin`], [`feature_twin`], implemented\n- DATA-SPLIT aim, select, report split: [`split`], implemented\n- DATA-TABLE-BYTES a table and its parts as ledger fields: [`Table::bytes`], [`Table::read`], [`Split::bytes`], [`Split::read`], [`Observed::bytes`], [`Observed::read`], [`SplitGiven::bytes`], [`SplitGiven::read`], implemented\n\nA table is the whole table of a rule (NB §4.1): every point of its domain, first input\nslowest, with the answer the **rule** gives there, computed from the rule and never from a\nnetwork. Beside it stands a reference network built by the compilers, so the ceiling is 100%\nby construction, and a test of the table is a test of the compiler.\n\n| | features | classes | rule | drawn |\n| --- | --- | --- | --- | --- |\n| D1 | x in 0..15 | no, yes | `x >= c` | `c = 4 + below(9)` |\n| D2 | x in 0..31 | no, yes | `x >= lo` and `x < hi + 1` | `lo = 4 + below(9)`, then `hi = lo + 3 + below(8)` |\n| D3 | a, b in 0..1 | no, yes | `a + b >= 1` and `a + b < 2` | nothing |\n| D4 | b0 … b5 in 0..1 | even, odd | the sum is odd | nothing |\n| D5 | fuel, load, dist in 0..7 | wait, refuel, deliver | `fuel < 2`: refuel; `load >= 1` and `fuel − dist >= 1`: deliver; `load >= 1`: refuel; else wait | nothing |\n| D6 | x1, x2 in 0..15 | no, yes | `x1 >= p` and `x2 >= q` and `x1 + 2 x2 < t` | `p = 1 + below(5)`, `q = 1 + below(5)`, `t = 24 + below(13)` |\n| D7 | ball, paddle in 0..9 | stay, left, right | `ball − paddle >= 1`: right; `ball − paddle < 0`: left; else stay | nothing |\n| D8 | x = i/64, i in 0..64 | (a curve) | piecewise linear through `(i/4, y_i)` | `y_i = (below(9) − 4)/2`, `i = 0 … 4` |\n\nThe rules use only the two basic comparisons, `>=` and `<`, the form a reading stores\n(NB §13.2), so `x ≤ hi` is written `x < hi + 1` and `a + b = 1` as `a + b ≥ 1` and `a + b < 2`.\nThe compiled networks are the same either way.\n\nEach drawn table reads its own stream, `data.D1`, `data.D2`, `data.D6` or `data.D8`, and draws\nits parameters in the order the table names them. The references are the weighted compiled\nrule list for D1 to D3 and D5 to D7; for D4 the parity network's hidden layer with the outputs\n`1 − parity` and `parity`; for D8 the curve through the five knots."
   },
   "fault": {
    "stratum": "make",
@@ -244,7 +244,7 @@
   },
   "stat": {
    "stratum": "measure",
-   "doc": "`stat`: standard error and paired SE; false gain from choosing; offer and choice; width against depth; four gains; success rules fixed before a run; coverage and risk of a classifier that may abstain; the lean of a classifier that may abstain, and answers that never came.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- STAT-STANDARD-ERROR standard error and paired SE: [`se`], [`se_paired`], [`se_variance`], [`se_paired_variance`], implemented\n- STAT-OPTIMIZERS-CURSE false gain from choosing: [`selection_gain`], implemented\n- STAT-OFFER offer and choice: [`offer`], [`random_pick`], [`random_pick_cases`], implemented\n- STAT-WIDTH-DEPTH width against depth: [`width`], [`depth`], implemented\n- STAT-GAINS four gains: [`gains`], [`Gains`], implemented\n- STAT-PREREGISTERED success rules fixed before a run: [`SuccessRule`], [`judge`], [`Evidence`], [`Verdict`], [`above`], implemented\n- STAT-SELECTIVE coverage and risk of a classifier that may abstain: [`selective`], [`Selective`], [`selective_paired`], implemented\n- STAT-SELECTIVE-LEAN the lean of a classifier that may abstain, and answers that never came: [`selective_lean`], [`SelectiveLean`], [`SelectiveLeanFold`], [`selective_lean_paired`], [`SelectiveLeanPaired`], [`PairOrder`], [`Reply`], [`reply`], implemented\n\nThe laws of NB §8, in exact arithmetic wherever the law is rational. The probabilities of\noffer, choice, width and depth are exact, and so are the squares of the standard errors; a\nstandard error itself is a square root, and is a float. The false gain from choosing is\nmeasured by simulation on the stream `stat.selection`, and the gain it measures is exact. The\nfour gains of a run are read from the host's record of it, and are exact."
+   "doc": "`stat`: standard error and paired SE; false gain from choosing; offer and choice; width against depth; four gains; success rules fixed before a run; coverage and risk of a classifier that may abstain; the lean of a classifier that may abstain, and answers that never came.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- STAT-STANDARD-ERROR standard error and paired SE: [`se`], [`se_paired`], [`se_variance`], [`se_paired_variance`], implemented\n- STAT-OPTIMIZERS-CURSE false gain from choosing: [`selection_gain`], implemented\n- STAT-OFFER offer and choice: [`offer`], [`random_pick`], [`random_pick_cases`], implemented\n- STAT-WIDTH-DEPTH width against depth: [`width`], [`depth`], implemented\n- STAT-GAINS four gains: [`gains`], [`Gains`], implemented\n- STAT-PREREGISTERED success rules fixed before a run: [`SuccessRule`], [`judge`], [`Evidence`], [`Verdict`], [`above`], implemented\n- STAT-SELECTIVE coverage and risk of a classifier that may abstain: [`selective`], [`Selective`], [`SelectiveFold`], [`selective_paired`], [`SelectivePairedFold`], implemented\n- STAT-SELECTIVE-LEAN the lean of a classifier that may abstain, and answers that never came: [`selective_lean`], [`SelectiveLean`], [`SelectiveLeanFold`], [`selective_lean_paired`], [`SelectiveLeanPaired`], [`PairOrder`], [`Reply`], [`reply`], implemented\n\nThe laws of NB §8, in exact arithmetic wherever the law is rational. The probabilities of\noffer, choice, width and depth are exact, and so are the squares of the standard errors; a\nstandard error itself is a square root, and is a float. The false gain from choosing is\nmeasured by simulation on the stream `stat.selection`, and the gain it measures is exact. The\nfour gains of a run are read from the host's record of it, and are exact."
   },
   "ledger": {
    "stratum": "measure",
@@ -660,6 +660,29 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Misra, J., & Gries, D.",
+   "people": [
+    {
+     "family": "Misra",
+     "given": "J."
+    },
+    {
+     "family": "Gries",
+     "given": "D."
+    }
+   ],
+   "year": 1982,
+   "when": null,
+   "title": "Finding repeated elements",
+   "link": "https://doi.org/10.1016/0167-6423(82)90012-0",
+   "note": "Science of Computer Programming, 2(2), 143–152. The k-reduced bag of algorithm (3): k distinct elements are deleted together whenever there are k, so that at most k − 1 remain. Theorem 1 shows that a value occurring more than N ÷ k times in a bag of N items is still among them. Credited in `TABLE-KEEP`, whose k commonest are their algorithm with k + 1 for their k.",
+   "credited": [
+    "TABLE-KEEP"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Rumelhart, D. E., Hinton, G. E., & Williams, R. J.",
    "people": [
     {
@@ -830,8 +853,8 @@
    "year": 1992,
    "when": null,
    "title": "Uniqueness of the weights for minimal feedforward nets with a given input-output map",
-   "link": "https://doi.org/10.1016/S0893-6080(05",
-   "note": "80037-1). Neural Networks, 5(4), 589–593. Credited in `SYM-SIGN-FLIP`.",
+   "link": "https://doi.org/10.1016/S0893-6080(05)80037-1",
+   "note": "Neural Networks, 5(4), 589–593. Credited in `SYM-SIGN-FLIP`.",
    "credited": [
     "SYM-SIGN-FLIP"
    ]
@@ -1818,9 +1841,9 @@
     }
    ],
    "works": [
-    19,
-    27,
-    28
+    20,
+    28,
+    29
    ]
   },
   {
@@ -1952,7 +1975,7 @@
    ],
    "works": [
     8,
-    18
+    19
    ]
   },
   {
@@ -1999,7 +2022,7 @@
     }
    ],
    "works": [
-    41
+    42
    ]
   },
   {
@@ -2040,8 +2063,8 @@
     }
    ],
    "works": [
-    41,
-    42
+    42,
+    43
    ]
   },
   {
@@ -2088,7 +2111,7 @@
     }
    ],
    "works": [
-    41
+    42
    ]
   },
   {
@@ -2168,7 +2191,7 @@
     }
    ],
    "works": [
-    40
+    41
    ]
   },
   {
@@ -2210,7 +2233,7 @@
    ],
    "works": [
     1,
-    41
+    42
    ]
   },
   {
@@ -2495,8 +2518,8 @@
     }
    ],
    "works": [
-    17,
-    22
+    18,
+    23
    ]
   },
   {
@@ -2537,8 +2560,8 @@
     }
    ],
    "works": [
-    29,
-    30
+    30,
+    31
    ]
   },
   {
@@ -2579,8 +2602,8 @@
     }
    ],
    "works": [
-    21,
-    22
+    22,
+    23
    ]
   },
   {
@@ -2621,8 +2644,8 @@
     }
    ],
    "works": [
-    22,
-    23
+    23,
+    24
    ]
   },
   {
@@ -2747,7 +2770,7 @@
    "name": "agreement, score, majority floor",
    "stratum": "law",
    "module": "table",
-   "entry": "table::agreement, table::score, table::majority_floor",
+   "entry": "table::agreement, table::AgreementFold, table::score, table::majority_floor",
    "anchor": "P1, 14.1",
    "credit": "",
    "status": "implemented",
@@ -2779,6 +2802,12 @@
      "python": true
     },
     {
+     "entry": "table::AgreementFold",
+     "doc": "[`agreement`] as a fold that the caller holds: points are added one at a time or as a list,\nand the share decided right can be read at any point. Its result over the points it kept is\n[`agreement`] over them, however they were split, merged, written and read back.\n\nIt keeps all, or only what matches a filter on an item's outcome (whether the network decides\nit right) or its class. Its memory is a few numbers and the network, whatever the stream's\nlength.",
+     "sig": "pub struct AgreementFold",
+     "python": true
+    },
+    {
      "entry": "table::score",
      "doc": "The score of a network on a table of values: the share of the rows `(x, y)` where its outputs\nequal `y` exactly (NB §4.1). On the table of a curve a score of 1 is an error of exactly 0.",
      "sig": "pub fn score(net: &Network<Rational>, rows: &[Row]) -> Result<Rational, Error>",
@@ -2798,7 +2827,7 @@
    "name": "support: where the points lie",
    "stratum": "law",
    "module": "table",
-   "entry": "table::support",
+   "entry": "table::support, table::SupportFold",
    "anchor": "ext 4.1",
    "credit": "",
    "status": "implemented",
@@ -2828,9 +2857,80 @@
      "doc": "Where the points of each part lie on the domain: every point of the domain with the network's\nexact outputs there and the number of each part's points at it, and the share of the domain\nthe first part reaches. The parts are given as their inputs, the part aimed at first, as a\nsplit orders them (NB §1.5, §4.3).\n\nA table built from a rule holds every point of its domain, so its answer is known everywhere\n(NB §4.1). Support says where that holds for the points actually given: a place no point of\nthe first part reaches is answered from no data.\n\n**Law.** For each part, the counts over all places add up to its number of points.\n\nRefused: what [`tabulate`] refuses; no parts at all; a domain that lists a value twice for one\ninput; and a point that does not lie on the domain, either for its number of values or for a\nvalue its input does not list.\n\n```\nuse fastwsp::ground::{num::Rational, text::parse};\nuse fastwsp::law::table::support;\nlet net = parse(\"arch 1-1 linear\\nL1.W[:, :] = [2]\")?;\nlet i = |n| Rational::integer(n);\nlet s = support(&net, &[vec![i(0), i(1), i(2)]], &[vec![vec![i(0)], vec![i(0)]], vec![vec![i(2)]]])?;\nlet counts: Vec<Vec<usize>> = s.places.iter().map(|p| p.counts.clone()).collect();\nassert_eq!(counts, [[2, 0], [0, 0], [0, 1]]);\nassert_eq!(s.reached, Rational::new(1, 3)?);\n# Ok::<(), fastwsp::Error>(())\n```",
      "sig": "pub fn support(net: &Network<Rational>, domain: &[Vec<Rational>], parts: &[Vec<Vec<Rational>>]) -> Result<Support, Error>",
      "python": true
+    },
+    {
+     "entry": "table::SupportFold",
+     "doc": "[`support`] as a fold that the caller holds: points are added one at a time or as a list,\neach with the index of its part, the part aimed at first, and where they lie can be read at\nany point. Its result over the points it kept is [`support`] over them.\n\nIt keeps all, or the last w points. It holds one count for each place of the domain and\npart, whatever the stream's length, and the last w points when it keeps them.",
+     "sig": "pub struct SupportFold",
+     "python": true
     }
    ],
    "works": []
+  },
+  {
+   "code": "TABLE-KEEP",
+   "name": "what a fold keeps, declared",
+   "stratum": "law",
+   "module": "table",
+   "entry": "table::Keep, table::Filter, table::Role, table::Form, table::Outcome",
+   "anchor": "ext 4.3",
+   "credit": "Misra & Gries 1982",
+   "status": "implemented",
+   "extension": true,
+   "cds": 84,
+   "band": "Proof",
+   "g": {
+    "points": 24,
+    "word": "bounded",
+    "letter": "B"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "table::Keep",
+     "doc": "What a fold keeps of the items it is given (an extension of NB §4.3), declared when the fold\nis made, written in its bytes, and never changed inside it. Its text is `all`,\n`commonest k`, `last w`, or `only` followed by a filter's criteria, each once, in the order\nrole, form, outcome, class: `only role aim`, `only form ask outcome wrong class 2`.\n\nEvery fold reports the items it saw and the items it kept: a discarded item is counted, never\nsilent. Each fold takes the policies that keep its memory bounded and mean something for its\nitems, and refuses the rest.",
+     "sig": "pub enum Keep",
+     "python": false
+    },
+    {
+     "entry": "table::Filter",
+     "doc": "A closed filter on what an item carries. An item matches when it carries each criterion\ngiven, with the value given; an item that carries no value for a criterion does not match it,\nas an ask matches no outcome.",
+     "sig": "pub struct Filter",
+     "python": false
+    },
+    {
+     "entry": "table::Role",
+     "doc": "The role of a point in a split (NB §1.5, §4.3).",
+     "sig": "pub enum Role",
+     "python": false
+    },
+    {
+     "entry": "table::Form",
+     "doc": "The form of a reply: an answer, an ask, or nothing.",
+     "sig": "pub enum Form",
+     "python": false
+    },
+    {
+     "entry": "table::Outcome",
+     "doc": "The outcome of an answer against its key. An ask, or nothing, has none.",
+     "sig": "pub enum Outcome",
+     "python": false
+    }
+   ],
+   "works": [
+    15
+   ]
   },
   {
    "code": "BUILD-STEP",
@@ -2971,7 +3071,7 @@
     }
    ],
    "works": [
-    15
+    16
    ]
   },
   {
@@ -3057,7 +3157,7 @@
     }
    ],
    "works": [
-    16
+    17
    ]
   },
   {
@@ -3098,8 +3198,8 @@
     }
    ],
    "works": [
-    24,
-    32
+    25,
+    33
    ]
   },
   {
@@ -3263,7 +3363,7 @@
     }
    ],
    "works": [
-    40
+    41
    ]
   },
   {
@@ -3562,6 +3662,51 @@
      "entry": "data::SplitGiven",
      "doc": "A split whose report part was given from outside.",
      "sig": "pub struct SplitGiven",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "DATA-COUNT-THEN-COMPILE",
+   "name": "teaching by counting, then compiling",
+   "stratum": "make",
+   "module": "data",
+   "entry": "data::ObservedFold, data::Lookup",
+   "anchor": "ext 4.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "data::ObservedFold",
+     "doc": "Teaching by counting, then compiling: [`from_points`] as a fold that the caller holds.\nLabelled points are added one at a time or as lists, each with its role, and the majority\nlookup is compiled from the counts whenever the result is read. Its result over the points it\nkept is [`from_points`]'s rules, default, reference, ceiling and conflicts over them, however\nthey were split, merged, written and read back. The points themselves are not kept.\n\n- **The report part never teaches.** A point whose role is `report` is refused.\n- **What it keeps** ([`Keep`]): all, exactly, in memory bounded by the distinct inputs; the\n  k commonest (input, class) counts, bounded and saying by how much ([`Lookup::slack`]), with\n  the default exact from a count of each class; the last w points, exactly over them; or only\n  what matches a filter on a point's role or class.",
+     "sig": "pub struct ObservedFold",
+     "python": true
+    },
+    {
+     "entry": "data::Lookup",
+     "doc": "What a stream teaches by counting, then compiling: the majority lookup of the points an\n[`ObservedFold`] kept, compiled when it is read.",
+     "sig": "pub struct Lookup",
      "python": true
     }
    ],
@@ -3892,7 +4037,7 @@
    ],
    "works": [
     12,
-    34
+    35
    ]
   },
   {
@@ -3933,10 +4078,10 @@
     }
    ],
    "works": [
-    35,
     36,
     37,
-    38
+    38,
+    39
    ]
   },
   {
@@ -3990,7 +4135,7 @@
    ],
    "works": [
     11,
-    33
+    34
    ]
   },
   {
@@ -4072,8 +4217,8 @@
     }
    ],
    "works": [
-    31,
-    39
+    32,
+    40
    ]
   },
   {
@@ -4114,7 +4259,7 @@
     }
    ],
    "works": [
-    16
+    17
    ]
   },
   {
@@ -4847,7 +4992,7 @@
     }
    ],
    "works": [
-    25
+    26
    ]
   },
   {
@@ -5043,7 +5188,7 @@
    "name": "coverage and risk of a classifier that may abstain",
    "stratum": "measure",
    "module": "stat",
-   "entry": "stat::selective, stat::Selective, stat::selective_paired",
+   "entry": "stat::selective, stat::Selective, stat::SelectiveFold, stat::selective_paired, stat::SelectivePairedFold",
    "anchor": "ext 8.1",
    "credit": "Chow 1970; El-Yaniv & Wiener 2010",
    "status": "implemented",
@@ -5081,15 +5226,27 @@
      "python": true
     },
     {
+     "entry": "stat::SelectiveFold",
+     "doc": "[`selective`] as a fold that the caller holds: items are added one at a time or as lists,\nand the measures can be read at any point. Its result over the items it kept is\n[`selective`] over them, however they were split, merged, written and read back. It keeps\nall, or only what matches a filter on an item's form (`answer` or `ask`), the outcome of its\nanswer, or its key's class. It holds four numbers, whatever the stream's length.",
+     "sig": "pub struct SelectiveFold",
+     "python": true
+    },
+    {
      "entry": "stat::selective_paired",
      "doc": "Compares two classifiers that may abstain on the same items: `a` wins an item when its\noutcome is better than `b`'s, right being better than asked and asked better than wrong, and\nloses it when worse. Gives `(wins, losses)`, ready for [`se_paired`]. Refused with\n`OutsideDomain` when there are no items, or the answers and keys differ in number.",
      "sig": "pub fn selective_paired(a: &[Option<usize>], b: &[Option<usize>], key: &[usize]) -> Result<(u64, u64), Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::SelectivePairedFold",
+     "doc": "[`selective_paired`] as a fold that the caller holds: its result over the items it kept is\n[`selective_paired`] over them. It keeps all, or only the items of one key's class. It holds\nfour numbers, whatever the stream's length.",
+     "sig": "pub struct SelectivePairedFold",
      "python": true
     }
    ],
    "works": [
     14,
-    26
+    27
    ]
   },
   {
@@ -5136,7 +5293,7 @@
     },
     {
      "entry": "stat::SelectiveLeanFold",
-     "doc": "A count of replies, item by item, that the caller holds and adds to: its result over the\nitems added is [`selective_lean`] over them, however they are split and merged.",
+     "doc": "A count of replies, item by item, that the caller holds and adds to: its result over the\nitems it kept is [`selective_lean`] over them, however they are split, merged, written and\nread back. It keeps all, or only what matches a filter on a reply's form, the outcome of an\nanswer, or the key's class. It holds eight numbers, whatever the stream's length.",
      "sig": "pub struct SelectiveLeanFold",
      "python": true
     },
@@ -5168,8 +5325,8 @@
    "works": [
     8,
     14,
-    18,
-    26
+    19,
+    27
    ]
   },
   {
@@ -5234,7 +5391,7 @@
     }
    ],
    "works": [
-    20
+    21
    ]
   },
   {
@@ -5819,7 +5976,7 @@
     }
    ],
    "works": [
-    40
+    41
    ]
   },
   {
@@ -5860,7 +6017,7 @@
     }
    ],
    "works": [
-    40
+    41
    ]
   },
   {
@@ -5940,7 +6097,7 @@
     }
    ],
    "works": [
-    40
+    41
    ]
   },
   {
@@ -6029,7 +6186,7 @@
    ],
    "works": [
     3,
-    40
+    41
    ]
   }
  ]

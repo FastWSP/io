@@ -1,10 +1,11 @@
 /* fastwsp.com: the fastwsp test bench's self-check. Checks from fastwsp's own notebook (FASTWSP-NOTEBOOK.ipynb), written
  * again in JavaScript against the npm package: the Python and JavaScript bindings are twins, the same names in
  * camelCase. A check is taken only where everything it calls is in the npm package (ground, make.data, make.fault,
- * host.task); the notebook's law.table.agreement and law.count.edit_size are a few lines here (agreement: the share of
- * points decided right; edit_size: the statements of the difference). Each row keeps the notebook's group, number and
- * claim, and expects exactly what the notebook asserts. Then the README's JavaScript example, and the truck the
- * puzzles are built on: its four faults, one number moved, and two networks of the same numbers, measured on this release.
+ * host.task, law.table). law.table.agreement is not in the npm package, so the notebook's agreement is its fold here,
+ * law.table.AgreementFold, which over the same points is the same share; its law.count.edit_size is a line here (the
+ * statements of the difference). Each row keeps the notebook's group, number and claim, and expects exactly what the
+ * notebook asserts. Then the README's JavaScript example, and the truck the puzzles are built on: its four faults, one
+ * number moved, and two networks of the same numbers, measured on this release.
  */
 const SEED = 20261204;
 
@@ -12,9 +13,9 @@ import { Q, q, sub, div, cmp, abs, str } from './exact.js';
 export { q, str };
 
 export function checks(fw) {
-	const { ground, make, host } = fw;
+	const { ground, make, host, law } = fw;
 	const table = (n, seed = SEED) => make.data.fromRule(n, seed);
-	const agreement = (net, points) => Q(points.filter(([x, y]) => ground.net.decide(net, x) === y).length, points.length);
+	const agreement = (net, points) => { const f = new law.table.AgreementFold(net); try { f.addAll(points); return q(f.result()); } finally { f.free(); } };
 	const editSize = (a, b) => ground.edit.diff(a, b).length;
 	const d5t = table('D5'), d5 = d5t.reference;
 	const faults = () => [

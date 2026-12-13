@@ -112,7 +112,8 @@ for (const block of md.split(/\n(?=- |#)/)) {
   if (!m) continue;
   const [, label, authors, year, when, rest] = m;
   let title, link = null, after;
-  const lm = rest.match(/^\[([^\]]+)\]\(([^)]+)\)\.?\s*(.*)$/);
+  // a link's address may hold balanced parentheses, as Markdown allows: the DOI 10.1016/0167-6423(82)90012-0
+  const lm = rest.match(/^\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)\.?\s*(.*)$/);
   if (lm) [, title, link, after] = lm;
   else { const t = rest.match(/^(.+?\.)\s+(.*)$/); title = t ? t[1].replace(/\.$/, "") : rest; after = t ? t[2] : ""; }
   const people = [...authors.matchAll(/(?:^|,\s*(?:&\s*)?)([^,&]+?),\s*((?:[A-Z][a-z]?\.\s*-?\s*)+)/g)].map((x) => ({ family: x[1].replace(/^&\s*/, "").trim(), given: x[2].trim() }));

@@ -2,7 +2,8 @@ use fastwsp::ground::net::{decide_or_abstain, Mode, Network};
 use fastwsp::ground::num::Rational;
 use fastwsp::make::data::{from_rule, Points};
 use fastwsp::make::fault::{plant, Fault};
-use fastwsp::measure::stat::{selective, selective_paired};
+use fastwsp::law::table::Keep;
+use fastwsp::measure::stat::{selective, selective_paired, SelectiveFold, SelectivePairedFold};
 
 fn main() -> Result<(), fastwsp::Error> {
     let d5 = from_rule("D5", None)?;
@@ -21,5 +22,17 @@ fn main() -> Result<(), fastwsp::Error> {
     }
     let (wins, losses) = selective_paired(&moved_2, &moved_0, &key)?;
     println!("one bias moved, margin 2 against margin 0: {wins} won, {losses} lost");
+
+    // as folds the caller holds: the items pass through one at a time, and only the counts stay
+    let mut fold = SelectiveFold::new(Keep::All)?;
+    let mut paired = SelectivePairedFold::new(Keep::All)?;
+    for ((a, b), y) in moved_2.iter().zip(&moved_0).zip(&key) {
+        fold.add(*a, *y)?;
+        paired.add(*a, *b, *y)?;
+    }
+    let (s, (wins, losses)) = (fold.result()?, paired.result()?);
+    let risk = s.risk.map_or("None".to_string(), |r| r.to_string());
+    print!("as folds, margin 2: coverage {}, risk {risk}; ", s.coverage);
+    println!("against margin 0: {wins} won, {losses} lost");
     Ok(())
 }

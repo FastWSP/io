@@ -1,0 +1,8 @@
+all: kept 512 of 512, decided right 275/512
+only outcome wrong: kept 237 of 512, decided right 0
+only class 1: kept 275 of 512, decided right 1
+all: kept 30 of 30, ceiling 9/10, slack 0; 0 yes, 1 no, 2 no, 3 no
+commonest 2: kept 15 of 30, ceiling 1/2, slack 1/2; 0 yes, 1 yes, 2 yes, 3 yes
+OutsideDomain an agreement fold is not defined here: it keeps all or only what matches, not last 3
+OutsideDomain an observed fold is not defined here: its items carry no outcome
+OutsideDomain an observed fold is not defined here: the report part never teaches

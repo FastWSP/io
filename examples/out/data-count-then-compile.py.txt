@@ -1,0 +1,5 @@
+6 points counted, ceiling 5/6, seen in two classes: 0
+the majority lookup: 0 no, 1 yes, 2 no, 3 no
+the network from_points compiles from the list: yes
+merged, 140 bytes, read back as one fold: yes
+a point of the report part: OutsideDomain an observed fold is not defined here: the report part never teaches

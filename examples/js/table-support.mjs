@@ -10,3 +10,9 @@ for (const [i, part] of ["aim", "select", "report"].entries()) {
   console.log(`  ${part}: ${points} points on ${on} situations`);
 }
 console.log("answered from no data:", places.filter(([, , counts]) => counts[0] === 0).length, "situations");
+
+// as a fold the caller holds: each part's points pass through, and only where they lie stays
+const fold = new law.table.SupportFold(d5.reference, d5.domain, 3);
+for (const [i, part] of [s.aim, s.select, s.report].entries()) fold.addAll(part, i);
+const same = JSON.stringify(fold.result()) === JSON.stringify([places, reached]) ? "yes" : "no";
+console.log(`as a fold, over ${fold.seen} points, the same:`, same);

@@ -1,6 +1,6 @@
 use fastwsp::ground::num::Rational;
 use fastwsp::ground::seed::Seed;
-use fastwsp::law::table::support;
+use fastwsp::law::table::{support, Keep, SupportFold};
 use fastwsp::make::data::{from_rule, split, Points, MINIMUM};
 
 fn inputs(points: &Points) -> Vec<Vec<Rational>> {
@@ -23,5 +23,13 @@ fn main() -> Result<(), fastwsp::Error> {
     }
     let none = sup.places.iter().filter(|p| !p.supported()).count();
     println!("answered from no data: {none} situations");
+
+    // as a fold the caller holds: each part's points pass through, and only where they lie stays
+    let mut fold = SupportFold::new(d5.reference.clone(), d5.domain.clone(), 3, Keep::All)?;
+    for (i, part) in parts.iter().enumerate() {
+        fold.add_all(part, i)?;
+    }
+    let same = if fold.result()? == sup { "yes" } else { "no" };
+    println!("as a fold, over {} points, the same: {same}", fold.seen());
     Ok(())
 }

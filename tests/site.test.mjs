@@ -298,6 +298,24 @@ test("what the pages say in prose still holds for the library they are built fro
   for (const n of named) assert.ok(credited.some((w) => w.people.some((p) => p.family === n)), `the people page's description names ${n}, who is no longer credited`);
 });
 
+test("every work's link is whole as the attributions wrote it, and each page that shows the work links it there", () => {
+  // a DOI may hold parentheses (Misra & Gries: 10.1016/0167-6423(82)90012-0); a reader that stops at the first ")"
+  // publishes a link to nowhere and a note that starts with the rest of the address
+  const depth = (s) => [...s].reduce((d, ch) => (d < 0 ? d : d + (ch === "(") - (ch === ")")), 0);
+  const byCode = Object.fromEntries(caps.map((c) => [c.code, c]));
+  for (const w of L.works.filter((x) => x.link)) {
+    const u = new URL(w.link);
+    assert.match(u.protocol, /^https?:$/, `${w.title}: its link is not to the web: ${w.link}`);
+    assert.equal(depth(w.link), 0, `${w.title}: its link's parentheses do not close: ${w.link}`);
+    if (u.hostname === "doi.org") assert.match(decodeURIComponent(u.pathname), /^\/10\.\d{4,9}\/\S+$/, `${w.title}: not a DOI: ${w.link}`);
+    assert.doesNotMatch(w.note, /^[^\s(]*\)/, `${w.title}: its note starts with the end of an address: "${w.note.slice(0, 30)}"`);
+    if (w.label) continue;   // a dataset the attributions name, which the site does not show
+    const href = `href="${esc(w.link)}"`;
+    assert.ok(html["/people/"].includes(href), `/people/ does not link ${w.title} at ${w.link}`);
+    for (const code of w.credited) assert.ok(html[`/algorithms/${slug(byCode[code])}/`].includes(href), `${code}'s page does not link ${w.title} at ${w.link}`);
+  }
+});
+
 test("no count of the library is typed into the source: each is read from the library's data as it is built", () => {
   // a count typed by hand is right for one release and wrong from the next; the pages, the lab and the README
   // say their counts from library.json, wspds.json and the registry, or not at all

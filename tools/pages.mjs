@@ -535,8 +535,8 @@ wspdsPage();
 licensesPage();
 notFound();
 
-// the lab's own index of the blocks, in the shape it reads (its parts as numbers, js when the npm package has one of its
-// entries, as its JavaScript example shows), and the version it shows, next to its modules
+// the lab's own index of the blocks, in the shape it reads (its parts as numbers, js when it runs in JavaScript, as its
+// JavaScript example shows), and the version it shows, next to its modules
 writeFileSync(join(root, "src/lab/registry.json"), JSON.stringify({ version: V, bands: L.bands, strata: L.strata, capabilities: caps.map((c) => ({
   code: c.code, name: c.name, module: c.module, stratum: c.stratum, anchor: c.anchor, band: c.band, cds: c.cds, g: c.g.points, k: c.k.points, c: c.c.points, s: c.s.points,
   credit: c.credit, guarantee: c.g.letter, entry: c.entry, extension: c.extension, status: c.status, js: !!exampleOf(c).javascript })) }));

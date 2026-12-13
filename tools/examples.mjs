@@ -42,7 +42,8 @@ if (langs.includes("rs")) {
 }
 let bad = 0, n = 0;
 // with --check, every algorithm of the library must have its Python and Rust examples and their outputs, and a
-// JavaScript one exactly when the npm package has one of its entries
+// JavaScript one whenever the npm package has one of its entries (one runs in JavaScript without that too: the
+// keep text TABLE-KEEP declares is what the npm package's folds take, as Python's do)
 if (check) {
   const L = JSON.parse(readFileSync(join(root, "src", "data", "library.json"), "utf8"));
   const api = await import("@fastwsp/fastwsp");
