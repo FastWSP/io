@@ -9,6 +9,7 @@
     "library": "node tools/library.mjs",
     "wspds": "node tools/wspds.mjs",
     "og": "node tools/og.mjs",
+    "tiles": "node tools/tiles.mjs",
     "test": "node --test tests/site.test.mjs",
     "test:lab": "playwright test -c tests/lab/playwright.config.mjs",
     "lab-check": "node tools/lab-check.mjs",

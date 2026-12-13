@@ -1,0 +1,61 @@
+{
+  "about": "what each place's tile was drawn from: tools/tiles.mjs (npm run tiles) writes it, tests/site.test.mjs reads it",
+  "size": [
+    192,
+    144
+  ],
+  "places": {
+    "curse": {
+      "at": 22,
+      "drawn": "c3dd8cccf8d6c43f"
+    },
+    "dice": {
+      "at": 21,
+      "drawn": "13cc8d0a91b29885"
+    },
+    "field": {
+      "at": 30,
+      "drawn": "6df2a8f51032d450"
+    },
+    "gatehouse": {
+      "at": 24,
+      "drawn": "8930a6162fe72f8e"
+    },
+    "grow": {
+      "at": 25,
+      "drawn": "adf18f94668f44ae"
+    },
+    "lectern": {
+      "at": 34,
+      "drawn": "5a6877ff8b7dccc2"
+    },
+    "ledger": {
+      "at": 29,
+      "drawn": "76c7792459ea172a"
+    },
+    "logic": {
+      "at": 25,
+      "drawn": "844d05b9101a64d6"
+    },
+    "parity": {
+      "at": 22,
+      "drawn": "b8dde4ee306a8439"
+    },
+    "press": {
+      "at": 22,
+      "drawn": "80d7f2139403e6f7"
+    },
+    "scale": {
+      "at": 23,
+      "drawn": "fe69838e8e969bd5"
+    },
+    "socket": {
+      "at": 44,
+      "drawn": "e48eb0b727137a96"
+    },
+    "track": {
+      "at": 38,
+      "drawn": "2e4e9f48f020efae"
+    }
+  }
+}

@@ -16,6 +16,7 @@ import { served, baseline } from "./baseline.mjs";
 import { SITE, CSP, esc, cap } from "../tools/site.mjs";
 import { playgrounds } from "../tools/playgrounds.mjs";
 import { says } from "../tools/og.mjs";
+import { TILE, tileOf, drawnFrom } from "../tools/tiles.mjs";
 import { crc32 } from "node:zlib";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -170,6 +171,37 @@ test("the picture every link preview shows says the pinned version and the libra
   assert.equal(text["fastwsp-og"], says(L), "og/fastwsp.png was drawn for another version or count: npm run og");
   assert.equal(text["fastwsp-og"], `version ${pin}; algorithms ${caps.length}`, "og/fastwsp.png is not of the pin");
   assert.ok(readFileSync(join(root, "public/og/fastwsp.png")).equals(png), "the built picture is not public/og/fastwsp.png");
+});
+
+// a WebP's width and height, from its first chunk (lossy, lossless or extended), or null if it is not one
+const webpSize = (b) => {
+  if (b.length < 30 || b.toString("latin1", 0, 4) !== "RIFF" || b.toString("latin1", 8, 12) !== "WEBP" || b.readUInt32LE(4) !== b.length - 8) return null;
+  const kind = b.toString("latin1", 12, 16);
+  if (kind === "VP8 ") return b[23] === 0x9d && b[24] === 0x01 && b[25] === 0x2a ? [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff] : null;
+  if (kind === "VP8L") { const v = b.readUInt32LE(21); return b[20] === 0x2f ? [(v & 0x3fff) + 1, ((v >>> 14) & 0x3fff) + 1] : null; }
+  if (kind === "VP8X") return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+  return null;
+};
+
+test("each playground on the home page shows its device's tile, in both themes, drawn from the lab as it is", () => {
+  // tools/tiles.mjs (npm run tiles) draws them from the lab as built and records what each was drawn from; a place
+  // added without its tiles, or a device changed after its tile was drawn, would show nothing or the wrong thing
+  const rec = json("src/data/tiles.json"), home = html["/"];
+  assert.deepEqual(rec.size, [TILE.w, TILE.h], "src/data/tiles.json is not of the tiles' size");
+  for (const p of playgrounds().places) {
+    const r = rec.places[p.id];
+    assert.ok(r, `${p.id} has no tile: npm run build && npm run tiles`);
+    assert.equal(r.drawn, drawnFrom(p.id), `${p.id}'s tile was drawn from another version of its place, the systems' kit or the world: npm run build && npm run tiles`);
+    const card = home.match(new RegExp(`<li class="acard place"><a href="/algorithms/${p.codes[0].toLowerCase()}/">(.*?)</a></li>`));
+    assert.ok(card, `the home page has no card for ${p.id}`);
+    for (const t of TILE.themes) {
+      const u = tileOf(p.id, t), b = readFileSync(join(dist, u));
+      assert.deepEqual(webpSize(b), [TILE.w, TILE.h], `${u} is not a ${TILE.w} × ${TILE.h} WebP`);
+      assert.ok(b.length < 16384, `${u} is ${b.length} bytes, more than a tile should be`);
+      assert.ok(readFileSync(join(root, "public", u)).equals(b), `the built ${u} is not public${u}`);
+      assert.ok(card[1].includes(`<img class="tile-${t}" src="${u}" width="${TILE.w / 2}" height="${TILE.h / 2}" alt="" loading="lazy" decoding="async">`), `${p.id}'s card does not show ${u} at half its size, as a picture with no words of its own`);
+    }
+  }
 });
 
 test("structured data parses, and every address in it is built", () => {

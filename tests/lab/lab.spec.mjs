@@ -652,6 +652,39 @@ test('an algorithm page: the bar of its sections holds under the header, marks t
 	if (isMobile) expect((await state()).more[0], 'and fades on the left once scrolled').toBe(true);
 });
 
+test('the home page: each playground\'s card shows its device in the theme shown; the header hides what passes under it', async ({ page, isMobile }) => {
+	for (const theme of ['light', 'dark']) {
+		await page.emulateMedia({ colorScheme: theme });
+		await page.goto('about:blank');      // a page loaded afresh, not a jump within it
+		await page.goto('/#places-h');
+		expect(await page.evaluate(() => document.documentElement.dataset.theme), 'the page follows the system').toBe(theme);
+		await expect(page.locator('.places .acard')).toHaveCount(PG.places.length);
+		for (const p of PG.places) {
+			const card = page.locator(`.places a[href="/algorithms/${p.codes[0].toLowerCase()}/"]`);
+			await card.scrollIntoViewIfNeeded();
+			const shown = () => card.evaluate((a) => [...a.querySelectorAll('.place-tile img')].filter((i) => getComputedStyle(i).display !== 'none')
+				.map((i) => { const r = i.getBoundingClientRect(); return { src: new URL(i.currentSrc || i.src).pathname, w: i.naturalWidth, h: i.naturalHeight, box: [Math.round(r.width), Math.round(r.height)] }; }));
+			await expect.poll(async () => (await shown()).map((x) => x.w), { message: `${p.id}: one tile shown, and loaded` }).toEqual([192]);
+			expect(await shown(), `${p.id}: its ${theme} tile, whole, at half its size`).toEqual([{ src: `/lab/places/${p.id}-${theme}.webp`, w: 192, h: 144, box: [96, 72] }]);
+		}
+	}
+	// the header is whole, not frosted: what scrolls under it (the playground's frame, its canvas, a heading) does not show
+	const head = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('.site-head')); return { bg: s.backgroundColor, blur: s.backdropFilter }; });
+	expect(head.bg, 'the header has no see-through colour').toMatch(/^rgb\(/);
+	if (!isMobile) {
+		await page.goto('/#places-h');
+		const at = await page.evaluate(() => ({ h: document.querySelector('#places-h').getBoundingClientRect().top, under: document.querySelector('.site-head').getBoundingClientRect().bottom }));
+		expect(at.h, 'a link to a heading opens it below the header').toBeGreaterThanOrEqual(at.under);
+		// the playground at the top of the page, scrolled under the header: the header is what is seen there
+		await page.goto('/');
+		const stage = page.locator('.hero .play-stage');
+		await page.evaluate(() => { const s = document.querySelector('.hero .play-stage'), h = document.querySelector('.site-head'); scrollBy(0, s.getBoundingClientRect().top - h.getBoundingClientRect().height / 2); });
+		const hit = await page.evaluate(() => { const h = document.querySelector('.site-head').getBoundingClientRect(), s = document.querySelector('.hero .play-stage').getBoundingClientRect(); return { under: s.top < h.bottom && s.bottom > h.bottom, top: document.elementFromPoint(innerWidth / 2, h.top + h.height / 2)?.closest('.site-head') !== null }; });
+		expect(hit, 'the playground passes under the header, which covers it').toEqual({ under: true, top: true });
+		await expect(stage).toBeVisible();
+	}
+});
+
 test('symmetry: any order and any c > 0 keep all 512; c = −1 breaks it; two units tapped swap; the canonical form', async ({ page }) => {
 	const { errors } = await open(page, '?scene=symmetry&play=0');
 	await turn(page, 'order', 'L1', 719);

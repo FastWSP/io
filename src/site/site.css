@@ -49,7 +49,10 @@ pre code { background: none; padding: 0; }
 .skip:focus { left: 8px; }
 
 /* ── the header ── */
-.site-head { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 28px; padding: 10px clamp(16px, 3vw, 32px); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--rule); }
+.site-head { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 28px; padding: 10px clamp(16px, 3vw, 32px); background: var(--bg); border-bottom: 1px solid var(--rule); }
+/* the header is whole, not frosted: a blur does not reach into a playground's frame or its canvas, so what passes
+   under it would show through; a heading a link points at stops below it */
+h2[id], h3[id] { scroll-margin-top: calc(var(--head-h, 56px) + 16px); }
 .brand { display: flex; flex-direction: column; gap: 0; text-decoration: none; color: var(--fg); line-height: 1.1; }
 .brand-name { font: 500 21px/1 var(--display); letter-spacing: -0.01em; }
 .brand-name b { font-weight: 500; color: var(--accent); }
@@ -362,6 +365,18 @@ html:root[data-theme="dark"] .tk-n { color: #9fb7c9; }
 .home-sec { margin: 0 0 48px; }
 .home-sec > p { max-width: 760px; }
 .places .acard-name { font-size: 19px; }
+/* a playground's card: its device's tile beside its name and people, its lede below; the theme's tile shows */
+.cards.places { grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); }
+.places .acard a { display: grid; grid-template-columns: 96px 1fr; grid-template-rows: auto auto; column-gap: 14px; row-gap: 6px; align-content: start; }
+.place-tile { grid-row: 1 / 3; width: 96px; height: 72px; border-radius: 8px; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 1px var(--rule); }
+.place-tile img { display: block; width: 96px; height: 72px; transition: transform 0.25s; }
+.place-tile .tile-dark, html:root[data-theme="dark"] .place-tile .tile-light { display: none; }
+html:root[data-theme="dark"] .place-tile .tile-dark { display: block; }
+.places .acard a:hover .place-tile img { transform: scale(1.05); }
+.places .acard-name { grid-column: 2; align-self: end; }
+.places .acard-who { grid-column: 2; align-self: start; }
+.places .acard-text { grid-column: 1 / -1; }
+@media (prefers-reduced-motion: reduce) { .place-tile img { transition: none; } .places .acard a:hover .place-tile img { transform: none; } }
 .strata { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
 .strata a { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 13px 15px; border-radius: 12px; background: var(--card); border: 1px solid var(--rule); text-decoration: none; }
 .strata a:hover { border-color: var(--accent); }

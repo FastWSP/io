@@ -1,6 +1,7 @@
 // fastwsp.com's frame and its helpers, shared by tools/pages.mjs (which writes the pages made from the library) and
 // vite.config.js (which puts the same head, header and footer round every page, written or made).
 import { tex } from "./tex.mjs";
+import { TILE, tileOf } from "./tiles.mjs";
 
 export const SITE = {
   name: "FastWSP",
@@ -172,6 +173,10 @@ export const headBare = () => `<meta http-equiv="Content-Security-Policy" conten
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">`;
 
+// a place's tile (tools/tiles.mjs draws them): the device it builds, in the light theme and the dark, the theme's shown;
+// the name beside it says what it is, so the picture has no words of its own
+const tile = (id) => `<span class="place-tile">${TILE.themes.map((t) => `<img class="tile-${t}" src="${tileOf(id, t)}" width="${TILE.w / 2}" height="${TILE.h / 2}" alt="" loading="lazy" decoding="async">`).join("")}</span>`;
+
 // the home page's parts, made from the library and the lab's list of playgrounds
 const home = {
   count: (L) => String(L.capabilities.length),
@@ -180,7 +185,7 @@ const home = {
   version: (L) => esc(L.version),
   places: (L, PG) => PG.places.map((p) => {
     const c = L.capabilities.find((x) => x.code === p.codes[0]);
-    return `<li class="acard place"><a href="/algorithms/${slug(c.code)}/"><span class="acard-name">${esc(cap(p.name))}</span><span class="acard-who">${esc(p.who)}</span><span class="acard-text">${esc(p.lede)}</span></a></li>`;
+    return `<li class="acard place"><a href="/algorithms/${slug(c.code)}/">${tile(p.id)}<span class="acard-name">${esc(cap(p.name))}</span><span class="acard-who">${esc(p.who)}</span><span class="acard-text">${esc(p.lede)}</span></a></li>`;
   }).join(""),
   strata: (L) => L.strata.map((t) => `<li><a href="/algorithms/${t.name}/"><span class="st-name">${t.name}</span><span class="st-q">${esc(t.question)}</span><span class="st-n">${L.capabilities.filter((c) => c.stratum === t.name).length}</span></a></li>`).join(""),
   // the score in brief: each band's share of the algorithms, and the mean

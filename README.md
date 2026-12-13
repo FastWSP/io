@@ -42,6 +42,11 @@ npm run verify
 - The lab (`lab/index.html`) and the notebook (`notebook/index.html`) are written here, in `src/lab/`. Which
   algorithm has a place of its own, a scene or a tool on the bench is read from that source at each build
   (`tools/playgrounds.mjs`), and the version the lab shows comes from the pin.
+- Each place in the lab has a tile, a small picture of the device it builds, in the light theme and the dark
+  (`public/lab/places/`), which its card on the home page shows. `npm run tiles` (`tools/tiles.mjs`, after
+  `npm run build`) opens each place in the lab as built, in the installed Chrome, holds its film at a chosen moment
+  and keeps only what the world draws, cropped to the device. Run it when a place is added or its device, the
+  systems' kit or the world changes; the tests read back what each tile was drawn from.
 - No page loads anything from another site. Each page carries the same Content-Security-Policy (`tools/site.mjs`),
   which allows no inline script or style.
 
@@ -53,6 +58,7 @@ npm run verify
   title, description, canonical address, link-preview cards and the picture they show, its structured data, every
   version against the pin, every score against the library, every credited work's link as the attributions wrote it,
   the published method each algorithm computes and how, in the registry's words,
+  each playground's tile and what it was drawn from,
   the notices of what it redistributes, and that nothing private is served.
   After a build that adds pages, `node tests/baseline.mjs` adds them to the baseline; it never removes anything.
 - `npm run lab-check` runs the programs the lab and the notebook show, in Python, JavaScript and Rust, against the
@@ -61,8 +67,9 @@ npm run verify
 - `npm run test:lab` presses every control of the lab and the notebook in a real browser (the installed Chrome,
   headless) and reads back what the library computed, against the site as built. On a laptop and on a phone it also
   scrolls a page past its playground, by the wheel and by a finger, and checks that the page moves and nothing in the
-  playground does; and it follows an algorithm's sections, checking that the bar of them holds under the header and
-  shows the one reached.
+  playground does; it follows an algorithm's sections, checking that the bar of them holds under the header and
+  shows the one reached; and it checks that each playground's card on the home page shows its tile in the theme
+  shown, and that the header hides what passes under it.
 - `npm run served`, after a build, asks fastwsp.com for every file of `dist/` and checks that each comes back as
   built, byte for byte. The pages workflow runs it after every deploy, because a deploy can be reported done and still
   serve some files empty.
