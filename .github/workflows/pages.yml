@@ -50,3 +50,24 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # a deploy can be reported done and serve some files empty: fastwsp.com is asked for every file it was given, and
+  # each must come back as built (the build is the same from the same commit, so it is built again here)
+  served:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Install, exactly as package-lock.json says
+        run: npm ci --ignore-scripts
+      - name: Build
+        run: npm run build
+      - name: fastwsp.com serves every file as built
+        run: npm run served

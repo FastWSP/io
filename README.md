@@ -63,8 +63,11 @@ npm run verify
   scrolls a page past its playground, by the wheel and by a finger, and checks that the page moves and nothing in the
   playground does; and it follows an algorithm's sections, checking that the bar of them holds under the header and
   shows the one reached.
+- `npm run served`, after a build, asks fastwsp.com for every file of `dist/` and checks that each comes back as
+  built, byte for byte. The pages workflow runs it after every deploy, because a deploy can be reported done and still
+  serve some files empty.
 
-Run all three after a version bump.
+Run the first three after a version bump.
 
 ## Licence
 

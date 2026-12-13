@@ -11,7 +11,8 @@
     "og": "node tools/og.mjs",
     "test": "node --test tests/site.test.mjs",
     "test:lab": "playwright test -c tests/lab/playwright.config.mjs",
-    "lab-check": "node tools/lab-check.mjs"
+    "lab-check": "node tools/lab-check.mjs",
+    "served": "node tools/served.mjs"
   },
   "dependencies": {
     "@fastwsp/fastwsp": "0.4.8",
