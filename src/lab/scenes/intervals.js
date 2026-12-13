@@ -1,5 +1,5 @@
 /* fastwsp.com lab: numbers that carry their own error. Pick a box of situations (a range for fuel, load and distance);
- * every unit's input becomes an interval over the whole box, worked out exactly (interval.js). A unit that can never
+ * every unit's input becomes an interval over the whole box, worked out exactly by the library (interval.js). A unit that can never
  * switch on in the box is dead, and can be taken out: on the box, nothing changes. The library's know.bound and
  * know.shrink, after Young 1931, Moore 1966 and Tjeng, Xiao & Tedrake 2019.
  */
@@ -52,6 +52,7 @@ export default {
 	],
 	enter(ctx) {
 		const { W, fw } = ctx;
+		S.fw = fw;
 		S.table = fw.make.data.fromRule('D5', SEED);
 		S.net = S.table.reference;
 		S.full = S.table.points.map(([x]) => fw.ground.net.decide(S.net, x));
@@ -72,13 +73,13 @@ export default {
 	// the network: drawn again only when what it is changes (dead units taken out on another box)
 	redraw(ctx, force = false) {
 		const { W, fw } = ctx;
-		const small = S.shrink ? dropDead(S.net, S.box) : null;
+		const small = S.shrink ? dropDead(fw, S.net, S.box) : null;
 		const key = small ? small.text : 'full';
 		if (key !== S.key || force) {
 			S.key = key;
 			if (S.netRoot) S.netRoot.dispose(false, true);
 			S.netRoot = new B.TransformNode('net', W.scene); S.netRoot.parent = ctx.root; S.netRoot.position = S.lay.net.clone();
-			S.shown = small ? fw.ground.text.parse(small.text) : S.net;
+			S.shown = small ? small.net : S.net;
 			S.parts = drawNet(W, S.shown, { root: S.netRoot, gap: 2.7, step: 1.15, names: { inputs: S.table.features, outputs: S.table.classes } });
 			S.bars = S.parts.units.filter((u) => u.li > 0).map((u) => {
 				const bar = B.MeshBuilder.CreateBox(`iv:${u.li}:${u.j}`, { width: 0.11, height: 1, depth: 0.11 }, W.scene);
@@ -93,8 +94,8 @@ export default {
 	// the intervals, the units' states, the cube's box: cheap, done on every change
 	update(ctx) {
 		const { W, fw } = ctx;
-		S.iv = propagate(S.shown.layers(), S.box);
-		S.status = S.iv.map(status);
+		S.iv = propagate(fw, S.shown, S.box);
+		S.status = status(fw, S.shown, S.box);
 		S.decided = decidedOn(S.iv[S.iv.length - 1]);
 		const top = S.iv.map((l) => Math.max(1, ...l.pre.flat().map((v) => Math.abs(f(v)))));
 		for (const { u, bar, zero } of S.bars) {
@@ -129,13 +130,13 @@ export default {
 		const w0 = S.net.widths.map(Number), w1 = S.shown.widths.map(Number);
 		S.read.innerHTML = `<b>${S.inBoxN}</b> situations in the box<br><b>${n('dead')}</b> dead · <b>${n('active')}</b> active · <b>${n('unstable')}</b> unstable<br>`
 			+ `${S.decided != null ? `decided on the whole box: <b class="k${S.decided}">${S.table.classes[S.decided]}</b>` : 'no output decided on the whole box'}<br>`
-			+ (S.shown === S.net ? `the network: <b>${params(w0)}</b> numbers` : `<b>${params(w0)} → ${params(w1)}</b> numbers, <b>${S.same} of ${S.inBoxN}</b> as before`);
+			+ (S.shown === S.net ? `the network: <b>${params(S.fw, w0)}</b> numbers` : `<b>${params(S.fw, w0)} → ${params(S.fw, w1)}</b> numbers, <b>${S.same} of ${S.inBoxN}</b> as before`);
 		this.lamps();
 	},
 	// the units' lights: lit while a unit can switch on in the box, hollow when it never can, amber when it may or may not
 	lamps() {
 		if (!S.lampsOf) return;
-		const full = propagate(S.net.layers(), S.box).map(status), dec = S.decided;
+		const full = status(S.fw, S.net, S.box), dec = S.decided;
 		for (const { li, j, lamp } of S.lampsOf) {
 			const st = full[li - 1] ? full[li - 1][j] : dec === j ? `k${j}` : '';
 			lamp.set(st, S.sel[0] === li && S.sel[1] === j && S.shown === S.net);
@@ -235,17 +236,17 @@ export default {
 		const P = (ws) => ws.slice(1).flatMap((n, i) => [i ? mo('+') : null, row(mn(ws[i] + 1), mo('·'), mn(n))]);
 		out.push(says('The parameter count (notebook §1.2), and after the dead units are taken out:'));
 		out.push(block(mi('P'), mo('='), m('munderover', null, mo('∑'), row(mi('ℓ'), mo('='), mn(1)), mi('L')), paren(sub('n', row(mi('ℓ'), mo('−'), mn(1))), mo('+'), mn(1)), sub('n', mi('ℓ'))));
-		out.push(block(mo('='), ...P(w0), mo('='), mn(params(w0))));
-		if (S.shown !== S.net) out.push(block(mo('→'), ...P(w1), mo('='), mn(params(w1), 'hot')));
+		out.push(block(mo('='), ...P(w0), mo('='), mn(params(S.fw, w0))));
+		if (S.shown !== S.net) out.push(block(mo('→'), ...P(w1), mo('='), mn(params(S.fw, w1), 'hot')));
 		if (S.decided != null) out.push(says(`${S.table.classes[S.decided]} is decided on the whole box: its lowest is above every other output's highest.`));
 		return out;
 	},
 	// the code panel: the box on the screen, with what the library gives for it (the shrunk network checked by the library)
 	code(ctx) {
-		const small = dropDead(S.net, S.box), net1 = ctx.fw.ground.text.parse(small.text);
+		const small = dropDead(ctx.fw, S.net, S.box), net1 = small.net;
 		const inside = S.table.points.map(([x], i) => [x, i]).filter(([x]) => inBox(S.box, x));
 		const same = inside.filter(([x, i]) => ctx.fw.ground.net.decide(net1, x) === S.full[i]).length;
-		return intervalsCode({ box: S.box, status: status(propagate(S.net.layers(), S.box)[0]), p0: params(S.net.widths.map(Number)), p1: params(small.widths), same, inside: inside.length });
+		return intervalsCode({ box: S.box, status: status(ctx.fw, S.net, S.box)[0], p0: params(ctx.fw, S.net.widths.map(Number)), p1: params(ctx.fw, small.widths), same, inside: inside.length });
 	},
 	probe: () => ({ box: S.box.map((r) => r.slice()), shrink: S.shrink, inBox: S.inBoxN, same: S.same, widths: S.shown.widths.map(Number), status: S.status, decided: S.decided }),
 };

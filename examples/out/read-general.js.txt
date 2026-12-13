@@ -1,0 +1,12 @@
+hot unit 3, read:
+if x0 < 2: 1
+elif x1 >= 2: 0
+elif x1 < 1: 0
+elif x0 - x2 >= 1: 2
+else: 1
+agreement 1, size 4
+D5, smallest with weights in -1..1: size 3, proved
+if x0 < 2: 1
+elif x1 < 1: 0
+elif x0 - x2 >= 1: 2
+else: 1

@@ -5,9 +5,9 @@
 //   - the lab's code panel (src/lab/labcode.js): the intervals scene on four boxes, the symmetry scene at four
 //     settings;
 //   - every item of the crate the lab names by its Rust path (socket::Session) is in the crate at the pin;
-//   - the lab's own work where the npm package does not have it: interval.js on 729 boxes against
-//     fastwsp.know.bound.interval, unit_status and fastwsp.know.shrink.drop_dead; sym.js on 60 moves against
-//     fastwsp.law.sym.rescale, permute and canonical, in Python.
+//   - the intervals scene's numbers, which interval.js takes from the npm package, on 729 boxes against
+//     fastwsp.know.bound.interval, unit_status and fastwsp.know.shrink.drop_dead in Python; and the lab's own sym.js,
+//     which draws the moves to the canonical form, on 60 moves against fastwsp.law.sym.rescale, permute and canonical.
 // Each program must print what the page says it prints; Rust is built with warnings refused.
 //
 //   FASTWSP_PYTHON=<a python with fastwsp at the pin> node tools/lab-check.mjs
@@ -37,7 +37,8 @@ for (const d of ["py", "js", "rust/src/bin"]) mkdirSync(join(work, d), { recursi
 
 // ---------------------------------------------------------------- the cases, from the lab's own modules
 const lab = (f) => import(pathToFileURL(join(root, "src/lab", f)).href);
-const { ground, make } = await import("@fastwsp/fastwsp");
+const fw = await import("@fastwsp/fastwsp");
+const { ground, make } = fw;
 const { programs } = await lab("code.js");
 const { PUZZLES } = await lab("puzzles.js");
 const { q, Q, add, sub, mul, str } = await lab("exact.js");
@@ -65,10 +66,10 @@ const full = table.points.map(([x]) => ground.net.decide(net, x));
 const inBox = (bx, x) => x.every((v, i) => Number(v) >= bx[i][0] && Number(v) <= bx[i][1]);
 // the intervals scene: four boxes, what its code panel shows for each
 for (const [i, box] of [[[0, 1], [0, 7], [0, 7]], [[2, 3], [0, 7], [0, 7]], [[0, 7], [0, 7], [0, 7]], [[6, 7], [0, 3], [4, 7]]].entries()) {
-  const small = dropDead(net, box), n1 = ground.text.parse(small.text);
+  const small = dropDead(fw, net, box), n1 = small.net;
   const inside = table.points.map(([x], k) => [x, k]).filter(([x]) => inBox(box, x));
   const same = inside.filter(([x, k]) => ground.net.decide(n1, x) === full[k]).length;
-  cases.push({ id: `lab_intervals_${i}`, x: [], ...intervalsCode({ box, status: status(propagate(net.layers(), box)[0]), p0: params(net.widths.map(Number)), p1: params(small.widths), same, inside: inside.length }) });
+  cases.push({ id: `lab_intervals_${i}`, x: [], ...intervalsCode({ box, status: status(fw, net, box)[0], p0: params(fw, net.widths.map(Number)), p1: params(fw, small.widths), same, inside: inside.length }) });
 }
 // the symmetry scene: as built, two rescales with orders, reversed orders, the canonical form's orders
 const ex = exact(net), canon0 = toText(canonical(ex)), cm = canonicalMoves(ex).moves;
@@ -88,11 +89,11 @@ for (const p of PUZZLES.filter((x) => x.table === "D5")) {
   cases.push({ id: `lab_repair_${p.id.replace(/-/g, "_")}`, x: x.map(String), expect: all([String(decision)]),
     ...programs({ table: "D5", kind: p.kind, place: p.place, edit, x: x.map(String), decision, label: table.classes[decision] }) });
 }
-// interval.js on 729 boxes, sym.js on 60 moves (rescales in both hidden layers)
+// the intervals scene's numbers on 729 boxes, sym.js on 60 moves (rescales in both hidden layers)
 const R = [[0, 7], [0, 1], [2, 3], [4, 5], [6, 7], [0, 3], [4, 7], [3, 3], [1, 6]];
 for (const a of R) for (const b of R) for (const c of R) {
-  const box = [a, b, c], iv = propagate(net.layers(), box);
-  intervals.push({ box, pre: iv.map((l) => l.pre.map(([lo, hi]) => [str(lo), str(hi)])), status: iv.map(status), small: dropDead(net, box).text });
+  const box = [a, b, c], iv = propagate(fw, net, box);
+  intervals.push({ box, pre: iv.map((l) => l.pre.map(([lo, hi]) => [str(lo), str(hi)])), status: status(fw, net, box), small: dropDead(fw, net, box).text });
 }
 const CS = ["1/3", "1/2", "2/3", "3/2", "2", "3", "5/7"];
 for (let i = 0; i < 60; i++) {
@@ -132,9 +133,9 @@ const J = JSON.stringify;
 const ivBad = intervals.filter((c, i) => J(c.pre) !== J(twin.intervals[i].pre) || J(c.status) !== J(twin.intervals[i].status) || c.small.trim() !== twin.intervals[i].small);
 const symBad = syms.filter((c, i) => c.moved.trim() !== twin.sym[i].moved || c.canonical.trim() !== twin.sym[i].canonical);
 let failed = 0;
-if (ivBad.length) { failed++; console.error(`interval.js differs from fastwsp ${pin} (Python) on ${ivBad.length} of ${intervals.length} boxes, first ${J(ivBad[0].box)}`); }
+if (ivBad.length) { failed++; console.error(`the npm package's intervals (interval.js) differ from Python's, fastwsp ${pin}, on ${ivBad.length} of ${intervals.length} boxes, first ${J(ivBad[0].box)}`); }
 if (symBad.length) { failed++; console.error(`sym.js differs from fastwsp ${pin} (Python) on ${symBad.length} of ${syms.length} moves, first ${J(symBad[0])}`); }
-if (!ivBad.length && !symBad.length) console.log(`interval.js agrees with fastwsp ${pin} on ${intervals.length} boxes (intervals, unit states, dead units taken out); sym.js on ${syms.length} moves (rescale, permute, canonical)`);
+if (!ivBad.length && !symBad.length) console.log(`the npm package's intervals (interval.js) agree with Python's, fastwsp ${pin}, on ${intervals.length} boxes (intervals, unit states, dead units taken out); sym.js on ${syms.length} moves (rescale, permute, canonical)`);
 
 // ---------------------------------------------------------------- every program, in its three languages
 const rs = join(work, "rust");

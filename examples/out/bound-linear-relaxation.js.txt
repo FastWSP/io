@@ -1,0 +1,3 @@
+wait: interval [1, 1], linear [1, 1]
+refuel: interval [0, 62], linear [0, 18]
+deliver: interval [0, 52], linear [0, 28]
