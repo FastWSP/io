@@ -1,0 +1,13 @@
+record 5
+table
+name 2
+D5
+input 4
+fuel
+values 15
+0 1 2 3 4 5 6 7
+D5: 8774 bytes, sha256 b0910c11e0083196f5c7f1df47914264b729736c8ee8300afd23b79fb395b340
+read back, the same bytes: yes
+its split: 8274 bytes, read back the same: yes
+an observed table, named on the way out: x0 -> hour, ceiling 5/6
+answers value for class: OutsideDomain a table read from bytes is not defined here: a curve's table names no classes

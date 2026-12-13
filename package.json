@@ -13,7 +13,7 @@
     "lab-check": "node tools/lab-check.mjs"
   },
   "dependencies": {
-    "@fastwsp/fastwsp": "0.3.11",
+    "@fastwsp/fastwsp": "0.3.12",
     "babylonjs": "9.38.1"
   },
   "devDependencies": {

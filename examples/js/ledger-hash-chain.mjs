@@ -1,5 +1,5 @@
 import { measure } from "@fastwsp/fastwsp";
-const { Ledger, sha256, firstBreak } = measure.ledger;
+const { Chain, Ledger, sha256, firstBreak } = measure.ledger;
 
 function check(records) {
   const at = firstBreak(records);
@@ -18,3 +18,11 @@ console.log("head:", ledger.head);
 console.log(check(records));
 records[0] = new TextEncoder().encode(new TextDecoder().decode(records[0]).replace("5/8", "3/4"));
 console.log("record 0 changed:", check(records));
+
+let chain = new Chain();
+const kept = [chain.append("evaluate", [["in.candidate", "x"], ["out.score", "5/8"]])];
+chain = Chain.resume(chain.head, chain.count);
+kept.push(chain.append("evaluate", [["in.candidate", "y"], ["out.score", "1/2"]]), chain.end());
+const joined = kept.flatMap((b) => [...b]), whole = [...ledger.bytes()];
+const same = joined.length === whole.length && joined.every((x, i) => x === whole[i]) ? "yes" : "no";
+console.log(`a chain kept as its head, resumed: ${chain.count} records, the ledger's bytes: ${same}`);

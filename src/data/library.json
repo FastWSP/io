@@ -1,9 +1,9 @@
 {
- "version": "0.3.11",
+ "version": "0.3.12",
  "sources": {
-  "crate": "fastwsp 0.3.11 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.3.11/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.3.11 (PyPI)"
+  "crate": "fastwsp 0.3.12 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.3.12/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.3.12 (PyPI)"
  },
  "strata": [
   {
@@ -220,7 +220,7 @@
   },
   "data": {
    "stratum": "make",
-   "doc": "`data`: rule tables with reference networks; observed tables with their ceiling and conflicts; every allowed parameter checked; relabelled and feature twins; aim, select, report split.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- DATA-RULE-TABLE rule tables with reference networks: [`from_rule`], [`from_rules`], implemented\n- DATA-OBSERVED-TABLE observed tables with their ceiling and conflicts: [`from_points`], [`Observed`], [`split_given`], [`SplitGiven`], implemented\n- DATA-EVERY-DRAW every allowed parameter checked: [`check_every_draw`], implemented\n- DATA-TWINS relabelled and feature twins: [`relabel_twin`], [`feature_twin`], implemented\n- DATA-SPLIT aim, select, report split: [`split`], implemented\n\nA table is the whole table of a rule (NB §4.1): every point of its domain, first input\nslowest, with the answer the **rule** gives there, computed from the rule and never from a\nnetwork. Beside it stands a reference network built by the compilers, so the ceiling is 100%\nby construction, and a test of the table is a test of the compiler.\n\n| | features | classes | rule | drawn |\n| --- | --- | --- | --- | --- |\n| D1 | x in 0..15 | no, yes | `x >= c` | `c = 4 + below(9)` |\n| D2 | x in 0..31 | no, yes | `x >= lo` and `x < hi + 1` | `lo = 4 + below(9)`, then `hi = lo + 3 + below(8)` |\n| D3 | a, b in 0..1 | no, yes | `a + b >= 1` and `a + b < 2` | nothing |\n| D4 | b0 … b5 in 0..1 | even, odd | the sum is odd | nothing |\n| D5 | fuel, load, dist in 0..7 | wait, refuel, deliver | `fuel < 2`: refuel; `load >= 1` and `fuel − dist >= 1`: deliver; `load >= 1`: refuel; else wait | nothing |\n| D6 | x1, x2 in 0..15 | no, yes | `x1 >= p` and `x2 >= q` and `x1 + 2 x2 < t` | `p = 1 + below(5)`, `q = 1 + below(5)`, `t = 24 + below(13)` |\n| D7 | ball, paddle in 0..9 | stay, left, right | `ball − paddle >= 1`: right; `ball − paddle < 0`: left; else stay | nothing |\n| D8 | x = i/64, i in 0..64 | (a curve) | piecewise linear through `(i/4, y_i)` | `y_i = (below(9) − 4)/2`, `i = 0 … 4` |\n\nThe rules use only the two basic comparisons, `>=` and `<`, the form a reading stores\n(NB §13.2), so `x ≤ hi` is written `x < hi + 1` and `a + b = 1` as `a + b ≥ 1` and `a + b < 2`.\nThe compiled networks are the same either way.\n\nEach drawn table reads its own stream, `data.D1`, `data.D2`, `data.D6` or `data.D8`, and draws\nits parameters in the order the table names them. The references are the weighted compiled\nrule list for D1 to D3 and D5 to D7; for D4 the parity network's hidden layer with the outputs\n`1 − parity` and `parity`; for D8 the curve through the five knots."
+   "doc": "`data`: rule tables with reference networks; observed tables with their ceiling and conflicts; every allowed parameter checked; relabelled and feature twins; aim, select, report split.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- DATA-RULE-TABLE rule tables with reference networks: [`from_rule`], [`from_rules`], implemented\n- DATA-OBSERVED-TABLE observed tables with their ceiling and conflicts: [`from_points`], [`Observed`], [`split_given`], [`SplitGiven`], implemented\n- DATA-EVERY-DRAW every allowed parameter checked: [`check_every_draw`], implemented\n- DATA-TWINS relabelled and feature twins: [`relabel_twin`], [`feature_twin`], implemented\n- DATA-SPLIT aim, select, report split: [`split`], implemented\n- DATA-TABLE-BYTES a table and its parts as ledger fields: [`Table::bytes`], [`Table::read`], [`Split::bytes`], [`Split::read`], [`Observed::bytes`], [`Observed::read`], [`SplitGiven::bytes`], [`SplitGiven::read`], implemented\n\nA table is the whole table of a rule (NB §4.1): every point of its domain, first input\nslowest, with the answer the **rule** gives there, computed from the rule and never from a\nnetwork. Beside it stands a reference network built by the compilers, so the ceiling is 100%\nby construction, and a test of the table is a test of the compiler.\n\n| | features | classes | rule | drawn |\n| --- | --- | --- | --- | --- |\n| D1 | x in 0..15 | no, yes | `x >= c` | `c = 4 + below(9)` |\n| D2 | x in 0..31 | no, yes | `x >= lo` and `x < hi + 1` | `lo = 4 + below(9)`, then `hi = lo + 3 + below(8)` |\n| D3 | a, b in 0..1 | no, yes | `a + b >= 1` and `a + b < 2` | nothing |\n| D4 | b0 … b5 in 0..1 | even, odd | the sum is odd | nothing |\n| D5 | fuel, load, dist in 0..7 | wait, refuel, deliver | `fuel < 2`: refuel; `load >= 1` and `fuel − dist >= 1`: deliver; `load >= 1`: refuel; else wait | nothing |\n| D6 | x1, x2 in 0..15 | no, yes | `x1 >= p` and `x2 >= q` and `x1 + 2 x2 < t` | `p = 1 + below(5)`, `q = 1 + below(5)`, `t = 24 + below(13)` |\n| D7 | ball, paddle in 0..9 | stay, left, right | `ball − paddle >= 1`: right; `ball − paddle < 0`: left; else stay | nothing |\n| D8 | x = i/64, i in 0..64 | (a curve) | piecewise linear through `(i/4, y_i)` | `y_i = (below(9) − 4)/2`, `i = 0 … 4` |\n\nThe rules use only the two basic comparisons, `>=` and `<`, the form a reading stores\n(NB §13.2), so `x ≤ hi` is written `x < hi + 1` and `a + b = 1` as `a + b ≥ 1` and `a + b < 2`.\nThe compiled networks are the same either way.\n\nEach drawn table reads its own stream, `data.D1`, `data.D2`, `data.D6` or `data.D8`, and draws\nits parameters in the order the table names them. The references are the weighted compiled\nrule list for D1 to D3 and D5 to D7; for D4 the parity network's hidden layer with the outputs\n`1 − parity` and `parity`; for D8 the curve through the five knots."
   },
   "fault": {
    "stratum": "make",
@@ -240,7 +240,7 @@
   },
   "oracle": {
    "stratum": "measure",
-   "doc": "`oracle`: budget; free gates; evaluate, keeps, report; fresh batches with replacement; two modes, exact re-score.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- ORACLE-BUDGET budget: [`Budget`], implemented\n- ORACLE-FREE-GATES free gates: [`Aim::evaluate`] (refusals), implemented\n- ORACLE-HOST evaluate, keeps, report: [`Aim::evaluate`], [`Host::offer`], [`Host::score`], [`Ticket`], [`Host::keeps`], [`Host::report`], [`Host::record`], implemented\n- ORACLE-BATCH fresh batches with replacement: [`Batch`], implemented\n- ORACLE-RESCORE two modes, exact re-score: [`rescore_exact`], implemented\n\nThe host holds a table's three parts (NB §1.5, §11). The programmer holds only an [`Aim`],\nwhich borrows the host: through it a candidate is scored on the aim part, at most `B` times.\nThe host alone reads the select part, to keep a candidate or not, and the report part is read\nonce. **The separations are kept by the types**: nothing reachable from an [`Aim`] reads the\nselect or the report part.\n\n[`Aim::evaluate`] works in this order:\n1. **Gates.** The four validity gates run first, with the table's inputs, the reference's\n   outputs and, unless the host was given another limit, the reference's parameter count as\n   the size limit. A candidate that fails them is answered with the gates it fails and **costs\n   no call** (NB §7.3, §11.1).\n2. **Budget.** The call after the `B`th is refused with `BudgetSpent`.\n3. **Score.** On the whole aim part, or on a fresh batch of `n` points drawn **with\n   replacement** from it, each `below(|aim|)` on the stream `oracle.batch`, one counter running\n   through the host's calls. A refused call draws nothing. A batch score counts repeats. A call\n   past the gates and the budget is counted, even when its score cannot be computed.\n\n[`Aim::evaluate`] is [`Host::offer`], which decides steps 1 and 2, counts the call and draws its\nbatch, then [`Host::score`], which takes step 3 and changes nothing. Offered calls may be scored\nin any order, or at once, and answer as the same calls made one by one."
+   "doc": "`oracle`: budget; free gates; evaluate, keeps, report; fresh batches with replacement; two modes, exact re-score.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- ORACLE-BUDGET budget: [`Budget`], implemented\n- ORACLE-FREE-GATES free gates: [`Aim::evaluate`] (refusals), implemented\n- ORACLE-HOST evaluate, keeps, report: [`Aim::evaluate`], [`Host::offer`], [`Host::score`], [`Ticket`], [`Host::keeps`], [`Host::report`], [`Host::record`], implemented\n- ORACLE-BATCH fresh batches with replacement: [`Batch`], implemented\n- ORACLE-RESCORE two modes, exact re-score: [`rescore_exact`], implemented\n- ORACLE-RUN-BYTES an arm's run as ledger fields: [`Run::bytes`], [`Run::read`], implemented\n\nThe host holds a table's three parts (NB §1.5, §11). The programmer holds only an [`Aim`],\nwhich borrows the host: through it a candidate is scored on the aim part, at most `B` times.\nThe host alone reads the select part, to keep a candidate or not, and the report part is read\nonce. **The separations are kept by the types**: nothing reachable from an [`Aim`] reads the\nselect or the report part.\n\n[`Aim::evaluate`] works in this order:\n1. **Gates.** The four validity gates run first, with the table's inputs, the reference's\n   outputs and, unless the host was given another limit, the reference's parameter count as\n   the size limit. A candidate that fails them is answered with the gates it fails and **costs\n   no call** (NB §7.3, §11.1).\n2. **Budget.** The call after the `B`th is refused with `BudgetSpent`.\n3. **Score.** On the whole aim part, or on a fresh batch of `n` points drawn **with\n   replacement** from it, each `below(|aim|)` on the stream `oracle.batch`, one counter running\n   through the host's calls. A refused call draws nothing. A batch score counts repeats. A call\n   past the gates and the budget is counted, even when its score cannot be computed.\n\n[`Aim::evaluate`] is [`Host::offer`], which decides steps 1 and 2, counts the call and draws its\nbatch, then [`Host::score`], which takes step 3 and changes nothing. Offered calls may be scored\nin any order, or at once, and answer as the same calls made one by one."
   },
   "stat": {
    "stratum": "measure",
@@ -248,7 +248,7 @@
   },
   "ledger": {
    "stratum": "measure",
-   "doc": "`ledger`: append-only chained record; replay to identical bytes.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LEDGER-HASH-CHAIN append-only chained record: [`Ledger::append`], [`Record`], [`sha256`], [`first_break`], implemented\n- LEDGER-REPLAY replay to identical bytes: [`replay`], [`Session`], [`Session::offer`], [`Session::commit`], implemented\n\n**Bytes.** A record is its fields in a fixed order, each written `<name> SP <byte length> LF\n<value> LF`, so a value may hold any bytes, newlines included. The order is `kind`, `prev`,\n`streams`, then the kind's `in.*` and `out.*` fields in the order the kind declares them.\n`prev` is the lowercase hex [`sha256`] of the record before, and 64 zeros for the first; the\nhead is the hash of the last record. A ledger ends with a record of kind `end` whose\n`out.records` counts the records before it, so a cut ledger is not a valid one.\n\n**Values.** A whole number in decimal; a fraction `p/q` in lowest terms, the sign on `p`; a\nnetwork as its grammar text; gate names joined by commas; an absent value or an empty list\nas `-`; an answer verbatim; streams as `name@before..after` for each stream drawn, joined by\ncommas, or `-`.\n\n**A session** records an oracle session (NB §11) and [`replay`] recomputes it from the\nheader's seed and settings and the recorded answers: every byte but the answers is derived\nagain, and the first field that differs is reported. A session may be driven by offers whose\nanswers are committed in any order: its records are chained in offer order, so its ledger is\nthe one the same answers give one by one."
+   "doc": "`ledger`: append-only chained record; replay to identical bytes.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LEDGER-HASH-CHAIN append-only chained record: [`Ledger::append`], [`Chain`], [`Record`], [`sha256`], [`first_break`], implemented\n- LEDGER-REPLAY replay to identical bytes: [`replay`], [`Session`], [`Session::offer`], [`Session::commit`], implemented\n\n**Bytes.** A record is its fields in a fixed order, each written `<name> SP <byte length> LF\n<value> LF`, so a value may hold any bytes, newlines included. The order is `kind`, `prev`,\n`streams`, then the kind's `in.*` and `out.*` fields in the order the kind declares them.\n`prev` is the lowercase hex [`sha256`] of the record before, and 64 zeros for the first; the\nhead is the hash of the last record. A ledger ends with a record of kind `end` whose\n`out.records` counts the records before it, so a cut ledger is not a valid one.\n\n**Values.** A whole number in decimal; a fraction `p/q` in lowest terms, the sign on `p`; a\nnetwork as its grammar text; gate names joined by commas; an absent value or an empty list\nas `-`; an answer verbatim; streams as `name@before..after` for each stream drawn, joined by\ncommas, or `-`.\n\n**A session** records an oracle session (NB §11) and [`replay`] recomputes it from the\nheader's seed and settings and the recorded answers: every byte but the answers is derived\nagain, and the first field that differs is reported. A session may be driven by offers whose\nanswers are committed in any order: its records are chained in offer order, so its ledger is\nthe one the same answers give one by one."
   },
   "arm": {
    "stratum": "search",
@@ -3693,6 +3693,87 @@
    "works": []
   },
   {
+   "code": "DATA-TABLE-BYTES",
+   "name": "a table and its parts as ledger fields",
+   "stratum": "make",
+   "module": "data",
+   "entry": "data::Table::bytes, data::Table::read, data::Split::bytes, data::Split::read, data::Observed::bytes, data::Observed::read, data::SplitGiven::bytes, data::SplitGiven::read",
+   "anchor": "ext 4.1",
+   "credit": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "data::Table::bytes",
+     "doc": "The table as ledger fields, each `<name> SP <byte length> LF <value> LF`, in this order:\n`record table`; `name`; for each input, `input` with its name and `values` with the\nvalues it takes; one `class` for each class, none for a curve; `answers`, `class` or\n`value`; `rules`, the rule list's text with every comparison as written, or `-` when the\ntable has none; one `point` for each point, its values and then its answer; and\n`reference`, the network in its grammar. Exact numbers are written `p/q` in lowest terms.\n[`Table::read`] reads the bytes back.",
+     "sig": "pub fn bytes(&self) -> Vec<u8>",
+     "python": true
+    },
+    {
+     "entry": "data::Table::read",
+     "doc": "A table read back from [`Table::bytes`]: the same table, which writes the same bytes.\n\nRefused with `OutsideDomain`, naming the first field that does not read: bytes that are\nnot ledger fields; a field missing or out of place; a number, a rule list or a network\nthat does not read; no input; a point off the domain or with a class out of range, as\n[`from_points`] words it; a curve that names classes; a reference whose inputs or outputs\nare not the table's; and a table that does not write back to the same bytes.",
+     "sig": "pub fn read(bytes: &[u8]) -> Result<Self, Error>",
+     "python": true
+    },
+    {
+     "entry": "data::Split::bytes",
+     "doc": "The split as ledger fields: `record split`; `split`, `yes` or `no`; `answers`, `class`\nor `value`; then `part aim`, `part select` and `part report`, each followed by one `point`\nfor each of its points, as [`Table::bytes`] writes them. [`Split::read`] reads them back.",
+     "sig": "pub fn bytes(&self) -> Vec<u8>",
+     "python": true
+    },
+    {
+     "entry": "data::Split::read",
+     "doc": "A split read back from [`Split::bytes`]. Refused as [`Table::read`] refuses what does\nnot read, a part out of its place, and a split that does not write back to the same bytes.",
+     "sig": "pub fn read(bytes: &[u8]) -> Result<Self, Error>",
+     "python": true
+    },
+    {
+     "entry": "data::Observed::bytes",
+     "doc": "The observed table as ledger fields: `record observed`; for each input, `input` with its\nname and `values`; one `class` for each class; one `point` for each point as given, its\nvalues and then its class; `ceiling`; and one `conflict` for each input seen in more than\none class. The rule list and the reference are what [`from_points`] makes of the points, so\nthey are not written.\n\nThe inputs are written with `features` when given, one name for each input, and with the\ntable's own names otherwise, so names are written beside the table and [`from_points`]\nkeeps its `x0, x1, …`. Refused with `OutsideDomain`: a number of names that is not the\nnumber of inputs.",
+     "sig": "pub fn bytes(&self, features: Option<&[String]>) -> Result<Vec<u8>, Error>",
+     "python": true
+    },
+    {
+     "entry": "data::Observed::read",
+     "doc": "An observed table read back from [`Observed::bytes`], with the names written there. The\npoints are read into [`from_points`], so its checks run on them in its own words, and the\nceiling and conflicts it finds must be the ones written. Refused also as [`Table::read`]\nrefuses what does not read, and when the table does not write back to the same bytes.",
+     "sig": "pub fn read(bytes: &[u8]) -> Result<Self, Error>",
+     "python": true
+    },
+    {
+     "entry": "data::SplitGiven::bytes",
+     "doc": "The split as ledger fields: `record split-given`; one `shared` for each input the report\npart shares with the table, its values joined by spaces; then the split's fields, as\n[`Split::bytes`] writes them after its first. [`SplitGiven::read`] reads them back.",
+     "sig": "pub fn bytes(&self) -> Vec<u8>",
+     "python": true
+    },
+    {
+     "entry": "data::SplitGiven::read",
+     "doc": "A split read back from [`SplitGiven::bytes`], refused as [`Split::read`] refuses.",
+     "sig": "pub fn read(bytes: &[u8]) -> Result<Self, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
    "code": "FAULT-VARAM",
    "name": "the four planted faults",
    "stratum": "make",
@@ -4627,6 +4708,51 @@
    "works": []
   },
   {
+   "code": "ORACLE-RUN-BYTES",
+   "name": "an arm's run as ledger fields",
+   "stratum": "measure",
+   "module": "oracle",
+   "entry": "oracle::Run::bytes, oracle::Run::read",
+   "anchor": "ext 12.2",
+   "credit": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "oracle::Run::bytes",
+     "doc": "The run as ledger fields, each `<name> SP <byte length> LF <value> LF`, in this order:\n`record arm-run`; `calls`; `seen`, the first and the best score seen joined by a space, or\n`-`; `aim` and `held-out`, the scores of `start` and of `best` joined by a space;\n`reported`; `ceiling`; and `start`, `best` and `final`, each a network in its grammar.\nScores are exact, `p/q` in lowest terms, in either mode: a score counts the points decided\nright, and float mode changes only how each decision is taken. [`Run::read`] reads the\nbytes back.",
+     "sig": "pub fn bytes(&self) -> Vec<u8>",
+     "python": true
+    },
+    {
+     "entry": "oracle::Run::read",
+     "doc": "A run read back from [`Run::bytes`]. Refused with `OutsideDomain`, naming the first field\nthat does not read: bytes that are not ledger fields; a field missing or out of place; a\nnumber or a network that does not read; and a run that does not write back to the same\nbytes.",
+     "sig": "pub fn read(bytes: &[u8]) -> Result<Self, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
    "code": "STAT-STANDARD-ERROR",
    "name": "standard error and paired SE",
    "stratum": "measure",
@@ -5051,7 +5177,7 @@
    "name": "append-only chained record",
    "stratum": "measure",
    "module": "ledger",
-   "entry": "ledger::Ledger::append, ledger::Record, ledger::sha256, ledger::first_break",
+   "entry": "ledger::Ledger::append, ledger::Chain, ledger::Record, ledger::sha256, ledger::first_break",
    "anchor": "15.2",
    "credit": "Haber & Stornetta 1991",
    "status": "implemented",
@@ -5080,6 +5206,12 @@
      "entry": "ledger::Ledger::append",
      "doc": "Appends a record, chained to the one before. Refused with `OutsideDomain` once the ledger\nhas ended, for the kind `end` (see [`Ledger::end`]), and for a kind or a field name that is\nempty or holds a space or a line break.",
      "sig": "pub fn append(&mut self, record: &Record) -> Result<(), Error>",
+     "python": true
+    },
+    {
+     "entry": "ledger::Chain",
+     "doc": "A ledger passing through: it keeps only its head, the number of records chained and whether\nit has ended, and hands back each record's bytes for the caller to keep where it likes.\n\n**Law.** The bytes it hands back, joined, are [`Ledger::bytes`] for the same records, and its\nhead is the ledger's [`Ledger::head`]. It refuses what [`Ledger::append`] and [`Ledger::end`]\nrefuse, in the same words; a [`Ledger`] is this chain keeping every record.",
+     "sig": "pub struct Chain",
      "python": true
     },
     {

@@ -1,0 +1,18 @@
+record 7
+arm-run
+calls 2
+25
+seen 15
+109/255 161/255
+aim 15
+109/255 161/255
+held-out 12
+61/130 41/65
+reported 5
+41/65
+ceiling 1
+1
+1023 bytes, sha256 575c325d9e60e9b64126ca9c565ab2c965c52398a5cabb0b40e7f9af2a6054bc
+read back: calls 25, reported 41/65, the same bytes: yes
+82/130 for 41/65: OutsideDomain an arm's run read from bytes is not defined here: it does not write back to the same bytes
+41/64 for 41/65 reads, as another run: yes

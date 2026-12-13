@@ -12,3 +12,4 @@ sha256 of record 0: 0867642613de96bf06200266b9beeb7c82043a98bea614890e389723d236
 head: 440b48f20840887a9029e933736011b9fd42303dcd56435fd814494262c13302
 the chain holds
 record 0 changed: breaks at record 1
+a chain kept as its head, resumed: 3 records, the ledger's bytes: yes
