@@ -245,7 +245,7 @@ export default {
 		const small = dropDead(S.net, S.box), net1 = ctx.fw.ground.text.parse(small.text);
 		const inside = S.table.points.map(([x], i) => [x, i]).filter(([x]) => inBox(S.box, x));
 		const same = inside.filter(([x, i]) => ctx.fw.ground.net.decide(net1, x) === S.full[i]).length;
-		return intervalsCode({ box: S.box, status: status(propagate(S.net.layers(), S.box)[0]), small: small.text, p0: params(S.net.widths.map(Number)), p1: params(small.widths), same, inside: inside.length });
+		return intervalsCode({ box: S.box, status: status(propagate(S.net.layers(), S.box)[0]), p0: params(S.net.widths.map(Number)), p1: params(small.widths), same, inside: inside.length });
 	},
 	probe: () => ({ box: S.box.map((r) => r.slice()), shrink: S.shrink, inBox: S.inBoxN, same: S.same, widths: S.shown.widths.map(Number), status: S.status, decided: S.decided }),
 };

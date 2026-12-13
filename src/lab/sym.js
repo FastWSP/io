@@ -1,5 +1,6 @@
 /* fastwsp.com lab: the symmetries of weight space, in exact fractions, as fastwsp's law.sym defines them (NB §2), for the
- * npm package has no law.sym yet. A network here is its layers, [[W, b, act] …] with exact entries, and its names.
+ * symmetry scene, which draws each move on the way to the canonical form (canonicalMoves); law.sym.canonical gives the
+ * form, not the moves. A network here is its layers, [[W, b, act] …] with exact entries, and its names.
  *   rescale: unit r's incoming row and bias times c, its outgoing column times 1/c (relu keeps the function for c > 0);
  *   permute: new unit r is old unit order[r], the next layer's columns moved with them;
  *   canonical: each hidden unit scaled to coprime whole numbers, then the units ordered by row (weights, then bias)

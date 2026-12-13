@@ -235,7 +235,7 @@ export default {
 		let n = S.ex; legal.forEach(([u, c]) => { n = rescale(n, 0, u, c); });
 		const moved = permute(permute(n, 0, S.o1), 1, S.o2), text = toText(moved), net1 = ctx.fw.ground.text.parse(text);
 		const same = S.table.points.filter(([x], i) => ctx.fw.ground.net.decide(net1, x) === S.full[i]).length;
-		const out = symmetryCode({ scales: legal, o1: S.o1, o2: S.o2, moved: text, same, canonicalSame: toText(canonical(moved)) === S.canon0 });
+		const out = symmetryCode({ scales: legal, o1: S.o1, o2: S.o2, same, canonicalSame: toText(canonical(moved)) === S.canon0 });
 		if (S.illegal) out.note = `c = −1 is refused by rescale on a relu unit, so the programs leave it out. ${out.note}`;
 		return out;
 	},

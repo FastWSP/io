@@ -68,7 +68,7 @@ for (const [i, box] of [[[0, 1], [0, 7], [0, 7]], [[2, 3], [0, 7], [0, 7]], [[0,
   const small = dropDead(net, box), n1 = ground.text.parse(small.text);
   const inside = table.points.map(([x], k) => [x, k]).filter(([x]) => inBox(box, x));
   const same = inside.filter(([x, k]) => ground.net.decide(n1, x) === full[k]).length;
-  cases.push({ id: `lab_intervals_${i}`, x: [], ...intervalsCode({ box, status: status(propagate(net.layers(), box)[0]), small: small.text, p0: params(net.widths.map(Number)), p1: params(small.widths), same, inside: inside.length }) });
+  cases.push({ id: `lab_intervals_${i}`, x: [], ...intervalsCode({ box, status: status(propagate(net.layers(), box)[0]), p0: params(net.widths.map(Number)), p1: params(small.widths), same, inside: inside.length }) });
 }
 // the symmetry scene: as built, two rescales with orders, reversed orders, the canonical form's orders
 const ex = exact(net), canon0 = toText(canonical(ex)), cm = canonicalMoves(ex).moves;
@@ -76,7 +76,7 @@ for (const [i, [scales, o1, o2]] of [[[], [0, 1, 2, 3, 4, 5], [0, 1, 2]], [[[3, 
   let n = ex; for (const [u, c] of scales) n = rescale(n, 0, u, c);
   const moved = permute(permute(n, 0, o1), 1, o2), text = toText(moved), n1 = ground.text.parse(text);
   const same = table.points.filter(([x], k) => ground.net.decide(n1, x) === full[k]).length;
-  cases.push({ id: `lab_symmetry_${i}`, x: [], ...symmetryCode({ scales, o1, o2, moved: text, same, canonicalSame: toText(canonical(moved)) === canon0 }) });
+  cases.push({ id: `lab_symmetry_${i}`, x: [], ...symmetryCode({ scales, o1, o2, same, canonicalSame: toText(canonical(moved)) === canon0 }) });
 }
 // the repair scene: each of the truck's faults, three eighths of the way back, at the first situation it gets wrong
 for (const p of PUZZLES.filter((x) => x.table === "D5")) {

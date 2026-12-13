@@ -1,2 +1,4 @@
 agreement 1 275/512
+majority floor 275/512
 as a fold 275/512 of 512
+score 1 49/65

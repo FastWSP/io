@@ -1,0 +1,7 @@
+equal false
+same canonical form true
+arch 2-2-1 relu linear
+L1.W[:, :] = [0, 2, 1, -2]
+L1.b[:] = [-1, 0]
+L2.W[:, :] = [3, 1]
+L2.b[:] = [0]
