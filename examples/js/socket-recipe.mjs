@@ -9,8 +9,7 @@ const rule = String.raw`if x0 < 2: 1\nelif x1 >= 1 and x0 - x2 >= 1: 2\nelif x1 
 const d5 = new make.build.Recipe(`compile_rules("${rule}", 3, [[0, 7], [0, 7], [0, 7]])`);
 console.log(`${d5.name}, ${d5.length} characters`);
 
-// a recipe is answered as { recipe }
-let out = new Session("recipe", task, t, parts, new Budget(0)).submit({ recipe: d5 });
+let out = new Session("recipe", task, t, parts, new Budget(0)).submit(d5);
 const [right, used, within] = out.verdict;
 console.log(`${out.form} -> right ${right}, used ${used}, within ${within}`);
 out = new Session("recipe", task, t, parts, new Budget(0)).submit(String(t.reference));

@@ -1,9 +1,9 @@
 {
- "version": "0.4.12",
+ "version": "0.4.13",
  "sources": {
-  "crate": "fastwsp 0.4.12 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.4.12/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.4.12 (PyPI)"
+  "crate": "fastwsp 0.4.13 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.4.13/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.4.13 (PyPI)"
  },
  "strata": [
   {
@@ -104,52 +104,52 @@
   }
  ],
  "notebook": {
-  "checks": 125,
+  "checks": 164,
   "groups": [
    {
     "chapter": 1,
     "name": "count",
-    "checks": 10
+    "checks": 13
    },
    {
     "chapter": 2,
     "name": "symmetry",
-    "checks": 7
+    "checks": 8
    },
    {
     "chapter": 3,
     "name": "vocabulary",
-    "checks": 17
+    "checks": 18
    },
    {
     "chapter": 4,
     "name": "datasets",
-    "checks": 21
+    "checks": 26
    },
    {
     "chapter": 5,
     "name": "faults",
-    "checks": 5
+    "checks": 7
    },
    {
     "chapter": 6,
     "name": "growth",
-    "checks": 7
+    "checks": 12
    },
    {
     "chapter": 7,
     "name": "gates",
-    "checks": 9
+    "checks": 10
    },
    {
     "chapter": 8,
     "name": "measurement",
-    "checks": 7
+    "checks": 9
    },
    {
     "chapter": 9,
     "name": "cost",
-    "checks": 4
+    "checks": 8
    },
    {
     "chapter": 10,
@@ -159,17 +159,27 @@
    {
     "chapter": 11,
     "name": "oracle",
-    "checks": 7
+    "checks": 8
    },
    {
     "chapter": 12,
     "name": "arms",
-    "checks": 10
+    "checks": 13
    },
    {
     "chapter": 13,
     "name": "reading",
-    "checks": 12
+    "checks": 14
+   },
+   {
+    "chapter": 14,
+    "name": "protocol",
+    "checks": 7
+   },
+   {
+    "chapter": 15,
+    "name": "ledger",
+    "checks": 2
    }
   ]
  },
