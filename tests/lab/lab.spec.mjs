@@ -527,6 +527,84 @@ test('a block named plays its own part of the film; a beacon visits a place from
 	expect(errs).toEqual([]);
 });
 
+// embedded in a page (the home page's playground, an algorithm's), the page scrolls past it: the wheel and a swipe up
+// or down are the page's, and turn no knob, move no camera and stop no film; a click inside takes hold of the wheel
+test('embedded in a page: scrolling past the playground scrolls the page and changes nothing in it; a click takes hold', async ({ page, isMobile }) => {
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+	await page.goto('/');
+	const stage = page.locator('.play-stage').first();
+	await stage.scrollIntoViewIfNeeded();
+	let frame;
+	for (let i = 0; i < 150 && !frame; i++) { frame = page.frames().find((f) => f.url().includes('embed=1')); if (!frame) await page.waitForTimeout(200); }
+	await frame.waitForFunction(() => window.lab && window.lab.ready, null, { timeout: 30000 });
+	await page.waitForTimeout(1500);
+	const box = await page.locator('.play-stage iframe').boundingBox();
+	const scrollY = () => page.evaluate(() => Math.round(window.scrollY));
+	const inside = () => frame.evaluate(() => ({ cam: window.lab.camera(), playing: window.lab.playing(), knobs: [...document.querySelectorAll('#knobs .kn')].map((k) => k.getAttribute('aria-valuenow')) }));
+	// the knob row scrolls sideways where it is narrow: bring the first knob into it, and count what the world hears
+	const knob = await frame.evaluate(() => {
+		const row = document.querySelector('#knobs'), k = row.querySelector('.kn');
+		row.scrollLeft += k.getBoundingClientRect().left - row.getBoundingClientRect().left - 20;
+		window.__wheels = 0; document.querySelector('#world').addEventListener('wheel', () => window.__wheels++);
+		const r = k.getBoundingClientRect(), t = document.querySelector('#track').getBoundingClientRect();
+		return { x: r.x + r.width / 2, y: r.y + r.height / 2, tx: t.x + t.width * 0.6, ty: t.y + t.height / 2 };
+	});
+	expect(knob.x, 'the first knob is in view').toBeLessThan(box.width - 10);
+	const places = [['the world', box.x + box.width / 2, box.y + box.height * 0.3], ['a knob', box.x + knob.x, box.y + knob.y], ['the track', box.x + knob.tx, box.y + knob.ty]];
+	const back = async (y) => { await page.evaluate((v) => window.scrollTo(0, v), y); await page.waitForTimeout(150); };
+	if (!isMobile) {
+		for (const [name, x, y] of places) {
+			const y0 = await scrollY(), was = await inside();
+			await page.mouse.move(x, y); await page.waitForTimeout(80);
+			await page.mouse.wheel(0, 240);
+			await expect.poll(scrollY, { message: `the wheel over ${name} scrolls the page` }).toBeGreaterThan(y0);
+			const now = await inside();
+			expect(now.knobs, `the wheel over ${name} turns no knob`).toEqual(was.knobs);
+			expect(await frame.evaluate(() => window.__wheels), `the world hears no wheel over ${name}`).toBe(0);
+			expect(now.cam.director, `the wheel over ${name} keeps the director`).toBe(was.cam.director);
+			await back(y0);
+		}
+		await expect(frame.locator('#hold-hint')).toHaveClass(/show/);
+		// a click on the world takes hold: the wheel zooms it, and the page stays
+		const [, x, y] = places[0];
+		await page.mouse.click(x, y);
+		const y0 = await scrollY(), r0 = (await inside()).cam.radius;
+		await page.mouse.wheel(0, 240);
+		await expect.poll(async () => (await inside()).cam.radius, { message: 'held, the wheel zooms the world' }).not.toBe(r0);
+		expect(await scrollY(), 'held, the page stays').toBe(y0);
+		// the pointer leaves: the wheel is the page's again
+		await page.mouse.move(x, box.y - 40); await page.waitForTimeout(80);
+		await page.mouse.move(x, y); await page.waitForTimeout(80);
+		await page.mouse.wheel(0, 240);
+		await expect.poll(scrollY, { message: 'let go, the wheel scrolls the page' }).toBeGreaterThan(y0);
+	} else {
+		const cdp = await page.context().newCDPSession(page);
+		const swipe = async (x, y0, dx, dy) => {
+			await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] });
+			for (let i = 1; i <= 10; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * i) / 10, y: y0 + (dy * i) / 10 }] }); await page.waitForTimeout(16); }
+			await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+			await page.waitForTimeout(500);
+		};
+		for (const [name, x, y] of places) {
+			const y0 = await scrollY(), was = await inside();
+			await swipe(x, y, 24, -200);     // a finger going up drifts a little sideways
+			await expect.poll(scrollY, { message: `a swipe up over ${name} scrolls the page` }).toBeGreaterThan(y0 + 100);
+			const now = await inside();
+			expect(now.knobs, `a swipe over ${name} turns no knob`).toEqual(was.knobs);
+			expect([now.cam.director, now.playing], `a swipe over ${name} keeps the camera and the film`).toEqual([was.cam.director, was.playing]);
+			await back(y0);
+		}
+		// sideways, a finger turns a knob, and the page stays
+		const y0 = await scrollY(), before = (await inside()).knobs[0];
+		const [, kx, ky] = places[1];
+		await swipe(kx, ky, 90, 0);
+		expect((await inside()).knobs[0], 'a knob dragged sideways turns').not.toBe(before);
+		expect(await scrollY(), 'and the page stays').toBe(y0);
+	}
+	expect(errors).toEqual([]);
+});
+
 test('symmetry: any order and any c > 0 keep all 512; c = −1 breaks it; two units tapped swap; the canonical form', async ({ page }) => {
 	const { errors } = await open(page, '?scene=symmetry&play=0');
 	await turn(page, 'order', 'L1', 719);

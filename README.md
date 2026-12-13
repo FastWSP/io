@@ -59,7 +59,9 @@ npm run verify
   pinned release, and checks the lab's own exact arithmetic (`interval.js`, `sym.js`) against the Python package
   (`FASTWSP_PYTHON`, as above; Rust needs cargo).
 - `npm run test:lab` presses every control of the lab and the notebook in a real browser (the installed Chrome,
-  headless) and reads back what the library computed, against the site as built.
+  headless) and reads back what the library computed, against the site as built. On a laptop and on a phone it also
+  scrolls a page past its playground, by the wheel and by a finger, and checks that the page moves and nothing in the
+  playground does.
 
 Run all three after a version bump.
 

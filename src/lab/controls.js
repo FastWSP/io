@@ -1,9 +1,11 @@
-/* fastwsp.com lab: the controls, after the Wireface editor's. A micro knob with an LED over it (drag up or down, the
- * wheel, the arrow keys; a double click puts it back where it started), a chip with an LED (a switch, or one of a
- * row), a group with a small caption, a lamp (an LED on its own: a unit's state). Plain DOM, no dependencies.
+/* fastwsp.com lab: the controls, after the Wireface editor's. A micro knob with an LED over it (drag up or down, or
+ * sideways, the wheel, the arrow keys; a double click puts it back where it started), a chip with an LED (a switch, or
+ * one of a row), a group with a small caption, a lamp (an LED on its own: a unit's state). Plain DOM, no dependencies.
  */
 export const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...kids.flat().filter((k) => k != null)); return e; };
 const plain = (s) => String(s).replace(/<[^>]+>/g, '');
+// a finger that has plainly gone sideways from where it came down: past 8 px, and more across than up or down
+export const sideways = (e, from) => { const dx = Math.abs(e.clientX - (from.clientX ?? from.x)); return dx > 8 && dx > Math.abs(e.clientY - (from.clientY ?? from.y)); };
 
 // a group of controls under a small caption; returns the row to put them in
 export function group(parent, cap, { wrap = false } = {}) {
@@ -42,13 +44,23 @@ export function knob(parent, { label, min = 0, max, step = 1, value, def = value
 	const set = (x) => { x = snap(x); if (x === v) return; v = x; draw(); oninput(v); say(); };
 	let drag = null;
 	const per = Math.max(2.5, Math.min(22, 150 / n));        // pixels a step: about 150 px covers the whole knob
+	// where up and down are the page's (a finger, in a page: touch-action pan-y) only sideways turns it, from the moment
+	// it plainly goes sideways (8 px, and more across than down), and a swipe the page takes puts it back where it was
 	cell.addEventListener('pointerdown', (e) => {
-		drag = { y: e.clientY, v }; cell.setPointerCapture(e.pointerId); e.preventDefault();
+		const side = e.pointerType !== 'mouse' && getComputedStyle(cell).touchAction.includes('pan-y');
+		drag = { x: e.clientX, y: e.clientY, v, side }; cell.setPointerCapture(e.pointerId); e.preventDefault();
 		cell.focus({ preventScroll: true }); cell.classList.add('drag'); say();
 	});
-	cell.addEventListener('pointermove', (e) => { if (drag) set(drag.v + Math.round((drag.y - e.clientY) / per) * step); });
+	// up or right raises it, down or left lowers it, whichever way it moved most (a finger in a page drags it sideways)
+	cell.addEventListener('pointermove', (e) => {
+		if (!drag) return;
+		const up = drag.side ? 0 : drag.y - e.clientY, right = e.clientX - drag.x;
+		if (drag.side && !drag.go) { if (sideways(e, drag)) drag.go = true; else return; }
+		set(drag.v + Math.round((Math.abs(right) > Math.abs(up) ? right : up) / per) * step);
+	});
 	const end = () => { drag = null; cell.classList.remove('drag'); };
-	cell.addEventListener('pointerup', end); cell.addEventListener('pointercancel', end);
+	cell.addEventListener('pointerup', end);
+	cell.addEventListener('pointercancel', () => { if (drag) set(drag.v); end(); });
 	cell.addEventListener('dblclick', () => set(def));
 	cell.addEventListener('wheel', (e) => { e.preventDefault(); set(v + (e.deltaY < 0 ? step : -step) * (e.shiftKey ? 10 : 1)); }, { passive: false });
 	cell.addEventListener('pointerenter', say);

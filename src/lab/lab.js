@@ -19,7 +19,7 @@
 import { makeWorld } from './world.js';
 import { highlight } from './code.js';
 import { M } from './mathml.js';
-import { el, group, knob, chips, chip, lamp } from './controls.js';
+import { el, group, knob, chips, chip, lamp, sideways } from './controls.js';
 import { yearOf, yearSpan, originOf, anchorText, LEVELS, BAND_MEANS } from './blocks.js';
 import { SAY, RUN, people } from './toolbox.js';
 import bench from './scenes/bench.js';
@@ -32,7 +32,8 @@ const $ = (id) => document.getElementById(id);
 const B = window.BABYLON;
 const Q = new URLSearchParams(location.search);
 // embedded in a page (?embed=1): the world, its knobs and its player only (lab.css keeps the rest away)
-if (Q.get('embed')) document.documentElement.classList.add('embed');
+const EMBED = !!Q.get('embed');
+if (EMBED) document.documentElement.classList.add('embed');
 const SCENES = [bench, symmetry, intervals, repair];
 
 // ---------------------------------------------------------------- theme: the page's, the site's stored choice, or the system's
@@ -110,6 +111,21 @@ function defaultOpen(id) {
 	return true;
 }
 for (const id of Object.keys(panels)) setPanel(id, !narrow() && id in ui.open ? !!ui.open[id] : defaultOpen(id), true);
+// where it is narrow the knob row scrolls sideways: a fade at an edge says there is more past it
+{
+	const row = $('knobs');
+	let due = false;
+	const edges = () => {
+		due = false;
+		const more = row.scrollWidth - row.clientWidth;
+		row.classList.toggle('more-l', more > 1 && row.scrollLeft > 1);
+		row.classList.toggle('more-r', more > 1 && row.scrollLeft < more - 1);
+	};
+	const soon = () => { if (!due) { due = true; requestAnimationFrame(edges); } };
+	row.addEventListener('scroll', soon, { passive: true });
+	new ResizeObserver(soon).observe(row);
+	new MutationObserver(soon).observe(row, { childList: true, subtree: true });
+}
 // each side rail ends with one switch for the whole side
 for (const [side, rail, d] of [['left', $('rail-left'), 'M11 7l-5 5 5 5M18 7l-5 5 5 5'], ['right', $('rail-right'), 'M13 7l5 5-5 5M6 7l5 5-5 5']]) {
 	const all = el('button', { type: 'button', className: 'ico', title: 'Put away, or open, every panel on this side' });
@@ -220,9 +236,13 @@ $('speed').addEventListener('click', () => { TL.speed = SPEEDS[(SPEEDS.indexOf(T
 	let drag = false;
 	const at = (e) => { const b = track.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * act().dur; };
 	// scrubbing hands the knobs back to the play: the scene shows the moment scrubbed to
-	track.addEventListener('pointerdown', (e) => { drag = true; track.setPointerCapture(e.pointerId); setPlaying(false); ctx.touched = false; seek(at(e)); });
-	track.addEventListener('pointermove', (e) => { if (drag) seek(at(e)); });
-	track.addEventListener('pointerup', () => { drag = false; });
+	const grab = (e) => { drag = true; track.setPointerCapture(e.pointerId); setPlaying(false); ctx.touched = false; seek(at(e)); };
+	// embedded, a finger on the track may be the page's swipe: it scrubs once it moves sideways, or at a tap
+	let maybe = null;
+	track.addEventListener('pointerdown', (e) => { if (EMBED && e.pointerType !== 'mouse') maybe = e; else grab(e); });
+	track.addEventListener('pointermove', (e) => { if (maybe && sideways(e, maybe)) { grab(maybe); maybe = null; } if (drag) seek(at(e)); });
+	track.addEventListener('pointerup', (e) => { if (maybe) { grab(e); maybe = null; } drag = false; });
+	track.addEventListener('pointercancel', () => { maybe = null; drag = false; });
 	track.addEventListener('keydown', (e) => {
 		const d = { ArrowRight: 5, ArrowLeft: -5 }[e.key];
 		if (!d) return;
@@ -232,8 +252,31 @@ $('speed').addEventListener('click', () => { TL.speed = SPEEDS[(SPEEDS.indexOf(T
 
 // cameras: the director follows the play; any drag on the world hands the camera to you
 function syncCams() { document.querySelectorAll('#cams button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cam === 'director' ? TL.director : false))); }
-canvas.addEventListener('pointerdown', () => { if (TL.director) { TL.director = false; W.stopGlide(); syncCams(); } });
+const takeCamera = () => { if (TL.director) { TL.director = false; W.stopGlide(); syncCams(); } };
+// embedded, a finger on the world may be the page's swipe: the camera is yours once it turns the world sideways
+let fingerAt = null;
+canvas.addEventListener('pointerdown', (e) => { if (EMBED && e.pointerType !== 'mouse') fingerAt = e; else takeCamera(); });
+canvas.addEventListener('pointermove', (e) => { if (fingerAt && sideways(e, fingerAt)) { fingerAt = null; takeCamera(); } });
+for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, () => { fingerAt = null; });
 canvas.addEventListener('wheel', () => { TL.director = false; syncCams(); }, { passive: true });
+
+// embedded in a page, the wheel is the page's: scrolling past the playground scrolls the page, and turns no knob, moves
+// no camera and stops no film. A click inside takes hold of it: then the wheel zooms the world and turns the knobs, and
+// the page stays where it is, until the pointer leaves. The first wheel over the world says so.
+if (EMBED) {
+	const root = document.documentElement, hold = (on) => root.classList.toggle('held', on);
+	addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') hold(true); }, true);
+	root.addEventListener('mouseleave', () => hold(false));
+	addEventListener('blur', () => hold(false));
+	const hint = el('p', { id: 'hold-hint', textContent: 'click the world, then the wheel zooms it' });
+	document.body.append(hint);
+	let told = false;
+	addEventListener('wheel', (e) => {
+		if (root.classList.contains('held')) { if (e.target === canvas) e.preventDefault(); return; }
+		e.stopImmediatePropagation();
+		if (e.target === canvas && !told) { told = true; hint.classList.add('show'); setTimeout(() => hint.classList.remove('show'), 2600); }
+	}, { capture: true, passive: false });
+}
 function buildCams() {
 	const box = $('cams'); box.replaceChildren();
 	const dir = el('button', { type: 'button', className: 'txt', textContent: 'director', title: 'The camera follows the play' }); dir.dataset.cam = 'director';
@@ -249,7 +292,9 @@ function buildCams() {
 }
 
 // ---------------------------------------------------------------- what a scene is given
-const KNOB_SAY = 'drag a knob up or down · the wheel · double-click: back';
+// in a page the wheel and a finger going up or down are the page's, so a knob there turns by its drag alone
+const KNOB_SAY = !EMBED ? 'drag a knob up or down · the wheel · double-click: back'
+	: matchMedia('(pointer: coarse)').matches ? 'drag a knob sideways' : 'drag a knob up or down · double-click: back';
 const knobSay = (text) => { $('knob-say').textContent = text || (ctx.touched ? 'yours · press play to hand them back' : KNOB_SAY); };
 const ctx = {
 	W, B, fw, REG, el, M,
@@ -762,6 +807,7 @@ window.lab = {
 	selected: () => ctx.selected,
 	maths: () => { renderMaths(); return $('maths').textContent; },
 	free: () => ({ ...W.goal }),
+	camera: () => ({ radius: W.camera.radius, alpha: W.camera.alpha, director: TL.director }),
 	probe: () => (act().probe ? act().probe(ctx) : null),
 	system: () => (sys ? sys.id : null),
 	back: () => leave(),
