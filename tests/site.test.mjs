@@ -15,6 +15,8 @@ import { fileURLToPath } from "node:url";
 import { served, baseline } from "./baseline.mjs";
 import { SITE, CSP, esc, cap } from "../tools/site.mjs";
 import { playgrounds } from "../tools/playgrounds.mjs";
+import { says } from "../tools/og.mjs";
+import { crc32 } from "node:zlib";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
@@ -150,6 +152,24 @@ test("each page names itself once and the same way to search engines, link previ
     check(!canon.has(canonical[0]), at("same canonical as another page")); canon.set(canonical[0], u);
   }
   assert.deepEqual(problems, [], `${problems.length} problems:\n${problems.slice(0, 40).join("\n")}`);
+});
+
+test("the picture every link preview shows says the pinned version and the library's count", () => {
+  // tools/og.mjs (npm run og) draws it from library.json and writes what it drew from into it, a PNG text chunk; a
+  // picture left from another release shows another version and count in the preview of every page, which no other
+  // test would see
+  const png = readFileSync(join(dist, "og/fastwsp.png")), text = {}, bad = [];
+  assert.equal(png.toString("latin1", 0, 8), "\x89PNG\r\n\x1a\n", "og/fastwsp.png is not a PNG");
+  for (let at = 8; at < png.length;) {
+    const n = png.readUInt32BE(at), type = png.subarray(at + 4, at + 8), data = png.subarray(at + 8, at + 8 + n);
+    if ((crc32(Buffer.concat([type, data])) >>> 0) !== png.readUInt32BE(at + 8 + n)) bad.push(type.toString("latin1"));
+    if (type.toString("latin1") === "tEXt") { const z = data.indexOf(0); text[data.toString("latin1", 0, z)] = data.toString("latin1", z + 1); }
+    at += 12 + n;
+  }
+  assert.deepEqual(bad, [], "og/fastwsp.png has chunks that do not check");
+  assert.equal(text["fastwsp-og"], says(L), "og/fastwsp.png was drawn for another version or count: npm run og");
+  assert.equal(text["fastwsp-og"], `version ${pin}; algorithms ${caps.length}`, "og/fastwsp.png is not of the pin");
+  assert.ok(readFileSync(join(root, "public/og/fastwsp.png")).equals(png), "the built picture is not public/og/fastwsp.png");
 });
 
 test("structured data parses, and every address in it is built", () => {

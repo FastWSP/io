@@ -34,6 +34,9 @@ npm run verify
   they print (Python needs `FASTWSP_PYTHON`, a Python with fastwsp at that version; Rust builds in `examples/rust`,
   which pins the crate); `--check` reruns them and compares. `npm run verify` stops the deploy if an algorithm lacks
   a program or its output, and reruns the JavaScript ones. Run them all after a version bump.
+- `public/og/fastwsp.png` is the picture link previews show for every page: the pinned version and the count of
+  algorithms, drawn from `library.json` by `npm run og` (`tools/og.mjs`, in the installed Chrome) with the site's
+  fonts and colours. Run it after `npm run library`; the tests read back what it was drawn from.
 - The lab (`lab/index.html`) and the notebook (`notebook/index.html`) are written here, in `src/lab/`. Which
   algorithm has a place of its own, a scene or a tool on the bench is read from that source at each build
   (`tools/playgrounds.mjs`), and the version the lab shows comes from the pin.
@@ -45,8 +48,9 @@ npm run verify
 - `npm test` (`tests/site.test.mjs`, run by `npm run verify` on every deploy) checks the build in `dist/` against
   what the site has promised: every address it has ever served and every anchor on its pages
   (`tests/baseline/`), every address other sites link to, the sitemap, `robots.txt`, `llms.txt`, each page's
-  title, description, canonical address, link-preview cards and structured data, every version against the pin,
-  every score against the library, the notices of what it redistributes, and that nothing private is served.
+  title, description, canonical address, link-preview cards and the picture they show, its structured data, every
+  version against the pin, every score against the library, the notices of what it redistributes, and that nothing
+  private is served.
   After a build that adds pages, `node tests/baseline.mjs` adds them to the baseline; it never removes anything.
 - `npm run lab-check` runs the programs the lab and the notebook show, in Python, JavaScript and Rust, against the
   pinned release, and checks the lab's own exact arithmetic (`interval.js`, `sym.js`) against the Python package
