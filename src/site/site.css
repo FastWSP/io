@@ -154,11 +154,19 @@ html:root[data-theme="dark"] .sw li a[aria-current="page"] .pie .pie-f { fill: v
 .algo-people .sep { color: var(--dim); margin: 0 10px; }
 .algo-people .own { color: var(--label); }
 .algo-lede p { font-size: 17.5px; max-width: 780px; }
-.algo-tabs { position: sticky; top: 61px; z-index: 5; display: flex; gap: 2px; overflow-x: auto; margin: 18px 0 8px; padding: 6px 0; background: var(--bg); border-bottom: 1px solid var(--rule); scrollbar-width: none; }
+/* an algorithm's sections, held under the site's header as the page goes by (site.js marks the one in view, and sets
+   --head-h to the header's height where it stays at the top of the window, 0 where it scrolls away) */
+.algo-tabs { position: sticky; top: var(--head-h, 56px); z-index: 5; display: flex; gap: 2px; overflow-x: auto; margin: 18px 0 8px; padding: 6px 0; background: var(--bg); border-bottom: 1px solid var(--rule); scrollbar-width: none; }
 .algo-tabs a { flex: none; padding: 6px 11px; border-radius: 8px; color: var(--label); text-decoration: none; font-weight: 600; font-size: 14px; }
 .algo-tabs a:hover { color: var(--fg); background: var(--wash); }
 .algo-tabs a.on { color: var(--accent); background: var(--wash); }
-.sec { padding: 28px 0 6px; scroll-margin-top: 110px; }
+/* more past an edge: the tabs fade into the page there (site.js sets more-l, more-r as the bar scrolls). A veil over
+   them, held at the edge, not a mask: the bar is opaque so the page scrolling under it stays hidden */
+.algo-tabs::before, .algo-tabs::after { content: ""; position: sticky; z-index: 1; flex: none; width: 36px; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+.algo-tabs::before { left: 0; margin-right: -38px; background: linear-gradient(to left, transparent, var(--bg)); }
+.algo-tabs::after { right: 0; margin-left: -38px; background: linear-gradient(to right, transparent, var(--bg)); }
+.algo-tabs.more-l::before, .algo-tabs.more-r::after { opacity: 1; }
+.sec { padding: 28px 0 6px; scroll-margin-top: calc(var(--head-h, 56px) + 54px); }
 .sec h2 { display: flex; flex-wrap: wrap; align-items: baseline; }
 
 /* the playground: the lab, embedded */
@@ -288,7 +296,6 @@ html:root[data-theme="dark"] .sw li a[aria-current="page"] .pie .pie-f { fill: v
 
 /* the algorithm's head: who and what on the left, the score's box on the right */
 .algo-head { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 0 28px; align-items: start; }
-.algo-head .algo-tabs { grid-column: 1 / -1; }
 .algo-head .wspds { margin-top: 30px; }
 
 /* the people, under the published method it computes and how */

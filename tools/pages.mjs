@@ -234,8 +234,8 @@ ${switcher(c)}
       <div class="algo-lede">${md(lede(c), { inline: true }) ? `<p>${md(lede(c), { inline: true })}</p>` : ""}</div>
     </div>
     ${wspdsBox(c)}
-    <nav class="algo-tabs" aria-label="On this page">${tabs.map(([id, text]) => `<a href="#${id}">${text}</a>`).join("")}</nav>
   </header>
+  <nav class="algo-tabs" aria-label="On this page">${tabs.map(([id, text]) => `<a href="#${id}">${text}</a>`).join("")}</nav>
   ${play ? `<section id="playground" class="sec play" aria-labelledby="playground-h">
     <h2 id="playground-h">Playground <span class="sub">${esc(PLAYMARK[play.kind])}</span></h2>
     <div class="play-stage" data-embed="${esc(play.href)}&amp;embed=1">

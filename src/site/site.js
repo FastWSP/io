@@ -81,16 +81,49 @@ for (const stage of $$(".play-stage[data-embed]")) {
   }
 }
 
-// an algorithm's tabs: the one in view is marked
+// the site's header stays at the top of a wide window: what is held under it sits at its height (0 where it scrolls away)
+const head = $(".site-head");
+if (head) {
+  const put = () => document.documentElement.style.setProperty("--head-h", getComputedStyle(head).position === "sticky" ? `${Math.floor(head.getBoundingClientRect().height)}px` : "0px");
+  if ("ResizeObserver" in window) new ResizeObserver(put).observe(head);
+  put();
+}
+
+// an algorithm's tabs: the one in view is marked. Where the bar is too narrow for them it scrolls sideways: a fade at
+// an edge says there is more past it, and the marked one is brought into the bar as the page goes by
 const tabs = $$(".algo-tabs a");
-if (tabs.length && "IntersectionObserver" in window) {
+if (tabs.length) {
+  const bar = tabs[0].parentElement;
+  const edges = () => {
+    const more = bar.scrollWidth - bar.clientWidth;
+    bar.classList.toggle("more-l", more > 1 && bar.scrollLeft > 1);
+    bar.classList.toggle("more-r", more > 1 && bar.scrollLeft < more - 1);
+  };
+  bar.addEventListener("scroll", edges, { passive: true });
+  addEventListener("resize", edges);
+  edges();
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const show = (a) => {
+    const left = a.offsetLeft, right = left + a.offsetWidth;
+    if (left >= bar.scrollLeft + 24 && right <= bar.scrollLeft + bar.clientWidth - 24) return;
+    bar.scrollTo({ left: left - (bar.clientWidth - a.offsetWidth) / 2, behavior: still.matches ? "auto" : "smooth" });
+  };
+  // the one in view: the last whose top has passed 60 px under the bar, or the last of all at the end of the page
   const secs = tabs.map((a) => $(a.getAttribute("href"))).filter(Boolean);
-  const io = new IntersectionObserver(() => {
+  let was = null, due = false;
+  const mark = () => {
+    due = false;
+    const line = bar.getBoundingClientRect().bottom + 60, end = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
     let cur = secs[0];
-    for (const s of secs) if (s.getBoundingClientRect().top < 160) cur = s;
+    for (const s of secs) if (s.getBoundingClientRect().top < line) cur = s;
+    if (end) cur = secs[secs.length - 1];
+    if (!cur || cur === was) return;
+    was = cur;
     for (const a of tabs) a.classList.toggle("on", a.getAttribute("href") === `#${cur.id}`);
-  }, { rootMargin: "-120px 0px -50% 0px", threshold: [0, 1] });
-  for (const s of secs) io.observe(s);
+    show(tabs.find((a) => a.classList.contains("on")));
+  };
+  addEventListener("scroll", () => { if (!due) { due = true; requestAnimationFrame(mark); } }, { passive: true });
+  mark();
 }
 
 // the example's editor: three tabs, Python, JavaScript and Rust. The language read last is remembered, so every page

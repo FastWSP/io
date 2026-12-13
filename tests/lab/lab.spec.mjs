@@ -578,6 +578,26 @@ test('embedded in a page: scrolling past the playground scrolls the page and cha
 		await page.mouse.move(x, y); await page.waitForTimeout(80);
 		await page.mouse.wheel(0, 240);
 		await expect.poll(scrollY, { message: 'let go, the wheel scrolls the page' }).toBeGreaterThan(y0);
+		// each panel's button there opens a panel the page shows
+		const dead = await frame.evaluate(() => [...document.querySelectorAll('button[data-open]')].filter((b) => b.offsetParent).filter((b) => {
+			const p = document.querySelector(`[data-panel="${b.dataset.open}"]`), was = p.hidden;
+			p.hidden = false; const none = getComputedStyle(p).display === 'none'; p.hidden = was; return none;
+		}).map((b) => b.dataset.open));
+		expect(dead, 'a panel button in a page opens what the page shows').toEqual([]);
+		// the keyboard: from the link before it, every control it reaches in the playground shows where it is
+		await page.locator('a', { hasText: 'Run the notebook' }).first().focus();
+		const unringed = [];
+		for (let i = 0; i < 40; i++) {
+			await page.keyboard.press('Tab');
+			if (!(await page.evaluate(() => document.activeElement && document.activeElement.tagName === 'IFRAME'))) { if (i > 3) break; continue; }
+			const r = await frame.evaluate(() => {
+				const a = document.activeElement; if (!a || a === document.body || !a.matches(':focus-visible')) return null;
+				const ringed = (e) => { const cs = getComputedStyle(e); return (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || cs.boxShadow !== 'none'; };
+				return ringed(a) || [...a.querySelectorAll('.dial')].some(ringed) ? null : `${a.tagName.toLowerCase()}${a.id ? '#' + a.id : ''} ${a.getAttribute('aria-label') || a.textContent.trim().slice(0, 20)}`;
+			});
+			if (r) unringed.push(r);
+		}
+		expect(unringed, 'the keyboard is seen wherever it is in the playground').toEqual([]);
 	} else {
 		const cdp = await page.context().newCDPSession(page);
 		const swipe = async (x, y0, dx, dy) => {
@@ -603,6 +623,30 @@ test('embedded in a page: scrolling past the playground scrolls the page and cha
 		expect(await scrollY(), 'and the page stays').toBe(y0);
 	}
 	expect(errors).toEqual([]);
+});
+
+// an algorithm's page: the bar of its sections holds under the site's header as the page goes by, marks the section
+// reached and keeps that tab in sight; a section a link lands on opens with its heading in view, below the bar
+test('an algorithm page: the bar of its sections holds under the header, marks the one reached and keeps it in sight', async ({ page, isMobile }) => {
+	await page.goto('/algorithms/net-forward/');
+	const state = () => page.evaluate(() => {
+		const b = document.querySelector('.algo-tabs'), r = b.getBoundingClientRect(), on = b.querySelector('a.on'), o = on.getBoundingClientRect();
+		const head = document.querySelector('.site-head'), held = getComputedStyle(head).position === 'sticky';
+		return { top: r.top, bottom: r.bottom, under: held ? Math.floor(head.getBoundingClientRect().bottom) : 0, on: on.getAttribute('href'),
+			inBar: o.left >= r.left - 1 && o.right <= r.right + 1, more: [b.classList.contains('more-l'), b.classList.contains('more-r')] };
+	});
+	if (isMobile) expect((await state()).more, 'on a phone the bar fades on the right, where there is more').toEqual([false, true]);
+	for (const id of ['how', 'score', 'people', 'code', 'notebook']) {
+		await page.evaluate((v) => { location.hash = v; }, id);      // as a link from anywhere lands on it
+		await expect.poll(async () => (await state()).on, { message: `following ${id} marks it` }).toBe(`#${id}`);
+		await page.waitForTimeout(400);
+		const s = await state();
+		expect(s.inBar, `the ${id} tab is in sight in the bar`).toBe(true);
+		expect(Math.abs(s.top - s.under), `the bar holds under the header at ${id}`).toBeLessThanOrEqual(1);
+		const h = await page.locator(`#${id} h2`).first().boundingBox();
+		expect(h.y, `the ${id} heading opens below the bar`).toBeGreaterThanOrEqual(s.bottom - 1);
+	}
+	if (isMobile) expect((await state()).more[0], 'and fades on the left once scrolled').toBe(true);
 });
 
 test('symmetry: any order and any c > 0 keep all 512; c = −1 breaks it; two units tapped swap; the canonical form', async ({ page }) => {

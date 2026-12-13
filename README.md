@@ -61,7 +61,8 @@ npm run verify
 - `npm run test:lab` presses every control of the lab and the notebook in a real browser (the installed Chrome,
   headless) and reads back what the library computed, against the site as built. On a laptop and on a phone it also
   scrolls a page past its playground, by the wheel and by a finger, and checks that the page moves and nothing in the
-  playground does.
+  playground does; and it follows an algorithm's sections, checking that the bar of them holds under the header and
+  shows the one reached.
 
 Run all three after a version bump.
 
