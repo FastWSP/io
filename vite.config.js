@@ -9,11 +9,13 @@ import { frame } from "./tools/site.mjs";
 import { playgrounds } from "./tools/playgrounds.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
-const SKIP = new Set(["node_modules", "dist", "tools", "public", "src", "tests", "examples", ".lab-check", ".git", ".github"]);
+// a folder whose name starts with _ or . is never a page: local work kept there stays out of every build,
+// so a build here is the build CI makes from the repository
+const SKIP = new Set(["node_modules", "dist", "tools", "public", "src", "tests", "examples"]);
 const pages = (dir, out = []) => {
   for (const n of readdirSync(dir)) {
     const p = join(dir, n);
-    if (statSync(p).isDirectory()) { if (!SKIP.has(n)) pages(p, out); } else if (n.endsWith(".html")) out.push(p);
+    if (statSync(p).isDirectory()) { if (!SKIP.has(n) && !/^[_.]/.test(n)) pages(p, out); } else if (n.endsWith(".html")) out.push(p);
   }
   return out;
 };

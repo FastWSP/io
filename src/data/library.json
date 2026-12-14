@@ -1,9 +1,9 @@
 {
- "version": "0.4.13",
+ "version": "0.4.14",
  "sources": {
-  "crate": "fastwsp 0.4.13 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.4.13/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.4.13 (PyPI)"
+  "crate": "fastwsp 0.4.14 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.4.14/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.4.14 (PyPI)"
  },
  "strata": [
   {
@@ -104,7 +104,7 @@
   }
  ],
  "notebook": {
-  "checks": 164,
+  "checks": 165,
   "groups": [
    {
     "chapter": 1,
@@ -114,7 +114,7 @@
    {
     "chapter": 2,
     "name": "symmetry",
-    "checks": 8
+    "checks": 9
    },
    {
     "chapter": 3,
@@ -194,7 +194,7 @@
   },
   "net": {
    "stratum": "ground",
-   "doc": "`net`: network value, architecture, addresses; forward pass and decision; decide, or abstain within a margin.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- NET-VALUE network value, architecture, addresses: [`Network`], [`Address`], implemented\n- NET-FORWARD forward pass and decision: [`forward`], [`decide`], implemented\n- NET-REJECT-OPTION decide, or abstain within a margin: [`decide_or_abstain`], [`decide_or_abstain_among`], implemented\n\nA network is a chain of fully connected layers. Layer ℓ has a weight matrix `W` with one row\nper unit and one column per input, a bias `b`, and an activation, so it computes\n`act(W h + b)` (NB §1.1). Its weights are always listed in one order: layer by layer, `W`\nrow by row, then `b`."
+   "doc": "`net`: network value, architecture, addresses; forward pass and decision; decide, or abstain within a margin; exact fractions at integer speed.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- NET-VALUE network value, architecture, addresses: [`Network`], [`Address`], implemented\n- NET-FORWARD forward pass and decision: [`forward`], [`decide`], implemented\n- NET-REJECT-OPTION decide, or abstain within a margin: [`decide_or_abstain`], [`decide_or_abstain_among`], implemented\n- NET-SCALED exact fractions at integer speed: [`scaled`], [`Scaled`], implemented\n\nA network is a chain of fully connected layers. Layer ℓ has a weight matrix `W` with one row\nper unit and one column per input, a bias `b`, and an activation, so it computes\n`act(W h + b)` (NB §1.1). Its weights are always listed in one order: layer by layer, `W`\nrow by row, then `b`."
   },
   "text": {
    "stratum": "ground",
@@ -1059,8 +1059,9 @@
    "when": null,
    "title": "Path-SGD: Path-Normalized Optimization in Deep Neural Networks",
    "link": "https://arxiv.org/abs/1506.02617",
-   "note": "NeurIPS 28. Credited in `SYM-RESCALE`.",
+   "note": "NeurIPS 28. Credited in `SYM-RESCALE` and `NET-SCALED`.",
    "credited": [
+    "NET-SCALED",
     "SYM-RESCALE"
    ]
   },
@@ -1093,6 +1094,53 @@
    "note": "ICML, PMLR 70, 1019–1028. Credited in `SYM-RESCALE`.",
    "credited": [
     "SYM-RESCALE"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Jacob, B., Kligys, S., Chen, B., Zhu, M., Tang, M., Howard, A., Adam, H., & Kalenichenko, D.",
+   "people": [
+    {
+     "family": "Jacob",
+     "given": "B."
+    },
+    {
+     "family": "Kligys",
+     "given": "S."
+    },
+    {
+     "family": "Chen",
+     "given": "B."
+    },
+    {
+     "family": "Zhu",
+     "given": "M."
+    },
+    {
+     "family": "Tang",
+     "given": "M."
+    },
+    {
+     "family": "Howard",
+     "given": "A."
+    },
+    {
+     "family": "Adam",
+     "given": "H."
+    },
+    {
+     "family": "Kalenichenko",
+     "given": "D."
+    }
+   ],
+   "year": 2018,
+   "when": null,
+   "title": "Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference",
+   "link": "https://arxiv.org/abs/1712.05877",
+   "note": "CVPR 2018, 2704–2713. Inference carried out in integer-only arithmetic, by a quantization scheme. Credited in `NET-SCALED`, extended: nothing is quantized, since each layer's scale is the lcm of its denominators.",
+   "credited": [
+    "NET-SCALED"
    ]
   },
   {
@@ -2016,6 +2064,57 @@
    ]
   },
   {
+   "code": "NET-SCALED",
+   "name": "exact fractions at integer speed",
+   "stratum": "ground",
+   "module": "net",
+   "entry": "net::scaled, net::Scaled",
+   "anchor": "ext 2.2",
+   "credit": "Jacob et al. 2018; Neyshabur, Salakhutdinov & Srebro 2015",
+   "method": "integer-arithmetic-only inference",
+   "relation": "extended",
+   "departure": "exact: nothing is quantized; each layer is scaled by the lcm of its denominators, relu's positive rescaling carrying the scale through, so whole numbers carry the rational network itself, and they run in f64 only where a bound over the domain proves that no sum or product is rounded",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "net::scaled",
+     "doc": "`net` scaled to whole weights over `domain`, each input's list of values (NET-SCALED; see\n[`Scaled`]). Refused with `OutsideDomain`: a tanh layer, since tanh(c·z) is not c·tanh(z), and\na domain that does not give each input a non-empty list of values. A scale or a weight past\n`i128` is `Overflow`. A bound past `u128` is kept as `u128::MAX`: the network is then scaled,\nand only its `f64` path is refused.",
+     "sig": "pub fn scaled(net: &Network<Rational>, domain: &[Vec<Rational>]) -> Result<Scaled, Error>",
+     "python": true
+    },
+    {
+     "entry": "net::Scaled",
+     "doc": "A network scaled to whole weights (NET-SCALED): exact fractions at integer speed.\n\nrelu(c·z) = c·relu(z) for c > 0, and a linear layer passes c through likewise, so a network of\nrelu and linear layers is the same function up to one constant when each layer is multiplied\nby a positive number. [`scaled`] takes the inputs to whole numbers by `D` (the input scale)\nand multiplies layer ℓ by the lcm `d_ℓ` of the denominators of its `W` and of `c_{ℓ−1}·b`,\nwhere `c_0 = D` and `c_ℓ = c_{ℓ−1}·d_ℓ`. Every weight of the result is then whole, and at\nevery point\n\n```text\nwhole(D·x) = C · net(x),   C = c_L\n```\n\nOver the box the domain spans, every unit's magnitude is at most `Σ |W'| · bound + |b'|`,\nlayer by layer, and every product and partial sum of a unit is at most its row's sum, so\nwhen the largest of them, the inputs and the weights is below [`EXACT_IN_F64`], `f64`\ncomputes the whole network with no rounding, and [`Scaled::forward`] gives `net(x)` exactly\nat the speed of floats.",
+     "sig": "pub struct Scaled",
+     "python": true
+    }
+   ],
+   "works": [
+    30,
+    32
+   ]
+  },
+  {
    "code": "TEXT-GRAMMAR",
    "name": "one strict grammar: parse and render",
    "stratum": "ground",
@@ -2062,7 +2161,7 @@
     }
    ],
    "works": [
-    42
+    43
    ]
   },
   {
@@ -2106,8 +2205,8 @@
     }
    ],
    "works": [
-    42,
-    43
+    43,
+    44
    ]
   },
   {
@@ -2157,7 +2256,7 @@
     }
    ],
    "works": [
-    42
+    43
    ]
   },
   {
@@ -2243,7 +2342,7 @@
     }
    ],
    "works": [
-    41
+    42
    ]
   },
   {
@@ -2288,7 +2387,7 @@
    ],
    "works": [
     1,
-    42
+    43
    ]
   },
   {
@@ -3320,7 +3419,7 @@
    ],
    "works": [
     25,
-    33
+    34
    ]
   },
   {
@@ -3496,7 +3595,7 @@
     }
    ],
    "works": [
-    41
+    42
    ]
   },
   {
@@ -4215,7 +4314,7 @@
    ],
    "works": [
     12,
-    35
+    36
    ]
   },
   {
@@ -4259,10 +4358,10 @@
     }
    ],
    "works": [
-    36,
     37,
     38,
-    39
+    39,
+    40
    ]
   },
   {
@@ -4319,7 +4418,7 @@
    ],
    "works": [
     11,
-    34
+    35
    ]
   },
   {
@@ -4407,8 +4506,8 @@
     }
    ],
    "works": [
-    32,
-    40
+    33,
+    41
    ]
   },
   {
@@ -6277,7 +6376,7 @@
     }
    ],
    "works": [
-    41
+    42
    ]
   },
   {
@@ -6321,7 +6420,7 @@
     }
    ],
    "works": [
-    41
+    42
    ]
   },
   {
@@ -6407,7 +6506,7 @@
     }
    ],
    "works": [
-    41
+    42
    ]
   },
   {
@@ -6496,7 +6595,7 @@
    ],
    "works": [
     3,
-    41
+    42
    ]
   }
  ]

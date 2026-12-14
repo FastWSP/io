@@ -1,0 +1,12 @@
+C 360 | D 2 | bound 744 | exact in f64
+arch 2-2-1 relu linear
+L1.W[:, :] = [6, 4, -3, 12]
+L1.b[:] = [0, 4]
+L2.W[:, :] = [10, 3]
+L2.b[:] = [0]
+1/2 3 -> 173/120 | whole at 1 6 -> 519 = 360 * 173/120 | f64 -> 173/120
+2 1 -> 46/45 | whole at 4 2 -> 368 = 360 * 46/45 | f64 -> 46/45
+3/2 0 -> 1/2 | whole at 3 0 -> 180 = 360 * 1/2 | f64 -> 1/2
+bound 690000000000000082 | not exact in f64
+InexactRefused a scaled network's f64 path, whose bound reaches 2⁵³ has no exact result; it is refused, never approximated
+OutsideDomain a scaled network is not defined here: L1 is tanh, and tanh(c·z) is not c·tanh(z), so it cannot be scaled

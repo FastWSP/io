@@ -59,6 +59,7 @@
 /algorithms/measure/
 /algorithms/net-forward/
 /algorithms/net-reject-option/
+/algorithms/net-scaled/
 /algorithms/net-value/
 /algorithms/num-float/
 /algorithms/num-interval/
@@ -172,6 +173,7 @@
 /wspds/wspds-0.4.11.csv
 /wspds/wspds-0.4.12.csv
 /wspds/wspds-0.4.13.csv
+/wspds/wspds-0.4.14.csv
 /wspds/wspds-0.4.2.csv
 /wspds/wspds-0.4.3.csv
 /wspds/wspds-0.4.4.csv

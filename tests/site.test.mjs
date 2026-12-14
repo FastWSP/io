@@ -443,6 +443,11 @@ test("nothing private is served, and a work no algorithm is credited with appear
   const files = [];
   const walk = (d) => { for (const n of readdirSync(d)) { const p = join(d, n); statSync(p).isDirectory() ? walk(p) : /\.(html|js|css|txt|xml|json|csv|svg)$/.test(n) && files.push(p); } };
   walk(dist);
+  // local work kept in a folder starting with _ or . never becomes a page (vite.config.js skips such folders)
+  const hidden = [];
+  const look = (d) => { for (const n of readdirSync(d)) { const p = join(d, n); if (/^[_.]/.test(n)) hidden.push(p.slice(dist.length)); else if (statSync(p).isDirectory()) look(p); } };
+  look(dist);
+  assert.deepEqual(hidden, [], `the build holds what no page should: ${hidden.join(", ")}`);
   // the names of the works the attributions list that no algorithm is credited with (not the datasets named in
   // passing): the title and its people, read from the attributions, so none is typed here
   const quiet = L.works.filter((w) => !w.credited.length && !w.label).flatMap((w) => [w.title, ...w.people.map((p) => p.family)]).filter((s) => s.length > 3);
