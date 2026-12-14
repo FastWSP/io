@@ -170,7 +170,7 @@ export function checks(fw) {
 			expected: '1 2/57 true', run: () => {
 				const t = make.data.fromRule('D5', SEED), hot = make.fault.plant(t.reference, 'hot_unit', { unit: 3 });
 				const task = host.task.Task.repair(t, hot, 5, make.data.split(t, SEED, 16));
-				return host.task.score(task, 'L1.W[3, :] *= 1/20\nL1.b[3] *= 1/20').join(' ');
+				return task.score('L1.W[3, :] *= 1/20\nL1.b[3] *= 1/20').join(' ');
 			} },
 
 		// ------------------------------------------------------------ the truck the puzzles are built on

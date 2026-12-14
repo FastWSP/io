@@ -49,7 +49,7 @@ fn main() {
                 s(c.name),
                 s(c.stratum.name()),
                 s(c.module()),
-                s(c.entry),
+                format!("[{}]", c.entry.iter().map(|e| s(e)).collect::<Vec<_>>().join(",")),
                 s(c.anchor),
                 s(c.credit),
                 s(c.method),

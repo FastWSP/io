@@ -37,7 +37,7 @@ for n in names:
     except Exception: pass
 print(json.dumps({"version": fastwsp.__version__, "has": has}))`;
   const names = [];
-  for (const c of index.capabilities) { let m = c.module; for (let part of c.entry.split(/,\s*/)) { part = part.replace(/\s*\(.*\)\s*$/, "").trim(); let s = part.split("::"); if (s.length > 1 && /^[a-z_]+$/.test(s[0])) { m = s[0]; s = s.slice(1); } names.push(`${c.stratum}.${m}.${s.join(".")}`); } }
+  for (const c of index.capabilities) { let m = c.module; for (let part of c.entry) { part = part.replace(/\s*\(.*\)\s*$/, "").trim(); let s = part.split("::"); if (s.length > 1 && /^[a-z_]+$/.test(s[0])) { m = s[0]; s = s.slice(1); } names.push(`${c.stratum}.${m}.${s.join(".")}`); } }
   python = JSON.parse(execFileSync(process.argv[pyArg + 1], ["-I", "-c", prog], { input: JSON.stringify(names), encoding: "utf8" }));
 }
 
@@ -93,7 +93,8 @@ const itemDoc = (stratum, module, path) => {
 const docsOf = (c) => {
   const out = [];
   let module = c.module;
-  for (let part of c.entry.split(/,\s*/)) {
+  // each path of its entry, module::name, as the registry gives them (a list since 0.5.0)
+  for (let part of c.entry) {
     part = part.replace(/\s*\(.*\)\s*$/, "").trim();
     let segs = part.split("::");
     if (segs.length > 1 && /^[a-z_]+$/.test(segs[0]) && lines(c.stratum, segs[0])) { module = segs[0]; segs = segs.slice(1); }
@@ -172,7 +173,7 @@ const capabilities = index.capabilities.map((c) => ({
 }));
 for (const c of capabilities) {
   if (c.credit && !c.works.length) throw new Error(`${c.code} credits "${c.credit}" but no work in ATTRIBUTIONS.md names it`);
-  if (!c.docs.some((d) => d.doc)) console.warn(`no doc comment found for ${c.code} (${c.entry})`);
+  if (!c.docs.some((d) => d.doc)) console.warn(`no doc comment found for ${c.code} (${c.entry.join(", ")})`);
 }
 const modules = {};
 for (const t of index.strata) for (const m of t.modules) modules[m] = { stratum: t.name, doc: moduleDoc(t.name, m) };

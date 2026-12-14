@@ -1,9 +1,9 @@
 {
- "version": "0.4.15",
+ "version": "0.5.0",
  "sources": {
-  "crate": "fastwsp 0.4.15 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.4.15/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.4.15 (PyPI)"
+  "crate": "fastwsp 0.5.0 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.5.0/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.5.0 (PyPI)"
  },
  "strata": [
   {
@@ -1745,7 +1745,9 @@
    "name": "exact rationals",
    "stratum": "ground",
    "module": "num",
-   "entry": "num::Rational",
+   "entry": [
+    "num::Rational"
+   ],
    "anchor": "11.3, 15.2",
    "credit": "",
    "method": "",
@@ -1787,7 +1789,9 @@
    "name": "outward-rounded intervals",
    "stratum": "ground",
    "module": "num",
-   "entry": "num::Interval",
+   "entry": [
+    "num::Interval"
+   ],
    "anchor": "ext 9.4",
    "credit": "Young 1931; Sunaga 1958; Moore 1966",
    "method": "interval arithmetic",
@@ -1833,7 +1837,9 @@
    "name": "float mode with an error bound",
    "stratum": "ground",
    "module": "num",
-   "entry": "num::float_error",
+   "entry": [
+    "num::float_error"
+   ],
    "anchor": "9.4, 11.3",
    "credit": "",
    "method": "",
@@ -1841,8 +1847,8 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 84,
-   "band": "Proof",
+   "cds": 79,
+   "band": "Bound",
    "g": {
     "points": 24,
     "word": "bounded",
@@ -1857,8 +1863,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -1875,7 +1881,9 @@
    "name": "one seed, named substreams",
    "stratum": "ground",
    "module": "seed",
-   "entry": "seed::Seed::stream",
+   "entry": [
+    "seed::Seed::stream"
+   ],
    "anchor": "15.2",
    "credit": "Fowler, Noll & Vo 1991; Stafford 2011; Steele, Lea & Flood 2014",
    "method": "SplitMix, with the Mix13 finalizer and FNV-1a",
@@ -1921,7 +1929,10 @@
    "name": "network value, architecture, addresses",
    "stratum": "ground",
    "module": "net",
-   "entry": "net::Network, net::Address",
+   "entry": [
+    "net::Network",
+    "net::Address"
+   ],
    "anchor": "1.1, 2.4",
    "credit": "",
    "method": "",
@@ -1969,7 +1980,10 @@
    "name": "forward pass and decision",
    "stratum": "ground",
    "module": "net",
-   "entry": "net::forward, net::decide",
+   "entry": [
+    "net::forward",
+    "net::decide"
+   ],
    "anchor": "1.1",
    "credit": "",
    "method": "",
@@ -2017,7 +2031,10 @@
    "name": "decide, or abstain within a margin",
    "stratum": "ground",
    "module": "net",
-   "entry": "net::decide_or_abstain, net::decide_or_abstain_among",
+   "entry": [
+    "net::decide_or_abstain",
+    "net::decide_or_abstain_among"
+   ],
    "anchor": "ext 1.1",
    "credit": "Chow 1957; LeCun et al. 1990",
    "method": "the decision to reject",
@@ -2068,7 +2085,10 @@
    "name": "exact fractions at integer speed",
    "stratum": "ground",
    "module": "net",
-   "entry": "net::scaled, net::Scaled",
+   "entry": [
+    "net::scaled",
+    "net::Scaled"
+   ],
    "anchor": "ext 2.2",
    "credit": "Jacob et al. 2018; Neyshabur, Salakhutdinov & Srebro 2015",
    "method": "integer-arithmetic-only inference",
@@ -2119,7 +2139,10 @@
    "name": "one strict grammar: parse and render",
    "stratum": "ground",
    "module": "text",
-   "entry": "text::parse, text::render",
+   "entry": [
+    "text::parse",
+    "text::render"
+   ],
    "anchor": "10.2, 10.3",
    "credit": "Reini 2026",
    "method": "the edit language of the car-policy replication",
@@ -2169,7 +2192,9 @@
    "name": "text-length law",
    "stratum": "ground",
    "module": "text",
-   "entry": "text::length",
+   "entry": [
+    "text::length"
+   ],
    "anchor": "9.1, 10",
    "credit": "Reini 2026; Farnschläder 2026",
    "method": "",
@@ -2214,7 +2239,10 @@
    "name": "edits as short programs",
    "stratum": "ground",
    "module": "edit",
-   "entry": "edit::Edit, edit::apply",
+   "entry": [
+    "edit::Edit",
+    "edit::apply"
+   ],
    "anchor": "7.1, 10.2",
    "credit": "Reini 2026",
    "method": "the edit language of the car-policy replication",
@@ -2264,7 +2292,9 @@
    "name": "difference of two networks",
    "stratum": "ground",
    "module": "edit",
-   "entry": "edit::diff",
+   "entry": [
+    "edit::diff"
+   ],
    "anchor": "10.4, 1.4",
    "credit": "",
    "method": "",
@@ -2306,7 +2336,9 @@
    "name": "projection edit",
    "stratum": "ground",
    "module": "edit",
-   "entry": "edit::project_out",
+   "entry": [
+    "edit::project_out"
+   ],
    "anchor": "7.1",
    "credit": "Takehi, Teoh, Zhang & Khattab 2026",
    "method": "a direction removed from a matrix's columns",
@@ -2350,7 +2382,9 @@
    "name": "four validity gates, total",
    "stratum": "ground",
    "module": "gate",
-   "entry": "gate::check",
+   "entry": [
+    "gate::check"
+   ],
    "anchor": "7.2",
    "credit": "Gross 2026; Reini 2026",
    "method": "",
@@ -2395,7 +2429,9 @@
    "name": "stated-output spot check",
    "stratum": "ground",
    "module": "gate",
-   "entry": "gate::spot_check",
+   "entry": [
+    "gate::spot_check"
+   ],
    "anchor": "7.2",
    "credit": "Gross 2026",
    "method": "",
@@ -2403,7 +2439,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
+   "cds": 95,
    "band": "Law",
    "g": {
     "points": 40,
@@ -2419,8 +2455,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -2439,7 +2475,9 @@
    "name": "parameter-count law",
    "stratum": "law",
    "module": "count",
-   "entry": "count::params",
+   "entry": [
+    "count::params"
+   ],
    "anchor": "1.2",
    "credit": "",
    "method": "",
@@ -2481,7 +2519,10 @@
    "name": "edit size and share",
    "stratum": "law",
    "module": "count",
-   "entry": "count::edit_size, count::edit_share",
+   "entry": [
+    "count::edit_size",
+    "count::edit_share"
+   ],
    "anchor": "1.4",
    "credit": "",
    "method": "",
@@ -2529,7 +2570,9 @@
    "name": "compiled-size law",
    "stratum": "law",
    "module": "count",
-   "entry": "count::compiled_size",
+   "entry": [
+    "count::compiled_size"
+   ],
    "anchor": "3.5",
    "credit": "",
    "method": "",
@@ -2571,7 +2614,9 @@
    "name": "written-network signature",
    "stratum": "law",
    "module": "count",
-   "entry": "count::signature",
+   "entry": [
+    "count::signature"
+   ],
    "anchor": "9.3",
    "credit": "Lindholz et al. 2026",
    "method": "the share of exact zeros and the number of distinct values",
@@ -2615,7 +2660,9 @@
    "name": "rounding law",
    "stratum": "law",
    "module": "count",
-   "entry": "count::rounding_shift",
+   "entry": [
+    "count::rounding_shift"
+   ],
    "anchor": "9.4",
    "credit": "",
    "method": "",
@@ -2657,7 +2704,9 @@
    "name": "unit permutation",
    "stratum": "law",
    "module": "sym",
-   "entry": "sym::permute",
+   "entry": [
+    "sym::permute"
+   ],
    "anchor": "2.1",
    "credit": "Hecht-Nielsen 1990; Chen, Lu & Hecht-Nielsen 1993",
    "method": "the permutation of a hidden layer's units",
@@ -2702,7 +2751,9 @@
    "name": "positive rescaling (ReLU)",
    "stratum": "law",
    "module": "sym",
-   "entry": "sym::rescale",
+   "entry": [
+    "sym::rescale"
+   ],
    "anchor": "2.2",
    "credit": "Neyshabur, Salakhutdinov & Srebro 2015; Dinh, Pascanu, Bengio & Bengio 2017",
    "method": "the positive rescaling of a ReLU unit",
@@ -2747,7 +2798,9 @@
    "name": "sign flip (tanh)",
    "stratum": "law",
    "module": "sym",
-   "entry": "sym::flip",
+   "entry": [
+    "sym::flip"
+   ],
    "anchor": "2.3",
    "credit": "Sussmann 1992; Chen, Lu & Hecht-Nielsen 1993",
    "method": "the sign flip of a tanh unit",
@@ -2792,7 +2845,9 @@
    "name": "canonical form under the symmetries",
    "stratum": "law",
    "module": "sym",
-   "entry": "sym::canonical",
+   "entry": [
+    "sym::canonical"
+   ],
    "anchor": "2, 13.4",
    "credit": "Chen, Lu & Hecht-Nielsen 1993; Rüger & Ossen 1997",
    "method": "a representative of the copies in a fundamental domain",
@@ -2800,8 +2855,8 @@
    "departure": "the representative is chosen by fastwsp's rule: each unit normalized for its activation, then the units ordered by their rows",
    "status": "implemented",
    "extension": false,
-   "cds": 90,
-   "band": "Proof",
+   "cds": 95,
+   "band": "Law",
    "g": {
     "points": 40,
     "word": "exact",
@@ -2816,8 +2871,8 @@
     "word": "polynomial"
    },
    "s": {
-    "points": 10,
-    "word": "subclass"
+    "points": 15,
+    "word": "core"
    },
    "docs": [
     {
@@ -2837,7 +2892,9 @@
    "name": "symmetric copy",
    "stratum": "law",
    "module": "sym",
-   "entry": "sym::symmetric_copy",
+   "entry": [
+    "sym::symmetric_copy"
+   ],
    "anchor": "2.4, 14.2",
    "credit": "",
    "method": "",
@@ -2879,7 +2936,9 @@
    "name": "exhaustive table",
    "stratum": "law",
    "module": "table",
-   "entry": "table::tabulate",
+   "entry": [
+    "table::tabulate"
+   ],
    "anchor": "4.1",
    "credit": "",
    "method": "",
@@ -2921,7 +2980,9 @@
    "name": "functional equality on a domain",
    "stratum": "law",
    "module": "table",
-   "entry": "table::same_function",
+   "entry": [
+    "table::same_function"
+   ],
    "anchor": "P3, 14.3",
    "credit": "",
    "method": "",
@@ -2963,7 +3024,12 @@
    "name": "agreement, score, majority floor",
    "stratum": "law",
    "module": "table",
-   "entry": "table::agreement, table::AgreementFold, table::score, table::majority_floor",
+   "entry": [
+    "table::agreement",
+    "table::AgreementFold",
+    "table::score",
+    "table::majority_floor"
+   ],
    "anchor": "P1, 14.1",
    "credit": "",
    "method": "",
@@ -3023,7 +3089,10 @@
    "name": "support: where the points lie",
    "stratum": "law",
    "module": "table",
-   "entry": "table::support, table::SupportFold",
+   "entry": [
+    "table::support",
+    "table::SupportFold"
+   ],
    "anchor": "ext 4.1",
    "credit": "",
    "method": "",
@@ -3071,7 +3140,13 @@
    "name": "what a fold keeps, declared",
    "stratum": "law",
    "module": "table",
-   "entry": "table::Keep, table::Filter, table::Role, table::Form, table::Outcome",
+   "entry": [
+    "table::Keep",
+    "table::Filter",
+    "table::Role",
+    "table::Form",
+    "table::Outcome"
+   ],
    "anchor": "ext 4.3",
    "credit": "Misra & Gries 1982",
    "method": "the k-reduced bag, Misra and Gries's algorithm (3)",
@@ -3139,7 +3214,9 @@
    "name": "step on an integer form",
    "stratum": "make",
    "module": "build",
-   "entry": "build::step",
+   "entry": [
+    "build::step"
+   ],
    "anchor": "3.1",
    "credit": "Gross 2026",
    "method": "the step construction",
@@ -3183,7 +3260,12 @@
    "name": "AND, OR, NOT, XOR",
    "stratum": "make",
    "module": "build",
-   "entry": "build::conj, disj, neg, xor",
+   "entry": [
+    "build::conj",
+    "build::disj",
+    "build::neg",
+    "build::xor"
+   ],
    "anchor": "3.2",
    "credit": "McCulloch & Pitts 1943; Minsky & Papert 1969",
    "method": "threshold units for conjunction, disjunction and negation",
@@ -3246,7 +3328,9 @@
    "name": "parity with n units",
    "stratum": "make",
    "module": "build",
-   "entry": "build::parity",
+   "entry": [
+    "build::parity"
+   ],
    "anchor": "3.3",
    "credit": "Rumelhart, Hinton & Williams 1986",
    "method": "the staircase solution for parity",
@@ -3290,7 +3374,10 @@
    "name": "priority weights and priority layer",
    "stratum": "make",
    "module": "build",
-   "entry": "build::priority, build::priority_layer",
+   "entry": [
+    "build::priority",
+    "build::priority_layer"
+   ],
    "anchor": "3.4",
    "credit": "",
    "method": "",
@@ -3338,7 +3425,9 @@
    "name": "rule-list compiler",
    "stratum": "make",
    "module": "build",
-   "entry": "build::compile_rules",
+   "entry": [
+    "build::compile_rules"
+   ],
    "anchor": "3.5",
    "credit": "Rivest 1987",
    "method": "the decision list",
@@ -3382,7 +3471,9 @@
    "name": "piecewise-linear curves",
    "stratum": "make",
    "module": "build",
-   "entry": "build::curve",
+   "entry": [
+    "build::curve"
+   ],
    "anchor": "3.6",
    "credit": "Wang & Sun 2005; Arora, Basu, Mianjy & Mukherjee 2018",
    "method": "a piecewise-linear function as a two-layer ReLU network",
@@ -3427,7 +3518,9 @@
    "name": "saturating soft steps",
    "stratum": "make",
    "module": "build",
-   "entry": "build::soft_step",
+   "entry": [
+    "build::soft_step"
+   ],
    "anchor": "3.7",
    "credit": "",
    "method": "",
@@ -3469,7 +3562,9 @@
    "name": "symmetric-function compiler",
    "stratum": "make",
    "module": "build",
-   "entry": "build::compile_symmetric",
+   "entry": [
+    "build::compile_symmetric"
+   ],
    "anchor": "ext 3.3, 3.6",
    "credit": "",
    "method": "",
@@ -3511,7 +3606,9 @@
    "name": "truth-table compiler",
    "stratum": "make",
    "module": "build",
-   "entry": "build::compile_truth_table",
+   "entry": [
+    "build::compile_truth_table"
+   ],
    "anchor": "ext 3.2, 13.3",
    "credit": "",
    "method": "",
@@ -3553,7 +3650,10 @@
    "name": "recipes: networks written by code",
    "stratum": "make",
    "module": "build",
-   "entry": "build::Recipe, build::realize",
+   "entry": [
+    "build::Recipe",
+    "build::realize"
+   ],
    "anchor": "9.2",
    "credit": "Takehi, Teoh, Zhang & Khattab 2026",
    "method": "",
@@ -3603,7 +3703,9 @@
    "name": "wider: a unit nobody listens to",
    "stratum": "make",
    "module": "grow",
-   "entry": "grow::add_silent_unit",
+   "entry": [
+    "grow::add_silent_unit"
+   ],
    "anchor": "6.1",
    "credit": "",
    "method": "",
@@ -3645,7 +3747,9 @@
    "name": "wider: a unit split in two",
    "stratum": "make",
    "module": "grow",
-   "entry": "grow::split_unit",
+   "entry": [
+    "grow::split_unit"
+   ],
    "anchor": "6.2",
    "credit": "Chen, Goodfellow & Shlens 2015",
    "method": "Net2WiderNet",
@@ -3689,7 +3793,9 @@
    "name": "deeper with ReLU",
    "stratum": "make",
    "module": "grow",
-   "entry": "grow::add_identity_layer",
+   "entry": [
+    "grow::add_identity_layer"
+   ],
    "anchor": "6.3",
    "credit": "Chen, Goodfellow & Shlens 2015",
    "method": "Net2DeeperNet",
@@ -3697,7 +3803,7 @@
    "departure": "a paired form, x = relu(x) - relu(-x), makes it exact after any layer",
    "status": "implemented",
    "extension": false,
-   "cds": 95,
+   "cds": 100,
    "band": "Law",
    "g": {
     "points": 40,
@@ -3713,8 +3819,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 10,
-    "word": "subclass"
+    "points": 15,
+    "word": "core"
    },
    "docs": [
     {
@@ -3733,7 +3839,9 @@
    "name": "deeper with tanh",
    "stratum": "make",
    "module": "grow",
-   "entry": "grow::add_near_identity_layer",
+   "entry": [
+    "grow::add_near_identity_layer"
+   ],
    "anchor": "6.4",
    "credit": "",
    "method": "",
@@ -3741,7 +3849,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 72,
+   "cds": 77,
    "band": "Bound",
    "g": {
     "points": 24,
@@ -3757,8 +3865,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 10,
-    "word": "subclass"
+    "points": 15,
+    "word": "core"
    },
    "docs": [
     {
@@ -3775,7 +3883,9 @@
    "name": "an input nobody listens to",
    "stratum": "make",
    "module": "grow",
-   "entry": "grow::add_silent_input",
+   "entry": [
+    "grow::add_silent_input"
+   ],
    "anchor": "ext 6.1",
    "credit": "",
    "method": "",
@@ -3817,7 +3927,10 @@
    "name": "rule tables with reference networks",
    "stratum": "make",
    "module": "data",
-   "entry": "data::from_rule, data::from_rules",
+   "entry": [
+    "data::from_rule",
+    "data::from_rules"
+   ],
    "anchor": "4.1",
    "credit": "",
    "method": "",
@@ -3865,7 +3978,12 @@
    "name": "observed tables with their ceiling and conflicts",
    "stratum": "make",
    "module": "data",
-   "entry": "data::from_points, data::Observed, data::split_given, data::SplitGiven",
+   "entry": [
+    "data::from_points",
+    "data::Observed",
+    "data::split_given",
+    "data::SplitGiven"
+   ],
    "anchor": "ext 4.1",
    "credit": "",
    "method": "",
@@ -3925,7 +4043,10 @@
    "name": "teaching by counting, then compiling",
    "stratum": "make",
    "module": "data",
-   "entry": "data::ObservedFold, data::Lookup",
+   "entry": [
+    "data::ObservedFold",
+    "data::Lookup"
+   ],
    "anchor": "ext 4.1",
    "credit": "",
    "method": "",
@@ -3973,7 +4094,9 @@
    "name": "every allowed parameter checked",
    "stratum": "make",
    "module": "data",
-   "entry": "data::check_every_draw",
+   "entry": [
+    "data::check_every_draw"
+   ],
    "anchor": "4.1",
    "credit": "",
    "method": "",
@@ -4015,7 +4138,10 @@
    "name": "relabelled and feature twins",
    "stratum": "make",
    "module": "data",
-   "entry": "data::relabel_twin, data::feature_twin",
+   "entry": [
+    "data::relabel_twin",
+    "data::feature_twin"
+   ],
    "anchor": "4.2",
    "credit": "Ahmed 2026",
    "method": "relabelled outputs as a test",
@@ -4065,7 +4191,9 @@
    "name": "aim, select, report split",
    "stratum": "make",
    "module": "data",
-   "entry": "data::split",
+   "entry": [
+    "data::split"
+   ],
    "anchor": "4.3",
    "credit": "",
    "method": "",
@@ -4107,7 +4235,16 @@
    "name": "a table and its parts as ledger fields",
    "stratum": "make",
    "module": "data",
-   "entry": "data::Table::bytes, data::Table::read, data::Split::bytes, data::Split::read, data::Observed::bytes, data::Observed::read, data::SplitGiven::bytes, data::SplitGiven::read",
+   "entry": [
+    "data::Table::bytes",
+    "data::Table::read",
+    "data::Split::bytes",
+    "data::Split::read",
+    "data::Observed::bytes",
+    "data::Observed::read",
+    "data::SplitGiven::bytes",
+    "data::SplitGiven::read"
+   ],
    "anchor": "ext 4.1",
    "credit": "",
    "method": "",
@@ -4191,7 +4328,9 @@
    "name": "the four planted faults",
    "stratum": "make",
    "module": "fault",
-   "entry": "fault::plant",
+   "entry": [
+    "fault::plant"
+   ],
    "anchor": "P2",
    "credit": "Varam, Aminosharieh Najafi & Atienza 2026",
    "method": "four planted faults",
@@ -4235,7 +4374,9 @@
    "name": "invisibility check",
    "stratum": "make",
    "module": "fault",
-   "entry": "fault::is_invisible",
+   "entry": [
+    "fault::is_invisible"
+   ],
    "anchor": "15.1",
    "credit": "",
    "method": "",
@@ -4277,7 +4418,9 @@
    "name": "interval propagation",
    "stratum": "know",
    "module": "bound",
-   "entry": "bound::interval",
+   "entry": [
+    "bound::interval"
+   ],
    "anchor": "ext 9.4",
    "credit": "Moore 1966; Gowal et al. 2018",
    "method": "interval bound propagation",
@@ -4285,7 +4428,7 @@
    "departure": "exact rational endpoints, never rounded",
    "status": "implemented",
    "extension": true,
-   "cds": 92,
+   "cds": 87,
    "band": "Proof",
    "g": {
     "points": 32,
@@ -4301,8 +4444,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -4322,7 +4465,9 @@
    "name": "linear relaxation, back-substituted",
    "stratum": "know",
    "module": "bound",
-   "entry": "bound::linear",
+   "entry": [
+    "bound::linear"
+   ],
    "anchor": "ext 9.4",
    "credit": "Weng et al. 2018; Wong & Kolter 2018; Zhang et al. 2018; Singh et al. 2019",
    "method": "DeepPoly",
@@ -4369,7 +4514,11 @@
    "name": "complete bound by branch and bound",
    "stratum": "know",
    "module": "bound",
-   "entry": "bound::complete, bound::query, bound::verify",
+   "entry": [
+    "bound::complete",
+    "bound::query",
+    "bound::verify"
+   ],
    "anchor": "ext 4.1",
    "credit": "Land & Doig 1960; Bunel et al. 2018",
    "method": "branch and bound",
@@ -4426,7 +4575,9 @@
    "name": "decision safety under rounding",
    "stratum": "know",
    "module": "bound",
-   "entry": "bound::decision_safe",
+   "entry": [
+    "bound::decision_safe"
+   ],
    "anchor": "9.4",
    "credit": "Ahmed 2026",
    "method": "",
@@ -4434,7 +4585,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 92,
+   "cds": 87,
    "band": "Proof",
    "g": {
     "points": 32,
@@ -4450,8 +4601,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -4470,7 +4621,9 @@
    "name": "unit status: dead, active, unstable",
    "stratum": "know",
    "module": "bound",
-   "entry": "bound::unit_status",
+   "entry": [
+    "bound::unit_status"
+   ],
    "anchor": "ext 6.1",
    "credit": "Katz et al. 2017; Tjeng, Xiao & Tedrake 2019",
    "method": "stably active, stably inactive and unstable units",
@@ -4515,7 +4668,9 @@
    "name": "the form of a reading",
    "stratum": "know",
    "module": "read",
-   "entry": "read::RuleList",
+   "entry": [
+    "read::RuleList"
+   ],
    "anchor": "13.2",
    "credit": "Rivest 1987",
    "method": "the decision list",
@@ -4559,7 +4714,9 @@
    "name": "grader: agreement and size",
    "stratum": "know",
    "module": "read",
-   "entry": "read::grade",
+   "entry": [
+    "read::grade"
+   ],
    "anchor": "13.3",
    "credit": "",
    "method": "",
@@ -4601,7 +4758,9 @@
    "name": "structure reader",
    "stratum": "know",
    "module": "read",
-   "entry": "read::by_structure",
+   "entry": [
+    "read::by_structure"
+   ],
    "anchor": "13.4",
    "credit": "",
    "method": "",
@@ -4643,7 +4802,9 @@
    "name": "position reader (the control)",
    "stratum": "know",
    "module": "read",
-   "entry": "read::by_position",
+   "entry": [
+    "read::by_position"
+   ],
    "anchor": "13.4",
    "credit": "",
    "method": "",
@@ -4685,7 +4846,10 @@
    "name": "general reader",
    "stratum": "know",
    "module": "read",
-   "entry": "read::general, read::smallest",
+   "entry": [
+    "read::general",
+    "read::smallest"
+   ],
    "anchor": "ext P4",
    "credit": "",
    "method": "",
@@ -4733,7 +4897,9 @@
    "name": "remove dead units",
    "stratum": "know",
    "module": "shrink",
-   "entry": "shrink::drop_dead",
+   "entry": [
+    "shrink::drop_dead"
+   ],
    "anchor": "ext 6.1",
    "credit": "",
    "method": "",
@@ -4775,7 +4941,9 @@
    "name": "merge proportional duplicates",
    "stratum": "know",
    "module": "shrink",
-   "entry": "shrink::merge_duplicates",
+   "entry": [
+    "shrink::merge_duplicates"
+   ],
    "anchor": "ext 6.2, 2.2",
    "credit": "Chen, Goodfellow & Shlens 2015, run backwards",
    "method": "Net2WiderNet",
@@ -4783,8 +4951,8 @@
    "departure": "run backwards: two units with proportional rows merge into one",
    "status": "implemented",
    "extension": true,
-   "cds": 90,
-   "band": "Proof",
+   "cds": 95,
+   "band": "Law",
    "g": {
     "points": 40,
     "word": "exact",
@@ -4799,8 +4967,8 @@
     "word": "polynomial"
    },
    "s": {
-    "points": 10,
-    "word": "subclass"
+    "points": 15,
+    "word": "core"
    },
    "docs": [
     {
@@ -4819,7 +4987,9 @@
    "name": "remove units nobody listens to",
    "stratum": "know",
    "module": "shrink",
-   "entry": "shrink::drop_unheard",
+   "entry": [
+    "shrink::drop_unheard"
+   ],
    "anchor": "ext 6.1",
    "credit": "",
    "method": "",
@@ -4861,7 +5031,9 @@
    "name": "remove identity layers",
    "stratum": "know",
    "module": "shrink",
-   "entry": "shrink::drop_identity_layers",
+   "entry": [
+    "shrink::drop_identity_layers"
+   ],
    "anchor": "ext 6.3",
    "credit": "Chen, Goodfellow & Shlens 2015, run backwards",
    "method": "Net2DeeperNet",
@@ -4869,7 +5041,7 @@
    "departure": "run backwards: an identity layer is removed",
    "status": "implemented",
    "extension": true,
-   "cds": 95,
+   "cds": 100,
    "band": "Law",
    "g": {
     "points": 40,
@@ -4885,8 +5057,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 10,
-    "word": "subclass"
+    "points": 15,
+    "word": "core"
    },
    "docs": [
     {
@@ -4905,7 +5077,9 @@
    "name": "remove an input nobody listens to",
    "stratum": "know",
    "module": "shrink",
-   "entry": "shrink::drop_unheard_input",
+   "entry": [
+    "shrink::drop_unheard_input"
+   ],
    "anchor": "ext 6.1",
    "credit": "",
    "method": "",
@@ -4947,7 +5121,9 @@
    "name": "budget",
    "stratum": "measure",
    "module": "oracle",
-   "entry": "oracle::Budget",
+   "entry": [
+    "oracle::Budget"
+   ],
    "anchor": "11.1",
    "credit": "",
    "method": "",
@@ -4989,7 +5165,9 @@
    "name": "free gates",
    "stratum": "measure",
    "module": "oracle",
-   "entry": "oracle::Aim::evaluate (refusals)",
+   "entry": [
+    "oracle::Aim::evaluate"
+   ],
    "anchor": "11.1, 7.3",
    "credit": "Gross 2026",
    "method": "",
@@ -5033,7 +5211,14 @@
    "name": "evaluate, keeps, report",
    "stratum": "measure",
    "module": "oracle",
-   "entry": "oracle::Aim::evaluate, Host::offer, Host::score, Host::keeps, Host::report, Host::record",
+   "entry": [
+    "oracle::Aim::evaluate",
+    "oracle::Host::offer",
+    "oracle::Host::score",
+    "oracle::Host::keeps",
+    "oracle::Host::report",
+    "oracle::Host::record"
+   ],
    "anchor": "11.2",
    "credit": "",
    "method": "",
@@ -5105,7 +5290,9 @@
    "name": "fresh batches with replacement",
    "stratum": "measure",
    "module": "oracle",
-   "entry": "oracle::Batch",
+   "entry": [
+    "oracle::Batch"
+   ],
    "anchor": "11.1, 11.2",
    "credit": "Varam, Aminosharieh Najafi & Atienza 2026",
    "method": "",
@@ -5149,7 +5336,9 @@
    "name": "two modes, exact re-score",
    "stratum": "measure",
    "module": "oracle",
-   "entry": "oracle::rescore_exact",
+   "entry": [
+    "oracle::rescore_exact"
+   ],
    "anchor": "11.3",
    "credit": "",
    "method": "",
@@ -5157,12 +5346,12 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 84,
-   "band": "Proof",
+   "cds": 95,
+   "band": "Law",
    "g": {
-    "points": 24,
-    "word": "bounded",
-    "letter": "B"
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
    },
    "k": {
     "points": 25,
@@ -5173,8 +5362,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -5191,7 +5380,10 @@
    "name": "an arm's run as ledger fields",
    "stratum": "measure",
    "module": "oracle",
-   "entry": "oracle::Run::bytes, oracle::Run::read",
+   "entry": [
+    "oracle::Run::bytes",
+    "oracle::Run::read"
+   ],
    "anchor": "ext 12.2",
    "credit": "",
    "method": "",
@@ -5239,7 +5431,12 @@
    "name": "standard error and paired SE",
    "stratum": "measure",
    "module": "stat",
-   "entry": "stat::se, stat::se_paired, stat::se_variance, stat::se_paired_variance",
+   "entry": [
+    "stat::se",
+    "stat::se_paired",
+    "stat::se_variance",
+    "stat::se_paired_variance"
+   ],
    "anchor": "8.1",
    "credit": "",
    "method": "",
@@ -5247,16 +5444,16 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 85,
-   "band": "Proof",
+   "cds": 100,
+   "band": "Law",
    "g": {
     "points": 40,
     "word": "exact",
     "letter": "E"
    },
    "k": {
-    "points": 10,
-    "word": "statistical"
+    "points": 25,
+    "word": "independent"
    },
    "c": {
     "points": 20,
@@ -5299,7 +5496,9 @@
    "name": "false gain from choosing",
    "stratum": "measure",
    "module": "stat",
-   "entry": "stat::selection_gain",
+   "entry": [
+    "stat::selection_gain"
+   ],
    "anchor": "8.2",
    "credit": "Smith & Winkler 2006",
    "method": "the optimizer's curse",
@@ -5307,12 +5506,12 @@
    "departure": "measured, not corrected: simulated from the seed for k candidates of equal quality, with the bound sqrt(2 ln k) SE",
    "status": "implemented",
    "extension": false,
-   "cds": 85,
-   "band": "Proof",
+   "cds": 57,
+   "band": "Trial",
    "g": {
-    "points": 40,
-    "word": "exact",
-    "letter": "E"
+    "points": 12,
+    "word": "seeded",
+    "letter": "S"
    },
    "k": {
     "points": 10,
@@ -5343,7 +5542,11 @@
    "name": "offer and choice",
    "stratum": "measure",
    "module": "stat",
-   "entry": "stat::offer, stat::random_pick, stat::random_pick_cases",
+   "entry": [
+    "stat::offer",
+    "stat::random_pick",
+    "stat::random_pick_cases"
+   ],
    "anchor": "8.3",
    "credit": "",
    "method": "",
@@ -5351,16 +5554,16 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 85,
-   "band": "Proof",
+   "cds": 100,
+   "band": "Law",
    "g": {
     "points": 40,
     "word": "exact",
     "letter": "E"
    },
    "k": {
-    "points": 10,
-    "word": "statistical"
+    "points": 25,
+    "word": "independent"
    },
    "c": {
     "points": 20,
@@ -5397,7 +5600,10 @@
    "name": "width against depth",
    "stratum": "measure",
    "module": "stat",
-   "entry": "stat::width, stat::depth",
+   "entry": [
+    "stat::width",
+    "stat::depth"
+   ],
    "anchor": "8.4",
    "credit": "",
    "method": "",
@@ -5405,16 +5611,16 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 85,
-   "band": "Proof",
+   "cds": 100,
+   "band": "Law",
    "g": {
     "points": 40,
     "word": "exact",
     "letter": "E"
    },
    "k": {
-    "points": 10,
-    "word": "statistical"
+    "points": 25,
+    "word": "independent"
    },
    "c": {
     "points": 20,
@@ -5445,7 +5651,10 @@
    "name": "four gains",
    "stratum": "measure",
    "module": "stat",
-   "entry": "stat::gains, stat::Gains",
+   "entry": [
+    "stat::gains",
+    "stat::Gains"
+   ],
    "anchor": "12.2",
    "credit": "",
    "method": "",
@@ -5493,7 +5702,10 @@
    "name": "success rules fixed before a run",
    "stratum": "measure",
    "module": "stat",
-   "entry": "stat::SuccessRule, stat::judge",
+   "entry": [
+    "stat::SuccessRule",
+    "stat::judge"
+   ],
    "anchor": "14.3",
    "credit": "Varam, Aminosharieh Najafi & Atienza 2026",
    "method": "",
@@ -5543,7 +5755,13 @@
    "name": "coverage and risk of a classifier that may abstain",
    "stratum": "measure",
    "module": "stat",
-   "entry": "stat::selective, stat::Selective, stat::SelectiveFold, stat::selective_paired, stat::SelectivePairedFold",
+   "entry": [
+    "stat::selective",
+    "stat::Selective",
+    "stat::SelectiveFold",
+    "stat::selective_paired",
+    "stat::SelectivePairedFold"
+   ],
    "anchor": "ext 8.1",
    "credit": "Chow 1970; El-Yaniv & Wiener 2010",
    "method": "coverage and risk",
@@ -5612,7 +5830,15 @@
    "name": "the lean of a classifier that may abstain, and answers that never came",
    "stratum": "measure",
    "module": "stat",
-   "entry": "stat::selective_lean, stat::SelectiveLean, stat::SelectiveLeanFold, stat::selective_lean_paired, stat::SelectiveLeanPaired, stat::Reply, stat::reply",
+   "entry": [
+    "stat::selective_lean",
+    "stat::SelectiveLean",
+    "stat::SelectiveLeanFold",
+    "stat::selective_lean_paired",
+    "stat::SelectiveLeanPaired",
+    "stat::Reply",
+    "stat::reply"
+   ],
    "anchor": "ext 8.1",
    "credit": "Chow 1957; Chow 1970; LeCun et al. 1990; El-Yaniv & Wiener 2010",
    "method": "coverage and risk, with the class each rejection turned down",
@@ -5695,7 +5921,13 @@
    "name": "append-only chained record",
    "stratum": "measure",
    "module": "ledger",
-   "entry": "ledger::Ledger::append, ledger::Chain, ledger::Record, ledger::sha256, ledger::first_break",
+   "entry": [
+    "ledger::Ledger::append",
+    "ledger::Chain",
+    "ledger::Record",
+    "ledger::sha256",
+    "ledger::first_break"
+   ],
    "anchor": "15.2",
    "credit": "Haber & Stornetta 1991",
    "method": "the linking scheme",
@@ -5763,7 +5995,10 @@
    "name": "replay to identical bytes",
    "stratum": "measure",
    "module": "ledger",
-   "entry": "ledger::replay, ledger::Session",
+   "entry": [
+    "ledger::replay",
+    "ledger::Session"
+   ],
    "anchor": "15.2",
    "credit": "",
    "method": "",
@@ -5811,7 +6046,9 @@
    "name": "no edit",
    "stratum": "search",
    "module": "arm",
-   "entry": "arm::no_edit",
+   "entry": [
+    "arm::no_edit"
+   ],
    "anchor": "12.1",
    "credit": "",
    "method": "",
@@ -5853,7 +6090,9 @@
    "name": "reference repair",
    "stratum": "search",
    "module": "arm",
-   "entry": "arm::reference",
+   "entry": [
+    "arm::reference"
+   ],
    "anchor": "12.1",
    "credit": "",
    "method": "",
@@ -5895,7 +6134,9 @@
    "name": "placebo",
    "stratum": "search",
    "module": "arm",
-   "entry": "arm::placebo",
+   "entry": [
+    "arm::placebo"
+   ],
    "anchor": "12.1, 8.5",
    "credit": "Varam, Aminosharieh Najafi & Atienza 2026",
    "method": "",
@@ -5939,7 +6180,9 @@
    "name": "random search under a budget",
    "stratum": "search",
    "module": "arm",
-   "entry": "arm::random_search",
+   "entry": [
+    "arm::random_search"
+   ],
    "anchor": "12.1, 8.5",
    "credit": "Anderson 1953; Brooks 1958",
    "method": "random search",
@@ -5984,7 +6227,9 @@
    "name": "majority floor",
    "stratum": "search",
    "module": "arm",
-   "entry": "arm::majority",
+   "entry": [
+    "arm::majority"
+   ],
    "anchor": "14.1",
    "credit": "",
    "method": "",
@@ -6026,7 +6271,9 @@
    "name": "trained arm (optional)",
    "stratum": "search",
    "module": "arm",
-   "entry": "arm::trained (feature)",
+   "entry": [
+    "arm::trained"
+   ],
    "anchor": "14.1, 14.5",
    "credit": "",
    "method": "",
@@ -6068,7 +6315,9 @@
    "name": "visible faults by structure",
    "stratum": "search",
    "module": "repair",
-   "entry": "repair::visible",
+   "entry": [
+    "repair::visible"
+   ],
    "anchor": "ext P2",
    "credit": "",
    "method": "",
@@ -6110,7 +6359,10 @@
    "name": "invisible faults by class enumeration",
    "stratum": "search",
    "module": "repair",
-   "entry": "repair::invisible, repair::invisible_candidates",
+   "entry": [
+    "repair::invisible",
+    "repair::invisible_candidates"
+   ],
    "anchor": "ext P2, 12",
    "credit": "",
    "method": "",
@@ -6158,7 +6410,9 @@
    "name": "repair guided by a reading",
    "stratum": "search",
    "module": "repair",
-   "entry": "repair::from_reading",
+   "entry": [
+    "repair::from_reading"
+   ],
    "anchor": "ext 15.1",
    "credit": "",
    "method": "",
@@ -6200,7 +6454,9 @@
    "name": "choose among k candidates",
    "stratum": "search",
    "module": "choose",
-   "entry": "choose::pick",
+   "entry": [
+    "choose::pick"
+   ],
    "anchor": "P6, 8.3",
    "credit": "",
    "method": "",
@@ -6242,7 +6498,9 @@
    "name": "problems P1-P6 as typed values",
    "stratum": "host",
    "module": "task",
-   "entry": "task::Task",
+   "entry": [
+    "task::Task"
+   ],
    "anchor": "5",
    "credit": "",
    "method": "",
@@ -6284,7 +6542,10 @@
    "name": "arms x controls x repeats",
    "stratum": "host",
    "module": "protocol",
-   "entry": "protocol::plan, protocol::judge",
+   "entry": [
+    "protocol::plan",
+    "protocol::judge"
+   ],
    "anchor": "14.1, 14.2",
    "credit": "Gross 2026",
    "method": "",
@@ -6334,7 +6595,10 @@
    "name": "the programmer interface",
    "stratum": "host",
    "module": "socket",
-   "entry": "socket::Session, socket::Setting",
+   "entry": [
+    "socket::Session",
+    "socket::Setting"
+   ],
    "anchor": "1.3",
    "credit": "Takehi, Teoh, Zhang & Khattab 2026",
    "method": "",
@@ -6384,7 +6648,9 @@
    "name": "zero-feedback programmer (B = 0)",
    "stratum": "host",
    "module": "socket",
-   "entry": "socket::Setting::Once",
+   "entry": [
+    "socket::Setting::Once"
+   ],
    "anchor": "1.5, 14.1",
    "credit": "Takehi, Teoh, Zhang & Khattab 2026",
    "method": "",
@@ -6428,7 +6694,9 @@
    "name": "budgeted programmer (B > 0)",
    "stratum": "host",
    "module": "socket",
-   "entry": "socket::Setting::Budgeted",
+   "entry": [
+    "socket::Setting::Budgeted"
+   ],
    "anchor": "14.1",
    "credit": "",
    "method": "",
@@ -6470,7 +6738,9 @@
    "name": "recipe programmer",
    "stratum": "host",
    "module": "socket",
-   "entry": "socket::Setting::Recipe",
+   "entry": [
+    "socket::Setting::Recipe"
+   ],
    "anchor": "9.2, 14.5",
    "credit": "Takehi, Teoh, Zhang & Khattab 2026",
    "method": "",
@@ -6514,7 +6784,9 @@
    "name": "reader programmer with controls",
    "stratum": "host",
    "module": "socket",
-   "entry": "socket::Reader",
+   "entry": [
+    "socket::Reader"
+   ],
    "anchor": "P4, 13",
    "credit": "Ahmed 2026",
    "method": "",
@@ -6558,7 +6830,9 @@
    "name": "healthy-network control",
    "stratum": "host",
    "module": "socket",
-   "entry": "socket::Setting::Healthy",
+   "entry": [
+    "socket::Setting::Healthy"
+   ],
    "anchor": "P5, 12.3",
    "credit": "Varam, Aminosharieh Najafi & Atienza 2026; Takehi, Teoh, Zhang & Khattab 2026",
    "method": "",

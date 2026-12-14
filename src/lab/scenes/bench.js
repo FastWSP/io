@@ -5,7 +5,7 @@
  * Pick one of the notebook's six problems (fastwsp.host.task: write, repair, grow, read, a healthy network, choose) on one
  * of its rule tables (make.data), tap a unit, turn its numbers: every turn is applied by the library (ground.edit.apply),
  * the table of situations shows each decision (ground.net.decide), and the library scores the answer exactly
- * (host.task.score), with its four gates lit over the network (ground.gate.check). A block that runs on the bench turns the
+ * (host.task.Task.score), with its four gates lit over the network (ground.gate.check). A block that runs on the bench turns the
  * block panel into its tool; a block with a place of its own is flown to.
  *
  * The play: the bench at work (a fault planted and put back, the gates), then the camera rises over the world to show
@@ -196,7 +196,7 @@ export default {
 		this.changed(ctx); this.syncKnobs(ctx, true);
 	},
 	rule(ctx) {
-		try { const { fw } = ctx; const t = S.table; const v = fw.host.task.view(fw.host.task.Task.write(t, [t.features, t.classes], archOf(fw, S.ref), P(S.ref), BUDGET)); return Object.fromEntries(v).rule; } catch (_) { return null; }
+		try { const { fw } = ctx; const t = S.table; const v = fw.host.task.Task.write(t, [t.features, t.classes], archOf(fw, S.ref), P(S.ref), BUDGET).view(); return Object.fromEntries(v).rule; } catch (_) { return null; }
 	},
 
 	// ---------------------------------------------------------------- after any change: decide, score, gate, draw
@@ -207,7 +207,7 @@ export default {
 		S.dec = S.table.points.map(([x]) => fw.ground.net.decide(S.mine, x));
 		S.right = S.dec.filter((d, i) => d === S.ys[i]).length;
 		S.gates = fw.ground.gate.check(S.mine, S.mine.widths[0], S.mine.widths[S.mine.widths.length - 1], P(S.mine) * 2);
-		S.score = fw.host.task.score(S.task, this.answer(ctx));
+		S.score = S.task.score(this.answer(ctx));
 		S.readAt = null;
 		if (S.kind === 'read') {
 			const f = readRules(S.reading, Number(S.ref.widths[0]));
@@ -432,7 +432,7 @@ export default {
 		const live = ctx.toggle(ans, { label: 'score as I go', value: S.live, title: 'On: every change is scored (an oracle call, B = 50). Off: zero feedback (B = 0), the score shows once you submit', onflip: (on) => { S.live = on; S.submitted = false; this.changed(ctx, false); } });
 		const submit = ctx.button(ans, 'submit', () => { S.submitted = true; this.changed(ctx, false); }, 'Hand in the answer: the library scores it on the report points');
 		const read = el('div', { className: 'readout' });
-		ctx.group(box, 'the score <b>exact · host.task.score</b>').append(read);
+		ctx.group(box, 'the score <b>exact · host.task.Task.score</b>').append(read);
 		S.knobs = { prob, tab, fault, unit, again, lib, live, submit, read, wk: new Map() };
 		this.syncKnobs(ctx, true);
 	},
@@ -605,8 +605,8 @@ export default {
 				return () => { r.innerHTML = S.faultNote ? `<b class="bad">refused</b>: ${S.faultNote}` : `decided right on <b>${S.right}</b> of ${S.dec.length}`; };
 			},
 			'FAULT-INVISIBLE': () => { const r = out(); return () => { const inv = fw.make.fault.isInvisible(S.mine, S.kind === 'repair' ? S.ref : S.given); r.innerHTML = `${S.kind === 'repair' ? 'the broken network against the healthy one' : 'the bench against what the problem gave'}: <b>${inv ? 'the same numbers, in other places' : 'not the same numbers'}</b>`; }; },
-			'TASK-PROBLEMS': () => { const r = out('ins-text'); return () => { r.textContent = `${S.task.problem} · ${S.task.kind}\n${fw.host.task.view(S.task).filter(([k]) => !/network|candidate/.test(k)).map(([k, v]) => `${k}: ${v}`).join('\n')}\ndigest ${S.task.digest().slice(0, 16)}…`; }; },
-			'ARM-NO-EDIT': () => { const r = out(); return () => { const s = fw.host.task.score(S.task, S.kind === 'write' || S.kind === 'grow' ? fw.ground.text.render(S.given) : S.kind === 'read' ? `else: ${this.majority()}` : S.kind === 'choose' ? 0 : ''); r.innerHTML = s[0] === 'refused' ? `no edit: <b class="bad">refused</b> (${s[1].join(', ')})` : `no edit scores <b>${s.map((v) => (typeof v === 'string' ? fmt(v) : String(v))).join(' · ')}</b><br><span>the control any answer has to beat</span>`; }; },
+			'TASK-PROBLEMS': () => { const r = out('ins-text'); return () => { r.textContent = `${S.task.problem} · ${S.task.kind}\n${S.task.view().filter(([k]) => !/network|candidate/.test(k)).map(([k, v]) => `${k}: ${v}`).join('\n')}\ndigest ${S.task.digest().slice(0, 16)}…`; }; },
+			'ARM-NO-EDIT': () => { const r = out(); return () => { const s = S.task.score(S.kind === 'write' || S.kind === 'grow' ? fw.ground.text.render(S.given) : S.kind === 'read' ? `else: ${this.majority()}` : S.kind === 'choose' ? 0 : ''); r.innerHTML = s[0] === 'refused' ? `no edit: <b class="bad">refused</b> (${s[1].join(', ')})` : `no edit scores <b>${s.map((v) => (typeof v === 'string' ? fmt(v) : String(v))).join(' · ')}</b><br><span>the control any answer has to beat</span>`; }; },
 			'ARM-REFERENCE': () => { ctx.button(box, 'use it', () => { this.own(ctx); this.reference(ctx); }, 'The library\'s own answer'); const r = out(); return () => { r.innerHTML = 'the ceiling: the library\'s own answer, put on the bench'; }; },
 			'ARM-MAJORITY': () => { const r = out(); return () => { const maj = this.majority(), f = S.ys.filter((y) => y === maj).length; r.innerHTML = `always <b>${cl(maj)}</b>: right on ${f} of ${S.ys.length}, the floor`; }; },
 			'ARM-PLACEBO': () => {
@@ -615,7 +615,7 @@ export default {
 					if (S.kind !== 'repair') { r.innerHTML = 'a placebo needs a repair: pick repair'; return; }
 					const k = S.edit ? S.edit.split('\n').length : 1, us = [];
 					for (let i = 0; i < k; i++) { const all = S.given.layers().flatMap(([Wm, b], li) => [...Wm.flatMap((rw, a) => rw.map((_, c) => `${S.given.names[li]}.W[${a}, ${c}]`)), ...b.map((_, a) => `${S.given.names[li]}.b[${a}]`)]); us.push(`${all[roll(SEED, 'placebo', 2 * i, all.length)]} = ${roll(SEED, 'placebo', 2 * i + 1, 9) - 4}`); }
-					const s = fw.host.task.score(S.task, us.join('\n'));
+					const s = S.task.score(us.join('\n'));
 					r.innerHTML = `a random edit of ${k} number${k === 1 ? '' : 's'}: R = <b>${s[0] === 'refused' ? 'refused' : fmt(s[0])}</b><br>yours: R = <b>${S.score[0] === 'refused' ? 'refused' : fmt(S.score[0])}</b>`;
 				};
 			},
@@ -625,7 +625,7 @@ export default {
 					if (S.kind !== 'repair') return;
 					const all = S.given.layers().flatMap(([Wm, b], li) => [...Wm.flatMap((rw, a) => rw.map((_, c) => `${S.given.names[li]}.W[${a}, ${c}]`)), ...b.map((_, a) => `${S.given.names[li]}.b[${a}]`)]);
 					let best = null;
-					for (let i = 0; i < BUDGET; i++) { const e = `${all[roll(SEED, 'search', 2 * i, all.length)]} = ${roll(SEED, 'search', 2 * i + 1, 17) - 8}`; const s = fw.host.task.score(S.task, e); if (s[0] !== 'refused' && (!best || q(s[0]).n * q(best.s[0]).d > q(best.s[0]).n * q(s[0]).d)) best = { e, s }; }
+					for (let i = 0; i < BUDGET; i++) { const e = `${all[roll(SEED, 'search', 2 * i, all.length)]} = ${roll(SEED, 'search', 2 * i + 1, 17) - 8}`; const s = S.task.score(e); if (s[0] !== 'refused' && (!best || q(s[0]).n * q(best.s[0]).d > q(best.s[0]).n * q(s[0]).d)) best = { e, s }; }
 					S.searched = best;
 				}, 'Fifty random one-number edits from the seed; the best kept');
 				return () => { r.innerHTML = S.kind !== 'repair' ? 'random search needs a repair: pick repair' : S.searched ? `best of 50 random edits: <b>${S.searched.e}</b>, R = <b>${fmt(S.searched.s[0])}</b><br><span>dice, under the same budget, nobody reasoning</span>` : 'fifty random edits of one number, from the seed: how far does luck get?'; };
@@ -694,7 +694,7 @@ export default {
 			tabs: [
 				{ id: 'network', label: 'network', text: S.mineText, lang: 'text', edit: (t) => { try { const net = fw.ground.text.parse(t); if (net.widths.join() !== S.given.widths.join()) return `the architecture must stay ${archOf(fw, S.given)}`; this.own(ctx); S.mine = net; this.changed(ctx); this.syncKnobs(ctx); return ''; } catch (e) { return e.errors ? e.errors.map(([l, why]) => `line ${l}: ${why}`).join(' · ') : e.message; } } },
 				{ id: 'edit', label: 'edit', text: S.edit || '# no edit yet: the bench is what the problem gave', lang: 'text' },
-				{ id: 'task', label: 'task', text: fw.host.task.view(S.task).map(([k, v]) => `${k}: ${String(v).includes('\n') ? `\n  ${String(v).split('\n').join('\n  ')}` : v}`).join('\n'), lang: 'text' },
+				{ id: 'task', label: 'task', text: S.task.view().map(([k, v]) => `${k}: ${String(v).includes('\n') ? `\n  ${String(v).split('\n').join('\n  ')}` : v}`).join('\n'), lang: 'text' },
 			],
 			note: 'The network tab is the library\'s own text (ground.text.render): type in it and the library reads it back (ground.text.parse), naming any line it cannot read.',
 		};

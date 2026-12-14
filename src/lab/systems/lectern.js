@@ -63,7 +63,7 @@ export default {
 			S.task = fw.host.task.Task.read(S.T, ref);
 			S.net = S.T.points.map(([x]) => fw.ground.net.decide(ref, x));
 			const w = fw.host.task.Task.write(S.T, [S.T.features, S.T.classes], archOf(fw, ref), P(ref), BUDGET);
-			S.rule = Object.fromEntries(fw.host.task.view(w)).rule;
+			S.rule = Object.fromEntries(w.view()).rule;
 			w.free(); ref.free();
 			const counts = new Map(); for (const [, y] of S.T.points) counts.set(y, (counts.get(y) || 0) + 1);
 			S.maj = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
@@ -72,7 +72,7 @@ export default {
 		const lines = S.rule.split('\n');
 		S.text = S.which === 'else' ? `else: ${S.maj}` : S.which === 'rule' ? S.rule : S.which === 'longer' ? [lines[0], lines[0].replace(/^if/, 'elif'), ...lines.slice(1)].join('\n')
 			: S.which === 'off' ? [lines[0].replace(/(>=|<)\s*(-?\d+)/, (m0, op, c) => `${op} ${+c + 2}`), ...lines.slice(1)].join('\n') : S.mine ?? S.rule;
-		S.grade = fw.host.task.score(S.task, S.text);
+		S.grade = S.task.score(S.text);
 		const f = readRules(S.text, S.T.features.length);
 		S.fire = f ? S.T.points.map(([x]) => f(x)) : null;
 		S.rules = f ? f.rules.length : 0;

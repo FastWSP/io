@@ -544,7 +544,7 @@ notFound();
 // JavaScript example shows), and the version it shows, next to its modules
 writeFileSync(join(root, "src/lab/registry.json"), JSON.stringify({ version: V, bands: L.bands, strata: L.strata, capabilities: caps.map((c) => ({
   code: c.code, name: c.name, module: c.module, stratum: c.stratum, anchor: c.anchor, band: c.band, cds: c.cds, g: c.g.points, k: c.k.points, c: c.c.points, s: c.s.points,
-  credit: c.credit, guarantee: c.g.letter, entry: c.entry, extension: c.extension, status: c.status, js: !!exampleOf(c).javascript })) }));
+  credit: c.credit, guarantee: c.g.letter, entry: c.entry.join(", "), extension: c.extension, status: c.status, js: !!exampleOf(c).javascript })) }));
 writeFileSync(join(root, "src/lab/version.js"), `// written by tools/pages.mjs: the release of fastwsp this site pins\nexport const VERSION = ${JSON.stringify(V)};\n`);
 
 // for search engines and agents: every page in a sitemap, and the whole site in a few lines (llms.txt)

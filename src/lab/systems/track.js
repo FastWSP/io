@@ -82,7 +82,7 @@ export default {
 		const maj = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
 		const z = fw.ground.net.Network.zerosLike(f), zm = fw.ground.edit.apply(z, `${z.names[z.names.length - 1]}.b[${maj}] = 1`);
 		const majEdit = String(fw.ground.edit.diff(f, zm)).trim();
-		const score = (e) => { const s = fw.host.task.score(task, e); return s[0] === 'refused' ? null : s[0]; };
+		const score = (e) => { const s = task.score(e); return s[0] === 'refused' ? null : s[0]; };
 		S.edits = { ref: refEdit, maj: majEdit };
 		S.R = { none: [], ref: [], placebo: [], search: [], maj: [] };
 		S.ex = { placebo: [], search: [] };

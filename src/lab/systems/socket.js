@@ -1,8 +1,8 @@
 /* fastwsp.com lab, a system: the programmer's socket (SOCKET-PROGRAMMER, SOCKET-ZERO-FEEDBACK, SOCKET-BUDGETED, ORACLE-BUDGET,
  * SOCKET-HEALTHY, TASK-PROBLEMS, STAT-OFFER; Takehi, Teoh, Zhang & Khattab 2026; Varam, Aminosharieh Najafi & Atienza 2026).
  * The library's six problems (host.task, NB §5) on the truck's table, each a socket on a switchboard. A programmer plugs in
- * and is handed the problem's view (host.task.view), never the rule; it may ask an oracle how many aim points its answer
- * decides right, a coin a question, within a budget B; then it sends one answer, which the library scores (host.task.score)
+ * and is handed the problem's view (host.task.Task.view), never the rule; it may ask an oracle how many aim points its answer
+ * decides right, a coin a question, within a budget B; then it sends one answer, which the library scores (host.task.Task.score)
  * on the report points. With B = 0 the answer goes blind. A healthy network posed as broken is the control for a programmer
  * that always edits; offer and choice say whether a right network was among the candidates and whether it was kept.
  * The socket is the library's, from its npm package: each question to the oracle is a call offered to a socket session
@@ -262,7 +262,7 @@ export default {
 		// the view, written on the board
 		const vp = i >= 0 ? S.prob : S.cycle > 0 ? PROBS[S.cycle - 1][0] : null;
 		if (vp) {
-			const v = S.ctx.fw.host.task.view(this.posedTask(vp)).filter(([k]) => !/^network$|^candidate|^rule$/.test(k) && k !== 'task');
+			const v = this.posedTask(vp).view().filter(([k]) => !/^network$|^candidate|^rule$/.test(k) && k !== 'task');
 			const k = PROBS.findIndex(([p]) => p === vp);
 			W.label(`${vp} · ${PROBS[k][1]}`, 0.52, CREAM, D, new B.Vector3(-4.7, 6.45, FACE - 0.05), { weight: 700 });
 			W.label(PROBS[k][2], 0.32, CREAM2, D, new B.Vector3(-4.7, 6.0, FACE - 0.05));
@@ -410,10 +410,10 @@ export default {
 	},
 	code() {
 		const p = S.prob || 'P2';
-		const v = S.ctx.fw.host.task.view(this.posedTask(p)).map(([k, x]) => `${k}: ${String(x).includes('\n') ? `\n${x}` : x}`).join('\n');
+		const v = this.posedTask(p).view().map(([k, x]) => `${k}: ${String(x).includes('\n') ? `\n${x}` : x}`).join('\n');
 		const a = this.answer(p);
 		return { tabs: [{ id: 'view', label: `${p}'s view`, text: v, lang: 'text' }, { id: 'answer', label: 'the answer', text: p === 'P6' ? `keep candidate-${a}` : a || '(no edit)', lang: 'text' }],
-			note: 'What the programmer is handed (host.task.view), and the one answer it sends back, which the library\'s socket session judges (host.socket.Session, submit).' };
+			note: 'What the programmer is handed (host.task.Task.view), and the one answer it sends back, which the library\'s socket session judges (host.socket.Session, submit).' };
 	},
 	focus() {},
 	probe() { return { prob: S.prob, fb: S.fb, calls: S.calls, asked: S.asked, sent: S.sent, answer: S.prob ? this.answer() : null, aim: S.asked && this.oracleHere() ? this.aim() : null, score: S.res ? S.res.s : null, text: S.res ? S.res.text : null, good: S.res ? S.res.good : null, setting: S.res ? S.res.setting : null, coins: S.coins ? S.coins.filter((c) => c.isEnabled()).length : 0 }; },

@@ -4,7 +4,7 @@
  * First the self-check (checks.js). Then the play: a puzzle plants one fault (fastwsp.make.fault.plant) in a table's
  * reference network; the visitor sees what the network does, changes its weights with knobs (a slider, an exact field,
  * a unit's loudness and switch, the wiring's swaps) or types them in the library's own grammar, and asks the host
- * (fastwsp.host.task.score) for a verdict, five asks a puzzle. Every knob writes statements in that grammar and applies
+ * (fastwsp.host.task.Task.score) for a verdict, five asks a puzzle. Every knob writes statements in that grammar and applies
  * them (fastwsp.ground.edit.apply); the edit box then holds the library's diff. Every decision drawn is the library's,
  * exact (fastwsp.ground.net.decide); the formula's sums are exact fractions (exact.js) and agree with it. Only the
  * brightness of the units, which shows how active each one is, is worked out in floating point, for the picture.
@@ -624,7 +624,7 @@ function showTab(btn) {
 function ask() {
 	if (S.budget <= 0) return;
 	const text = $('edit').value;
-	const v = host.task.score(S.task, text);
+	const v = S.task.score(text);
 	S.budget -= 1;
 	const li = document.createElement('li');
 	if (v[0] === 'refused') li.textContent = `Refused: ${v[1].join(', ')}.`;
@@ -666,7 +666,7 @@ function choose(id) {
 	askLabel();
 	// what the host gives the programmer (NB §5): never the rule, the test points, nor the fault's kind or place
 	const view = $('view'); view.replaceChildren();
-	for (const [k, v] of host.task.view(S.task)) {
+	for (const [k, v] of S.task.view()) {
 		const dt = document.createElement('dt'); dt.textContent = k;
 		const dd = document.createElement('dd');
 		if (k === 'network') { const pre = document.createElement('pre'); pre.textContent = v; dd.append(pre); } else dd.textContent = v;
