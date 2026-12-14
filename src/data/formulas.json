@@ -1,0 +1,236 @@
+{
+  "about": "The rule of an algorithm, typeset: each line in TeX, rendered to MathML when the site is built (tools/tex.mjs, as the docs' own formulas are), with a word on what it is; and beside it, as the library's documentation writes it, word for word (a test holds each excerpt to the documentation of the pinned release). Each was read against the library's source. Edited by hand.",
+  "formulas": {
+    "NET-SCALED": {
+      "math": [
+        {
+          "tex": "\\operatorname{whole}(D\\,x) = C\\cdot\\operatorname{net}(x)",
+          "is": "at every point"
+        },
+        {
+          "tex": "C = c_L,\\quad c_0 = D,\\quad c_\\ell = c_{\\ell-1}\\,d_\\ell",
+          "is": "the scale"
+        },
+        {
+          "tex": "d_\\ell = \\operatorname{lcm}\\operatorname{den}\\bigl(W_\\ell,\\; c_{\\ell-1}\\,b_\\ell\\bigr)",
+          "is": "each layer's factor: the lcm of every denominator"
+        },
+        {
+          "tex": "W'_\\ell = d_\\ell\\,W_\\ell,\\quad b'_\\ell = c_\\ell\\,b_\\ell",
+          "is": "the whole weights"
+        }
+      ],
+      "says": [
+        "```text\nwhole(D·x) = C · net(x),   C = c_L\n```",
+        "where `c_0 = D` and `c_ℓ = c_{ℓ−1}·d_ℓ`"
+      ]
+    },
+    "BUILD-PIECEWISE": {
+      "math": [
+        {
+          "tex": "f(x) = y_0 + \\sum_{i=0}^{k-1} (s_i - s_{i-1})\\,\\operatorname{relu}(x - x_i)",
+          "is": "the network: one unit for each segment"
+        },
+        {
+          "tex": "s_i = \\frac{y_{i+1} - y_i}{x_{i+1} - x_i},\\quad s_{-1} = 0",
+          "is": "the slopes"
+        }
+      ],
+      "says": [
+        "one hidden unit `relu(x − x_i)` for each segment, `i = 0 … k−1`, output\nweights `s_0, s_1 − s_0, …, s_{k−1} − s_{k−2}` for the slopes `s_i`, and bias `y_0`"
+      ]
+    },
+    "SYM-RESCALE": {
+      "math": [
+        {
+          "tex": "W'_\\ell[u,:] = c\\,W_\\ell[u,:],\\quad b'_\\ell[u] = c\\,b_\\ell[u]",
+          "is": "the unit's incoming row and bias"
+        },
+        {
+          "tex": "W'_{\\ell+1}[:,u] = \\frac{1}{c}\\,W_{\\ell+1}[:,u]",
+          "is": "its outgoing column"
+        },
+        {
+          "tex": "\\operatorname{relu}(c\\,z) = c\\,\\operatorname{relu}(z)\\quad\\text{for } c > 0",
+          "is": "why the function is kept"
+        }
+      ],
+      "says": [
+        "Multiplies one unit's incoming row and bias by `c` and its outgoing column by `1/c`"
+      ]
+    },
+    "STAT-OPTIMIZERS-CURSE": {
+      "math": [
+        {
+          "tex": "\\mathrm{gain} = \\frac{1}{T}\\sum_{t=1}^{T}\\Bigl(\\max_{j \\le k}\\,\\mathrm{score}_{t,j} - p\\Bigr)",
+          "is": "measured on one seed's draws, exactly"
+        },
+        {
+          "tex": "\\mathrm{bound} = \\sqrt{2\\ln k}\\cdot\\operatorname{SE}(p, m)",
+          "is": "expected, a float"
+        },
+        {
+          "tex": "\\operatorname{SE}(p, m) = \\sqrt{\\frac{p(1-p)}{m}}",
+          "is": "the standard error of p on m items"
+        }
+      ],
+      "says": [
+        "`gain` is the mean over the trials of the kept score minus `p`, exactly.",
+        "`bound` is `√(2 ln k)·SE(p, m)`, a float; it is 0 for `k = 1`."
+      ]
+    },
+    "BUILD-STEP": {
+      "math": [
+        {
+          "tex": "[\\,a\\cdot x \\ge c\\,] = \\operatorname{relu}(a\\cdot x - c + 1) - \\operatorname{relu}(a\\cdot x - c)",
+          "is": "two units, exact when a · x and c are whole"
+        }
+      ],
+      "says": [
+        "The step `[a · x ≥ c]` on whole-number inputs (NB §3.1): two units,\n`relu(a · x − c + 1) − relu(a · x − c)`."
+      ]
+    },
+    "BUILD-MCCULLOCH-PITTS": {
+      "math": [
+        {
+          "tex": "\\operatorname{AND}(z) = \\operatorname{relu}\\Bigl(\\sum_{i=1}^{m} z_i - (m - 1)\\Bigr)",
+          "is": "1 only when all m bits are 1"
+        },
+        {
+          "tex": "\\operatorname{OR}(z) = 1 - \\operatorname{relu}\\Bigl(1 - \\sum_{i=1}^{m} z_i\\Bigr)",
+          "is": "1 when any bit is 1"
+        },
+        {
+          "tex": "\\operatorname{NOT}(z) = \\operatorname{relu}(1 - z)",
+          "is": "one bit"
+        },
+        {
+          "tex": "\\operatorname{XOR}(a, b) = \\operatorname{relu}(a + b) - 2\\,\\operatorname{relu}(a + b - 1)",
+          "is": "two bits, two units"
+        }
+      ],
+      "says": [
+        "AND of `m` bits (NB §3.2): `relu(Σ z − (m − 1))`",
+        "OR of `m` bits (NB §3.2): `1 − relu(1 − Σ z)`",
+        "NOT of one bit: `relu(1 − z)`",
+        "XOR of two bits (NB §3.2): `relu(a + b) − 2 relu(a + b − 1)`"
+      ]
+    },
+    "BUILD-PRIORITY": {
+      "math": [
+        {
+          "tex": "w_i = 2^{\\,r - i + 1},\\quad i = 1, \\dots, r",
+          "is": "the priority weights"
+        },
+        {
+          "tex": "w_i = \\Bigl(1 + \\sum_{j > i} w_j\\Bigr) + 1",
+          "is": "each outweighs every later rule and the default together, by 1"
+        },
+        {
+          "tex": "y_i = \\operatorname{relu}\\Bigl(z_i - \\sum_{j < i} z_j\\Bigr)",
+          "is": "the priority layer: the one-hot of the first 1"
+        }
+      ],
+      "says": [
+        "rule `i`, counted from 1, weighs `2^(r−i+1)`",
+        "Each weight exceeds all later weights together plus the default's 1, by exactly 1",
+        "unit `i` is\n`relu(z_i − Σ_{j<i} z_j)`"
+      ]
+    },
+    "BUILD-SOFT-STEP": {
+      "math": [
+        {
+          "tex": "y = \\tanh\\bigl(g\\,(x - c)\\bigr),\\quad W = [g],\\quad b = [-g\\,c]",
+          "is": "one tanh unit"
+        },
+        {
+          "tex": "1 - \\tanh(g\\,m) = \\frac{2}{e^{2gm} + 1}",
+          "is": "how far it misses 1, at m past the threshold"
+        },
+        {
+          "tex": "e^{-2gm} \\le 1 - \\tanh(g\\,m) \\le 2\\,e^{-2gm}",
+          "is": "for m ≥ 0"
+        }
+      ],
+      "says": [
+        "one tanh unit, `tanh(g (x − c))`, widths\n`[1, 1]`, `W = [g]`, `b = [−g c]`",
+        "`1 − tanh(g m) = 2/(e^{2gm} + 1)`, between `e^{−2gm}` and `2 e^{−2gm}`"
+      ]
+    },
+    "GROW-DEEPER-TANH": {
+      "math": [
+        {
+          "tex": "h' = \\tanh(\\epsilon\\,h),\\quad W = \\epsilon\\,I,\\quad b = 0",
+          "is": "the layer put in"
+        },
+        {
+          "tex": "W'_{\\mathrm{next}} = \\frac{1}{\\epsilon}\\,W_{\\mathrm{next}}",
+          "is": "the layer after it, exactly"
+        },
+        {
+          "tex": "\\Bigl\\lvert \\frac{\\tanh(\\epsilon\\,h)}{\\epsilon} - h \\Bigr\\rvert \\le \\frac{\\epsilon^2\\,\\lvert h\\rvert^3}{3}",
+          "is": "how near: tanh has no exact identity"
+        }
+      ],
+      "says": [
+        "`tanh(ε h)`, `W = ε I`, `b = 0`, and the\nfactor `1/ε` folded into the layer that follows, whose `W` becomes `W/ε`, exactly",
+        "`|tanh(ε h)/ε − h| ≤ ε² |h|³ / 3`"
+      ]
+    },
+    "BOUND-SAFE-DECISION": {
+      "math": [
+        {
+          "tex": "\\Delta = \\delta\\bigl(\\lVert h\\rVert_1 + 1\\bigr)",
+          "is": "how far a unit moves when each weight moves by δ"
+        },
+        {
+          "tex": "\\lVert h\\rVert_1 = \\sum_j \\max\\bigl(\\lvert \\mathrm{lo}_j\\rvert,\\; \\lvert \\mathrm{hi}_j\\rvert\\bigr)",
+          "is": "over the intervals of its inputs"
+        },
+        {
+          "tex": "\\mathrm{lo}(y_d) > \\mathrm{hi}(y_k)\\quad \\text{for every } k \\neq d",
+          "is": "safe: strictly, so a tie never is"
+        }
+      ],
+      "says": [
+        "moves by at most `delta · (‖h‖₁ + 1)`, with\n`‖h‖₁ = Σ max(|lo|, |hi|)`",
+        "it is safe when its output's lower bound is **strictly** above every other output's upper\nbound"
+      ]
+    },
+    "STAT-STANDARD-ERROR": {
+      "math": [
+        {
+          "tex": "\\operatorname{SE}(p, m) = \\sqrt{\\frac{p(1-p)}{m}}",
+          "is": "an accuracy p on m items"
+        },
+        {
+          "tex": "\\operatorname{SE}_{\\mathrm{paired}} = \\frac{1}{m}\\sqrt{w + l - \\frac{(w - l)^2}{m}}",
+          "is": "a difference on one shared batch: w won, l lost"
+        }
+      ],
+      "says": [
+        "`√(p(1 − p)/m)`",
+        "`(1/m)·√(w + l − (w − l)²/m)`"
+      ]
+    },
+    "SYM-SIGN-FLIP": {
+      "math": [
+        {
+          "tex": "W'_\\ell[u,:] = -W_\\ell[u,:],\\quad b'_\\ell[u] = -b_\\ell[u]",
+          "is": "the unit's incoming row and bias"
+        },
+        {
+          "tex": "W'_{\\ell+1}[:,u] = -W_{\\ell+1}[:,u]",
+          "is": "its outgoing column"
+        },
+        {
+          "tex": "\\tanh(-z) = -\\tanh(z)",
+          "is": "why the function is kept: tanh is odd"
+        }
+      ],
+      "says": [
+        "Negates one unit's incoming row, bias and outgoing column"
+      ]
+    }
+  }
+}

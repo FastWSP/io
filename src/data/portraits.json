@@ -1,0 +1,207 @@
+{
+ "about": "What each person's portrait was drawn from: the Commons file, the first 16 hex of the sha256 of the copy read, and the focus. Written by tools/portraits.mjs.",
+ "sizes": [
+  320,
+  96
+ ],
+ "people": {
+  "david-atienza": {
+   "file": "DavidAtienza-ESL EPFL 2021.jpg",
+   "drawn": "0c87ffa7b1734f88",
+   "focus": {
+    "x": 0.47,
+    "y": 0.2,
+    "zoom": 1.9
+   }
+  },
+  "samy-bengio": {
+   "file": "Samy Bengio at Apple in 2021.jpg",
+   "drawn": "d2b8b37e926417f4",
+   "focus": {
+    "x": 0.5,
+    "y": 0.25,
+    "zoom": 1
+   }
+  },
+  "yoshua-bengio": {
+   "file": "Yoshua Bengio 2019 cropped.jpg",
+   "drawn": "8624089f0b5921ac",
+   "focus": {
+    "x": 0.45,
+    "y": 0.3,
+    "zoom": 1.7
+   }
+  },
+  "duane-boning": {
+   "file": "Duane Boning.jpg",
+   "drawn": "5a950fbb287e3934",
+   "focus": {
+    "x": 0.5,
+    "y": 0.4,
+    "zoom": 1
+   }
+  },
+  "ian-goodfellow": {
+   "file": "Ian Goodfellow (cropped).jpg",
+   "drawn": "a82a910f83a082cc",
+   "focus": {
+    "x": 0.5,
+    "y": 0.4,
+    "zoom": 1
+   }
+  },
+  "david-gries": {
+   "file": "David Gries 23may09.jpg",
+   "drawn": "f9fa9afda8f0cf2c",
+   "focus": {
+    "x": 0.5,
+    "y": 0.25,
+    "zoom": 1
+   }
+  },
+  "geoffrey-hinton": {
+   "file": "Geoffrey Hinton in 2026.jpg",
+   "drawn": "48d17ea921fbfc5c",
+   "focus": {
+    "x": 0.5,
+    "y": 0.25,
+    "zoom": 1
+   }
+  },
+  "pushmeet-kohli": {
+   "file": "Pushmeet Kohli at SXSW London 2026 (cropped).jpg",
+   "drawn": "55b5e9a8334aac1f",
+   "focus": {
+    "x": 0.5,
+    "y": 0.25,
+    "zoom": 1
+   }
+  },
+  "j-zico-kolter": {
+   "file": "ICLR 2025 - Zico Kolter 01.jpg",
+   "drawn": "e705ab0f753a2038",
+   "focus": {
+    "x": 0.5,
+    "y": 0.3,
+    "zoom": 1.3
+   }
+  },
+  "ailsa-land": {
+   "file": "Ailsa Land, c1980s (4437665957).jpg",
+   "drawn": "4cef1d76f47ab535",
+   "focus": {
+    "x": 0.5,
+    "y": 0.25,
+    "zoom": 1
+   }
+  },
+  "yann-lecun": {
+   "file": "Yann LeCun - 2018 (cropped).jpg",
+   "drawn": "e66be6c29faca583",
+   "focus": {
+    "x": 0.47,
+    "y": 0.27,
+    "zoom": 1.5
+   }
+  },
+  "marvin-minsky": {
+   "file": "Marvin Minsky.jpg",
+   "drawn": "3e5039d432b9dbb7",
+   "focus": {
+    "x": 0.42,
+    "y": 0.3,
+    "zoom": 1.3
+   }
+  },
+  "jayadev-misra": {
+   "file": "NAEfullView.jpg",
+   "drawn": "348ea0ea06a1433c",
+   "focus": {
+    "x": 0.5,
+    "y": 0.25,
+    "zoom": 1
+   }
+  },
+  "landon-curt-noll": {
+   "file": "LandonCurtNoll2.jpg",
+   "drawn": "29ad04e84de159b3",
+   "focus": {
+    "x": 0.45,
+    "y": 0.22,
+    "zoom": 1.2
+   }
+  },
+  "seymour-papert": {
+   "file": "Seymour Papert.png",
+   "drawn": "70a346a057348b14",
+   "focus": {
+    "x": 0.5,
+    "y": 0.25,
+    "zoom": 1
+   }
+  },
+  "ron-rivest": {
+   "file": "Ronald L Rivest photo.jpg",
+   "drawn": "0407d8243124a9a3",
+   "focus": {
+    "x": 0.5,
+    "y": 0.4,
+    "zoom": 1
+   }
+  },
+  "david-rumelhart": {
+   "file": "DavidRumelhart-IJCNNseattle1991-07-08.jpg",
+   "drawn": "3fad8fad1c79a886",
+   "focus": {
+    "x": 0.42,
+    "y": 0.2,
+    "zoom": 2.4
+   }
+  },
+  "ruslan-salakhutdinov": {
+   "file": "Russ Salakhutdinov.jpg",
+   "drawn": "0f3bf7eaf114e54e",
+   "focus": {
+    "x": 0.5,
+    "y": 0.33,
+    "zoom": 1.5
+   }
+  },
+  "guy-l-steele-jr": {
+   "file": "Guy Steele.jpg",
+   "drawn": "ccd378af003dc787",
+   "focus": {
+    "x": 0.5,
+    "y": 0.28,
+    "zoom": 1.4
+   }
+  },
+  "philip-torr": {
+   "file": "Philip torr.jpg",
+   "drawn": "2ddb7dd923c8f431",
+   "focus": {
+    "x": 0.5,
+    "y": 0.22,
+    "zoom": 1.7
+   }
+  },
+  "martin-vechev": {
+   "file": "MartinVechev.jpg",
+   "drawn": "50ecbc8fbe998b31",
+   "focus": {
+    "x": 0.5,
+    "y": 0.25,
+    "zoom": 1
+   }
+  },
+  "rosalind-tanner": {
+   "file": "Young Skewes Schieldrop Tricomi Cartwright Zurich1932.tif",
+   "drawn": "bcf1a6d1ce53a2b1",
+   "focus": {
+    "x": 0.126,
+    "y": 0.11,
+    "zoom": 5
+   }
+  }
+ }
+}

@@ -1,7 +1,7 @@
 // fastwsp.com's few behaviours: the light or dark switch, finding and ordering the algorithms, the playground that
 // starts when it is in view, the tabs of an algorithm's page, WSPDS's table, copying code, and keys for moving between
-// algorithms.
-const $ = (s, el = document) => el.querySelector(s);
+// algorithms, and formulas set small enough to fit their place.
+const $ =(s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
 // light or dark: the choice is stored, as the lab stores it
@@ -207,3 +207,23 @@ addEventListener("keydown", (e) => {
   if (e.key === "[" || e.key === "]") { const a = $(`.prevnext a[rel="${e.key === "[" ? "prev" : "next"}"]`); if (a) location.href = a.href; }
   if (e.key === "/") { const q = $(".sw-q") || $("#q"); if (q) { e.preventDefault(); if (q.closest("details")) q.closest("details").open = true; q.focus(); } }
 });
+
+// a formula, in an algorithm's typeset rule or in its docs: one wider than its place is set smaller until it fits, never
+// below 0.7 of its size (past that it scrolls); one that fits keeps its size. Measured again when the window or the
+// fonts change.
+const rules = $$(".f-m, .tex");
+if (rules.length) {
+  const fit = () => {
+    for (const box of rules) {
+      // a long sum comes as several pieces that wrap as words do: they share one size, set by the widest
+      const ms = [...box.children];
+      for (const m of ms) m.style.fontSize = "";
+      const size = parseFloat(getComputedStyle(ms[0]).fontSize), need = Math.max(...ms.map((m) => m.getBoundingClientRect().width)), have = box.clientWidth;
+      if (need > have) for (const m of ms) m.style.fontSize = `${Math.max(0.7 * size, (size * have) / need - 0.5)}px`;
+    }
+  };
+  let queued = false;
+  addEventListener("resize", () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; fit(); }); } });
+  document.fonts.ready.then(fit);
+  fit();
+}

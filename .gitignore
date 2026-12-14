@@ -14,3 +14,5 @@ tools/library/target/
 /licenses/
 examples/rust/target/
 .lab-check/
+# copies read once from elsewhere, kept to ask nothing twice (tools/portraits.mjs)
+.cache/

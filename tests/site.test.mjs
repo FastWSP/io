@@ -13,7 +13,10 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { served, baseline } from "./baseline.mjs";
-import { SITE, CSP, esc, cap } from "../tools/site.mjs";
+import { SITE, CSP, esc, cap, personId } from "../tools/site.mjs";
+import { PORTRAIT, portraitOf } from "../tools/portraits.mjs";
+import { FIGURE, figureOf } from "../tools/figures.mjs";
+import { tex, texTerms } from "../tools/tex.mjs";
 import { playgrounds } from "../tools/playgrounds.mjs";
 import { says } from "../tools/og.mjs";
 import { TILE, tileOf, drawnFrom } from "../tools/tiles.mjs";
@@ -25,6 +28,8 @@ const read = (p) => readFileSync(join(root, p), "utf8");
 const json = (p) => JSON.parse(read(p));
 const L = json("src/data/library.json");
 const W = json("src/data/wspds.json");
+const PEOPLE = json("src/data/people.json").people;
+const DRAWN = json("src/data/portraits.json");
 const pin = json("package.json").dependencies["@fastwsp/fastwsp"];
 const caps = L.capabilities;
 const slug = (c) => c.code.toLowerCase();
@@ -132,7 +137,7 @@ test("each page names itself once and the same way to search engines, link previ
     check(canonical.length === 1 && canonical[0] === SITE.url + u, at("canonical is its own address, once"));
     check(eq(meta1(h, "property", "og:url"), SITE.url + u), at("og:url"));
     check(eq(meta1(h, "property", "og:site_name"), SITE.name), at("og:site_name"));
-    check(["website", "article"].includes(meta1(h, "property", "og:type")), at("og:type"));
+    check(["website", "article", "profile"].includes(meta1(h, "property", "og:type")), at("og:type"));
     const ogTitle = meta1(h, "property", "og:title"), ogDesc = meta1(h, "property", "og:description");
     check(ogTitle && ogDesc, at("og:title and og:description"));
     check(eq(meta1(h, "name", "twitter:title"), ogTitle), at("twitter:title is og:title"));
@@ -343,7 +348,9 @@ test("every work's link is whole as the attributions wrote it, and each page tha
     assert.doesNotMatch(w.note, /^[^\s(]*\)/, `${w.title}: its note starts with the end of an address: "${w.note.slice(0, 30)}"`);
     if (w.label) continue;   // a dataset the attributions name, which the site does not show
     const href = `href="${esc(w.link)}"`;
-    assert.ok(html["/people/"].includes(href), `/people/ does not link ${w.title} at ${w.link}`);
+    // a credited work is linked from the page of each of its people; the index names it and links the people
+    if (!w.credited.length) assert.ok(html["/people/"].includes(href), `/people/ does not link ${w.title} at ${w.link}`);
+    for (const p of w.credited.length ? w.people : []) { const u = `/people/${PEOPLE[personId(p)].slug}/`; assert.ok(html[u] && html[u].includes(href), `${u} does not link ${w.title} at ${w.link}`); }
     for (const code of w.credited) assert.ok(html[`/algorithms/${slug(byCode[code])}/`].includes(href), `${code}'s page does not link ${w.title} at ${w.link}`);
   }
 });
@@ -437,6 +444,138 @@ test("the notices of everything the site redistributes are served and linked fro
   assert.ok(page.includes("Apache License") && page.includes("Version 2.0, January 2004"), "the Apache License's text is not on /licenses/");
   for (const f of readdirSync(join(dist, "fonts")).filter((n) => n.startsWith("LICENSE"))) assert.ok(page.includes(`/fonts/${f}`), `/licenses/ does not link ${f}`);
   for (const u of content) assert.ok(html[u].includes('href="/licenses/"'), `${u}: no link to the licences`);
+});
+
+// ------------------------------------------------------------------------------------------- an algorithm's rule, typeset
+test("each typeset rule is MathML made at build time, beside the documentation's own words, and no page carries a style the CSP would refuse", () => {
+  const F = json("src/data/formulas.json").formulas;
+  const flat = (x) => x.replace(/\s+/g, " ");
+  for (const [code, f] of Object.entries(F)) {
+    const c = caps.find((x) => x.code === code);
+    assert.ok(c, `src/data/formulas.json has ${code}, which the pinned release does not`);
+    const docs = flat(c.docs.map((d) => d.doc || "").join("\n\n"));
+    for (const x of f.says) assert.ok(docs.includes(flat(x)), `${code}: the documentation of ${pin} does not say "${x.slice(0, 60)}"`);
+    const h = html[`/algorithms/${slug(c)}/`];
+    const box = (h.match(/<figure class="formula-box"[\s\S]*?<\/figure>/) || [""])[0];
+    assert.ok(box, `${code}'s page has no typeset rule`);
+    assert.equal((box.match(/<math display="block">/g) || []).length, f.math.length, `${code}'s page does not typeset each line of its rule`);
+    for (const m of f.math) assert.ok(box.includes(`<span class="f-is">${esc(m.is)}</span>`), `${code}: the line "${m.is}" is not shown`);
+    assert.ok(box.indexOf("<math") < box.indexOf('class="f-plain"'), `${code}: the typeset rule does not come before the documentation's words`);
+  }
+  // the Content-Security-Policy allows no inline style, so a style attribute would be dropped and reported in every browser
+  for (const u of pages) assert.doesNotMatch(html[u], /<[a-z][^>]*\sstyle="/i, `${u} carries an inline style, which the CSP refuses`);
+  // MathML trims a plain space at either end of a text run, so "\text{for } c" would read "forc"
+  for (const u of pages) assert.doesNotMatch(html[u], /<mtext>(?: |[^<]* <\/mtext>)/, `${u}: a formula's text begins or ends with a space MathML drops`);
+  // a long sum wraps between its terms, each its own <math>: the + that begins one is the operator between two terms,
+  // spaced on both sides, not a sign
+  for (const u of pages) assert.doesNotMatch(html[u], /<semantics><mrow><mo(?: form="prefix")?>\+<\/mo>/, `${u}: a wrapped term's + is set as a sign, with no space after it`);
+});
+
+// each a fault a page once showed: a browser sets MathML by its own rules, which are not TeX's
+test("a formula is spaced as TeX spaces it: signs, the names of functions, a list's dots, max before its bracket", () => {
+  const body = (t) => tex(t).replace(/<annotation[\s\S]*$/, "");
+  // a minus after an operator or an opening bracket is a sign, set close: −z, not − z
+  for (const t of ["\\tanh(-z)", "y = -x", "b = [-g]"]) assert.match(body(t), /<mo form="prefix">−<\/mo>/, `${t}: its minus is set as an operator between two terms`);
+  assert.doesNotMatch(body("a - b"), /form="prefix"/, "a - b: the minus between two terms is set as a sign");
+  // a function's name takes a thin space from an operand before it and after it, but none before its own bracket
+  assert.match(body("2\\ln k"), /<mn>2<\/mn><mspace width="0.1667em"\/><mi mathvariant="normal">ln<\/mi><mspace width="0.1667em"\/><mi>k<\/mi>/, "2 ln k is set as 2lnk");
+  assert.doesNotMatch(body("\\ln(x)"), /mspace/, "ln(x) has a space before its bracket");
+  // the dots of a list are a symbol, spaced by its commas: 1, …, r
+  assert.match(body("1, \\ldots, r"), /<mi>…<\/mi>/, "the dots of a list are set as an operator");
+  // max takes no space before its own bracket, and a thin one, not a browser's thick one, otherwise
+  assert.match(body("\\max\\bigl(a\\bigr)"), /lspace="0.1667em" rspace="0">max</, "max is spaced before its bracket");
+  assert.match(body("\\max_j x_j"), /lspace="0.1667em" rspace="0.1667em">max</, "max has a browser's space for a name it does not know");
+  // a space at either end of a text is kept, and a wrapped term's + is spaced as an operator
+  assert.match(body("\\text{for } c"), /<mtext>for\u00a0<\/mtext>/, "the space after \\text{for } is dropped");
+  assert.match(texTerms("e = a + b"), /<mo form="infix" lspace="0">\+<\/mo>/, "a wrapped term's + is set as a sign");
+});
+
+// ------------------------------------------------------------------------------------------- the people, a page each
+const LICENCES = /^(CC BY(-SA)? [1-4]\.0|CC0 1\.0|Public domain|No known copyright restrictions)$/;
+
+test("every person a credited work names has a page, linked from the timeline and from everyone they worked with", () => {
+  const credited = L.works.filter((w) => w.credited.length);
+  const ids = new Set(credited.flatMap((w) => w.people.map(personId)));
+  assert.deepEqual(Object.keys(PEOPLE).filter((id) => !ids.has(id)), [], "src/data/people.json has people no credited work names");
+  const slugs = Object.values(PEOPLE).map((q) => q.slug);
+  assert.equal(new Set(slugs).size, slugs.length, "two people share a page");
+  const sitemap = read("dist/sitemap.xml"), llms = read("dist/llms.txt");
+  for (const w of credited) for (const p of w.people) {
+    const q = PEOPLE[personId(p)], u = `/people/${q.slug}/`, h = html[u];
+    assert.ok(q, `${p.given} ${p.family} has no entry in src/data/people.json`);
+    assert.ok(h, `${q.name} has no page at ${u}`);
+    assert.ok(html["/people/"].includes(`<li id="${personId(p)}-${w.year}-${w.people.indexOf(p)}"><a class="pchip" href="${u}">`), `the timeline does not link ${q.name} in ${w.title}`);
+    assert.ok(h.includes(`<h1>${esc(q.name)}</h1>`), `${u} is not headed with ${q.name}`);
+    assert.ok(h.includes(esc(w.title)), `${u} does not name ${w.title}`);
+    for (const code of w.credited) assert.ok(h.includes(`href="/algorithms/${code.toLowerCase()}/"`), `${u} does not link ${code}, which ${w.title} is credited for`);
+    for (const o of w.people.filter((x) => x !== p)) assert.ok(h.includes(`href="/people/${PEOPLE[personId(o)].slug}/"`), `${u} does not link ${o.given} ${o.family}, who wrote ${w.title} with them`);
+    assert.ok(sitemap.includes(`<loc>${SITE.url}${u}</loc>`), `the sitemap does not list ${u}`);
+    assert.ok(llms.includes(`(${SITE.url}${u})`), `llms.txt does not list ${u}`);
+    const ld = ldOf(h).find((b) => b["@type"] === "ProfilePage");
+    assert.ok(ld && ld.mainEntity["@type"] === "Person" && ld.mainEntity.name === q.name && ld.url === SITE.url + u, `${u}: its structured data is not a profile of ${q.name}`);
+    if (q.bio) assert.ok(h.includes(`<p class="lede">${esc(q.bio)}</p>`), `${u} does not show the bio`);
+    if (q.wikipedia) { assert.match(q.wikipedia, /^https:\/\/en\.wikipedia\.org\/wiki\/[^\s]+$/, `${q.name}: not a Wikipedia article`); assert.ok(h.includes(`href="${esc(q.wikipedia)}"`), `${u} does not link ${q.name}'s Wikipedia article`); }
+  }
+});
+
+test("every portrait is a photo Wikimedia Commons allows, cropped, credited on its page, and drawn at the sizes the pages ask", () => {
+  const files = new Set();
+  for (const q of Object.values(PEOPLE)) {
+    const u = `/people/${q.slug}/`, h = html[u], d = DRAWN.people[q.slug];
+    if (!q.photo) { assert.ok(!d, `${q.name} has a portrait and no photo: npm run portraits`); assert.doesNotMatch(h, /<img class="face big"/, `${u} shows a picture of no photo`); assert.doesNotMatch(h, /class="face mono big"/, `${u} stands initials in for a photo it does not have`); assert.match(h, /<header class="page-head person-head no-photo">/, `${u}: the header keeps a photo's column with no photo`); continue; }
+    const ph = q.photo;
+    assert.match(ph.license, LICENCES, `${q.name}: ${ph.license} is not a licence the site uses`);
+    assert.match(ph.page, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:[^\s]+$/, `${q.name}: the photo's page is not on Commons`);
+    assert.ok(ph.author && ph.author.length > 2, `${q.name}: the photo has no author`);
+    if (/^CC /.test(ph.license)) assert.match(ph.licenseUrl || "", /^https:\/\/creativecommons\.org\/(licenses\/by(-sa)?\/[1-4]\.0|publicdomain\/zero\/1\.0)\/$/, `${q.name}: the licence is not linked`);
+    assert.ok(d && d.file === ph.file && JSON.stringify(d.focus) === JSON.stringify(ph.focus), `${q.name}'s portrait was drawn from another photo or focus: npm run portraits`);
+    // the credit the licences ask for: who, which licence (linked), from where, and that it was changed
+    const cap_ = `<figcaption>Photo: ${esc(ph.author)}, ${ph.licenseUrl ? `<a href="${esc(ph.licenseUrl)}" rel="noopener license">${esc(ph.license)}</a>` : esc(ph.license)}, cropped, via <a href="${esc(ph.page)}" rel="noopener">Wikimedia Commons</a></figcaption>`;
+    assert.ok(h.includes(cap_), `${u} does not credit the photo as ${cap_}`);
+    assert.ok(h.includes(`<img class="face big" src="${portraitOf(q.slug)}" width="160" height="160" alt="${esc(q.name)}"`), `${u} does not show the portrait`);
+    for (const [small, size] of [[false, PORTRAIT.sizes[0]], [true, PORTRAIT.sizes[1]]]) {
+      const f = portraitOf(q.slug, small); files.add(f);
+      const b = readFileSync(join(dist, f));
+      assert.deepEqual(webpSize(b), [size, size], `${f} is not a ${size} px square WebP`);
+      assert.ok(b.length < 40 * 1024, `${f} is ${b.length} bytes`);
+      assert.ok(readFileSync(join(root, "public", f)).equals(b), `the built ${f} is not public${f}`);
+    }
+  }
+  const there = readdirSync(join(dist, PORTRAIT.dir)).filter((n) => n.endsWith(".webp")).map((n) => `/${PORTRAIT.dir}/${n}`);
+  assert.deepEqual(there.filter((f) => !files.has(f)), [], "a portrait is served for nobody");
+});
+
+test("every figure beside a work is one Wikimedia Commons allows, shown and credited on each page of an algorithm credited with the work and on no person's page, and drawn at the size the pages ask", () => {
+  const F = json("src/data/figures.json").figures, drawn = json("src/data/figures.drawn.json").figures;
+  const byCode = Object.fromEntries(caps.map((c) => [c.code, c]));
+  const files = new Set();
+  for (const [key, f] of Object.entries(F)) {
+    const w = L.works.find((x) => x.title === f.work);
+    assert.ok(w && w.credited.length, `${key}: "${f.work}" is not a credited work`);
+    assert.match(f.license, LICENCES, `${key}: ${f.license} is not a licence the site uses`);
+    assert.match(f.page, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:[^\s]+$/, `${key}: its page is not on Commons`);
+    if (/^CC /.test(f.license)) assert.match(f.licenseUrl || "", /^https:\/\/creativecommons\.org\/(licenses\/by(-sa)?\/[1-4]\.0|publicdomain\/zero\/1\.0)\/$/, `${key}: the licence is not linked`);
+    assert.ok(f.author && f.caption && !/[.]$/.test(f.caption), `${key}: no author or caption, or a caption ending in a full stop`);
+    assert.ok(drawn[key] && drawn[key].file === f.file, `${key} was drawn from another file: npm run figures`);
+    const shown = `<img src="${figureOf(key)}" width="${FIGURE.w / 2}" height="${FIGURE.h / 2}" alt="${esc(f.caption)}"`;
+    const credit = `<span class="fig-credit">${esc(f.author)}, ${f.licenseUrl ? `<a href="${esc(f.licenseUrl)}" rel="noopener license">${esc(f.license)}</a>` : esc(f.license)}, via <a href="${esc(f.page)}" rel="noopener">Wikimedia Commons</a></span>`;
+    const caption = `<p class="fig-cap"><span class="fig-k">Pictured</span> ${esc(f.caption)}. ${credit}</p>`;
+    for (const u of w.credited.map((code) => `/algorithms/${slug(byCode[code])}/`)) {
+      // the picture and its caption inside the credit of this work, the caption after the work's own words
+      const block = (html[u].match(new RegExp(`<div class="credit has-fig">(?:(?!<div class="credit)[\\s\\S])*?${esc(f.work).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s\\S]*?</div>`)) || [""])[0];
+      assert.ok(block.includes(shown), `${u} does not show ${key} beside ${f.work}`);
+      assert.ok(block.includes(caption), `${u} does not caption and credit ${key} as ${caption}`);
+      assert.ok(block.indexOf(caption) > block.indexOf('class="credit-title"'), `${u}: ${key}'s caption comes before the work's own words`);
+    }
+    for (const p of w.people) assert.ok(!html[`/people/${PEOPLE[personId(p)].slug}/`].includes(figureOf(key)), `/people/${PEOPLE[personId(p)].slug}/ shows ${key}: figures are for the algorithms' pages`);
+    const b = readFileSync(join(dist, figureOf(key)));
+    assert.deepEqual(webpSize(b), [FIGURE.w, FIGURE.h], `${figureOf(key)} is not a ${FIGURE.w} × ${FIGURE.h} WebP`);
+    assert.ok(b.length < 40 * 1024, `${figureOf(key)} is ${b.length} bytes`);
+    assert.ok(readFileSync(join(root, "public", figureOf(key))).equals(b), `the built ${figureOf(key)} is not public${figureOf(key)}`);
+    files.add(figureOf(key));
+  }
+  const there = readdirSync(join(dist, FIGURE.dir)).map((n) => `/${FIGURE.dir}/${n}`);
+  assert.deepEqual(there.filter((x) => !files.has(x)), [], "a figure is served for no work");
 });
 
 test("nothing private is served, and a work no algorithm is credited with appears only on the people page", () => {

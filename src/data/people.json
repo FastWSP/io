@@ -1,0 +1,1108 @@
+{
+ "about": "Who each person the attributions credit is, beyond the initials they give: the name a page shows and where it was read (the work's own metadata or page, or the person's Wikipedia article), and for some a bio in this site's words, their Wikipedia article and a photo from Wikimedia Commons with its credit. Edited by hand; tools/pages.mjs makes a page of each, and tools/portraits.mjs crops each photo to its focus.",
+ "people": {
+  "adam-h": {
+   "name": "Hartwig Adam",
+   "slug": "hartwig-adam",
+   "credited": "H. Adam",
+   "source": "https://arxiv.org/abs/1712.05877"
+  },
+  "ahmed-ns": {
+   "name": "Nazmus Sakib Ahmed",
+   "slug": "nazmus-sakib-ahmed",
+   "credited": "N. S. Ahmed",
+   "source": "https://arxiv.org/abs/2611.08070"
+  },
+  "aminosharieh-najafi-t": {
+   "name": "Taraneh Aminosharieh Najafi",
+   "slug": "taraneh-aminosharieh-najafi",
+   "credited": "T. Aminosharieh Najafi",
+   "source": "https://arxiv.org/abs/2611.13758"
+  },
+  "anderson-rl": {
+   "name": "R. L. Anderson",
+   "slug": "r-l-anderson",
+   "credited": "R. L. Anderson",
+   "source": "https://doi.org/10.1080/01621459.1953.10501200"
+  },
+  "arandjelovic-r": {
+   "name": "Relja Arandjelovic",
+   "slug": "relja-arandjelovic",
+   "credited": "R. Arandjelovic",
+   "source": "https://arxiv.org/abs/1810.12715"
+  },
+  "arora-r": {
+   "name": "Raman Arora",
+   "slug": "raman-arora",
+   "credited": "R. Arora",
+   "source": "https://arxiv.org/abs/1611.01491"
+  },
+  "atienza-d": {
+   "name": "David Atienza",
+   "slug": "david-atienza",
+   "credited": "D. Atienza",
+   "source": "https://arxiv.org/abs/2611.13758",
+   "bio": "EPFL professor of electrical engineering working on energy-efficient computing systems.",
+   "wikipedia": "https://en.wikipedia.org/wiki/David_Atienza",
+   "photo": {
+    "file": "DavidAtienza-ESL EPFL 2021.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:DavidAtienza-ESL_EPFL_2021.jpg",
+    "author": "Dalgetty",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "focus": {
+     "x": 0.47,
+     "y": 0.2,
+     "zoom": 1.9
+    }
+   }
+  },
+  "barrett-c": {
+   "name": "Clark Barrett",
+   "slug": "clark-barrett",
+   "credited": "C. Barrett",
+   "source": "https://doi.org/10.1007/978-3-319-63387-9_5"
+  },
+  "basu-a": {
+   "name": "Amitabh Basu",
+   "slug": "amitabh-basu",
+   "credited": "A. Basu",
+   "source": "https://arxiv.org/abs/1611.01491"
+  },
+  "bengio-s": {
+   "name": "Samy Bengio",
+   "slug": "samy-bengio",
+   "credited": "S. Bengio",
+   "source": "https://proceedings.mlr.press/v70/dinh17b.html",
+   "bio": "Google Brain co-founder, now senior director of AI and ML research at Apple.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Samy_Bengio",
+   "photo": {
+    "file": "Samy Bengio at Apple in 2021.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Samy_Bengio_at_Apple_in_2021.jpg",
+    "author": "Samy.bengio",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "focus": {
+     "x": 0.5,
+     "y": 0.25,
+     "zoom": 1
+    }
+   }
+  },
+  "bengio-y": {
+   "name": "Yoshua Bengio",
+   "slug": "yoshua-bengio",
+   "credited": "Y. Bengio",
+   "source": "https://proceedings.mlr.press/v70/dinh17b.html",
+   "bio": "Montréal deep-learning pioneer and founder of Mila; the world's most-cited computer scientist.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Yoshua_Bengio",
+   "photo": {
+    "file": "Yoshua Bengio 2019 cropped.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Yoshua_Bengio_2019_cropped.jpg",
+    "author": "Maryse Boyce",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "focus": {
+     "x": 0.45,
+     "y": 0.3,
+     "zoom": 1.7
+    }
+   }
+  },
+  "boning-d": {
+   "name": "Duane Boning",
+   "slug": "duane-boning",
+   "credited": "D. Boning",
+   "source": "https://proceedings.mlr.press/v80/weng18a.html",
+   "bio": "MIT electrical-engineering professor and IEEE Fellow, known for semiconductor-manufacturing modelling.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Duane_Boning",
+   "photo": {
+    "file": "Duane Boning.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Duane_Boning.jpg",
+    "author": "SJMW1987",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "focus": {
+     "x": 0.5,
+     "y": 0.4,
+     "zoom": 1
+    }
+   }
+  },
+  "boser-b": {
+   "name": "Bernhard Boser",
+   "slug": "bernhard-boser",
+   "credited": "B. Boser",
+   "source": "https://proceedings.neurips.cc/paper/1989/hash/53c3bce66e43be4f209556518c2fcb54-Abstract.html"
+  },
+  "brooks-sh": {
+   "name": "Samuel H. Brooks",
+   "slug": "samuel-h-brooks",
+   "credited": "S. H. Brooks",
+   "source": "https://doi.org/10.1287/opre.6.2.244",
+   "bio": "Author of an early (1958) study of random search methods for finding maxima."
+  },
+  "bunel-r": {
+   "name": "Rudy Bunel",
+   "slug": "rudy-bunel",
+   "credited": "R. Bunel",
+   "source": "https://arxiv.org/abs/1711.00455"
+  },
+  "chen-am": {
+   "name": "An Mei Chen",
+   "slug": "an-mei-chen",
+   "credited": "A. M. Chen",
+   "source": "https://doi.org/10.1162/neco.1993.5.6.910"
+  },
+  "chen-b": {
+   "name": "Bo Chen",
+   "slug": "bo-chen",
+   "credited": "B. Chen",
+   "source": "https://arxiv.org/abs/1712.05877"
+  },
+  "chen-h": {
+   "name": "Hongge Chen",
+   "slug": "hongge-chen",
+   "credited": "H. Chen",
+   "source": "https://proceedings.mlr.press/v80/weng18a.html"
+  },
+  "chen-py": {
+   "name": "Pin-Yu Chen",
+   "slug": "pin-yu-chen",
+   "credited": "P.-Y. Chen",
+   "source": "https://arxiv.org/abs/1811.00866"
+  },
+  "chen-t": {
+   "name": "Tianqi Chen",
+   "slug": "tianqi-chen",
+   "credited": "T. Chen",
+   "source": "https://arxiv.org/abs/1511.05641"
+  },
+  "chow-ck": {
+   "name": "C. K. Chow",
+   "slug": "c-k-chow",
+   "credited": "C. K. Chow",
+   "source": "https://doi.org/10.1109/TEC.1957.5222035",
+   "bio": "Pattern-recognition researcher known for Chow–Liu trees and the optimal reject rule."
+  },
+  "daniel-l": {
+   "name": "Luca Daniel",
+   "slug": "luca-daniel",
+   "credited": "L. Daniel",
+   "source": "https://proceedings.mlr.press/v80/weng18a.html"
+  },
+  "denker-js": {
+   "name": "John S. Denker",
+   "slug": "john-s-denker",
+   "credited": "J. S. Denker",
+   "source": "https://proceedings.neurips.cc/paper/1989/hash/53c3bce66e43be4f209556518c2fcb54-Abstract.html"
+  },
+  "dhillon-is": {
+   "name": "Inderjit S. Dhillon",
+   "slug": "inderjit-s-dhillon",
+   "credited": "I. S. Dhillon",
+   "source": "https://proceedings.mlr.press/v80/weng18a.html",
+   "bio": "UT Austin professor of computer science and mathematics, working on large-scale machine learning.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Inderjit_Dhillon"
+  },
+  "dill-dl": {
+   "name": "David L. Dill",
+   "slug": "david-l-dill",
+   "credited": "D. L. Dill",
+   "source": "https://doi.org/10.1007/978-3-319-63387-9_5",
+   "bio": "Formal-verification researcher (hardware, software, voting systems) and NAE member.",
+   "wikipedia": "https://en.wikipedia.org/wiki/David_L._Dill"
+  },
+  "dinh-l": {
+   "name": "Laurent Dinh",
+   "slug": "laurent-dinh",
+   "credited": "L. Dinh",
+   "source": "https://proceedings.mlr.press/v70/dinh17b.html"
+  },
+  "doig-ag": {
+   "name": "Alison Harcourt",
+   "slug": "alison-harcourt",
+   "credited": "A. G. Doig",
+   "also": "Published as A. G. Doig",
+   "source": "https://en.wikipedia.org/wiki/Alison_Harcourt",
+   "bio": "Australian mathematician and statistician who co-devised branch-and-bound with Ailsa Land at LSE; later helped set Australia's Henderson poverty line.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Alison_Harcourt"
+  },
+  "dominguez-aleixo-c": {
+   "name": "Carolina Dominguez Aleixo",
+   "slug": "carolina-dominguez-aleixo",
+   "credited": "C. Dominguez Aleixo",
+   "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "dvijotham-k": {
+   "name": "Krishnamurthy Dvijotham",
+   "slug": "krishnamurthy-dvijotham",
+   "credited": "K. Dvijotham",
+   "source": "https://arxiv.org/abs/1810.12715"
+  },
+  "el-yaniv-r": {
+   "name": "Ran El-Yaniv",
+   "slug": "ran-el-yaniv",
+   "credited": "R. El-Yaniv",
+   "source": "https://jmlr.org/papers/v11/el-yaniv10a.html"
+  },
+  "eminovic-s": {
+   "name": "Semil Eminovic",
+   "slug": "semil-eminovic",
+   "credited": "S. Eminovic",
+   "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "farnschlader-t": {
+   "name": "Tom Farnschläder",
+   "slug": "tom-farnschlader",
+   "credited": "T. Farnschläder",
+   "source": "https://www.datacamp.com/blog/weight-space-programming"
+  },
+  "flood-ch": {
+   "name": "Christine H. Flood",
+   "slug": "christine-h-flood",
+   "credited": "C. H. Flood",
+   "source": "https://doi.org/10.1145/2660193.2660195"
+  },
+  "fowler-g": {
+   "name": "Glenn Fowler",
+   "slug": "glenn-fowler",
+   "credited": "G. Fowler",
+   "source": "http://www.isthe.com/chongo/tech/comp/fnv/index.html"
+  },
+  "gehr-t": {
+   "name": "Timon Gehr",
+   "slug": "timon-gehr",
+   "credited": "T. Gehr",
+   "source": "https://doi.org/10.1145/3290354"
+  },
+  "goodfellow-i": {
+   "name": "Ian Goodfellow",
+   "slug": "ian-goodfellow",
+   "credited": "I. Goodfellow",
+   "source": "https://arxiv.org/abs/1511.05641",
+   "bio": "Deep-learning researcher best known for inventing generative adversarial networks (GANs).",
+   "wikipedia": "https://en.wikipedia.org/wiki/Ian_Goodfellow",
+   "photo": {
+    "file": "Ian Goodfellow (cropped).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ian_Goodfellow_(cropped).jpg",
+    "author": "Ian Goodfellow",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "focus": {
+     "x": 0.5,
+     "y": 0.4,
+     "zoom": 1
+    }
+   }
+  },
+  "gowal-s": {
+   "name": "Sven Gowal",
+   "slug": "sven-gowal",
+   "credited": "S. Gowal",
+   "source": "https://arxiv.org/abs/1810.12715"
+  },
+  "gries-d": {
+   "name": "David Gries",
+   "slug": "david-gries",
+   "credited": "D. Gries",
+   "source": "https://doi.org/10.1016/0167-6423(82)90012-0",
+   "bio": "Cornell computer scientist, author of The Science of Programming (1981).",
+   "wikipedia": "https://en.wikipedia.org/wiki/David_Gries",
+   "photo": {
+    "file": "David Gries 23may09.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:David_Gries_23may09.jpg",
+    "author": "DavidGries",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "focus": {
+     "x": 0.5,
+     "y": 0.25,
+     "zoom": 1
+    }
+   }
+  },
+  "gross-d": {
+   "name": "Dennis Gross",
+   "slug": "dennis-gross",
+   "credited": "D. Gross",
+   "source": "https://arxiv.org/abs/2611.11604"
+  },
+  "haber-s": {
+   "name": "Stuart Haber",
+   "slug": "stuart-haber",
+   "credited": "S. Haber",
+   "source": "https://doi.org/10.1007/BF00196791",
+   "bio": "Cryptographer whose 1991 time-stamping paper with Stornetta is seen as a forerunner of blockchains.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Stuart_Haber"
+  },
+  "halskov-s": {
+   "name": "Sebastian Halskov",
+   "slug": "sebastian-halskov",
+   "credited": "S. Halskov",
+   "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "hamm-ca": {
+   "name": "Charlie A. Hamm",
+   "slug": "charlie-a-hamm",
+   "credited": "C. A. Hamm",
+   "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "hecht-nielsen-r": {
+   "name": "Robert Hecht-Nielsen",
+   "slug": "robert-hecht-nielsen",
+   "credited": "R. Hecht-Nielsen",
+   "source": "https://doi.org/10.1162/neco.1993.5.6.910",
+   "bio": "UC San Diego neurocomputing professor and co-founder of HNC Software.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Robert_Hecht-Nielsen"
+  },
+  "henderson-d": {
+   "name": "Donnie Henderson",
+   "slug": "donnie-henderson",
+   "credited": "D. Henderson",
+   "source": "https://proceedings.neurips.cc/paper/1989/hash/53c3bce66e43be4f209556518c2fcb54-Abstract.html"
+  },
+  "hinton-ge": {
+   "name": "Geoffrey Hinton",
+   "slug": "geoffrey-hinton",
+   "credited": "G. E. Hinton",
+   "source": "https://en.wikipedia.org/wiki/Geoffrey_Hinton",
+   "bio": "British-Canadian neural-network pioneer and Nobel laureate; co-author of the 1986 backpropagation paper.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Geoffrey_Hinton",
+   "photo": {
+    "file": "Geoffrey Hinton in 2026.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Geoffrey_Hinton_in_2026.jpg",
+    "author": "Christopher Michel",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "focus": {
+     "x": 0.5,
+     "y": 0.25,
+     "zoom": 1
+    }
+   }
+  },
+  "howard-a": {
+   "name": "Andrew Howard",
+   "slug": "andrew-howard",
+   "credited": "A. Howard",
+   "source": "https://arxiv.org/abs/1712.05877"
+  },
+  "howard-re": {
+   "name": "R. E. Howard",
+   "slug": "r-e-howard",
+   "credited": "R. E. Howard"
+  },
+  "hsieh-cj": {
+   "name": "Cho-Jui Hsieh",
+   "slug": "cho-jui-hsieh",
+   "credited": "C.-J. Hsieh",
+   "source": "https://proceedings.mlr.press/v80/weng18a.html"
+  },
+  "hubbard-w": {
+   "name": "Wayne Hubbard",
+   "slug": "wayne-hubbard",
+   "credited": "W. Hubbard",
+   "source": "https://proceedings.neurips.cc/paper/1989/hash/53c3bce66e43be4f209556518c2fcb54-Abstract.html"
+  },
+  "hutter-j": {
+   "name": "Jana Hutter",
+   "slug": "jana-hutter",
+   "credited": "J. Hutter",
+   "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "jackel-ld": {
+   "name": "Lawrence D. Jackel",
+   "slug": "lawrence-d-jackel",
+   "credited": "L. D. Jackel",
+   "source": "https://proceedings.neurips.cc/paper/1989/hash/53c3bce66e43be4f209556518c2fcb54-Abstract.html"
+  },
+  "jacob-b": {
+   "name": "Benoit Jacob",
+   "slug": "benoit-jacob",
+   "credited": "B. Jacob",
+   "source": "https://arxiv.org/abs/1712.05877"
+  },
+  "julian-k": {
+   "name": "Kyle Julian",
+   "slug": "kyle-julian",
+   "credited": "K. Julian",
+   "source": "https://doi.org/10.1007/978-3-319-63387-9_5"
+  },
+  "kalenichenko-d": {
+   "name": "Dmitry Kalenichenko",
+   "slug": "dmitry-kalenichenko",
+   "credited": "D. Kalenichenko",
+   "source": "https://arxiv.org/abs/1712.05877"
+  },
+  "katz-g": {
+   "name": "Guy Katz",
+   "slug": "guy-katz",
+   "credited": "G. Katz",
+   "source": "https://doi.org/10.1007/978-3-319-63387-9_5"
+  },
+  "khattab-o": {
+   "name": "Omar Khattab",
+   "slug": "omar-khattab",
+   "credited": "O. Khattab",
+   "source": "https://rikiyat.github.io/blog/weight-space-programming/"
+  },
+  "kligys-s": {
+   "name": "Skirmantas Kligys",
+   "slug": "skirmantas-kligys",
+   "credited": "S. Kligys",
+   "source": "https://arxiv.org/abs/1712.05877"
+  },
+  "knupfer-a": {
+   "name": "Anika Knupfer",
+   "slug": "anika-knupfer",
+   "credited": "A. Knupfer",
+   "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "kochenderfer-mj": {
+   "name": "Mykel J. Kochenderfer",
+   "slug": "mykel-j-kochenderfer",
+   "credited": "M. J. Kochenderfer",
+   "source": "https://doi.org/10.1007/978-3-319-63387-9_5"
+  },
+  "kohli-p": {
+   "name": "Pushmeet Kohli",
+   "slug": "pushmeet-kohli",
+   "credited": "P. Kohli",
+   "source": "https://arxiv.org/abs/1711.00455",
+   "bio": "Google DeepMind vice-president of research, heading its science unit.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Pushmeet_Kohli",
+   "photo": {
+    "file": "Pushmeet Kohli at SXSW London 2026 (cropped).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Pushmeet_Kohli_at_SXSW_London_2026_(cropped).jpg",
+    "author": "Photographer.JuliaMustard",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "focus": {
+     "x": 0.5,
+     "y": 0.25,
+     "zoom": 1
+    },
+    "restrictions": "personality"
+   }
+  },
+  "kolter-jz": {
+   "name": "J. Zico Kolter",
+   "slug": "j-zico-kolter",
+   "credited": "J. Z. Kolter",
+   "source": "https://proceedings.mlr.press/v80/wong18a.html",
+   "bio": "Head of Carnegie Mellon's Machine Learning Department, working on AI safety and robustness.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Zico_Kolter",
+   "photo": {
+    "file": "ICLR 2025 - Zico Kolter 01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:ICLR_2025_-_Zico_Kolter_01.jpg",
+    "author": "Xuthoria",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "focus": {
+     "x": 0.5,
+     "y": 0.3,
+     "zoom": 1.3
+    }
+   }
+  },
+  "kumar-mp": {
+   "name": "M. Pawan Kumar",
+   "slug": "m-pawan-kumar",
+   "credited": "M. P. Kumar",
+   "source": "https://arxiv.org/abs/1711.00455"
+  },
+  "land-ah": {
+   "name": "Ailsa Land",
+   "slug": "ailsa-land",
+   "credited": "A. H. Land",
+   "source": "https://en.wikipedia.org/wiki/Ailsa_Land",
+   "bio": "LSE operational researcher and Britain's first woman professor of OR; co-devised branch-and-bound with Alison Doig in 1960.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Ailsa_Land",
+   "photo": {
+    "file": "Ailsa Land, c1980s (4437665957).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ailsa_Land,_c1980s_(4437665957).jpg",
+    "author": "LSE Library (IMAGELIBRARY/1279)",
+    "license": "No known copyright restrictions",
+    "licenseUrl": "https://www.flickr.com/commons/usage/",
+    "focus": {
+     "x": 0.5,
+     "y": 0.25,
+     "zoom": 1
+    }
+   }
+  },
+  "lea-d": {
+   "name": "Doug Lea",
+   "slug": "doug-lea",
+   "credited": "D. Lea",
+   "source": "https://doi.org/10.1145/2660193.2660195",
+   "bio": "SUNY Oswego professor who led Java's concurrency library (JSR 166).",
+   "wikipedia": "https://en.wikipedia.org/wiki/Doug_Lea"
+  },
+  "lecun-y": {
+   "name": "Yann LeCun",
+   "slug": "yann-lecun",
+   "credited": "Y. LeCun",
+   "source": "https://proceedings.neurips.cc/paper/1989/hash/53c3bce66e43be4f209556518c2fcb54-Abstract.html",
+   "bio": "NYU professor and convolutional-network pioneer; first author of the 1990 Bell Labs digit-recognition paper.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Yann_LeCun",
+   "photo": {
+    "file": "Yann LeCun - 2018 (cropped).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Yann_LeCun_-_2018_(cropped).jpg",
+    "author": "Jérémy Barande / Ecole polytechnique Université Paris-Saclay",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "focus": {
+     "x": 0.47,
+     "y": 0.27,
+     "zoom": 1.5
+    }
+   }
+  },
+  "lindholz-m": {
+   "name": "Maximilian Lindholz",
+   "slug": "maximilian-lindholz",
+   "credited": "M. Lindholz",
+   "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "lu-h": {
+   "name": "Haw-minn Lu",
+   "slug": "haw-minn-lu",
+   "credited": "H. Lu",
+   "source": "https://doi.org/10.1162/neco.1993.5.6.910"
+  },
+  "mann-t": {
+   "name": "Timothy Mann",
+   "slug": "timothy-mann",
+   "credited": "T. Mann",
+   "source": "https://arxiv.org/abs/1810.12715"
+  },
+  "mcculloch-ws": {
+   "name": "Warren S. McCulloch",
+   "slug": "warren-s-mcculloch",
+   "credited": "W. S. McCulloch",
+   "source": "https://doi.org/10.1007/BF02478259",
+   "bio": "Neurophysiologist and cybernetician who co-wrote the 1943 neuron-as-logic paper with Walter Pitts.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Warren_Sturgis_McCulloch"
+  },
+  "mianjy-p": {
+   "name": "Poorya Mianjy",
+   "slug": "poorya-mianjy",
+   "credited": "P. Mianjy",
+   "source": "https://arxiv.org/abs/1611.01491"
+  },
+  "milnik-a": {
+   "name": "Annette Milnik",
+   "slug": "annette-milnik",
+   "credited": "A. Milnik",
+   "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "minsky-m": {
+   "name": "Marvin Minsky",
+   "slug": "marvin-minsky",
+   "credited": "M. Minsky",
+   "source": "https://en.wikipedia.org/wiki/Marvin_Minsky",
+   "bio": "MIT pioneer of artificial intelligence; co-wrote Perceptrons (1969) with Seymour Papert.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Marvin_Minsky",
+   "photo": {
+    "file": "Marvin Minsky.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Marvin_Minsky.jpg",
+    "author": "Steamtalks (Flickr)",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "focus": {
+     "x": 0.42,
+     "y": 0.3,
+     "zoom": 1.3
+    }
+   }
+  },
+  "misra-j": {
+   "name": "Jayadev Misra",
+   "slug": "jayadev-misra",
+   "credited": "J. Misra",
+   "source": "https://en.wikipedia.org/wiki/Jayadev_Misra",
+   "bio": "UT Austin computer scientist; with David Gries, devised the 1982 frequent-items algorithm now called Misra–Gries.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Jayadev_Misra",
+   "photo": {
+    "file": "NAEfullView.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:NAEfullView.jpg",
+    "author": "DavidGries",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "focus": {
+     "x": 0.5,
+     "y": 0.25,
+     "zoom": 1
+    }
+   }
+  },
+  "moore-re": {
+   "name": "Ramon E. Moore",
+   "slug": "ramon-e-moore",
+   "credited": "R. E. Moore",
+   "source": "https://en.wikipedia.org/wiki/Ramon_E._Moore",
+   "bio": "American mathematician who pioneered interval arithmetic.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Ramon_E._Moore"
+  },
+  "mukherjee-a": {
+   "name": "Anirbit Mukherjee",
+   "slug": "anirbit-mukherjee",
+   "credited": "A. Mukherjee",
+   "source": "https://arxiv.org/abs/1611.01491"
+  },
+  "muller-jp": {
+   "name": "Johanna P. Müller",
+   "slug": "johanna-p-muller",
+   "credited": "J. P. Müller",
+   "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "nawabi-j": {
+   "name": "Jawed Nawabi",
+   "slug": "jawed-nawabi",
+   "credited": "J. Nawabi",
+   "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "neyshabur-b": {
+   "name": "Behnam Neyshabur",
+   "slug": "behnam-neyshabur",
+   "credited": "B. Neyshabur",
+   "source": "https://arxiv.org/abs/1506.02617"
+  },
+  "noll-lc": {
+   "name": "Landon Curt Noll",
+   "slug": "landon-curt-noll",
+   "credited": "L. C. Noll",
+   "source": "https://en.wikipedia.org/wiki/Landon_Curt_Noll",
+   "bio": "Computer scientist and co-designer of the FNV hash; co-discovered the 25th Mersenne prime as a teenager.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Landon_Curt_Noll",
+   "photo": {
+    "file": "LandonCurtNoll2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:LandonCurtNoll2.jpg",
+    "author": "JC Dill © 2007 jcdill.com",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "focus": {
+     "x": 0.45,
+     "y": 0.22,
+     "zoom": 1.2
+    }
+   }
+  },
+  "ossen-a": {
+   "name": "Arnfried Ossen",
+   "slug": "arnfried-ossen",
+   "credited": "A. Ossen",
+   "source": "https://doi.org/10.1023/A:1009657318698"
+  },
+  "papert-s": {
+   "name": "Seymour Papert",
+   "slug": "seymour-papert",
+   "credited": "S. Papert",
+   "source": "https://en.wikipedia.org/wiki/Seymour_Papert",
+   "bio": "South African-born MIT mathematician, AI pioneer and founder of constructionist education.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Seymour_Papert",
+   "photo": {
+    "file": "Seymour Papert.png",
+    "page": "https://commons.wikimedia.org/wiki/File:Seymour_Papert.png",
+    "author": "Rodrigo Mesquita (Flickr)",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "focus": {
+     "x": 0.5,
+     "y": 0.25,
+     "zoom": 1
+    }
+   }
+  },
+  "pascanu-r": {
+   "name": "Razvan Pascanu",
+   "slug": "razvan-pascanu",
+   "credited": "R. Pascanu",
+   "source": "https://proceedings.mlr.press/v70/dinh17b.html"
+  },
+  "penzkofer-t": {
+   "name": "Tobias Penzkofer",
+   "slug": "tobias-penzkofer",
+   "credited": "T. Penzkofer",
+   "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "pitts-w": {
+   "name": "Walter Pitts",
+   "slug": "walter-pitts",
+   "credited": "W. Pitts",
+   "source": "https://doi.org/10.1007/BF02478259",
+   "bio": "American logician whose 1943 paper with Warren McCulloch modelled neurons as logical threshold units.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Walter_Pitts"
+  },
+  "puschel-m": {
+   "name": "Markus Püschel",
+   "slug": "markus-puschel",
+   "credited": "M. Püschel",
+   "source": "https://doi.org/10.1145/3290354"
+  },
+  "qin-c": {
+   "name": "Chongli Qin",
+   "slug": "chongli-qin",
+   "credited": "C. Qin",
+   "source": "https://arxiv.org/abs/1810.12715"
+  },
+  "reini-j": {
+   "name": "Josh Reini",
+   "slug": "josh-reini",
+   "credited": "J. Reini",
+   "source": "https://www.snowflake.com/en/developers/blog/editing-neural-network-weights-with-an-llm/"
+  },
+  "rivest-rl": {
+   "name": "Ron Rivest",
+   "slug": "ron-rivest",
+   "credited": "R. L. Rivest",
+   "source": "https://en.wikipedia.org/wiki/Ron_Rivest",
+   "bio": "MIT cryptographer and computer scientist; the R in RSA.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Ron_Rivest",
+   "photo": {
+    "file": "Ronald L Rivest photo.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ronald_L_Rivest_photo.jpg",
+    "author": "Ronald L. Rivest",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "focus": {
+     "x": 0.5,
+     "y": 0.4,
+     "zoom": 1
+    }
+   }
+  },
+  "ruger-sm": {
+   "name": "Stefan M. Rüger",
+   "slug": "stefan-m-ruger",
+   "credited": "S. M. Rüger",
+   "source": "https://doi.org/10.1023/A:1009657318698"
+  },
+  "rumelhart-de": {
+   "name": "David Rumelhart",
+   "slug": "david-rumelhart",
+   "credited": "D. E. Rumelhart",
+   "source": "https://en.wikipedia.org/wiki/David_Rumelhart",
+   "bio": "Cognitive psychologist and parallel-distributed-processing pioneer; lead author of the 1986 backpropagation paper.",
+   "wikipedia": "https://en.wikipedia.org/wiki/David_Rumelhart",
+   "photo": {
+    "file": "DavidRumelhart-IJCNNseattle1991-07-08.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:DavidRumelhart-IJCNNseattle1991-07-08.jpg",
+    "author": "Rolf Kickuth",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "focus": {
+     "x": 0.42,
+     "y": 0.2,
+     "zoom": 2.4
+    }
+   }
+  },
+  "ruppel-r": {
+   "name": "Richard Ruppel",
+   "slug": "richard-ruppel",
+   "credited": "R. Ruppel",
+   "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "salakhutdinov-r": {
+   "name": "Ruslan Salakhutdinov",
+   "slug": "ruslan-salakhutdinov",
+   "credited": "R. Salakhutdinov",
+   "source": "https://arxiv.org/abs/1506.02617",
+   "bio": "Carnegie Mellon machine-learning professor; co-author of Path-SGD.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Ruslan_Salakhutdinov",
+   "photo": {
+    "file": "Russ Salakhutdinov.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Russ_Salakhutdinov.jpg",
+    "author": "Steve Jurvetson",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "focus": {
+     "x": 0.5,
+     "y": 0.33,
+     "zoom": 1.5
+    }
+   }
+  },
+  "schmidt-r": {
+   "name": "Robin Schmidt",
+   "slug": "robin-schmidt",
+   "credited": "R. Schmidt",
+   "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "shlens-j": {
+   "name": "Jonathon Shlens",
+   "slug": "jonathon-shlens",
+   "credited": "J. Shlens",
+   "source": "https://arxiv.org/abs/1511.05641"
+  },
+  "singh-g": {
+   "name": "Gagandeep Singh",
+   "slug": "gagandeep-singh",
+   "credited": "G. Singh",
+   "source": "https://doi.org/10.1145/3290354"
+  },
+  "smith-je": {
+   "name": "James E. Smith",
+   "slug": "james-e-smith",
+   "credited": "J. E. Smith",
+   "source": "https://doi.org/10.1287/mnsc.1050.0451"
+  },
+  "song-z": {
+   "name": "Zhao Song",
+   "slug": "zhao-song",
+   "credited": "Z. Song",
+   "source": "https://proceedings.mlr.press/v80/weng18a.html"
+  },
+  "srebro-n": {
+   "name": "Nathan Srebro",
+   "slug": "nathan-srebro",
+   "credited": "N. Srebro",
+   "source": "https://arxiv.org/abs/1506.02617"
+  },
+  "stafford-d": {
+   "name": "David Stafford",
+   "slug": "david-stafford",
+   "credited": "D. Stafford",
+   "source": "http://zimbry.blogspot.com/2011/09/better-bit-mixing-improving-on.html"
+  },
+  "stanforth-r": {
+   "name": "Robert Stanforth",
+   "slug": "robert-stanforth",
+   "credited": "R. Stanforth",
+   "source": "https://arxiv.org/abs/1810.12715"
+  },
+  "steele-gl": {
+   "name": "Guy L. Steele Jr.",
+   "slug": "guy-l-steele-jr",
+   "credited": "G. L. Steele",
+   "source": "https://en.wikipedia.org/wiki/Guy_L._Steele_Jr.",
+   "bio": "Language designer (Scheme, Common Lisp, the Java spec); co-author of the SplitMix generator (2014).",
+   "wikipedia": "https://en.wikipedia.org/wiki/Guy_L._Steele_Jr.",
+   "photo": {
+    "file": "Guy Steele.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Guy_Steele.jpg",
+    "author": "George Ruban",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "focus": {
+     "x": 0.5,
+     "y": 0.28,
+     "zoom": 1.4
+    }
+   }
+  },
+  "stornetta-ws": {
+   "name": "W. Scott Stornetta",
+   "slug": "w-scott-stornetta",
+   "credited": "W. S. Stornetta",
+   "source": "https://doi.org/10.1007/BF00196791",
+   "bio": "Physicist and co-author of the 1991 time-stamping paper.",
+   "wikipedia": "https://en.wikipedia.org/wiki/W._Scott_Stornetta"
+  },
+  "sun-x": {
+   "name": "Xu-Sheng Sun",
+   "slug": "xu-sheng-sun",
+   "credited": "X. Sun",
+   "source": "https://doi.org/10.1109/TIT.2005.859246"
+  },
+  "sunaga-t": {
+   "name": "Teruo Sunaga",
+   "slug": "teruo-sunaga",
+   "credited": "T. Sunaga",
+   "source": "https://en.wikipedia.org/wiki/Interval_arithmetic",
+   "bio": "Japanese mathematician whose 1958 interval algebra came before Moore's Interval Analysis."
+  },
+  "sussmann-hj": {
+   "name": "Héctor J. Sussmann",
+   "slug": "hector-j-sussmann",
+   "credited": "H. J. Sussmann",
+   "source": "https://doi.org/10.1016/S0893-6080(05)80037-1"
+  },
+  "takehi-r": {
+   "name": "Rikiya Takehi",
+   "slug": "rikiya-takehi",
+   "credited": "R. Takehi",
+   "source": "https://rikiyat.github.io/blog/weight-space-programming/"
+  },
+  "tang-m": {
+   "name": "Matthew Tang",
+   "slug": "matthew-tang",
+   "credited": "M. Tang",
+   "source": "https://arxiv.org/abs/1712.05877"
+  },
+  "tedrake-r": {
+   "name": "Russ Tedrake",
+   "slug": "russ-tedrake",
+   "credited": "R. Tedrake",
+   "source": "https://arxiv.org/abs/1711.07356"
+  },
+  "teoh-j": {
+   "name": "Jayden Teoh",
+   "slug": "jayden-teoh",
+   "credited": "J. Teoh",
+   "source": "https://rikiyat.github.io/blog/weight-space-programming/"
+  },
+  "tjeng-v": {
+   "name": "Vincent Tjeng",
+   "slug": "vincent-tjeng",
+   "credited": "V. Tjeng",
+   "source": "https://arxiv.org/abs/1711.07356"
+  },
+  "torr-phs": {
+   "name": "Philip Torr",
+   "slug": "philip-torr",
+   "credited": "P. H. S. Torr",
+   "source": "https://en.wikipedia.org/wiki/Philip_Torr",
+   "bio": "Oxford professor of machine learning and computer vision.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Philip_Torr",
+   "photo": {
+    "file": "Philip torr.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Philip_torr.jpg",
+    "author": "Kevinssy",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "focus": {
+     "x": 0.5,
+     "y": 0.22,
+     "zoom": 1.7
+    }
+   }
+  },
+  "turkaslan-i": {
+   "name": "Ilker Turkaslan",
+   "slug": "ilker-turkaslan",
+   "credited": "I. Turkaslan",
+   "source": "https://arxiv.org/abs/1711.00455"
+  },
+  "uesato-j": {
+   "name": "Jonathan Uesato",
+   "slug": "jonathan-uesato",
+   "credited": "J. Uesato",
+   "source": "https://arxiv.org/abs/1810.12715"
+  },
+  "varam-d": {
+   "name": "Dara Varam",
+   "slug": "dara-varam",
+   "credited": "D. Varam",
+   "source": "https://arxiv.org/abs/2611.13758"
+  },
+  "vechev-m": {
+   "name": "Martin Vechev",
+   "slug": "martin-vechev",
+   "credited": "M. Vechev",
+   "source": "https://doi.org/10.1145/3290354",
+   "bio": "ETH Zurich professor leading the SRI Lab (programming languages, machine learning, security).",
+   "wikipedia": "https://en.wikipedia.org/wiki/Martin_Vechev",
+   "photo": {
+    "file": "MartinVechev.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:MartinVechev.jpg",
+    "author": "Iapavlo",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "focus": {
+     "x": 0.5,
+     "y": 0.25,
+     "zoom": 1
+    }
+   }
+  },
+  "vo-p": {
+   "name": "Phong Vo",
+   "slug": "phong-vo",
+   "credited": "P. Vo",
+   "source": "http://www.isthe.com/chongo/tech/comp/fnv/index.html"
+  },
+  "vogel-claussen-j": {
+   "name": "Jens Vogel-Claussen",
+   "slug": "jens-vogel-claussen",
+   "credited": "J. Vogel-Claussen",
+   "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "wang-s": {
+   "name": "Shu-Ning Wang",
+   "slug": "shu-ning-wang",
+   "credited": "S. Wang",
+   "source": "https://doi.org/10.1109/TIT.2005.859246"
+  },
+  "weng-tw": {
+   "name": "Tsui-Wei Weng",
+   "slug": "tsui-wei-weng",
+   "credited": "T.-W. Weng",
+   "source": "https://arxiv.org/abs/1811.00866"
+  },
+  "wiener-y": {
+   "name": "Yair Wiener",
+   "slug": "yair-wiener",
+   "credited": "Y. Wiener",
+   "source": "https://jmlr.org/papers/v11/el-yaniv10a.html"
+  },
+  "williams-rj": {
+   "name": "Ronald J. Williams",
+   "slug": "ronald-j-williams",
+   "credited": "R. J. Williams",
+   "source": "https://en.wikipedia.org/wiki/Ronald_J._Williams",
+   "bio": "Northeastern University neural-network pioneer and co-author of the 1986 backpropagation paper (died 2024).",
+   "wikipedia": "https://en.wikipedia.org/wiki/Ronald_J._Williams"
+  },
+  "winkler-rl": {
+   "name": "Robert L. Winkler",
+   "slug": "robert-l-winkler",
+   "credited": "R. L. Winkler",
+   "source": "https://doi.org/10.1287/mnsc.1050.0451"
+  },
+  "wong-e": {
+   "name": "Eric Wong",
+   "slug": "eric-wong",
+   "credited": "E. Wong",
+   "source": "https://proceedings.mlr.press/v80/wong18a.html"
+  },
+  "xiao-k": {
+   "name": "Kai Xiao",
+   "slug": "kai-xiao",
+   "credited": "K. Xiao",
+   "source": "https://arxiv.org/abs/1711.07356"
+  },
+  "young-rc": {
+   "name": "Rosalind Tanner",
+   "slug": "rosalind-tanner",
+   "credited": "R. C. Young",
+   "also": "Published as R. C. Young",
+   "source": "https://en.wikipedia.org/wiki/Rosalind_Tanner",
+   "bio": "Mathematician and historian of mathematics, Cambridge-trained, who published as R. C. Young; her 1931 paper is cited as an early precursor of interval arithmetic. She taught at Imperial College until 1967.",
+   "wikipedia": "https://en.wikipedia.org/wiki/Rosalind_Tanner",
+   "photo": {
+    "file": "Young Skewes Schieldrop Tricomi Cartwright Zurich1932.tif",
+    "page": "https://commons.wikimedia.org/wiki/File:Young_Skewes_Schieldrop_Tricomi_Cartwright_Zurich1932.tif",
+    "author": "Johannes Meiner, 1932 (ETH Library Zurich)",
+    "license": "Public domain",
+    "licenseUrl": null,
+    "focus": {
+     "x": 0.126,
+     "y": 0.11,
+     "zoom": 5
+    }
+   }
+  },
+  "zhang-a": {
+   "name": "Alex Zhang",
+   "slug": "alex-zhang",
+   "credited": "A. Zhang",
+   "source": "https://rikiyat.github.io/blog/weight-space-programming/"
+  },
+  "zhang-h": {
+   "name": "Huan Zhang",
+   "slug": "huan-zhang",
+   "credited": "H. Zhang",
+   "source": "https://proceedings.mlr.press/v80/weng18a.html"
+  },
+  "zhu-m": {
+   "name": "Menglong Zhu",
+   "slug": "menglong-zhu",
+   "credited": "M. Zhu",
+   "source": "https://arxiv.org/abs/1712.05877"
+  }
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "about": "What each figure's picture was drawn from: the Commons file and the first 16 hex of the sha256 of the copy read. Written by tools/figures.mjs.",
+ "size": [
+  384,
+  288
+ ],
+ "figures": {
+  "interval-product": {
+   "file": "Interval multiplication.png",
+   "drawn": "1f385babd8e7881f"
+  },
+  "outward-rounding": {
+   "file": "Illustration of outward rounding.png",
+   "drawn": "4ff9bcc48af1f0cb"
+  },
+  "artificial-neuron": {
+   "file": "Artificial neuron structure.svg",
+   "drawn": "2cdcb7e9ec1f08b2"
+  },
+  "mark-i-perceptron": {
+   "file": "Mark I Perceptron, Figure 2 of operator's manual.png",
+   "drawn": "92889686f61226b4"
+  },
+  "two-input-network": {
+   "file": "A simple neural network with two input units and one output unit.png",
+   "drawn": "6f5e08056dc445a8"
+  },
+  "linked-timestamps": {
+   "file": "Hashlink timestamping.svg",
+   "drawn": "57c5b2a662f37d52"
+  },
+  "tanh-odd": {
+   "file": "Sinh cosh tanh.svg",
+   "drawn": "c08a7fb57b3d931d"
+  },
+  "piecewise-2d": {
+   "file": "Piecewise linear function2D.svg",
+   "drawn": "0c6ba122d025cdd3"
+  },
+  "piecewise-1d": {
+   "file": "Piecewise linear function.svg",
+   "drawn": "cbd237421d5b2508"
+  },
+  "auction-room": {
+   "file": "Microcosm of London Plate 006 - Auction Room, Christie's (colour).jpg",
+   "drawn": "62641faf0414092b"
+  },
+  "quantized-signal": {
+   "file": "3-bit resolution analog comparison.png",
+   "drawn": "a66e3e7bd40cc4de"
+  }
+ }
+}

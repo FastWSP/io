@@ -1,6 +1,6 @@
 // fastwsp.com's frame and its helpers, shared by tools/pages.mjs (which writes the pages made from the library) and
 // vite.config.js (which puts the same head, header and footer round every page, written or made).
-import { tex } from "./tex.mjs";
+import { texTerms } from "./tex.mjs";
 import { TILE, tileOf } from "./tiles.mjs";
 
 export const SITE = {
@@ -69,7 +69,7 @@ export function md(text, { inline = false } = {}) {
     if (l === "rust") body = body.split("\n").filter((x) => !/^\s*#(?: |$)/.test(x)).join("\n");
     held.push(`<div class="snip" data-lang="${l}"><div class="snip-bar"><span>${SNIP_NAME[l] || l}</span></div><pre><code>${highlight(body.replace(/\s+$/, ""), l)}</code></pre></div>`);
     return `\n\n\u0000${held.length - 1}\u0000\n\n`;
-  }).replace(/\$\$([\s\S]+?)\$\$/g, (m, f) => { held.push(`<div class="tex">${tex(f)}</div>`); return `\n\n\u0000${held.length - 1}\u0000\n\n`; });
+  }).replace(/\$\$([\s\S]+?)\$\$/g, (m, f) => { held.push(`<div class="tex">${texTerms(f)}</div>`); return `\n\n\u0000${held.length - 1}\u0000\n\n`; });
   const out = [];
   for (const block of text.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean)) {
     const h = /^\u0000(\d+)\u0000$/.exec(block);

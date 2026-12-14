@@ -6,8 +6,11 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { tex } from "./tex.mjs";
 import { SITE, esc, slug, cap, md, plain, named, personId, crumbs, crumbsLd, meta, highlight, words, said } from "./site.mjs";
 import { playgrounds } from "./playgrounds.mjs";
+import { portraitOf } from "./portraits.mjs";
+import { FIGURE, figureOf } from "./figures.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const L = JSON.parse(readFileSync(join(root, "src/data/library.json"), "utf8"));
@@ -119,6 +122,49 @@ const playOf = (c) => {
 };
 const anchorText = (a) => a.split(", ").map((x) => x.replace(/^ext (.*)$/, "an extension of §$1").replace(/^(\d[\d.]*)$/, "§$1").replace(/^P(\d)$/, "problem P$1")).join(", ");
 const chapterOf = (a) => { const m = a.match(/(?:^|\s)(\d+)(?:\.|$|,)/); return m ? +m[1] : null; };
+
+// ---------------------------------------------------------------- an algorithm's rule, typeset
+// src/data/formulas.json: each line in TeX, rendered to MathML here (tools/tex.mjs, as the docs' own formulas are), so a
+// page carries the mathematics itself and no script or style draws it; and beside it the documentation's own words,
+// which must be the documentation's, word for word
+const F = JSON.parse(readFileSync(join(root, "src/data/formulas.json"), "utf8")).formulas;
+const flat = (s) => s.replace(/\s+/g, " ");
+const mathml = (src) => {
+  const h = tex(src);
+  if (/<mtext>\\/.test(h)) throw new Error(`${src}: tools/tex.mjs does not read ${h.match(/<mtext>(\\[^<]*)/)[1]}`);
+  return h;
+};
+for (const [code, f] of Object.entries(F)) {
+  const c = byCode[code];
+  if (!c) throw new Error(`src/data/formulas.json has ${code}, which fastwsp ${V} does not`);
+  const docs = flat(c.docs.map((d) => d.doc || "").join("\n\n"));
+  for (const s of f.says) if (!docs.includes(flat(s))) throw new Error(`${code}: the documentation no longer says "${s.slice(0, 60)}"`);
+}
+const formulaOf = (c) => { const f = F[c.code]; return f ? `<figure class="formula-box" aria-labelledby="formula-${slug(c.code)}">
+      <div class="f-math">${f.math.map((m) => `<div class="f-line"><div class="f-m">${mathml(m.tex)}</div><span class="f-is">${esc(m.is)}</span></div>`).join("")}</div>
+      <div class="f-plain"><p class="f-k">As the library's documentation writes it</p>${f.says.map((s) => (s.startsWith("```") ? `<pre class="f-pre"><code>${esc(s.replace(/^```[a-z]*\n|\n?```$/g, ""))}</code></pre>` : `<p>${md(s, { inline: true })}</p>`)).join("")}</div>
+      <figcaption id="formula-${slug(c.code)}">The rule, typeset: read from the documentation and the library's source.</figcaption>
+    </figure>` : ""; };
+
+// ---------------------------------------------------------------- a figure beside a credited work
+// src/data/figures.json: a picture from Wikimedia Commons that shows a work's own idea, drawn by tools/figures.mjs, shown
+// beside the work on the page of each algorithm credited with it, with its author, licence and source
+const FIG = JSON.parse(readFileSync(join(root, "src/data/figures.json"), "utf8")).figures;
+const FIG_DRAWN = JSON.parse(readFileSync(join(root, "src/data/figures.drawn.json"), "utf8")).figures;
+const figureByWork = new Map();
+for (const [key, f] of Object.entries(FIG)) {
+  const w = L.works.find((x) => x.title === f.work);
+  if (!w || !w.credited.length) throw new Error(`src/data/figures.json: ${key} is for "${f.work}", which no algorithm is credited with`);
+  if (figureByWork.has(w)) throw new Error(`src/data/figures.json: "${f.work}" has two figures`);
+  if (!FIG_DRAWN[key] || FIG_DRAWN[key].file !== f.file) throw new Error(`${key} is not drawn from ${f.file}: npm run figures`);
+  figureByWork.set(w, { key, ...f });
+}
+// the picture floats beside the work's credit, and its caption and credit close the credit's text as a line of its own,
+// so the words run as tall as the picture rather than a narrow caption under it standing taller than the words
+const figureImg = (w) => { const f = figureByWork.get(w); return f ? `<a class="work-fig" href="${esc(f.page)}" rel="noopener"><img src="${figureOf(f.key)}" width="${FIGURE.w / 2}" height="${FIGURE.h / 2}" alt="${esc(f.caption)}" loading="lazy" decoding="async"></a>` : ""; };
+const figureCap = (w) => { const f = figureByWork.get(w); return f ? `<p class="fig-cap"><span class="fig-k">Pictured</span> ${esc(f.caption)}. <span class="fig-credit">${esc(f.author)}, ${f.licenseUrl ? `<a href="${esc(f.licenseUrl)}" rel="noopener license">${esc(f.license)}</a>` : esc(f.license)}, via <a href="${esc(f.page)}" rel="noopener">Wikimedia Commons</a></span></p>` : ""; };
+// the names a work credits, each linked to the person's page
+const namedLinks = (people) => { const n = people.map((p) => `<a href="/people/${PEOPLE[personId(p)].slug}/">${esc(`${p.given} ${p.family}`)}</a>`); return n.length < 2 ? n.join("") : `${n.slice(0, -1).join(", ")} &amp; ${n[n.length - 1]}`; };
 
 // ---------------------------------------------------------------- the page around a body
 const page = ({ path, title, description, type, ld = [], trail, section, body, bodyClass = "" }) => `<!doctype html>
@@ -235,6 +281,7 @@ ${switcher(c)}
   </section>` : ""}
   <section id="how" class="sec" aria-labelledby="how-h">
     <h2 id="how-h">How it works</h2>
+    ${formulaOf(c)}
     ${docs}
     ${moduleDoc ? `<details class="context"><summary>Its module, <code>${esc(c.stratum)}::${esc(c.module)}</code></summary>${md(moduleDoc)}</details>` : ""}
   </section>
@@ -249,10 +296,12 @@ ${switcher(c)}
   <section id="people" class="sec" aria-labelledby="people-h">
     <h2 id="people-h">${c.works.length ? "The people" : "Its origin"} <span class="sub">${RELATIONS[c.relation]}</span></h2>
     ${relationLine(c) ? `<p class="relation">${relationLine(c)}</p>` : ""}
-    ${works.length ? works.map((w) => `<div class="credit">
-      <p class="credit-who">${esc(named(w.people))} <span class="yr">${w.year}</span></p>
+    ${works.length ? works.map((w) => `<div class="credit${figureByWork.has(w) ? " has-fig" : ""}">
+      ${figureImg(w)}
+      <p class="credit-who">${namedLinks(w.people)} <span class="yr">${w.year}</span></p>
       <p class="credit-title">${w.link ? `<a href="${esc(w.link)}" rel="noopener">${esc(w.title)}</a>` : esc(w.title)}</p>
       ${w.note ? `<p class="credit-note">${md(w.note, { inline: true })}</p>` : ""}
+      ${figureCap(w)}
     </div>`).join("\n") : `<p>This method has no attributable origin: it was written for fastwsp, by ${esc(SITE.author.name)}, from the library's notebook. The credit for the field it serves goes to the people on <a href="/people/">the people page</a>.</p>`}
     ${c.credit && c.credit.includes("run backwards") ? `<p class="note">The library credits it as ${esc(c.credit)}.</p>` : ""}
   </section>
@@ -329,34 +378,124 @@ ${t.modules.map((m) => { const mine = list.filter((c) => c.module === m); return
 <nav class="prevnext" aria-label="Previous and next stratum">${before ? `<a rel="prev" href="/algorithms/${before.name}/"><span>Before</span>${before.name}</a>` : "<span></span>"}${after ? `<a rel="next" href="/algorithms/${after.name}/"><span>After</span>${after.name}</a>` : ""}</nav>`;
   write(path, page({ path, title: `${cap(t.name)}: ${t.question.replace(/\?$/, "")}? ${list.length} algorithms | ${SITE.name}`, description: `${t.question} The ${list.length} algorithms of fastwsp's ${t.name} stratum, with their people, guarantees and playgrounds.`, trail, section: "algorithms", body }));
 }
+// ---------------------------------------------------------------- the people: an index of the credited works, and a page for each person
+// who each credited person is beyond the initials the attributions give (src/data/people.json, edited by hand), with the
+// portrait tools/portraits.mjs cropped for those who have a photo. Every person a credited work names has an entry, and
+// every entry is named by a credited work, or nothing is built.
+const PEOPLE = JSON.parse(readFileSync(join(root, "src/data/people.json"), "utf8")).people;
+const DRAWN = JSON.parse(readFileSync(join(root, "src/data/portraits.json"), "utf8")).people;
+const CREDITED = L.works.filter((w) => w.credited.length).sort((a, b) => a.year - b.year || a.people[0].family.localeCompare(b.people[0].family));
+const who = new Map();   // personId -> the entry, with the credited works in the order of the timeline
+for (const w of CREDITED) for (const p of w.people) {
+  const id = personId(p), e = PEOPLE[id];
+  if (!e) throw new Error(`${p.given} ${p.family} (${w.title}) has no entry in src/data/people.json`);
+  if (!who.has(id)) who.set(id, { ...e, id, family: e.name.includes(p.family) ? p.family : null, works: [] });
+  if (!who.get(id).works.includes(w)) who.get(id).works.push(w);
+}
+for (const id of Object.keys(PEOPLE)) if (!who.has(id)) throw new Error(`src/data/people.json has ${id}, whom no credited work names`);
+const SLUGS = new Set();
+for (const q of who.values()) {
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(q.slug) || SLUGS.has(q.slug)) throw new Error(`${q.id}: the slug ${q.slug} is not one of its own`);
+  SLUGS.add(q.slug);
+  const d = DRAWN[q.slug];
+  if (q.photo && (!d || d.file !== q.photo.file || JSON.stringify(d.focus) !== JSON.stringify(q.photo.focus))) throw new Error(`${q.name}'s portrait is not drawn from ${q.photo.file} at its focus: npm run portraits`);
+  if (!q.photo && d) throw new Error(`${q.name} has a portrait and no photo: npm run portraits`);
+}
+const personOf = (p) => who.get(personId(p));
+// the family name the work credits, where the name shown has it ("Dominguez Aleixo"), or else the last word of the name
+const surname = (q) => q.family || q.name.replace(/,?\s+(Jr\.|Sr\.|II|III)$/, "").split(" ").pop();
+const initials = (q) => `${q.name[0]}${surname(q)[0]}`.toUpperCase();
+const face = (q, big = false) => q.photo
+  ? `<img class="face${big ? " big" : ""}" src="${portraitOf(q.slug, !big)}" width="${big ? 160 : 28}" height="${big ? 160 : 28}" alt="${big ? esc(q.name) : ""}"${big ? "" : ' loading="lazy"'} decoding="async">`
+  : `<span class="face mono${big ? " big" : ""}" aria-hidden="true">${esc(initials(q))}</span>`;
+const chip = (q) => `<a class="pchip" href="/people/${q.slug}/">${face(q)}<span>${esc(q.name)}</span></a>`;
+const algos = (w) => `<ul class="credit-algos">${w.credited.map((code) => `<li><a href="/algorithms/${slug(code)}/">${esc(name(byCode[code]))}</a><span class="sr">, WSPDS ${byCode[code].cds}</span>${pie(byCode[code].cds)}</li>`).join("")}</ul>`;
+const plainAnd = (s) => s.replace(/ & /g, " and ");
+const listed = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+const credit = (ph) => `Photo: ${esc(ph.author)}, ${ph.licenseUrl ? `<a href="${esc(ph.licenseUrl)}" rel="noopener license">${esc(ph.license)}</a>` : esc(ph.license)}, cropped, via <a href="${esc(ph.page)}" rel="noopener">Wikimedia Commons</a>`;
+const ORDER = [...who.values()];   // the timeline's order: by the year of the first credited work, then as the work names them
+const AZ = [...ORDER].sort((a, b) => surname(a).localeCompare(surname(b), "en") || a.name.localeCompare(b.name, "en"));
+
 function peoplePage() {
   const path = "/people/";
   const trail = [["FastWSP", "/"], ["People", path]];
-  const credited = L.works.filter((w) => w.credited.length).sort((a, b) => a.year - b.year || a.people[0].family.localeCompare(b.people[0].family));
+  const credited = CREDITED;
   const first = credited[0].year, last = credited[credited.length - 1].year;
   // the works the attributions list that no algorithm is credited with (and that are not a dataset named in passing),
   // under the attributions' own section names, word for word
   const more = L.works.filter((w) => !w.credited.length && !w.label);
   const sections = [...new Set(more.map((w) => w.section))];
+  const faces = ORDER.filter((q) => q.photo).length;
   const body = `<header class="page-head">
+  <p class="kicker">${who.size} people · ${credited.length} works · ${first} to ${last}</p>
   <h1>The people</h1>
-  <p class="lede">Weight-space programming rests on other people's work. Each algorithm of fastwsp names the credit it rests on; here is each of those works, from ${first} to ${last}, with what fastwsp takes from it and where you can play with it.</p>
+  <p class="lede">Weight-space programming rests on other people's work. Each algorithm of fastwsp names the credit it rests on; here is each of those works, from ${first} to ${last}, with what fastwsp takes from it and where you can play with it. Each person has a page of their own, with the work itself.</p>
+  <p class="note"><a href="#everyone">Everyone, A to Z</a> · ${faces} with a photo from Wikimedia Commons, credited on their page</p>
 </header>
 <ol class="timeline">
 ${credited.map((w) => `<li class="credit" id="${personId(w.people[0])}-${w.year}">
   <p class="yr">${w.year}</p>
   <div>
-    <p class="credit-who">${w.people.map((p) => `<span id="${personId(p)}-${w.year}-${w.people.indexOf(p)}">${esc(`${p.given} ${p.family}`)}</span>`).join(", ")}</p>
-    <p class="credit-title">${w.link ? `<a href="${esc(w.link)}" rel="noopener">${esc(w.title)}</a>` : esc(w.title)}</p>
+    <ul class="credit-people">${w.people.map((p, i) => `<li id="${personId(p)}-${w.year}-${i}">${chip(personOf(p))}</li>`).join("")}</ul>
+    <p class="credit-title">${esc(w.title)}</p>
     ${w.note ? `<p class="credit-note">${md(w.note, { inline: true })}</p>` : ""}
-    <ul class="credit-algos">${w.credited.map((code) => `<li><a href="/algorithms/${slug(code)}/">${esc(name(byCode[code]))}</a><span class="sr">, WSPDS ${byCode[code].cds}</span>${pie(byCode[code].cds)}</li>`).join("")}</ul>
+    ${algos(w)}
   </div>
 </li>`).join("\n")}
 </ol>
+<section class="sec" id="everyone" aria-labelledby="everyone-h">
+  <h2 id="everyone-h">Everyone, A to Z</h2>
+  <ul class="az">${AZ.map((q) => `<li>${chip(q)}</li>`).join("")}</ul>
+</section>
 ${sections.map((s) => `<section class="sec" aria-labelledby="${slug(s).replace(/[^a-z0-9]+/g, "-")}"><h2 id="${slug(s).replace(/[^a-z0-9]+/g, "-")}">${esc(s)}</h2>${more.filter((w) => w.section === s).map((w) => `<div class="credit"><p class="credit-who">${esc(named(w.people))} <span class="yr">${w.year}</span></p><p class="credit-title">${w.link ? `<a href="${esc(w.link)}" rel="noopener">${esc(w.title)}</a>` : esc(w.title)}</p>${w.note ? `<p class="credit-note">${md(w.note, { inline: true })}</p>` : ""}</div>`).join("")}</section>`).join("\n")}
 <p class="note">Every name here is credited in full in fastwsp's <a href="${SITE.repo}/blob/v${V}/ATTRIBUTIONS.md" rel="noopener">attributions</a>. If something of yours is used and not credited, or credited wrongly, <a href="${SITE.repo}/issues" rel="noopener">open an issue</a>.</p>`;
   write(path, page({ path, title: `The people behind weight-space programming, ${first} to ${last} | ${SITE.name}`, description: `The researchers whose credit fastwsp's algorithms rest on: McCulloch and Pitts, Land and Doig, Moore, Haber and Stornetta, Chen, Goodfellow and Shlens, and the weight-space programming papers of 2026.`, trail, section: "people", body,
-    ld: [{ "@context": "https://schema.org", "@type": "ItemList", name: "Works fastwsp rests on", itemListElement: credited.map((w, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "ScholarlyArticle", name: w.title, datePublished: String(w.year), ...(w.link ? { url: w.link } : {}), author: w.people.map((p) => ({ "@type": "Person", familyName: p.family, givenName: p.given })) } })) }] }));
+    ld: [{ "@context": "https://schema.org", "@type": "ItemList", name: "Works fastwsp rests on", itemListElement: credited.map((w, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "ScholarlyArticle", name: w.title, datePublished: String(w.year), ...(w.link ? { url: w.link } : {}), author: w.people.map((p) => ({ "@type": "Person", name: personOf(p).name, url: `${SITE.url}/people/${personOf(p).slug}/` })) } })) }] }));
+}
+
+function personPage(q, i) {
+  const path = `/people/${q.slug}/`;
+  const trail = [["FastWSP", "/"], ["People", "/people/"], [q.name, path]];
+  const before = ORDER[i - 1], after = ORDER[i + 1];
+  const years = [...new Set(q.works.map((w) => w.year))];
+  const codes = [...new Set(q.works.flatMap((w) => w.credited))];
+  const alsoWith = [...new Map(q.works.flatMap((w) => w.people.map(personOf)).filter((x) => x !== q).map((x) => [x.id, x])).values()];
+  const fromWiki = q.source && /wikipedia\.org/.test(q.source);
+  const said_ = `${esc(q.name)} is credited in fastwsp's attributions${q.credited !== q.name ? ` as ${esc(q.credited)}` : ""} for ${q.works.length === 1 ? `one work (${years[0]})` : `${q.works.length} works (${listed(years.map(String))})`}; ${codes.length === 1 ? "one algorithm rests" : `${codes.length} algorithms rest`} on ${q.works.length === 1 ? "it" : "them"}.`;
+  const body = `<header class="page-head person-head${q.photo ? "" : " no-photo"}">
+  ${q.photo ? `<figure class="portrait">${face(q, true)}<figcaption>${credit(q.photo)}</figcaption></figure>` : ""}
+  <div>
+    <p class="kicker">${q.also ? `${esc(q.also)} · ` : q.credited !== q.name ? `Credited as ${esc(q.credited)} · ` : ""}${years.join(", ")}</p>
+    <h1>${esc(q.name)}</h1>
+    ${q.bio ? `<p class="lede">${esc(q.bio)}</p>` : ""}
+    <p>${said_}</p>
+    ${q.wikipedia ? `<p class="person-links"><a href="${esc(q.wikipedia)}" rel="noopener">${esc(q.name)} on Wikipedia</a></p>` : ""}
+  </div>
+</header>
+<section class="sec" aria-labelledby="works-h">
+  <h2 id="works-h">${q.works.length === 1 ? "The work" : "The works"} <span class="sub">as fastwsp credits ${q.works.length === 1 ? "it" : "them"}</span></h2>
+  <ol class="timeline">
+  ${q.works.map((w) => { const others = w.people.map(personOf).filter((x) => x !== q); return `<li class="credit" id="${personId(w.people[0])}-${w.year}">
+    <p class="yr">${w.year}</p>
+    <div>
+      <p class="credit-title">${w.link ? `<a href="${esc(w.link)}" rel="noopener">${esc(w.title)}</a>` : esc(w.title)}</p>
+      ${others.length ? `<p class="credit-with">With</p><ul class="credit-people">${others.map((x) => `<li>${chip(x)}</li>`).join("")}</ul>` : ""}
+      ${w.note ? `<p class="credit-note">${md(w.note, { inline: true })}</p>` : ""}
+      ${algos(w)}
+    </div>
+  </li>`; }).join("\n  ")}
+  </ol>
+</section>
+<p class="note">${q.bio ? "The few words above are this site's own. " : ""}The name is read from ${q.source ? `<a href="${esc(q.source)}" rel="noopener">${fromWiki ? "Wikipedia" : "the work's own page"}</a>` : "the attributions"}${q.credited !== q.name ? `; the attributions give it as ${esc(q.credited)}` : ""}. Each work is on the <a href="/people/#${personId(q.works[0].people[0])}-${q.works[0].year}">timeline of the people</a>. If something here is wrong, <a href="${SITE.repo}/issues" rel="noopener">open an issue</a>.</p>
+<nav class="prevnext" aria-label="Previous and next person">${before ? `<a rel="prev" href="/people/${before.slug}/"><span>Before</span>${esc(before.name)}</a>` : "<span></span>"}${after ? `<a rel="next" href="/people/${after.slug}/"><span>After</span>${esc(after.name)}</a>` : ""}</nav>`;
+  const w0 = q.works[0];
+  const description = plainAnd(q.bio
+    ? `${q.name}: ${q.bio} Credited in fastwsp for ${w0.title} (${w0.year})${q.works.length > 1 ? ` and ${q.works.length - 1} more` : ""}.`
+    : `${q.name}${q.credited !== q.name ? `, credited as ${q.credited},` : ""} in fastwsp's attributions: ${w0.title} (${w0.year})${alsoWith.length ? `, with ${listed(alsoWith.slice(0, 3).map((x) => x.name))}${alsoWith.length > 3 ? " and others" : ""}` : ""}${q.works.length > 1 ? `, and ${q.works.length - 1} more` : ""}.`);
+  const person = { "@type": "Person", name: q.name, url: SITE.url + path, ...(q.credited !== q.name ? { alternateName: q.credited } : {}), ...(q.bio ? { description: q.bio } : {}), ...(q.wikipedia ? { sameAs: [q.wikipedia] } : {}),
+    ...(q.photo ? { image: { "@type": "ImageObject", contentUrl: SITE.url + portraitOf(q.slug), creditText: q.photo.author, ...(q.photo.licenseUrl ? { license: q.photo.licenseUrl } : {}), acquireLicensePage: q.photo.page } } : {}) };
+  write(path, page({ path, title: `${q.name}, ${years.join(" and ")}: the people of weight-space programming | ${SITE.name}`, description, type: "profile", trail, section: "people", body,
+    ld: [{ "@context": "https://schema.org", "@type": "ProfilePage", url: SITE.url + path, mainEntity: person }] }));
 }
 // ---------------------------------------------------------------- WSPDS: the public score, its method and its record
 function wspdsPage() {
@@ -536,6 +675,7 @@ indexPage();
 L.strata.forEach(stratumPage);
 caps.forEach(algorithmPage);
 peoplePage();
+ORDER.forEach(personPage);
 wspdsPage();
 licensesPage();
 notFound();
@@ -548,7 +688,7 @@ writeFileSync(join(root, "src/lab/registry.json"), JSON.stringify({ version: V, 
 writeFileSync(join(root, "src/lab/version.js"), `// written by tools/pages.mjs: the release of fastwsp this site pins\nexport const VERSION = ${JSON.stringify(V)};\n`);
 
 // for search engines and agents: every page in a sitemap, and the whole site in a few lines (llms.txt)
-const all = ["/", "/algorithms/", ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", "/notebook/", "/lab/", "/licenses/"];
+const all = ["/", "/algorithms/", ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/lab/", "/licenses/"];
 mkdirSync(join(root, "public"), { recursive: true });
 writeFileSync(join(root, "public/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map((p) => `  <url><loc>${SITE.url}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(root, "public/llms.txt"), `# ${SITE.name}: ${SITE.long}
@@ -560,12 +700,15 @@ Every algorithm has a page: what it does (from the library's own documentation),
 ## Pages
 - [All algorithms](${SITE.url}/algorithms/): the ${caps.length}, by stratum
 - [WSPDS](${SITE.url}/wspds/): the Weight-Space Programming Determinism Score of every algorithm, its method (WSPDS = G + K + C + S) and its record by release; data as [CSV](${SITE.url}/wspds/wspds-${V}.csv) and [JSON](${SITE.url}/wspds/wspds.json)
-- [The people](${SITE.url}/people/): the works the algorithms rest on, ${Math.min(...L.works.filter((w) => w.credited.length).map((w) => w.year))} to ${Math.max(...L.works.filter((w) => w.credited.length).map((w) => w.year))}
+- [The people](${SITE.url}/people/): the works the algorithms rest on, ${Math.min(...L.works.filter((w) => w.credited.length).map((w) => w.year))} to ${Math.max(...L.works.filter((w) => w.credited.length).map((w) => w.year))}, and a page for each of the ${who.size} people they credit
 - [The notebook](${SITE.url}/notebook/): the notebook's checks and repair puzzles, run in the browser
 - [The lab](${SITE.url}/lab/): a full-screen world with a place for each of several algorithms
 - [Licences](${SITE.url}/licenses/): the licences and notices of what the site serves
 - [Source of the library](${SITE.repo})
 - [Source of this site](${SITE.site})
+
+## People
+${AZ.map((q) => `- [${q.name}](${SITE.url}/people/${q.slug}/)${q.credited !== q.name ? ` (credited as ${q.credited})` : ""}: ${q.works.map((w) => `${w.title} (${w.year})`).join("; ")}${q.bio ? `. ${q.bio}` : ""}`).join("\n")}
 
 ## Algorithms
 ${L.strata.map((t) => `### ${t.name}: ${t.question}\n${caps.filter((c) => c.stratum === t.name).map((c) => `- [${name(c)}](${SITE.url}/algorithms/${slug(c.code)}/) (${c.code}, WSPDS ${c.cds} ${c.band}${c.credit ? `; ${c.credit}` : ""}): ${describe(c).replace(/\s*After .*$/, "")}${c.relation === "own" ? "" : ` It computes ${c.method}${c.relation === "extended" ? `, with a departure: ${c.departure.replace(/\.$/, "")}` : ", as published"}.`}`).join("\n")}`).join("\n\n")}

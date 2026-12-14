@@ -329,8 +329,11 @@ html:root[data-theme="dark"] .sw li a[aria-current="page"] .pie .pie-f { fill: v
 .snip { margin: 12px 0; border-radius: 10px; background: var(--card); border: 1px solid var(--rule); overflow: hidden; }
 .snip-bar { display: flex; align-items: center; min-height: 34px; padding: 3px 6px 3px 14px; border-bottom: 1px solid var(--rule); background: var(--bg2); }
 .snip-bar span { font: 600 12px var(--sans); letter-spacing: 0.04em; color: var(--label); }
-.tex { margin: 12px 0; overflow-x: auto; font-size: 1.08em; color: var(--fg); }
-.tex math { font-size: 1.1em; }
+/* the room above and below is where a formula's glyphs can reach past its line: a box that scrolls sideways clips
+   what reaches out of it, so it holds that room inside, and a negative margin gives the space back */
+.tex { margin: calc(12px - 0.4em) 0; overflow-x: auto; overflow-y: hidden; padding: 0.45em 0; text-align: center; font-size: 1.08em; color: var(--fg); }
+/* laid out as wide as the formula, not the block, so a formula too wide for its place can be measured and set smaller */
+.tex math { display: inline math; math-style: normal; font-size: 1.1em; }
 .tk-c { color: var(--dim); font-style: italic; } .tk-s { color: var(--good); } .tk-k { color: var(--accent); } .tk-n { color: var(--proof); }
 html:root[data-theme="dark"] .tk-n { color: #9fb7c9; }
 .copy { margin-left: auto; font: 600 12px var(--sans); color: var(--label); background: var(--bg2); border: 1px solid var(--rule); border-radius: 6px; padding: 4px 8px; cursor: pointer; }
@@ -345,14 +348,63 @@ html:root[data-theme="dark"] .tk-n { color: #9fb7c9; }
 .prevnext a span { font: 600 12px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
 .prevnext a:hover { color: var(--accent); }
 
+/* a figure beside a credited work: a small picture from Wikimedia Commons, credited under it */
+/* a work's picture beside its credit, and its caption closing the credit's words, so the two stand about as tall */
+.work-fig { float: right; width: 192px; margin: 4px 0 8px 24px; }
+.work-fig img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--rule2); background: #fff; }
+.work-fig:hover img { border-color: var(--accent); }
+/* drawn on white, as each file is: a little dimmer on the dark page, so it does not glare */
+html:root[data-theme="dark"] .work-fig img { filter: brightness(0.86); }
+.fig-cap { margin-top: 8px; font-size: 12.5px; line-height: 1.45; color: var(--label); max-width: 780px; }
+.fig-cap a { color: var(--label); }
+.fig-k { margin-right: 6px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.has-fig::after { content: ""; display: block; clear: both; }
+
+/* an algorithm's rule: typeset (MathML, made when the site is built) beside the documentation's own plain text */
+.formula-box { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 0; margin: 4px 0 24px; border: 1px solid var(--rule2); border-radius: 14px; background: var(--card); overflow: hidden; }
+.f-math { padding: 16px 22px; display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+.f-line { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.f-m { overflow-x: auto; overflow-y: hidden; padding: 0.6em 0; margin: -0.5em 0; }
+.f-m math { display: inline math; math-style: normal; font-size: 1.5em; color: var(--fg); }
+.f-is { font-size: 12.5px; color: var(--label); }
+.f-plain { padding: 16px 20px; border-left: 1px solid var(--rule); background: var(--wash); font-size: 14px; color: var(--body); }
+.f-plain p { margin: 0 0 8px; }
+.f-plain pre { margin: 0 0 10px; padding: 6px 8px; font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; background: var(--code-bg); color: var(--fg); border-radius: 4px; }
+.f-k { font: 600 11.5px/1.2 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--label); }
+.formula-box figcaption { grid-column: 1 / -1; padding: 8px 22px; border-top: 1px solid var(--rule); font-size: 12.5px; color: var(--label); }
+
 /* the people page: a timeline */
 .timeline { list-style: none; margin: 0; padding: 0; }
 .timeline > li { display: grid; grid-template-columns: 88px 1fr; gap: 18px; padding: 18px 0; border-top: 1px solid var(--rule); scroll-margin-top: 80px; }
 .timeline > li:target { background: var(--wash); border-radius: 10px; }
 .timeline .yr { font: 500 26px/1.1 var(--display); color: var(--accent); margin: 0; }
 .credit-algos { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.credit-algos a { display: inline-flex; white-space: nowrap; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--rule2); text-decoration: none; font-size: 14px; font-weight: 600; }
+.credit-algos li { max-width: 100%; }
+.credit-algos a { display: inline-flex; max-width: 100%; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--rule2); text-decoration: none; font-size: 14px; font-weight: 600; }
 .credit-algos .pie { margin-left: 6px; vertical-align: -1px; }
+.credit-people { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+/* a chip's own box, so one that begins with a photo sits on no text baseline and its row is no taller than the rest */
+.credit-people > li, .az > li { display: flex; }
+.credit-people > li { scroll-margin-top: 80px; }
+.credit-people > li:target .pchip { border-color: var(--accent); background: var(--wash); }
+.credit-with { font-size: 13px; color: var(--label); margin: 2px 0 6px; }
+/* a person, as a chip: a face (a portrait, or their initials) and the name */
+.pchip { display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px 3px 3px; border-radius: 999px; border: 1px solid var(--rule2); background: var(--card); color: var(--fg); text-decoration: none; font: 500 15px/1.2 var(--display); }
+.pchip:hover { border-color: var(--accent); color: var(--accent); }
+.face { display: inline-block; flex: none; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--bg2); }
+.face.mono { display: inline-grid; place-items: center; font: 600 11px/1 var(--sans); letter-spacing: 0.02em; color: var(--label); background: var(--bg2); border: 1px solid var(--rule); box-sizing: border-box; }
+.face.big { width: 160px; height: 160px; border-radius: 22px; }
+.az { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+/* a person's page: the portrait beside the name */
+.person-head { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 0 28px; align-items: start; }
+/* with no photo, no stand-in: the name and the words have the width */
+.person-head.no-photo { grid-template-columns: minmax(0, 1fr); }
+.person-head h1 { margin-bottom: 8px; }
+.person-head .lede { margin-bottom: 10px; }
+.portrait { margin: 6px 0 0; }
+.portrait figcaption { margin-top: 8px; font-size: 11.5px; line-height: 1.4; color: var(--label); }
+.portrait figcaption a { color: var(--label); }
+.person-links a { font-weight: 600; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ── the home page ── */
@@ -427,6 +479,14 @@ html:root[data-theme="dark"] .place-tile .tile-dark { display: block; }
   .examples > li { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .parts-grid { grid-template-columns: minmax(0, 1fr); }
   .timeline > li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .person-head { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .formula-box { grid-template-columns: minmax(0, 1fr); }
+  .work-fig { width: 128px; margin-left: 14px; }
+  .f-plain { border-left: 0; border-top: 1px solid var(--rule); }
+  .f-math { padding: 16px; }
+  .f-m math { font-size: 1.12em; }
+  .portrait { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: end; }
+  .face.big { width: 112px; height: 112px; border-radius: 18px; }
   .lede { font-size: 17px; }
 }
 

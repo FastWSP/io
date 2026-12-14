@@ -1,0 +1,104 @@
+{
+  "about": "A figure beside a credited work, where Wikimedia Commons has one that shows the work's own idea: the work (its title in the attributions, word for word), the Commons file, its author and licence, and a caption in this site's words. Only files Commons hosts under public domain, CC0 or CC BY / BY-SA, with no deletion or copyright-problem category. Edited by hand; tools/figures.mjs draws each into a small picture, and the pages credit it where it is shown.",
+  "figures": {
+    "interval-product": {
+      "work": "The algebra of many-valued quantities",
+      "file": "Interval multiplication.png",
+      "page": "https://commons.wikimedia.org/wiki/File:Interval_multiplication.png",
+      "author": "Sopoforic",
+      "license": "Public domain",
+      "licenseUrl": null,
+      "caption": "The product of two intervals: every product of a point of one and a point of the other"
+    },
+    "outward-rounding": {
+      "work": "Interval Analysis",
+      "file": "Illustration of outward rounding.png",
+      "page": "https://commons.wikimedia.org/wiki/File:Illustration_of_outward_rounding.png",
+      "author": "Sopoforic",
+      "license": "Public domain",
+      "licenseUrl": null,
+      "caption": "Outward rounding: each end of an interval moves out to the next float, so the true value stays inside"
+    },
+    "artificial-neuron": {
+      "work": "A logical calculus of the ideas immanent in nervous activity",
+      "file": "Artificial neuron structure.svg",
+      "page": "https://commons.wikimedia.org/wiki/File:Artificial_neuron_structure.svg",
+      "author": "Funcs",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "caption": "An artificial neuron: weighted inputs, their sum, and a threshold"
+    },
+    "mark-i-perceptron": {
+      "work": "Perceptrons: An Introduction to Computational Geometry",
+      "file": "Mark I Perceptron, Figure 2 of operator's manual.png",
+      "page": "https://commons.wikimedia.org/wiki/File:Mark_I_Perceptron,_Figure_2_of_operator%27s_manual.png",
+      "author": "John C. Hay and Albert E. Murray, 1960",
+      "license": "Public domain",
+      "licenseUrl": null,
+      "caption": "The Mark I Perceptron, from its 1960 operator's manual"
+    },
+    "two-input-network": {
+      "work": "Learning internal representations by error propagation",
+      "file": "A simple neural network with two input units and one output unit.png",
+      "page": "https://commons.wikimedia.org/wiki/File:A_simple_neural_network_with_two_input_units_and_one_output_unit.png",
+      "author": "AI456",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "caption": "Two input units, two weights, one output unit"
+    },
+    "linked-timestamps": {
+      "work": "How to time-stamp a digital document",
+      "file": "Hashlink timestamping.svg",
+      "page": "https://commons.wikimedia.org/wiki/File:Hashlink_timestamping.svg",
+      "author": "RistoLaanoja",
+      "license": "Public domain",
+      "licenseUrl": null,
+      "caption": "Linked time-stamping: each stamp carries the hash of the one before it"
+    },
+    "tanh-odd": {
+      "work": "Uniqueness of the weights for minimal feedforward nets with a given input-output map",
+      "file": "Sinh cosh tanh.svg",
+      "page": "https://commons.wikimedia.org/wiki/File:Sinh_cosh_tanh.svg",
+      "author": "Fylwind",
+      "license": "Public domain",
+      "licenseUrl": null,
+      "caption": "sinh, cosh and tanh: tanh is odd, so flipping the signs around a tanh unit keeps the function"
+    },
+    "piecewise-2d": {
+      "work": "Generalization of hinging hyperplanes",
+      "file": "Piecewise linear function2D.svg",
+      "page": "https://commons.wikimedia.org/wiki/File:Piecewise_linear_function2D.svg",
+      "author": "Oleg Alexandrov",
+      "license": "Public domain",
+      "licenseUrl": null,
+      "caption": "A piecewise-linear function of two variables, flat on each triangle"
+    },
+    "piecewise-1d": {
+      "work": "Understanding Deep Neural Networks with Rectified Linear Units",
+      "file": "Piecewise linear function.svg",
+      "page": "https://commons.wikimedia.org/wiki/File:Piecewise_linear_function.svg",
+      "author": "Krishnavedala",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "caption": "A piecewise-linear function of one variable, the kind a ReLU network computes"
+    },
+    "auction-room": {
+      "work": "The optimizer's curse: Skepticism and postdecision surprise in decision analysis",
+      "file": "Microcosm of London Plate 006 - Auction Room, Christie's (colour).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Microcosm_of_London_Plate_006_-_Auction_Room,_Christie%27s_(colour).jpg",
+      "author": "Thomas Rowlandson and Augustus Pugin, 1808",
+      "license": "Public domain",
+      "licenseUrl": null,
+      "caption": "Christie's auction room, 1808: the winner's curse is the optimizer's curse at an auction"
+    },
+    "quantized-signal": {
+      "work": "Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference",
+      "file": "3-bit resolution analog comparison.png",
+      "page": "https://commons.wikimedia.org/wiki/File:3-bit_resolution_analog_comparison.png",
+      "author": "Hyacinth",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "caption": "A wave quantized to eight levels, three bits"
+    }
+  }
+}

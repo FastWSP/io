@@ -1,13 +1,29 @@
 // The library's doc comments write their formulas in TeX, between $$ and $$. Browsers draw MathML themselves, so the
 // build turns each formula into MathML here: nothing is loaded from another site, and nothing runs on the page. Only
-// what the docs use is read: groups, ^ and _, \frac, sums with limits, text and upright names, Greek, accents,
-// delimiters and spacing. Anything else is written as it stands, so a new command shows rather than vanishes.
+// what the docs and src/data/formulas.json use is read: groups, ^ and _, \frac, sums and max with limits, text and
+// upright names, Greek, accents, delimiters and spacing. Anything else is written as it stands, so a new command shows
+// rather than vanishes.
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const GREEK = { alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ε", eta: "η", theta: "θ", lambda: "λ", mu: "μ", rho: "ρ", sigma: "σ", tau: "τ", phi: "φ", chi: "χ", omega: "ω", Delta: "Δ", Gamma: "Γ", Theta: "Θ", Lambda: "Λ", Sigma: "Σ", Phi: "Φ", Omega: "Ω", ell: "ℓ" };
-const OPS = { cdot: "·", in: "∈", neq: "≠", oplus: "⊕", times: "×", le: "≤", leq: "≤", ge: "≥", geq: "≥", to: "→", mapsto: "↦", pm: "±", infty: "∞", approx: "≈", subseteq: "⊆", cup: "∪", cap: "∩", forall: "∀", exists: "∃", top: "⊤", bmod: "mod", "#": "#", "{": "{", "}": "}", lvert: "|", rvert: "|", lVert: "‖", rVert: "‖", vert: "|", Vert: "‖", langle: "⟨", rangle: "⟩", ldots: "…", dots: "…", cdots: "⋯" };
+const OPS = { cdot: "·", in: "∈", neq: "≠", oplus: "⊕", times: "×", le: "≤", leq: "≤", ge: "≥", geq: "≥", to: "→", mapsto: "↦", pm: "±", infty: "∞", approx: "≈", subseteq: "⊆", cup: "∪", cap: "∩", forall: "∀", exists: "∃", top: "⊤", bmod: "mod", "#": "#", "{": "{", "}": "}", lvert: "|", rvert: "|", lVert: "‖", rVert: "‖", vert: "|", Vert: "‖", langle: "⟨", rangle: "⟩", cdots: "⋯" };
+// the dots of a list are a symbol of their own, not an operator, so "1, …, r" is spaced by its commas alone
+const DOTS = { ldots: "…", dots: "…" };
 const SPACE = { ",": "0.1667em", ":": "0.2222em", ";": "0.2778em", quad: "1em", qquad: "2em", " ": "0.25em" };
 const BIG = new Set(["sum", "prod"]);
-const SIZES = new Set(["Bigl", "Bigr", "bigl", "bigr", "Big", "big", "left", "right"]);
+// upright names of functions; max and min take their limits under them, as a sum does, in a display
+const FUNCS = new Set(["ln", "log", "exp", "lcm", "gcd", "det", "sin", "cos", "tanh", "max", "min"]);
+const LIMITS = new Set(["max", "min"]);
+// a delimiter with a size: \big and \Big at least TeX's sizes, \left and \right as tall as what they hold; an l or a
+// \left opens (a fence before what it holds), an r or a \right closes, and both grow alike about the axis
+const SIZES = { bigl: "1.2em", bigr: "1.2em", big: "1.2em", Bigl: "1.8em", Bigr: "1.8em", Big: "1.8em", left: null, right: null };
+const fence = (w, d) => {
+  const form = /l$|^left$/.test(w) ? ' form="prefix"' : /r$|^right$/.test(w) ? ' form="postfix"' : "";
+  return d === "." ? "" : `<mo fence="true"${form} stretchy="true" symmetric="true"${SIZES[w] ? ` minsize="${SIZES[w]}"` : ""}>${esc(OPS[d] ?? d)}</mo>`;
+};
+
+const THIN = '<mspace width="0.1667em"/>';
+// an operand ends a term: anything but an operator, unless that operator closes a bracket
+const operand = (x) => !x.startsWith("<mo") || /form="postfix"|>[)\]]<\/mo>$/.test(x);
 
 export function tex(src, { display = true } = {}) {
   let i = 0;
@@ -18,6 +34,8 @@ export function tex(src, { display = true } = {}) {
   const arg = () => { skip(); if (peek() === "{") { i++; const r = list("}"); i++; return r; } return atom(); };
   const raw = () => { skip(); if (peek() !== "{") return word(); i++; let d = 1, s = ""; while (i < src.length) { const c = src[i++]; if (c === "{") d++; if (c === "}" && !--d) break; s += c; } return s; };
   const row = (xs) => (xs.length === 1 ? xs[0] : `<mrow>${xs.join("")}</mrow>`);
+  // whether what comes next, past any limits, opens a bracket: \max(…) and \ln(x) take no space before it
+  const opens = () => { let j = i; for (;;) { while (/\s/.test(src[j] || "")) j++; if (src[j] !== "_" && src[j] !== "^") break; j++; while (/\s/.test(src[j] || "")) j++; if (src[j] === "{") { let d = 1; j++; while (j < src.length && d) { if (src[j] === "{") d++; if (src[j] === "}") d--; j++; } } else j++; } return /^(\(|\[|\\left|\\[bB]igl?\b)/.test(src.slice(j)); };
   function atom() {
     skip();
     const c = peek();
@@ -26,16 +44,24 @@ export function tex(src, { display = true } = {}) {
     if (c === "\\") {
       i++; const w = word();
       if (w in SPACE) return `<mspace width="${SPACE[w]}"/>`;
-      if (SIZES.has(w)) { skip(); const d = src[i] === "\\" ? (i++, word()) : src[i++]; return `<mo stretchy="true">${esc(OPS[d] ?? d)}</mo>`; }
+      if (w in SIZES) { skip(); const d = src[i] === "\\" ? (i++, word()) : src[i++]; return fence(w, d); }
       if (w === "frac" || w === "tfrac" || w === "dfrac") { const a = arg(), b = arg(); return `<mfrac${w === "tfrac" ? ' displaystyle="false"' : ""}>${a}${b}</mfrac>`; }
-      if (w === "text" || w === "mathrm" || w === "operatorname") { const t = raw(); return w === "text" ? `<mtext>${esc(t)}</mtext>` : `<mi mathvariant="normal">${esc(t)}</mi>`; }
+      // a space at either end of \text is kept as a no-break space: MathML trims plain spaces there, so "for c" read "forc"
+      if (w === "text" || w === "mathrm" || w === "operatorname") { const t = raw(); return w === "text" ? `<mtext>${esc(t).replace(/^ +| +$/g, (s) => " ".repeat(s.length))}</mtext>` : `<mi mathvariant="normal">${esc(t)}</mi>`; }
       if (w === "texttt" || w === "mathtt") return `<mi mathvariant="monospace">${esc(raw())}</mi>`;
       if (w === "mathbf") return `<mi mathvariant="bold">${esc(raw())}</mi>`;
       if (w === "hat" || w === "bar" || w === "tilde") return `<mover accent="true">${arg()}<mo>${{ hat: "^", bar: "‾", tilde: "~" }[w]}</mo></mover>`;
       if (w === "sqrt") return `<msqrt>${arg()}</msqrt>`;
+      // max and min: TeX's thin space each side, none before a bracket of their own (a browser gives a name it does
+      // not know a thick space)
+      if (LIMITS.has(w)) return `<mo movablelimits="${display ? "false" : "true"}" form="prefix" lspace="0.1667em" rspace="${opens() ? "0" : "0.1667em"}">${w}</mo>`;
+      if (FUNCS.has(w)) return `<mi mathvariant="normal">${w}</mi>`;
       if (BIG.has(w)) return `<mo largeop="true" movablelimits="${display ? "false" : "true"}">${w === "sum" ? "∑" : "∏"}</mo>`;
       if (w in GREEK) return `<mi>${GREEK[w]}</mi>`;
-      if (w in OPS) return /^[lr]?[vV]ert$|^[{}]$/.test(w) ? `<mo stretchy="false">${OPS[w]}</mo>` : `<mo>${esc(OPS[w])}</mo>`;
+      if (w in DOTS) return `<mi>${DOTS[w]}</mi>`;
+      // \lvert and \rvert are fences, which take no operator's space inside them: |h|, not | h |
+      if (/^[lr][vV]ert$/.test(w)) return `<mo fence="true" form="${w[0] === "l" ? "prefix" : "postfix"}" stretchy="false">${OPS[w]}</mo>`;
+      if (w in OPS) return /^[vV]ert$|^[{}]$/.test(w) ? `<mo stretchy="false">${OPS[w]}</mo>` : `<mo>${esc(OPS[w])}</mo>`;
       return `<mtext>\\${esc(w)}</mtext>`;
     }
     i++;
@@ -52,22 +78,51 @@ export function tex(src, { display = true } = {}) {
     while (i < src.length) {
       skip();
       if (src[i] === end) break;
-      let base = atom(), sub = null, sup = null;
+      let base = atom(), sub = null, sup = null, after = null;
       for (;;) {
         skip();
         if (src[i] === "_" && sub === null) { i++; sub = arg(); }
         else if (src[i] === "^" && sup === null) { i++; sup = arg(); }
-        else if (src[i] === "'" ) { i++; base = `<msup>${base}<mo>′</mo></msup>`; }
+        else if (src[i] === "'" && sup === null) { i++; sup = "<mo>′</mo>"; }   // W'_ℓ: the prime over the subscript
         else break;
       }
-      const big = /largeop/.test(base) && display;
+      // a function's name (ln, exp, …) as TeX sets it: a thin space after an operand before it, and one after it unless
+      // a bracket of its own follows
+      const fn = /^<mi mathvariant="normal">([a-z]+)<\/mi>$/.exec(base);
+      if (fn && FUNCS.has(fn[1])) { if (out.length && operand(out[out.length - 1])) out.push(THIN); if (!opens()) after = THIN; }
+      // + or − after an operator, an opening bracket or at the start is a sign: −z, not − z
+      if ((base === "<mo>−</mo>" || base === "<mo>+</mo>") && !(out.length && operand(out[out.length - 1]))) base = base.replace("<mo>", '<mo form="prefix">');
+      const big = /largeop|movablelimits/.test(base) && display;
       if (sub !== null && sup !== null) base = big ? `<munderover>${base}${sub}${sup}</munderover>` : `<msubsup>${base}${sub}${sup}</msubsup>`;
       else if (sub !== null) base = big ? `<munder>${base}${sub}</munder>` : `<msub>${base}${sub}</msub>`;
       else if (sup !== null) base = `<msup>${base}${sup}</msup>`;
       out.push(base);
+      if (after) out.push(after);
     }
     return row(out);
   }
   const body = list(undefined);
   return `<math${display ? ' display="block"' : ""}><semantics>${body}<annotation encoding="application/x-tex">${esc(src.trim())}</annotation></semantics></math>`;
 }
+
+// a long sum, for a narrow screen: the formula split at each + that stands outside every group and bracket, after its
+// first =, so its terms can wrap as words do (a browser never breaks inside one <math>). A formula with no such + is
+// one piece, as it was.
+export function terms(src) {
+  const parts = [];
+  let depth = 0, start = 0, eq = false;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (c === "\\") { i += /^\\([A-Za-z]+|.)/.exec(src.slice(i))[0].length - 1; continue; }   // a command, \{ and \} too
+    if ("{([".includes(c)) depth++;
+    else if ("})]".includes(c)) depth--;
+    else if (depth === 0 && c === "=") eq = true;
+    else if (depth === 0 && eq && c === "+") { parts.push(src.slice(start, i)); start = i; }
+  }
+  parts.push(src.slice(start));
+  return parts.map((p) => p.trim()).filter(Boolean);
+}
+// each term after the first begins with its +, which, first in its own <math>, MathML would set as a sign with no
+// space after it: it is marked as the operator between two terms that it is, its space before it the one between
+// the two <math>, so a term that begins a line begins at its edge
+export const texTerms = (src) => terms(src).map((t, k) => (k ? tex(t).replace(/^(<math[^>]*><semantics><mrow>)<mo(?: form="prefix")?>\+<\/mo>/, '$1<mo form="infix" lspace="0">+</mo>') : tex(t))).join(" ");

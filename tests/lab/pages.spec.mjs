@@ -1,0 +1,97 @@
+// The site's pages in a real browser, where a build-time test cannot see: what is laid out, at every width.
+//   npm run build && npm run test:lab
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+const json = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
+const F = json('../../src/data/formulas.json').formulas;
+const P = json('../../src/data/people.json').people;
+const LIB = json('../../src/data/library.json');
+// the algorithms whose docs write a formula of their own, between $$ and $$
+const DOCS_TEX = LIB.capabilities.filter((c) => c.docs.some((d) => /\$\$[\s\S]+?\$\$/.test(d.doc || ''))).map((c) => c.code);
+const WIDTHS = [320, 360, 390, 768, 1024, 1366];
+
+// each formula shown, a line of a typeset rule (.f-m) or a docs formula (.tex), as laid out: its size against the size
+// the stylesheet gives it, how far the math reaches past its place on either side (0 when it is inside), and how
+// much of it, a glyph's line above or below included, the box would have to clip (0 when it holds all of it)
+const measure = (page) => page.evaluate(async () => {
+	await document.fonts.ready;
+	await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+	// a long sum is drawn as several pieces that wrap: each is measured
+	return [...document.querySelectorAll('.f-m, .tex')].filter((box) => box.offsetParent).map((box) => {
+		const ms = [...box.children], b = box.getBoundingClientRect(), m = ms[0];
+		const now = parseFloat(getComputedStyle(m).fontSize);
+		m.style.fontSize = ''; const full = parseFloat(getComputedStyle(m).fontSize); m.style.fontSize = `${now}px`;
+		const past = Math.max(0, ...ms.map((x) => { const r = x.getBoundingClientRect(); return Math.max(b.left - r.left, r.right - b.right); }));
+		return { kind: box.className, pieces: ms.length, scale: now / full, past, scrolls: box.scrollWidth - box.clientWidth, clips: box.scrollHeight - box.clientHeight };
+	});
+});
+
+test('every formula, a typeset rule or the docs\' own, fits its place at every width, set no smaller than 0.7 of its size, cut at no edge', async ({ page }) => {
+	expect(DOCS_TEX.length, 'some docs write formulas of their own').toBeGreaterThan(0);
+	const bad = [];
+	for (const code of [...new Set([...Object.keys(F), ...DOCS_TEX])]) {
+		await page.goto(`/algorithms/${code.toLowerCase()}/`);
+		for (const w of WIDTHS) {
+			await page.setViewportSize({ width: w, height: 900 });
+			const lines = await measure(page);
+			if (F[code]) expect(lines.filter((l) => l.kind === 'f-m').length, `${code} shows its typeset rule`).toBe(F[code].math.length);
+			if (DOCS_TEX.includes(code)) expect(lines.some((l) => l.kind === 'tex'), `${code} shows its docs' formula`).toBe(true);
+			lines.forEach((l, i) => {
+				if (l.past > 0.5 || l.scrolls > 1) bad.push(`${code} ${l.kind} ${i + 1} at ${w} px: ${l.past.toFixed(1)} px past its place`);
+				if (l.clips > 0) bad.push(`${code} ${l.kind} ${i + 1} at ${w} px: ${l.clips} px cut above or below`);
+				if (l.scale < 0.7 - 1e-6) bad.push(`${code} ${l.kind} ${i + 1} at ${w} px: set at ${l.scale.toFixed(2)} of its size`);
+			});
+			const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+			if (wide > 0) bad.push(`${code} at ${w} px: the page is ${wide} px wider than the window`);
+		}
+	}
+	expect(bad, bad.join('\n')).toEqual([]);
+});
+
+test('the people pages are no wider than the window, from a phone to a laptop', async ({ page }) => {
+	// the index, everyone with a photo, and the person with the most co-authors
+	const paths = ['/people/', ...Object.values(P).filter((q) => q.photo).map((q) => `/people/${q.slug}/`), '/people/maximilian-lindholz/'];
+	const bad = [];
+	for (const path of paths) {
+		await page.goto(path);
+		for (const w of [320, 390, 1366]) {
+			await page.setViewportSize({ width: w, height: 900 });
+			const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+			if (wide > 0) bad.push(`${path} at ${w} px: ${wide} px wider than the window`);
+		}
+	}
+	expect(bad, bad.join('\n')).toEqual([]);
+});
+
+// a work's picture floats beside its credit: the credit's words, its caption last, run at least about as tall as the
+// picture, so no picture leaves a band of empty space under a short credit (as a narrow caption under it once did)
+test('every work\'s picture stands no taller than its credit\'s words, from a phone to a laptop, drawn at its full size', async ({ page }) => {
+	const FIG = json('../../src/data/figures.json').figures;
+	const codes = [...new Set(Object.values(FIG).flatMap((f) => LIB.works.find((w) => w.title === f.work).credited))];
+	expect(codes.length, 'some algorithms show a picture').toBeGreaterThan(0);
+	const bad = [];
+	for (const code of codes) {
+		await page.goto(`/algorithms/${code.toLowerCase()}/`);
+		for (const w of [320, 390, 768, 1024, 1366]) {
+			await page.setViewportSize({ width: w, height: 900 });
+			const credits = await page.evaluate(async () => {
+				const imgs = [...document.querySelectorAll('.credit.has-fig .work-fig img')];
+				for (const i of imgs) i.loading = 'eager';
+				await Promise.all(imgs.map((i) => i.decode().catch(() => {})));
+				return [...document.querySelectorAll('.credit.has-fig')].map((c) => {
+					const img = c.querySelector('.work-fig img'), r = img.getBoundingClientRect();
+					const last = [...c.children].filter((x) => !x.classList.contains('work-fig')).pop().getBoundingClientRect();
+					return { past: r.bottom - last.bottom, natural: img.naturalWidth, cap: !!c.querySelector('.fig-cap') };
+				});
+			});
+			expect(credits.length, `${code} shows a picture`).toBeGreaterThan(0);
+			credits.forEach((c, i) => {
+				if (c.past > 24) bad.push(`${code} picture ${i + 1} at ${w} px: ${c.past.toFixed(0)} px past its credit's words`);
+				if (c.natural !== 384) bad.push(`${code} picture ${i + 1}: drawn ${c.natural} px wide, not 384`);
+				if (!c.cap) bad.push(`${code} picture ${i + 1}: no caption`);
+			});
+		}
+	}
+	expect(bad, bad.join('\n')).toEqual([]);
+});
