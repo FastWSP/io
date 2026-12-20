@@ -169,6 +169,8 @@
 /lab/places/parity-light.webp
 /lab/places/press-dark.webp
 /lab/places/press-light.webp
+/lab/places/reading-dark.webp
+/lab/places/reading-light.webp
 /lab/places/scale-dark.webp
 /lab/places/scale-light.webp
 /lab/places/socket-dark.webp

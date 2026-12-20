@@ -30,9 +30,9 @@ export const lines = (r) => [
   `top ${r.top}: ${r.ranked.map(([i, s]) => `${i}:${s}`).join(" ") || "none"}`,
 ];
 
-// The pipeline. `step(code, fn)` runs each call into fastwsp, so a caller may time it and sample the module's memory
+// The pipeline (BM25's k1 and b exact texts, the page's by default; the lab's reading room turns them). `step(code, fn)` runs each call into fastwsp, so a caller may time it and sample the module's memory
 // between steps; what each step gave is returned whole. A text with no word is refused before any step.
-export function run(fw, rules, { text, question, slots = 256, top = TOP }, step = (code, fn) => fn()) {
+export function run(fw, rules, { text, question, slots = 256, top = TOP, k1 = `${K1[0]}/${K1[1]}`, b = `${B[0]}/${B[1]}` }, step = (code, fn) => fn()) {
   const { lex, vec } = fw.ground, { Collection } = fw.measure.rank;
   const [splitter, porter] = step("read", () => [lex.Splitter.read(rules.splitter), lex.SuffixRules.read(rules.porter)]);
   const sentences = step("LEX-SPLIT", () => splitter.split(text).sentences());
@@ -47,7 +47,7 @@ export function run(fw, rules, { text, question, slots = 256, top = TOP }, step 
     const collection = new Collection();
     for (const t of terms) collection.add(t);
     const asked = [...new Set(splitter.words(question).map((w) => vocabulary.index(porter.stem(w))).filter((i) => i !== undefined))];
-    const out = collection.rank(asked, terms, `${K1[0]}/${K1[1]}`, `${B[0]}/${B[1]}`, PLACES, top).map(([i, s]) => [Number(i), String(s)]);
+    const out = collection.rank(asked, terms, k1, b, PLACES, top).map(([i, s]) => [Number(i), String(s)]);
     vocabulary.free?.(); collection.free?.();
     return { asked: asked.map((i) => distinct[i]), out };
   });

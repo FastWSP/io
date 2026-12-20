@@ -28,9 +28,11 @@ import field from './field.js';
 import lectern from './lectern.js';
 import track from './track.js';
 import socket from './socket.js';
+import reading from './reading.js';
 
-// the first ring (40 from the bench, a sixth of a turn apart) and the second (64, between and behind it)
-export const SYSTEMS = [logic, curse, dice, ledger, parity, scale, press, gatehouse, field, lectern, track, grow, socket];
+// the first ring (40 from the bench, a sixth of a turn apart), the second (64, between and behind it) and the third (88,
+// begun with the reading room)
+export const SYSTEMS = [logic, curse, dice, ledger, parity, scale, press, gatehouse, field, lectern, track, grow, socket, reading];
 export const systemOf = (code) => SYSTEMS.find((s) => s.codes.includes(code)) || null;
 
 // where a system stands: a ring round the bench, out of the bench's own shot (which looks along +z); a system may

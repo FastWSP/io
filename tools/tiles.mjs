@@ -24,7 +24,7 @@ export const TILE = { w: 192, h: 144, themes: ["light", "dark"], dir: "lab/place
 export const tileOf = (id, theme) => `/${TILE.dir}/${id}-${theme}.webp`;
 
 // the moment of each place's film its tile shows (seconds): the device whole and lit, as the visitor saw it working
-const AT = { logic: 25, curse: 22, dice: 21, ledger: 29, parity: 22, scale: 23, press: 22, gatehouse: 24, field: 30, lectern: 34, track: 38, grow: 25, socket: 44 };
+const AT = { logic: 25, curse: 22, dice: 21, ledger: 29, parity: 22, scale: 23, press: 22, gatehouse: 24, field: 30, lectern: 34, track: 38, grow: 25, socket: 44, reading: 30 };
 
 // what a place's tile is drawn from: its own source, the systems' shared kit, and the world (light, colour, labels)
 export const drawnFrom = (id) => {

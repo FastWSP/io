@@ -548,6 +548,50 @@ test('the second ring: scale, press, gatehouse, field, lectern, arms, socket; th
 
 // a block named (an algorithm's page embeds the lab with ?block=CODE): its place's or its scene's film starts at the beat
 // that shows it, not at the place's opening; a beacon still visits a place from its start
+// the reading room, on the third ring: the home page's text and pipeline, every sentence ranked, as Node ranks it with
+// @fastwsp/fastwsp; k1, b, the slots and a question of its own; each asked term's part summing to the best's score
+test('the reading room: the home page\'s text split, stemmed, hashed, held as int8 and ranked by BM25, as Node gives it', async ({ page }) => {
+	const fw = await import('@fastwsp/fastwsp');
+	const home = await import('../../src/text/text.js');
+	const rules = { splitter: readFileSync(new URL('../../examples/data/lex-splitter.txt', import.meta.url), 'utf8'), porter: readFileSync(new URL('../../examples/data/lex-porter-1980.txt', import.meta.url), 'utf8') };
+	const want = (o) => home.run(fw, rules, { text: home.SAMPLE, question: home.QUESTION, slots: 64, top: 8, ...o });
+	const { errors } = await open(page, '?scene=bench&sys=RANK-BM25&play=0');
+	expect(await page.evaluate(() => window.lab.system())).toBe('reading');
+	const pick = async (text) => { await page.locator('#knobs .chip', { hasText: new RegExp(`^${text.replace(/[/?]/g, '\\$&')}$`) }).first().click(); return probe(page); };
+	// at the BM25 beat: the sample's question, every sentence ranked as Node ranks it; the parts sum to the best's score
+	await page.evaluate(() => window.lab.seek(28));
+	let p = await probe(page), w = want({});
+	expect([p.question, p.k1, p.b, p.slots, p.stage]).toEqual([home.QUESTION, '6/5', '3/4', 64, 4]);
+	expect(p.ranked).toEqual(w.ranked);
+	expect(p.digest).toBe(w.digest);
+	expect([p.N, p.L]).toEqual([8, 106]);
+	expect(p.asked.map((a) => [a.w, a.n])).toEqual([['two', 1], ['machin', 1], ['agre', 1], ['on', 1], ['a', 7], ['weight', 4]]);
+	expect(p.parts.reduce((s, [, , v]) => s + BigInt(v), 0n)).toBe(BigInt(w.ranked[0][1]));
+	// the film's b = 0: four sentences tie
+	await page.evaluate(() => window.lab.seek(39));
+	p = await probe(page);
+	expect([p.b, p.ranked]).toEqual(['0', want({ b: '0' }).ranked]);
+	// the knobs: k1, b and the slots, each the library's numbers
+	p = await pick('2');
+	expect(p.ranked).toEqual(want({ k1: '2', b: '0' }).ranked);
+	p = await pick('1');
+	expect(p.ranked).toEqual(want({ k1: '2', b: '1' }).ranked);
+	p = await pick('1024');
+	expect(p.digest).toBe(want({ k1: '2', b: '1', slots: 1024 }).digest);
+	p = await pick('what splits?');
+	expect(p.ranked).toEqual(want({ question: 'What splits the inputs into boxes?', k1: '2', b: '1', slots: 1024 }).ranked);
+	// a question of its own, typed
+	await page.fill('#knobs input.question', 'Is a fraction exact?');
+	p = await probe(page);
+	expect([p.question, p.ranked]).toEqual(['Is a fraction exact?', want({ question: 'Is a fraction exact?', k1: '2', b: '1', slots: 1024 }).ranked]);
+	// the maths writes BM25 and the best's parts; the code is the home page's programs for this question and slots
+	expect(await page.evaluate(() => window.lab.maths())).toContain('avdl');
+	await panel(page, 'code');
+	await page.locator('#code-tabs button', { hasText: /^python$/ }).click();
+	await expect(page.locator('#code')).toContainText('Is a fraction exact?');
+	expect(errors).toEqual([]);
+});
+
 test('a block named plays its own part of the film; a beacon visits a place from its start', async ({ page }) => {
 	const errs = [];
 	const now = () => page.evaluate(() => ({ t: window.lab.t(), beat: document.querySelector('#beats .beat.now').textContent, sys: window.lab.system(), scene: window.lab.scene() }));

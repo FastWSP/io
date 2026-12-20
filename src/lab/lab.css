@@ -176,6 +176,8 @@ button.ico.on { color: rgba(var(--ink), 0.88); }
 /* the bench: a reading typed as rules, and a unit's two arrows */
 textarea.rules { font: 9.5px/1.35 var(--mono); width: 220px; height: 52px; resize: none; background: var(--well); color: var(--fg); border: 1px solid var(--border-bright); padding: 3px 5px; border-radius: 0; outline: none; }
 textarea.rules:focus { border-color: var(--accent); }
+input.question { font: 10.5px/1.35 var(--sans); width: 220px; background: var(--well); color: var(--fg); border: 1px solid var(--border-bright); padding: 4px 6px; border-radius: 0; outline: none; }
+input.question:focus { border-color: var(--accent); }
 .kgroup .nav { display: flex; flex-direction: column; gap: 2px; margin: 4px 3px 0 0; }
 .panel .kgroup .nav button { width: 14px; height: 16px; padding: 0; font: 400 11px/1 var(--mono); letter-spacing: 0; }
 textarea.code-edit { display: block; width: 100%; min-height: 220px; font: inherit; line-height: 1.5; background: transparent; color: var(--fg); border: 0; padding: 0; resize: vertical; outline: none; white-space: pre; overflow-x: auto; }
