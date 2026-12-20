@@ -478,9 +478,12 @@ test("how the algorithms stack is the library's: each level is the one its index
   const runs = [...html["/notebook/"].matchAll(/<p class="live-uses">It calls ([\s\S]*?)<\/p>\s*(<figure class="stack-map">[\s\S]*?<\/figure>)/g)];
   assert.equal(runs.length, (html["/notebook/"].match(/<div class="live-run" id="run-/g) || []).length, "a notebook run has no map of how it stacks under what it calls");
   for (const [, uses, map] of runs) check(map, [...uses.matchAll(/href="\/algorithms\/([a-z0-9-]+)\/#stack"/g)].map((m) => m[1].toUpperCase()), "the notebook");
-  const homeMaps = maps(html["/"]);
-  assert.equal(homeMaps.length, 1, "the home page's tool has no map of how it stacks");
+  // the home page: its text tool's map first, then one under each run it sets, the run's own
+  const homeMaps = maps(html["/"]), homeRuns = [...html["/"].matchAll(/<p class="live-uses">It calls ([\s\S]*?)<\/p>\s*(<figure class="stack-map">[\s\S]*?<\/figure>)/g)];
+  assert.equal(homeMaps.length, 1 + homeRuns.length, "the home page's tool, or a run it sets, has no map of how it stacks");
+  assert.equal(homeRuns.length, (html["/"].match(/<div class="live-run" id="run-/g) || []).length, "a run on the home page has no map of how it stacks under what it calls");
   check(homeMaps[0], ["LEX-SPLIT", "LEX-PORTER", "LEX-HASHING", "VEC-INT8", "RANK-BM25"], "the home page");
+  for (const [, uses, map] of homeRuns) check(map, [...uses.matchAll(/href="\/algorithms\/([a-z0-9-]+)\/#stack"/g)].map((m) => m[1].toUpperCase()), "the home page's run");
   assert.doesNotMatch(html["/"] + html["/notebook/"], /<!--stack:/, "a stack marker is left");
   // each live run's law is set as maths above it, every part typeset: no marker left, no TeX command left as text
   const laws = [...html["/notebook/"].matchAll(/<div class="tex live-tex">([\s\S]*?)<\/div>/g)].map((m) => m[1]);
@@ -737,6 +740,14 @@ test("a formula is spaced as TeX spaces it: signs, the names of functions, a lis
   // a space at either end of a text is kept, and a wrapped term's + is spaced as an operator
   assert.match(body("\\text{for } c"), /<mtext>for\u00a0<\/mtext>/, "the space after \\text{for } is dropped");
   assert.match(texTerms("e = a + b"), /<mo form="infix" lspace="0">\+<\/mo>/, "a wrapped term's + is set as a sign");
+  // two formulas in one, a comma between them, wrap after the comma, and the space written after it is the space
+  // between the two <math>: a line never begins with a blank
+  const two = texTerms(String.raw`x = f(a, b), \qquad y = 2`).split("</math>").slice(0, -1);
+  assert.equal(two.length, 2, "x = f(a, b), y = 2 is not two pieces that wrap");
+  assert.match(two[0], /<mo>,<\/mo><\/mrow>/, "the comma stays at the end of the first piece");
+  assert.match(two[1], /<semantics><mrow><mi>y<\/mi>/, "the second piece begins with a space");
+  // nothing splits inside a bracket of any kind: a set, a floor, a function's arguments
+  for (const t of [String.raw`G \in \{0, 1\}`, String.raw`y = \lfloor a + b \rfloor`, String.raw`y = f(a, b)`]) assert.equal(texTerms(t).split("</math>").length, 2, `${t} is split inside its brackets`);
 });
 
 // ------------------------------------------------------------------------------------------- the people, a page each

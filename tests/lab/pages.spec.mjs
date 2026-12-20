@@ -7,8 +7,9 @@ const json = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8')
 const F = json('../../src/data/formulas.json').formulas;
 const P = json('../../src/data/people.json').people;
 const LIB = json('../../src/data/library.json');
-// the algorithms whose docs write a formula of their own, between $$ and $$
-const DOCS_TEX = LIB.capabilities.filter((c) => c.docs.some((d) => /\$\$[\s\S]+?\$\$/.test(d.doc || ''))).map((c) => c.code);
+// the algorithms whose docs, or whose module's notes, write a formula of their own, between $$ and $$
+const TEX = /\$\$[\s\S]+?\$\$/;
+const DOCS_TEX = LIB.capabilities.filter((c) => c.docs.some((d) => TEX.test(d.doc || '')) || TEX.test((LIB.modules[c.module] || {}).doc || '')).map((c) => c.code);
 const WIDTHS = [320, 360, 390, 768, 1024, 1366];
 
 // each formula shown, a line of a typeset rule (.f-m) or a docs formula (.tex), as laid out: its size against the size
@@ -425,6 +426,23 @@ async function tiled(text) {
 	const cut = (id) => Array.from(ground.lex.tile(scores, T.WIDTH, T.ROUNDS, id, T.APART).boundaries);
 	return { gaps: scores.length, liberal: cut(T.CUTOFFS[0].id), fixed: cut(T.CUTOFFS[2].id) };
 }
+
+// the home page's seams: the TextTiling run, which waits until it is in view and then starts by itself
+test('the home page cuts a text where its subject changes, by itself once it is in view, as fastwsp cuts it in Node', async ({ page }) => {
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	const want = await tiled(T_SAMPLE);
+	await page.goto('/');
+	await expect(page.locator('.claims a[href="#seams"]')).toHaveCount(1);
+	await page.waitForTimeout(500);
+	expect(await page.locator('#run-tiling').getAttribute('data-done'), 'the run started before it was in view').toBeNull();
+	await page.locator('#run-tiling .live-chart').scrollIntoViewIfNeeded();
+	await expect(page.locator('#run-tiling')).toHaveAttribute('data-done', 'ok', { timeout: 30000 });
+	await expect(page.locator('#run-tiling')).toHaveAttribute('data-same', 'true');
+	await expect(page.locator('#run-tiling')).toHaveAttribute('data-cuts', JSON.stringify(want.liberal));
+	await expect(page.locator('#run-tiling .tl-cut-mark')).toHaveCount(want.liberal.length);
+	expect(errors).toEqual([]);
+});
 
 // TextTiling on its own page: a text of the reader's own, its gaps read by pointer with the two blocks lit in the text,
 // and the cutoff switched without running again

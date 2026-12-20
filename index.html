@@ -23,6 +23,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"fastwsp","description":"Weight-space programming without a training loop: small feed-forward networks written, read, grown, repaired and measured directly in their weights, in exact arithmetic.","codeRepository":"https://github.com/FastWSP/fastwsp","programmingLanguage":["Rust","Python","JavaScript"],"license":"https://www.apache.org/licenses/LICENSE-2.0","author":{"@type":"Person","name":"Peter Styk","url":"https://styk.tv"}}</script>
 <!--frame:head-->
 <script type="module" src="/src/main.js"></script>
+<script type="module" src="/src/notebook/live.js"></script>
 </head>
 <body class="home">
 <!--frame:header:-->
@@ -36,7 +37,7 @@
         <li><b>One answer in three languages.</b> Rust, Python and JavaScript give the same bytes for the same call. Every program on this site runs in all three before it is published, and prints the same.</li>
         <li><b>No dependencies.</b> The crate, the Python package and the npm package each depend on nothing. In a browser it is one WebAssembly file, served from this site.</li>
         <li><b>It stacks.</b> Each algorithm names the others its law rests on, so the <!--home:count--> stand in <!--home:levels--> levels, from exact numbers up. <a href="/algorithms/?order=level">See them by level</a>.</li>
-        <li><b>Made for workers.</b> In a browser it runs in a Web Worker, off the page's thread, and keeps its data in the browser's private file system. <a href="#try">Try it on your own text</a>, or on <a href="#big">a file of any size</a>, in memory that stays flat, or on <a href="#agree">two people's labels</a>.</li>
+        <li><b>Made for workers.</b> In a browser it runs in a Web Worker, off the page's thread, and keeps its data in the browser's private file system. <a href="#try">Try it on your own text</a>, or on <a href="#big">a file of any size</a>, in memory that stays flat; <a href="#seams">find where a text changes its subject</a>, or count <a href="#agree">two people's labels</a>.</li>
       </ul>
       <p class="cta"><a class="btn" href="/algorithms/">Explore the <!--home:count--> algorithms</a><a class="btn ghost" href="/lab/">Enter the lab</a><a class="btn ghost" href="/notebook/">Run the notebook</a></p>
       <p id="wasm" class="wasm">WebAssembly: loading…</p>
@@ -108,6 +109,12 @@
       <pre class="try-lines" id="big-lines"></pre>
       <p class="try-files" id="big-files" hidden><button type="button" class="chip" id="big-dl">every stem and its count of sentences, as TSV</button></p>
     </div>
+  </section>
+
+  <section class="home-sec try-sec seams-sec" id="seams" aria-labelledby="seams-h" data-autorun>
+    <h2 id="seams-h">Where does a text change its subject?</h2>
+    <p>Four short passages joined with nothing between them, or a text of your own: a Web Worker finds the seams as you watch, and this page counts every number again.</p>
+<!--live:tiling-->
   </section>
 
   <section class="home-sec try-sec" id="agree" aria-labelledby="agree-h">

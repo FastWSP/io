@@ -379,6 +379,15 @@ if (sec) {
   for (const b of sec.querySelectorAll(".tl-go")) b.addEventListener("click", () => go("tiling", b, { own: true }));
   for (const f of sec.querySelectorAll(".tl-cut")) f.addEventListener("change", () => f.closest(".live-run")._tl?.recut());
   document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8", "lp", "perm", "tiling"]) await go(name); e.target.focus(); });
+  // a run set to start by itself (the home page's) starts the first time half of its chart is in view, unless it has run
+  const auto = new IntersectionObserver((seen) => {
+    for (const e of seen) if (e.isIntersecting) {
+      auto.unobserve(e.target);
+      const run = e.target.closest(".live-run");
+      if (!run.dataset.done && !sec.querySelector(".live-run.running")) go(run.id.replace(/^run-/, ""));
+    }
+  }, { threshold: 0.5 });
+  for (const el of sec.querySelectorAll("[data-autorun] .live-run .live-chart")) auto.observe(el);
   // on an algorithm's page, that algorithm ringed in each run's map of how it stacks
   const here = document.querySelector("article.algo")?.dataset.code;
   if (here) for (const n of document.querySelectorAll(`.live-run .sm-node[data-code="${here}"]`)) n.classList.add("here");

@@ -107,21 +107,30 @@ export function tex(src, { display = true } = {}) {
 }
 
 // a long sum, for a narrow screen: the formula split at each + that stands outside every group and bracket, after its
-// first =, so its terms can wrap as words do (a browser never breaks inside one <math>). A formula with no such + is
-// one piece, as it was.
+// first =, so its terms can wrap as words do (a browser never breaks inside one <math>); and two formulas written as
+// one, a comma between them, split after the comma, the space written after it left to the space between the two
+// <math>. A formula with neither is one piece, as it was.
+const OPEN = /^\\(?:\{|lbrace|langle|lfloor|lceil)$/, CLOSE = /^\\(?:\}|rbrace|rangle|rfloor|rceil)$/;
 export function terms(src) {
   const parts = [];
   let depth = 0, start = 0, eq = false;
   for (let i = 0; i < src.length; i++) {
     const c = src[i];
-    if (c === "\\") { i += /^\\([A-Za-z]+|.)/.exec(src.slice(i))[0].length - 1; continue; }   // a command, \{ and \} too
+    if (c === "\\") {   // a command: a bracket of its own, \{ or \lfloor, counts as one
+      const w = /^\\([A-Za-z]+|.)/.exec(src.slice(i))[0];
+      if (OPEN.test(w)) depth++;
+      else if (CLOSE.test(w)) depth--;
+      i += w.length - 1;
+      continue;
+    }
     if ("{([".includes(c)) depth++;
     else if ("})]".includes(c)) depth--;
     else if (depth === 0 && c === "=") eq = true;
     else if (depth === 0 && eq && c === "+") { parts.push(src.slice(start, i)); start = i; }
+    else if (depth === 0 && eq && c === ",") { parts.push(src.slice(start, i + 1)); start = i + 1; eq = false; }
   }
   parts.push(src.slice(start));
-  return parts.map((p) => p.trim()).filter(Boolean);
+  return parts.map((p) => p.trim().replace(/^(?:\\(?:[,:;!]|quad|qquad)\s*)+/, "")).filter(Boolean);
 }
 // each term after the first begins with its +, which, first in its own <math>, MathML would set as a sign with no
 // space after it: it is marked as the operator between two terms that it is, its space before it the one between

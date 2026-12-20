@@ -750,6 +750,128 @@
         "`unit` of `layer` is copied, the copy last, and the two share its outgoing weights, each sending half.",
         "The copy computes the same value as the original, so `W h` is unchanged for every activation"
       ]
+    },
+    "SEED-STREAMS": {
+      "math": [
+        {
+          "tex": "x_k = \\operatorname{mix}\\bigl(K + (k + 1)\\,\\gamma \\bmod 2^{64}\\bigr)",
+          "is": "draw k of a stream: none of the draws before it is needed"
+        },
+        {
+          "tex": "K = \\operatorname{mix}\\bigl(\\text{seed} \\oplus \\operatorname{fnv1a}(\\text{name})\\bigr)",
+          "is": "a stream's key, from the seed and the stream's name"
+        },
+        {
+          "tex": "\\gamma = \\text{0x9e3779b97f4a7c15}",
+          "is": "SplitMix's golden gamma; mix is Stafford's Mix13"
+        }
+      ],
+      "says": [
+        "so the k-th draw needs none of the k−1 before it.",
+        "where `fnv1a` is the 64-bit FNV-1a hash of the name's UTF-8 bytes (Fowler, Noll and Vo, 1991). Everything is integer arithmetic, so every platform draws the same bits.",
+        "Each kind of draw takes its own stream, keyed by the seed together with the stream's name, so adding a consumer never moves another's draws."
+      ]
+    },
+    "COUNT-SIGNATURE": {
+      "math": [
+        {
+          "tex": "z = \\frac{\\#\\{\\, i : \\theta_i = 0 \\,\\}}{\\lvert \\theta \\rvert}",
+          "is": "the share of the weights and biases that are exactly zero"
+        },
+        {
+          "tex": "v = \\bigl\\lvert \\{\\, \\theta_i \\,\\} \\bigr\\rvert",
+          "is": "the number of distinct values among them"
+        }
+      ],
+      "says": [
+        "the share of its weights and biases that are exactly zero, and the number of distinct values among them."
+      ]
+    },
+    "BUILD-PARITY": {
+      "math": [
+        {
+          "tex": "h_k = \\operatorname{relu}(s - k), \\quad s = \\sum_i z_i, \\quad k = 0, \\ldots, n - 1",
+          "is": "n hidden units, a staircase on the count of ones"
+        },
+        {
+          "tex": "y = h_0 - 2 h_1 + 2 h_2 - 2 h_3 + \\cdots",
+          "is": "the output weights 1, −2, 2, −2, …"
+        },
+        {
+          "tex": "y = s \\bmod 2",
+          "is": "for s from 0 to n: 1 when the count of ones is odd"
+        }
+      ],
+      "says": [
+        "Unit `k` is `relu(s − k)` with `s = Σ z`, and the output weights are `1, −2, 2, −2, …`. Widths `[n, n, 1]`."
+      ]
+    },
+    "TABLE-AGREEMENT": {
+      "math": [
+        {
+          "tex": "\\operatorname{agreement} = \\frac{\\#\\{\\, (x, y) : \\operatorname{decide}(\\operatorname{net}, x) = y \\,\\}}{n}",
+          "is": "the share of the points the network decides right, exactly"
+        },
+        {
+          "tex": "\\operatorname{floor} = \\max_c \\frac{\\#\\{\\, (x, y) : y = c \\,\\}}{n}",
+          "is": "the majority floor: the score of always answering the commonest label"
+        }
+      ],
+      "says": [
+        "`#{(x, y) : decide(net, x) = y} / n`, exactly",
+        "The majority floor: the share of the commonest label among the points, the score of always answering it"
+      ]
+    },
+    "STAT-OFFER": {
+      "math": [
+        {
+          "tex": "\\operatorname{offer} = 1 - (1 - q)^k",
+          "is": "the chance that a right one is among k candidates, each right with chance q"
+        },
+        {
+          "tex": "\\operatorname{P}(\\text{a pick at random is right}) = q",
+          "is": "a pick at random among them is right with chance q, whatever k is"
+        }
+      ],
+      "says": [
+        "the chance that a right one is among `k` candidates, each right independently with chance `q`: `1 − (1 − q)^k`, exactly.",
+        "is right: `q`, whatever `k` is"
+      ]
+    },
+    "STAT-WIDTH-DEPTH": {
+      "math": [
+        {
+          "tex": "\\operatorname{width} = 1 - (1 - q)^k",
+          "is": "k fresh candidates under a perfect chooser"
+        },
+        {
+          "tex": "\\operatorname{depth} = 1 - (1 - q)\\,(1 - \\rho)^{k - 1}",
+          "is": "one candidate revised k − 1 times, a revision of a wrong one succeeding with chance ρ"
+        }
+      ],
+      "says": [
+        "`k` fresh candidates under a perfect chooser, `1 − (1 − q)^k`.",
+        "one candidate revised `k − 1` times, a revision of a wrong one succeeding with chance `rho`, and a right one never given up: `1 − (1 − q)(1 − rho)^(k−1)`, exactly."
+      ]
+    },
+    "GROW-SILENT-UNIT": {
+      "math": [
+        {
+          "tex": "W'_{m+1} = w, \\quad b'_{m+1} = \\beta",
+          "is": "unit m + 1 added last, with any weights w and bias β coming in"
+        },
+        {
+          "tex": "V'_{\\cdot\\,(m+1)} = 0",
+          "is": "and every unit of the next layer giving it weight 0, so the outputs do not change"
+        },
+        {
+          "tex": "n + 1 + k",
+          "is": "the weights it adds, for a layer reading n inputs followed by k units"
+        }
+      ],
+      "says": [
+        "`layer` gains one unit, last, with these `incoming` weights and `bias`, and every unit of the next layer gives it weight 0. Whatever the new unit computes, the outputs do not change, for every activation. A layer of `m` units reading `n` inputs, followed by `k` units, gains `n + 1 + k` weights."
+      ]
     }
   }
 }
