@@ -6,6 +6,8 @@ import { SAMPLE, QUESTION, SLOTS, programs } from "../src/text/text.js";
 import * as agree from "../src/text/agree.js";
 import { LIVE } from "./live.mjs";
 import { BOX, layout, reacher, direct } from "../src/site/stack-layout.js";
+import { digests } from "./run.mjs";
+import { fileURLToPath } from "node:url";
 
 export const SITE = {
   name: "FastWSP",
@@ -190,8 +192,13 @@ const editor = (p, label, id) => {
       ${langs.map(([l], i) => `<div class="ed-panel${i === 0 ? " on" : ""}" role="tabpanel" id="${id}-p-${l}" aria-labelledby="${id}-${l}" data-lang="${l}"><pre class="ed-code"><code>${highlight(p[l], l)}</code></pre></div>`).join("\n      ")}
     </div>`;
 };
+// every runnable example, for the home page that runs them all (src/site/three.js), named as its algorithm is
+const RAN = (L) => digests(fileURLToPath(new URL("..", import.meta.url)), Object.fromEntries(L.capabilities.map((c) => [c.code.toLowerCase(), `${cap(c.name)} (${c.code})`])));
 const home = {
   count: (L) => String(L.capabilities.length),
+  // the programs the home page runs: how many, and a square for each, its digest and how Python and Rust compare
+  runCount: (L) => String(RAN(L).length),
+  threeGrid: (L) => `<ol class="th-grid" aria-label="One square for each program">${RAN(L).map((d) => `<li><a href="/algorithms/${d.s}/#code" data-s="${d.s}" data-j="${d.j}" data-py="${d.py}" data-rs="${d.rs}" aria-label="${esc(d.n)}"></a></li>`).join("")}</ol>`,
   questions: (L) => words(L.strata.length),
   // the levels the algorithms stack in (Parnas's, from what each rests on: tools/library.mjs)
   levels: (L) => words(1 + Math.max(...L.capabilities.map((c) => c.level))),

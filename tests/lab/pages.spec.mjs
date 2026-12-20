@@ -97,6 +97,28 @@ test('each algorithm\'s JavaScript example, run here in the browser, prints what
 	expect(errors).toEqual([]);
 });
 
+// the home page runs every program again once its grid is in view: each prints what Node printed, byte for byte
+test('the home page runs every algorithm\'s JavaScript example again, by itself once in view, each as Node printed it', async ({ page }) => {
+	test.setTimeout(120000);
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	const { runs } = await import('../../tools/run.mjs');
+	const n = runs(new URL('../../', import.meta.url).pathname).size;
+	await page.goto('/');
+	await page.waitForTimeout(400);
+	expect(await page.locator('#three').getAttribute('data-done'), 'the programs ran before they were in view').toBeNull();
+	await page.locator('#three .th-grid').scrollIntoViewIfNeeded();
+	await expect(page.locator('#three')).toHaveAttribute('data-done', 'ok', { timeout: 90000 });
+	await expect(page.locator('#three')).toHaveAttribute('data-node', String(n));
+	await expect(page.locator('#three .th-grid a[data-ran="same"]')).toHaveCount(n);
+	await expect(page.locator('#three .th-read')).toContainText(`All ${n} printed, byte for byte, what Node printed`);
+	// a square read by pointer names its algorithm and how it ran
+	await page.locator('#three .th-grid a[data-s="stat-cohen-kappa"]').hover();
+	await expect(page.locator('#three .th-read')).toContainText('(STAT-COHEN-KAPPA): run here in');
+	await expect(page.locator('#three .th-read')).toContainText('Python printed the same bytes; Rust, the same bytes.');
+	expect(errors).toEqual([]);
+});
+
 test('the people pages are no wider than the window, from a phone to a laptop', async ({ page }) => {
 	// the index, everyone with a photo, and the person with the most co-authors
 	const paths = ['/people/', ...Object.values(P).filter((q) => q.photo).map((q) => `/people/${q.slug}/`), '/people/maximilian-lindholz/'];

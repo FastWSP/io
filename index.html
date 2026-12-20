@@ -24,6 +24,7 @@
 <!--frame:head-->
 <script type="module" src="/src/main.js"></script>
 <script type="module" src="/src/notebook/live.js"></script>
+<script type="module" src="/src/site/three.js"></script>
 </head>
 <body class="home">
 <!--frame:header:-->
@@ -34,7 +35,7 @@
       <h1 id="hero-h">Fast <b>Weight-Space</b> Programming</h1>
       <p class="lede big">Write a network's weights by hand, read them, grow them, repair them and measure them, exactly, with no training loop. <!--home:count--> algorithms, each with the people who first worked it out, to use and to play with right here.</p>
       <ul class="claims">
-        <li><b>One answer in three languages.</b> Rust, Python and JavaScript give the same bytes for the same call. Every program on this site runs in all three before it is published, and prints the same.</li>
+        <li><b>One answer in three languages.</b> Rust, Python and JavaScript give the same bytes for the same call. Every program on this site runs in all three before it is published, and <a href="#three">your browser can run them all again</a>.</li>
         <li><b>No dependencies.</b> The crate, the Python package and the npm package each depend on nothing. In a browser it is one WebAssembly file, served from this site.</li>
         <li><b>It stacks.</b> Each algorithm names the others its law rests on, so the <!--home:count--> stand in <!--home:levels--> levels, from exact numbers up. <a href="/algorithms/?order=level">See them by level</a>.</li>
         <li><b>Made for workers.</b> In a browser it runs in a Web Worker, off the page's thread, and keeps its data in the browser's private file system. <a href="#try">Try it on your own text</a>, or on <a href="#big">a file of any size</a>, in memory that stays flat; <a href="#seams">find where a text changes its subject</a>, or count <a href="#agree">two people's labels</a>.</li>
@@ -42,6 +43,15 @@
       <p class="cta"><a class="btn" href="/algorithms/">Explore the <!--home:count--> algorithms</a><a class="btn ghost" href="/lab/">Enter the lab</a><a class="btn ghost" href="/notebook/">Run the notebook</a></p>
       <p id="wasm" class="wasm">WebAssembly: loading…</p>
     </div>
+  </section>
+
+  <section class="home-sec three-sec" id="three" aria-labelledby="three-h">
+    <h2 id="three-h">One answer in three languages, checked in your browser</h2>
+    <p>Each algorithm's page has a program for it in Python, JavaScript and Rust, and when this site was built each one was run and what it printed was kept. Here your browser runs all <!--home:runCount--> JavaScript programs again, one after another in one Web Worker, against the one WebAssembly file this site serves, which depends on nothing, and checks each against what it printed in Node, byte for byte.</p>
+    <p class="th-act"><button type="button" class="btn ghost th-go">Run all <!--home:runCount--></button><span class="th-said" role="status">They start as this comes into view.</span></p>
+    <!--home:threeGrid-->
+    <p class="bd-key th-key"><span><i class="k-three"></i>the same bytes in all three</span><span><i class="k-spelled"></i>the same values, spelt each language's way</span><span><i class="k-more"></i>more in Python and Rust</span><span><i class="k-wait"></i>not run yet</span></p>
+    <p class="th-read" aria-live="polite"></p>
   </section>
 
   <section class="home-sec try-sec" id="try" aria-labelledby="try-h">

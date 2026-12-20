@@ -503,6 +503,23 @@ a.st:hover { border-color: var(--accent); color: var(--accent); }
 .ed-out { border-top: 1px dashed var(--rule2); padding: 10px 16px 14px; }
 .ed-out p { margin: 0 0 4px; font: 600 11px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
 .ed-out pre { font-size: 13px; line-height: 1.55; color: var(--body); white-space: pre-wrap; word-break: break-word; }
+/* the home page's grid of every program: a square each, outlined until it has run here, then filled by how Python and
+   Rust compare with it; one that did not print what Node printed is crossed */
+.th-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 14px 0 12px; }
+.th-said { font-size: 14px; color: var(--body); }
+.th-grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, 18px); gap: 4px; margin: 0; padding: 0; max-width: 880px; }
+.th-grid a { display: block; width: 18px; height: 18px; box-sizing: border-box; border-radius: 4px; border: 1.5px solid var(--rule2); }
+.th-grid a[data-ran] { border-color: var(--accent); }
+.th-grid a[data-ran="same"][data-py="same"][data-rs="same"] { background: var(--accent); }
+.th-grid a[data-ran="same"]:is([data-py="spelling"], [data-rs="spelling"]) { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.th-grid a[data-ran="same"]:is([data-py="other"], [data-rs="other"]) { background: repeating-linear-gradient(135deg, var(--accent) 0 2px, transparent 2px 5px); }
+.th-grid a[data-ran="other"] { border-color: var(--fg); background: linear-gradient(45deg, transparent 45%, var(--fg) 45% 55%, transparent 55%); }
+.th-grid a:hover, .th-grid a:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+.th-key .k-three { background: var(--accent); }
+.th-key .k-spelled { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.th-key .k-more { background: repeating-linear-gradient(135deg, var(--accent) 0 2px, transparent 2px 5px); border: 1px solid var(--accent); box-sizing: border-box; }
+.th-key .k-wait { border: 1.5px solid var(--rule2); box-sizing: border-box; }
+.th-read { font-size: 14px; color: var(--body); min-height: 3em; margin: 8px 0 0; max-width: 880px; }
 /* "Run it here": the JavaScript run in this browser, what it printed, and whether each language printed the same */
 .ed-here { padding: 14px 16px 16px; border-top: 1px solid var(--rule); }
 .ed-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0; }

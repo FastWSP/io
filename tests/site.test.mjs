@@ -20,7 +20,8 @@ import { tex, texTerms } from "../tools/tex.mjs";
 import { playgrounds } from "../tools/playgrounds.mjs";
 import { says } from "../tools/og.mjs";
 import { TILE, tileOf, drawnFrom } from "../tools/tiles.mjs";
-import { runs, wrap } from "../tools/run.mjs";
+import { runs, wrap, digests } from "../tools/run.mjs";
+import { createHash } from "node:crypto";
 import { crc32 } from "node:zlib";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -565,6 +566,31 @@ test("each algorithm's JavaScript example a browser can run is served for its pa
   }
 });
 
+// the home page runs every one of them again: a square for each, carrying the digest of what Node printed and how
+// Python's and Rust's outputs compare with it
+test("the home page holds a square for every program a browser can run, with the digest of what Node printed", () => {
+  const h = html["/"], R = runs(root);
+  const cells = [...h.matchAll(/<a href="\/algorithms\/([a-z0-9-]+)\/#code" data-s="\1" data-j="([0-9a-f]{16})" data-py="(\w+)" data-rs="(\w+)" aria-label="[^"]+"><\/a>/g)];
+  assert.equal(cells.length, R.size, `the home page has ${cells.length} squares for ${R.size} programs`);
+  const out = (s, l) => { const f = join(root, "examples", "out", `${s}.${l}.txt`); return existsSync(f) ? readFileSync(f, "utf8").replace(/\s+$/, "") : null; };
+  const kinds = Object.fromEntries(digests(root).map((d) => [d.s, d]));
+  for (const [, s, j, py, rs] of cells) {
+    assert.ok(R.has(s), `the home page has a square for ${s}, which a browser cannot run`);
+    assert.equal(j, createHash("sha256").update(out(s, "js")).digest("hex").slice(0, 16), `${s}'s square does not carry the digest of what Node printed`);
+    // the same bytes is the same bytes: a square says so only when the outputs are equal
+    for (const [lang, k] of [["py", py], ["rs", rs]]) {
+      assert.equal(k, kinds[s][lang], `${s}'s square says ${lang} printed ${k}`);
+      assert.equal(k === "same", out(s, lang) === out(s, "js"), `${s}: ${lang} is marked ${k}`);
+    }
+  }
+  // the page's scripts are one chunk: it holds the code that runs them, and that code names the Worker
+  const entry = h.match(/<script type="module" crossorigin src="(\/assets\/index-[\w-]+\.js)">/);
+  assert.ok(entry, "the home page loads no script");
+  const code = readFileSync(join(dist, entry[1]), "utf8");
+  assert.ok(code.includes(".th-grid a") && /run-worker-[\w-]+\.js/.test(code), "the home page's script does not run the programs in their Worker");
+  assert.match(h, /<a href="#three">your browser can run them all again<\/a>/, "the opening claim does not link to the programs run again");
+});
+
 test("the home page's tool shows its sample, its question and its programs from src/text/text.js, the library's rules and the one wasm npm published", async () => {
   // the page, its Worker and lab-check share one source: the sample and question the page shows are text.js's, and its
   // programs are the ones lab-check runs in Python, JavaScript and Rust
@@ -755,6 +781,11 @@ test("a formula is spaced as TeX spaces it: signs, the names of functions, a lis
   assert.match(body("c \\operatorname{relu}(z)"), /<mi>c<\/mi><mspace width="0.1667em"\/><mi mathvariant="normal">relu<\/mi><mo/, "c relu(z) is set as crelu(z)");
   // ± after an operator is a sign, as − is: c = ±1, not c = ± 1
   assert.match(body("c = \\pm 1"), /<mo form="prefix">±<\/mo>/, "the ± of c = ±1 is set as an operator between two terms");
+  // an exchange, an assignment, a conjunction and an order are symbols, not a command's name in text; arrows keep their size
+  for (const [t, sym] of [["a \\leftrightarrow b", "↔"], ["a \\leftarrow b", "←"], ["a \\wedge b", "∧"], ["a \\succ b", "≻"]]) {
+    assert.match(body(t), new RegExp(`<mo${/arrow/.test(t) ? ' stretchy="false"' : ""}>${sym}</mo>`), `${t} is not set as ${sym}`);
+    assert.doesNotMatch(body(t), /<mtext>\\/, `${t} is set as the name of a command`);
+  }
   // the dots of a list are a symbol, spaced by its commas: 1, …, r
   assert.match(body("1, \\ldots, r"), /<mi>…<\/mi>/, "the dots of a list are set as an operator");
   // max takes no space before its own bracket, and a thin one, not a browser's thick one, otherwise

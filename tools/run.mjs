@@ -5,6 +5,7 @@
 // that imports anything else, a file read with node:fs, runs only in Node, and its page shows what Node printed.
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
 
 const IMPORT = /^import\s*\{([^}]*)\}\s*from\s*"@fastwsp\/fastwsp";?[ \t]*$/gm;
 export const runnable = (src) => !/^\s*import[\s{*]/m.test(src.replace(IMPORT, "")) && !/\bimport\s*\(/.test(src);
@@ -15,4 +16,17 @@ export function runs(root) {
   const dir = join(root, "examples", "js");
   if (!existsSync(dir)) return new Map();
   return new Map(readdirSync(dir).filter((f) => f.endsWith(".mjs") && !f.startsWith("_")).map((f) => [f.slice(0, -4), readFileSync(join(dir, f), "utf8")]).filter(([, src]) => runnable(src)));
+}
+
+// For the home page, which runs them all: each runnable example's name, and a digest of what it printed in Node, Python
+// and Rust (the first 16 hex digits of the SHA-256 of the text), with how Python's and Rust's compare with Node's: the
+// same bytes; the same values in the language's own spelling (True or true, None or null, 0.0 or 0); or other.
+const digest = (t) => createHash("sha256").update(t).digest("hex").slice(0, 16);
+const spelled = (t) => t.replace(/\b(true|True)\b/g, "T").replace(/\b(false|False)\b/g, "F").replace(/\b(null|None)\b/g, "N").replace(/\b(\d+)\.0\b/g, "$1");
+export function digests(root, names = {}) {
+  const out = (slug, l) => { const f = join(root, "examples", "out", `${slug}.${l}.txt`); return existsSync(f) ? readFileSync(f, "utf8").replace(/\s+$/, "") : null; };
+  return [...runs(root).keys()].sort().map((s) => {
+    const js = out(s, "js"), kind = (t) => (t === null ? "none" : t === js ? "same" : spelled(t) === spelled(js) ? "spelling" : "other");
+    return { s, n: names[s] || s, j: digest(js), py: kind(out(s, "py")), rs: kind(out(s, "rs")) };
+  });
 }
