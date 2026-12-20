@@ -197,3 +197,63 @@ export function tiles(svg, { words, w, scale, scores, upto = scores.length, smoo
   }
   return scores.map((_, g) => gx(g));
 }
+
+// a square of two inputs from 0 to `n`, each whole point a cell coloured by the network's decision there, the second
+// input upward; a box over it, the point where an output is largest on the box (filled) and where it is least (ringed)
+export function boxmap(svg, { decisions, n = 15, yes = 1, box = null, hi = null, lo = null }) {
+  const W = Math.round(Math.min(260, Math.max(180, svg.getBoundingClientRect().width || 240))), M = 22, c = (W - M - 6) / (n + 1), H = M + 6 + c * (n + 1);
+  const X = (v) => M + (v + 0.5) * c, Y = (v) => 6 + (n - v + 0.5) * c;
+  svg.replaceChildren();
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("width", W); svg.setAttribute("height", H);
+  decisions.forEach((d, i) => { const a = i % (n + 1), b = Math.floor(i / (n + 1)); svg.append(node("rect", { x: X(a) - c / 2 + 0.5, y: Y(b) - c / 2 + 0.5, width: c - 1, height: c - 1, rx: 1.5, class: d === yes ? "bd-yes" : "bd-no" })); });
+  for (const v of [0, n]) {
+    svg.append(node("text", { x: X(v), y: H - 6, class: "ch-tick", "text-anchor": "middle" }, String(v)));
+    svg.append(node("text", { x: M - 6, y: Y(v) + 4, class: "ch-tick", "text-anchor": "end" }, String(v)));
+  }
+  svg.append(node("text", { x: (X(0) + X(n)) / 2, y: H - 6, class: "ch-name", "text-anchor": "middle" }, "x₁"));
+  svg.append(node("text", { x: M - 6, y: (Y(0) + Y(n)) / 2 + 4, class: "ch-name", "text-anchor": "end" }, "x₂"));
+  const fx = (t) => { const [p, q = "1"] = String(t).split("/"); return Number(p) / Number(q); };
+  if (box) {
+    const [[a0, a1], [b0, b1]] = box.map((r) => r.map(fx));
+    svg.append(node("rect", { x: X(a0) - 1, y: Y(b1) - 1, width: X(a1) - X(a0) + 2, height: Y(b0) - Y(b1) + 2, class: "bd-box" }));
+  }
+  if (lo) svg.append(node("circle", { cx: X(fx(lo[0])), cy: Y(fx(lo[1])), r: 4.5, class: "bd-lo" }));
+  if (hi) svg.append(node("circle", { cx: X(fx(hi[0])), cy: Y(fx(hi[1])), r: 4.5, class: "ch-dot" }));
+}
+
+// bounds of one output against a box's radius: for each way of bounding, its range at every radius so far as a band,
+// the loosest faintest and the exact one in the accent, each named at its right end; `at` marks the radius read out
+export function funnel(svg, steps, { top, at = null, kinds }) {
+  const W = Math.round(Math.max(280, svg.getBoundingClientRect().width || svg.parentElement.clientWidth)), H = 236, L = 40, R = 104, T = 18, B = 34;
+  const fx = (t) => { const [p, q = "1"] = String(t).split("/"); return Number(p) / Number(q); };
+  const all = steps.flatMap((s) => kinds.flatMap((k) => s[k.key].map(fx)));
+  const yt = ticks(Math.max(1, ...all) * 1.04, 4), ylo = Math.min(0, ...all);
+  const X = (r) => L + (r / top) * (W - L - R), Y = (v) => T + (1 - (v - ylo) / (yt.at(-1) - ylo)) * (H - T - B);
+  svg.replaceChildren();
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("width", W); svg.setAttribute("height", H);
+  for (const v of yt) {
+    svg.append(node("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: v ? "ch-grid" : "ch-axis" }));
+    svg.append(node("text", { x: L - 6, y: Y(v) + 4, class: "ch-tick", "text-anchor": "end" }, fmt(v)));
+  }
+  for (const v of ticks(top, Math.max(2, Math.floor((W - L - R) / 70)))) svg.append(node("text", { x: X(v), y: H - B + 16, class: "ch-tick", "text-anchor": "middle" }, fmt(v)));
+  svg.append(node("text", { x: W - R, y: H - 4, class: "ch-name", "text-anchor": "end" }, "the box's radius"));
+  if (!steps.length) return [];
+  const labels = [];
+  kinds.forEach((k, i) => {
+    const hi = steps.map((s) => [X(s.r), Y(fx(s[k.key][1]))]), lo = steps.map((s) => [X(s.r), Y(fx(s[k.key][0]))]);
+    const path = (ps) => ps.map((p, j) => `${j ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("");
+    const one = steps.length === 1;
+    svg.append(node("path", { class: `bd-band bd-band-${i}`, d: one ? `M${hi[0][0] - 1} ${hi[0][1]}h2V${lo[0][1]}h-2z` : `${path([...hi, ...[...lo].reverse()])}Z` }));
+    if (!one) for (const edge of [hi, lo]) svg.append(node("path", { class: `bd-edge bd-edge-${i}`, d: path(edge) }));
+    const e = steps.at(-1)[k.key];
+    labels.push({ y: Y(fx(e[1])), text: `${k.name} ${e[1]}`, x: X(steps.at(-1).r) });
+  });
+  // the names at the right end, pushed apart where they would touch
+  labels.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < labels.length; i++) labels[i].y = Math.max(labels[i].y, labels[i - 1].y + 14);
+  for (const l of labels) svg.append(node("text", { x: l.x + 6, y: l.y + 4, class: "ch-value" }, l.text));
+  if (at !== null) svg.append(node("line", { x1: X(at), x2: X(at), y1: T, y2: H - B, class: "ch-cross" }));
+  return steps.map((s) => X(s.r));
+}

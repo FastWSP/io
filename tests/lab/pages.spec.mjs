@@ -337,14 +337,14 @@ test('the home page reads a text of any size a megabyte at a time, in flat memor
 	expect(errors).toEqual([]);
 });
 
-test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line, every int8 similarity within its bound, every linear program certified, every permutation dealt, a text cut where its subject changes', async ({ page }) => {
+test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line, every int8 similarity within its bound, every linear program certified, every permutation dealt, a text cut where its subject changes, a network bounded three ways', async ({ page }) => {
 	test.setTimeout(240000);
 	const errors = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.goto('/notebook/');
 	await page.click('#live-all');
-	await page.waitForFunction(() => ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
-	for (const n of ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
+	await page.waitForFunction(() => ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling', 'bounds'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
+	for (const n of ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling', 'bounds']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
 	// five kinds of weight, each timed three ways over 1,000 points three times, every scaled sum the exact one
 	await expect(page.locator('#run-forward tbody tr')).toHaveCount(5);
 	await expect(page.locator('#run-forward tbody td:last-child')).toHaveText(Array(5).fill('equal'));
@@ -413,6 +413,66 @@ test('the notebook measures fastwsp live in Workers: every scaled sum exact, a m
 	await expect(page.locator('#run-tiling .tl-cut-mark')).toHaveCount(want.liberal.length);
 	await expect(page.locator('#run-tiling .tl-began')).toHaveCount(3);
 	await expect(page.locator('#run-tiling .live-read')).toContainText('The passages begin at words 155');
+	// the box grown from (8, 4) to a radius of 8, every size bounded as the npm package bounds it here in Node, the three
+	// ranges nested and both certificates checked at every size
+	const B = await bounded();
+	await expect(page.locator('#run-bounds')).toHaveAttribute('data-steps', String(B.length));
+	await expect(page.locator('#run-bounds')).toHaveAttribute('data-checked', String(B.length));
+	await expect(page.locator('#run-bounds tbody tr')).toHaveCount(B.length);
+	const bRows = await page.locator('#run-bounds tbody tr').evaluateAll((trs) => trs.map((tr) => [...tr.cells].map((c) => c.textContent)));
+	B.forEach((b, i) => {
+		expect(bRows[i].slice(2, 5), `radius ${b.r}`).toEqual([b.interval, b.linear, b.exact].map((x) => `[${x.join(', ')}]`));
+		expect(bRows[i][6], `radius ${b.r}`).toBe('all three');
+	});
+	await expect(page.locator('#run-bounds .live-read')).toContainText('first falls at radius 2.5, from 2 to 1');
+	await expect(page.locator('#run-bounds .bd-map rect.bd-box')).toHaveCount(1);
+	await expect(page.locator('#run-bounds .bd-funnel path.bd-band')).toHaveCount(3);
+	expect(errors).toEqual([]);
+});
+
+// the bounds of D6's output yes as the npm package gives them here in Node, the box grown from (8, 4) by a half each
+// side to a radius of 8: by intervals, by linear relaxation, and exactly, by branch and bound
+async function bounded() {
+	const { make, know } = await import('@fastwsp/fastwsp');
+	const t = make.data.fromRule('D6', 7), net = t.reference, yes = t.classes.indexOf('yes');
+	const up = [t.classes.map((_, i) => (i === yes ? 1 : 0)), 0], down = [up[0].map((v) => -v), 0];
+	const neg = (q) => (q === '0' ? '0' : q.startsWith('-') ? q.slice(1) : `-${q}`);
+	const q = (v) => (Number.isInteger(v) ? String(v) : `${v * 2}/2`);
+	const out = [];
+	for (let k = 0; k <= 16; k++) {
+		const r = k / 2, box = [8, 4].map((c) => [q(Math.max(0, c - r)), q(Math.min(15, c + r))]);
+		const hi = know.bound.complete(net, box, up), lo = know.bound.complete(net, box, down);
+		out.push({ r, interval: know.bound.interval(net, box)[yes], linear: know.bound.linear(net, box)[yes], exact: [neg(`${lo.bound}`), `${hi.bound}`] });
+	}
+	return out;
+}
+
+// the bounds on an algorithm's page: read by pointer, the map following the radius read
+test('an algorithm\'s page bounds a network on a growing box, and the map follows the radius the pointer reads', async ({ page }) => {
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto('/algorithms/bound-branch-and-bound/');
+	await expect(page.locator('#run-bounds')).toHaveCount(1);
+	await page.locator('#run-bounds .live-go').click();
+	await expect(page.locator('#run-bounds')).toHaveAttribute('data-done', 'ok', { timeout: 60000 });
+	const B = await bounded();
+	await expect(page.locator('#run-bounds')).toHaveAttribute('data-checked', String(B.length));
+	// the pointer at the left of the funnel reads radius 0, where the box is a point and the three ranges are one
+	const f = page.locator('#run-bounds .bd-funnel');
+	await f.scrollIntoViewIfNeeded();
+	const fb = await f.boundingBox();
+	await page.mouse.move(fb.x + 41, fb.y + fb.height / 2);
+	await expect(page.locator('#run-bounds .live-read')).toContainText('Radius 0: ');
+	await expect(page.locator('#run-bounds .live-read')).toContainText(`exactly, by branch and bound`);
+	await expect(page.locator('#run-bounds .bd-funnel .ch-cross')).toHaveCount(1);
+	const w0 = Number(await page.locator('#run-bounds .bd-map rect.bd-box').getAttribute('width'));
+	// further right, a bigger box on the map
+	await page.mouse.move(fb.x + fb.width - 100, fb.y + fb.height / 2);
+	await expect(page.locator('#run-bounds .live-read')).toContainText('Radius 8: ');
+	expect(Number(await page.locator('#run-bounds .bd-map rect.bd-box').getAttribute('width'))).toBeGreaterThan(w0 + 100);
+	// the pointer gone, the summary is back
+	await page.mouse.move(0, 0);
+	await expect(page.locator('#run-bounds .live-read')).toContainText('From the point (8, 4)');
 	expect(errors).toEqual([]);
 });
 

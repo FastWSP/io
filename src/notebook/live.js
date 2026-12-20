@@ -1,6 +1,6 @@
 // The notebook's live runs (src/notebook/live-worker.js), drawn as they happen: each run in a fresh Worker, its samples
 // drawn as they arrive, its rows into its chart and its table, and the Worker closed at the end.
-import { bars, hist, line, plane, readout, tiles } from "./chart.js";
+import { bars, boxmap, funnel, hist, line, plane, readout, tiles } from "./chart.js";
 import { W as SEQ, F as PLACES, CUTOFFS, blocks, checkScores, depthStage } from "./tiling.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -353,6 +353,61 @@ const RUNS = {
     status.textContent = `Done: ${num(nw)} words, ${num(r.terms)} terms, ${num(n)} gaps scored and cut three ways in ${ms(end.t)}: ${split(end.spent, end.t)}.`;
     return el.dataset.same === "true";
   },
+
+  // The bounds: a box grown from a point, the output yes bounded over it three ways at each size, revealed a size at a
+  // time on the map and in the funnel; the page holds the three nested, exactly, and each exact bound to the network's
+  // own output at its certificate's point
+  async bounds(el) {
+    const mapSvg = $(".bd-map", el), svg = $(".bd-funnel", el), read = $(".live-read", el), status = $(".live-status", el), body = $("tbody", el);
+    const KINDS = [{ key: "interval", name: "intervals" }, { key: "linear", name: "linear" }, { key: "exact", name: "exact" }];
+    const pause = (t) => new Promise((res) => setTimeout(res, t));
+    // exact order on fractions written p/q
+    const Q = (t) => { const [p, q = "1"] = String(t).split("/"); return [BigInt(p), BigInt(q)]; };
+    const le = (a, b) => { const [p, q] = Q(a), [r, s] = Q(b); return p * s <= r * q; };
+    const nested = (s) => le(s.interval[0], s.linear[0]) && le(s.linear[0], s.exact[0]) && le(s.exact[0], s.exact[1]) && le(s.exact[1], s.linear[1]) && le(s.linear[1], s.interval[1]);
+    const attained = (s) => s.atHi === s.exact[1] && s.atLo === s.exact[0];
+    let map = null, all = [], shown = [], at = null, xs = [];
+    body.replaceChildren(); read.textContent = ""; delete read.dataset.rest;
+    const draw = () => {
+      const s = at === null ? shown.at(-1) : shown[at];
+      if (map) boxmap(mapSvg, { decisions: map.decisions, yes: map.classes.indexOf("yes"), box: s?.box, hi: s?.hiX, lo: s?.loX });
+      xs = funnel(svg, shown, { top: map ? map.top : 8, at: at === null ? null : shown[at].r, kinds: KINDS });
+    };
+    const pt = (x) => `(${x.join(", ")})`;
+    const say = (s) => `Radius ${s.r}: the box ${s.box.map(([a, b]) => `${a} to ${b}`).join(" by ")}, where yes lies in [${s.interval.join(", ")}] by intervals, [${s.linear.join(", ")}] by linear relaxation, and [${s.exact.join(", ")}] exactly, by branch and bound (${num(s.leaves)} leaves): the most at ${pt(s.hiX)}, the least at ${pt(s.loX)}.`;
+    readout(svg, read, (x) => {
+      if (!shown.length || el.classList.contains("running")) return "";
+      if (x === null) { at = null; draw(); return ""; }
+      const k = xs.reduce((b, p, i) => (Math.abs(p - x) < Math.abs(xs[b] - x) ? i : b), 0);
+      if (k !== at) { at = k; draw(); }
+      return say(shown[k]);
+    });
+    const end = await inWorker("bounds", {}, (m) => {
+      if (m.type === "ready") status.textContent = `fastwsp ${m.version} loaded in a Worker in ${ms(m.loadMs)}. Bounding…`;
+      if (m.type === "map") { map = m; draw(); }
+      if (m.type === "step") all.push(m.step);
+    });
+    // a size at a time, about two seconds in all; at once where motion is reduced
+    const slow = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    for (const s of all) {
+      shown.push(s); draw();
+      status.textContent = `Radius ${s.r}: yes in [${s.interval.join(", ")}] by intervals, [${s.linear.join(", ")}] linear, [${s.exact.join(", ")}] exact…`;
+      row(body, [String(s.r), s.box.map(([a, b]) => `${a}–${b}`).join(" × "), `[${s.interval.join(", ")}]`, `[${s.linear.join(", ")}]`, `[${s.exact.join(", ")}]`, num(s.leaves), s.verified && attained(s) && nested(s) ? "all three" : "NO"]);
+      if (slow) await pause(120);
+    }
+    const good = all.filter((s) => s.verified && attained(s) && nested(s)).length;
+    el.dataset.steps = all.length;
+    el.dataset.checked = good;
+    const w = (b) => { const [p, q] = Q(b[1]), [r, t] = Q(b[0]); return Number(p * t - r * q) / Number(q * t); };
+    const last = all.at(-1), first = all[0], fall = all.find((s) => s.exact[0] !== first.exact[0]);
+    const loose = all.find((s) => s.linear[0] !== s.exact[0] || s.linear[1] !== s.exact[1]);
+    el.dataset.widths = JSON.stringify(KINDS.map((k) => w(last[k.key])));
+    el.dataset.loose = loose ? loose.r : "";
+    read.dataset.rest = `From the point (${map.centre.join(", ")}) to a box of radius ${last.r}, the range intervals give yes grew to ${w(last.interval)} wide, linear relaxation's to ${w(last.linear)}, and the exact range to ${w(last.exact)}${fall ? `; the least of yes first falls at radius ${fall.r}, from ${first.exact[0]} to ${fall.exact[0]}` : ""}${loose ? `; linear relaxation's range is the exact one until radius ${loose.r}, where it first grows wider` : ""}. ${good === all.length ? `At every one of the ${all.length} sizes both certificates were verified, the network gives each exact bound at its certificate's point, and the three ranges nest, intervals round linear round exact, counted exactly on this page.` : `At ${all.length - good} of the ${all.length} sizes a check FAILED.`}`;
+    read.textContent = read.dataset.rest;
+    status.textContent = `Done: ${all.length} boxes, each bounded three ways, in ${ms(end.t)}: ${split(end.spent, end.t)}.`;
+    return good === all.length;
+  },
 };
 
 // any run on the page: the notebook's five, or the one or two on an algorithm's page
@@ -378,7 +433,7 @@ if (sec) {
   // TextTiling's own text, and its cutoff switched after a run without running again
   for (const b of sec.querySelectorAll(".tl-go")) b.addEventListener("click", () => go("tiling", b, { own: true }));
   for (const f of sec.querySelectorAll(".tl-cut")) f.addEventListener("change", () => f.closest(".live-run")._tl?.recut());
-  document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8", "lp", "perm", "tiling"]) await go(name); e.target.focus(); });
+  document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8", "lp", "perm", "tiling", "bounds"]) await go(name); e.target.focus(); });
   // a run set to start by itself (the home page's) starts the first time half of its chart is in view, unless it has run
   const auto = new IntersectionObserver((seen) => {
     for (const e of seen) if (e.isIntersecting) {

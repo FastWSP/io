@@ -11,6 +11,7 @@
 //   { type: "rows", rows } then { type: "step", step }  the linear-program run: its polygon, then each answer
 //   { type: "setup", … } then { type: "bins", … }       the permutation test's run: its data, then its histogram so far
 //   { type: "row", row: { words, at, tokens, scores, cuts, … } }  TextTiling's run: the text's tokens and every gap and cut
+//   { type: "map", … } then { type: "step", step }       the bounds' run: the network's decisions, then each box's bounds
 //   { type: "done", t, memory, peak, items, opfs, spent }
 //   { type: "error", message }
 import * as fw from "@fastwsp/fastwsp";
@@ -273,6 +274,36 @@ const RUNS = {
       return out;
     }) : [];
     postMessage({ type: "row", row: { own, text: own ? text : SAMPLE, words, at, tokens, terms, scores, cuts, starts: own ? [] : STARTS } });
+  },
+
+  // The bounds' run: the network the library compiles for its table D6 (two inputs, 0 to 15), and a box grown from the
+  // point (8, 4) a half at a time. At each size, the bounds of its output "yes" over the box three ways: interval
+  // propagation, linear relaxation, and branch and bound's exact maximum and minimum, each with a certificate that
+  // verify checks and the point that attains it, which the page runs the network at.
+  bounds({ centre = [8, 4], top = 8, step = 0.5 }) {
+    const { make, know, ground } = fw;
+    const t = core(() => make.data.fromRule("D6", 7)), net = t.reference, yes = t.classes.indexOf("yes");
+    const decisions = [];
+    for (let b = 0; b <= 15; b++) for (let a = 0; a <= 15; a++) decisions.push(core(() => ground.net.decide(net, [a, b])));
+    postMessage({ type: "map", decisions, classes: t.classes, centre, top, text: ground.text.render(net) });
+    // the least of yes is minus the most of minus yes
+    const neg = (q) => (q === "0" ? "0" : q.startsWith("-") ? q.slice(1) : `-${q}`);
+    const up = [Array.from({ length: t.classes.length }, (_, i) => (i === yes ? 1 : 0)), 0];
+    const down = [up[0].map((v) => -v), 0];
+    for (let k = 0; k * step <= top; k++) {
+      // each end exact: a half is written as a fraction, since the library refuses a number that is not whole
+      const r = k * step, q = (v) => (Number.isInteger(v) ? String(v) : `${v * 2}/2`);
+      const box = centre.map((c) => [q(Math.max(0, c - r)), q(Math.min(15, c + r))]);
+      const t0 = performance.now();
+      const iv = core(() => know.bound.interval(net, box))[yes], lin = core(() => know.bound.linear(net, box))[yes];
+      const hi = core(() => know.bound.complete(net, box, up)), lo = core(() => know.bound.complete(net, box, down));
+      const verified = core(() => know.bound.verify(net, box, up, hi).length === 0 && know.bound.verify(net, box, down, lo).length === 0);
+      // the network run at each certificate's point: it must give the bound itself
+      const atHi = core(() => ground.net.forward(net, hi.x))[yes], atLo = core(() => ground.net.forward(net, lo.x))[yes];
+      const us = (performance.now() - t0) * 1000;
+      items++; sample();
+      postMessage({ type: "step", step: { r, box, interval: iv, linear: lin, exact: [neg(`${lo.bound}`), `${hi.bound}`], hiX: hi.x, loX: lo.x, atHi, atLo, leaves: hi.leaves + lo.leaves, verified, us } });
+    }
   },
 };
 

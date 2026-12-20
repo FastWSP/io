@@ -358,6 +358,31 @@ a.st:hover { border-color: var(--accent); color: var(--accent); }
 .tl-own textarea { display: block; width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 10px 12px; font: 14px/1.6 var(--sans); color: var(--fg); background: var(--card); border: 1px solid var(--rule2); border-radius: 8px; resize: vertical; }
 .tl-note { font-size: 13px; color: var(--label); }
 @media (prefers-reduced-motion: reduce) { .tl-seq { transition: none; } }
+/* the bounds' run: the square's map beside the funnel of the three ranges, the loosest faintest, the exact the
+   strongest, and on the map the box, yes at its most (filled) and at its least (hollow) */
+.bd-pair { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 22px; align-items: start; }
+.live-svg.bd-map { width: 240px; }
+.bd-yes { fill: var(--accent); fill-opacity: 0.32; }
+.bd-no { fill: var(--fg); fill-opacity: 0.07; }
+.bd-box { fill: none; stroke: var(--fg); stroke-width: 2; stroke-linejoin: round; }
+.bd-lo { fill: var(--bg); stroke: var(--accent); stroke-width: 2; }
+.bd-band { stroke: none; }
+.bd-band-0 { fill: var(--fg); fill-opacity: 0.06; }
+.bd-band-1 { fill: var(--accent); fill-opacity: 0.13; }
+.bd-band-2 { fill: var(--accent); fill-opacity: 0.45; }
+.bd-edge { fill: none; stroke-linejoin: round; }
+.bd-edge-0 { stroke: var(--label); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.bd-edge-1 { stroke: var(--accent); stroke-width: 1.5; }
+.bd-edge-2 { stroke: var(--accent); stroke-width: 2.5; }
+.bd-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; font-size: 13px; color: var(--label); }
+.bd-key span { display: inline-flex; align-items: center; gap: 6px; }
+.bd-key i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; }
+.bd-key .k-yes { background: color-mix(in srgb, var(--accent) 32%, transparent); }
+.bd-key .k-no { background: color-mix(in srgb, var(--fg) 7%, transparent); }
+.bd-key .k-box { border: 2px solid var(--fg); box-sizing: border-box; border-radius: 2px; }
+.bd-key .k-hi { background: var(--accent); border-radius: 50%; }
+.bd-key .k-lo { border: 2px solid var(--accent); box-sizing: border-box; border-radius: 50%; }
+@media (max-width: 640px) { .bd-pair { grid-template-columns: minmax(0, 1fr); } }
 
 /* the score's page */
 .stats { list-style: none; margin: 22px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
