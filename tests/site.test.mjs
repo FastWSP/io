@@ -1036,3 +1036,9 @@ test("the green that marks what holds reads as text: at least 4.5 to 1 against e
   }
   assert.equal(themes, 4, "a theme of the site or the lab was not found");
 });
+
+test("each algorithm a law of the second notebook names links the run of all its laws, and llms.txt names the laws", () => {
+  for (const c of caps.filter((x) => SC.laws.some((l) => l.codes.includes(x.code)))) assert.ok(html[`/algorithms/${slug(c)}/`].includes('<a href="/notebook/scaffold/#run-laws">your browser can run them all again</a>'), `${c.code}'s page does not link the run of its laws`);
+  const llms = readFileSync(join(dist, "llms.txt"), "utf8");
+  assert.ok(llms.includes(`the ${SC.laws.length} laws that hold the algorithms' stack together`) && llms.includes(`${SITE.url}/notebook/scaffold/`), "llms.txt does not name the laws");
+});
