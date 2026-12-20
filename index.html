@@ -73,6 +73,11 @@
         <p class="try-files" id="try-files" hidden><button type="button" class="chip" id="try-dl-vectors">the vectors, as bytes</button><button type="button" class="chip" id="try-dl-json">the array, as JSON</button></p>
       </div>
     </div>
+    <div class="try-stack" id="try-stack">
+      <h3>What it calls, and how those stack</h3>
+      <p>Five of the library's algorithms do the work. The splitter, the stemmer and the hashing trick rest on nothing; the vectors rest on exact fractions and a cosine in fixed point, and BM25 on exact fractions and a logarithm in fixed point. None of it is a dependency: it is one library, its parts stacked.</p>
+      <!--stack:LEX-SPLIT LEX-PORTER LEX-HASHING VEC-INT8 RANK-BM25-->
+    </div>
     <details class="try-code" id="try-code">
       <summary>The same in Python, JavaScript and Rust: the same three lines, to the last digit</summary>
       <p>Each program prints what the Worker printed, below. Run it beside three files: <a href="/text/lex-splitter.txt" download>lex-splitter.txt</a>, <a href="/text/lex-porter-1980.txt" download>lex-porter-1980.txt</a>, which fastwsp reads as values since it holds no language, and <button type="button" class="linkish" id="try-dl-text">text.txt</button>, your text.</p>

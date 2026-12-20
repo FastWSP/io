@@ -211,6 +211,54 @@ const home = {
   people: (L) => L.works.filter((w) => w.credited.length).sort((a, b) => a.year - b.year).map((w) => `<li><a href="/people/#${personId(w.people[0])}-${w.year}"><span class="yr">${w.year}</span> ${esc(w.people.length > 3 ? `${w.people[0].family} et al.` : w.people.map((p) => p.family).join(w.people.length > 2 ? ", " : " & "))}</a></li>`).join(""),
 };
 
+// How a run's algorithms stack (<!--stack:CODE CODE-->): those it calls, filled, and all they rest on, outlined, a row a
+// level, the highest at the top; a line from each to what it rests on directly, the edges a longer path implies left
+// out (as on each algorithm's page). Laid out at build: the rows in order of the codes, then each node moved toward
+// the mean place of those it joins, twice down and up, to cross fewer lines.
+export function stackMap(L, codes) {
+  const by = Object.fromEntries(L.capabilities.map((c) => [c.code, c]));
+  for (const c of codes) if (!by[c]) throw new Error(`<!--stack:${codes.join(" ")}-->: the library has no ${c}`);
+  const seen = [], go = (c) => { if (seen.includes(c)) return; seen.push(c); for (const r of by[c].rests_on || []) go(r); };
+  codes.forEach(go);
+  const reach = new Map(), reachOf = (c) => { if (!reach.has(c)) { const s = new Set(); for (const r of by[c].rests_on || []) { s.add(r); for (const x of reachOf(r)) s.add(x); } reach.set(c, s); } return reach.get(c); };
+  // a rests on b directly when no other b' it rests on reaches b
+  const edges = seen.flatMap((a) => (by[a].rests_on || []).filter((b) => !(by[a].rests_on || []).some((o) => o !== b && reachOf(o).has(b))).map((b) => [a, b]));
+  const top = Math.max(...seen.map((c) => by[c].level));
+  const rows = Array.from({ length: top + 1 }, (_, k) => seen.filter((c) => by[c].level === top - k));
+  const CH = 6.6, PAD = 9, GAP = 14, RH = 58, NH = 24, LW = 64;
+  const w = (c) => Math.round(c.length * CH + 2 * PAD);
+  // the widest row packed; every other row moved, node by node, over the mean of the nodes it joins, kept in order,
+  // apart and inside the width, sweeping down and up until it settles
+  const sum = (r) => r.reduce((s, c) => s + w(c), 0) + GAP * (r.length - 1);
+  const width = Math.max(...rows.map(sum)), wide = rows.find((r) => sum(r) === width);
+  const place = new Map();
+  rows.forEach((r, k) => { let x = LW + (width - sum(r)) / 2; for (const c of r) { place.set(c, { x, y: 8 + k * RH, w: w(c) }); x += w(c) + GAP; } });
+  const mid = (c) => place.get(c).x + place.get(c).w / 2;
+  const near = (c) => edges.filter(([a, b]) => a === c || b === c).map(([a, b]) => (a === c ? b : a));
+  for (let pass = 0; pass < 6; pass++) {
+    for (const r of pass % 2 ? [...rows].reverse() : rows) {
+      if (r === wide) continue;
+      const want = new Map(r.map((c) => { const n = near(c); return [c, n.length ? n.reduce((s, x) => s + mid(x), 0) / n.length : mid(c)]; }));
+      r.sort((a, b) => want.get(a) - want.get(b));
+      let end = LW - GAP;
+      for (const c of r) { const p = place.get(c); p.x = Math.max(want.get(c) - p.w / 2, end + GAP); end = p.x + p.w; }
+      let over = end - (LW + width);
+      for (const c of [...r].reverse()) { if (over <= 0) break; const p = place.get(c); p.x -= over; const prev = r[r.indexOf(c) - 1]; over = prev ? place.get(prev).x + place.get(prev).w + GAP - p.x : 0; }
+    }
+  }
+  const W = LW + width + 8, H = 8 + top * RH + NH + 8;
+  const lines = edges.map(([a, b]) => {
+    const p = place.get(a), q = place.get(b), x1 = p.x + p.w / 2, y1 = p.y + NH, x2 = q.x + q.w / 2, y2 = q.y, m = (y1 + y2) / 2;
+    return `<path class="sm-edge" d="M${x1.toFixed(1)} ${y1}C${x1.toFixed(1)} ${m} ${x2.toFixed(1)} ${m} ${x2.toFixed(1)} ${y2}"/>`;
+  }).join("");
+  const labels = rows.map((_, k) => `<text class="sm-level" x="0" y="${8 + k * RH + 16}">level ${top - k}</text>`).join("");
+  const nodes = seen.map((c) => {
+    const p = place.get(c), called = codes.includes(c);
+    return `<a href="/algorithms/${slug(c)}/#stack" class="sm-node${called ? " called" : ""}" data-code="${c}"><title>${esc(by[c].name)}, level ${by[c].level}${called ? ", called by this run" : ""}</title><rect x="${p.x}" y="${p.y}" width="${p.w}" height="${NH}" rx="6"/><text x="${p.x + p.w / 2}" y="${p.y + 16}" text-anchor="middle">${c}</text></a>`;
+  }).join("");
+  return `<figure class="stack-map"><div class="sm-scroll"><svg class="sm-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="How these algorithms stack: ${esc(codes.join(", "))}, and what they rest on, level by level">${labels}${lines}${nodes}</svg></div><figcaption>Filled, what it calls; outlined, what those rest on, a row a level. A line joins each to what it rests on directly. <a href="/algorithms/?order=level">Every algorithm by level</a>.</figcaption></figure>`;
+}
+
 // a page in the frame: <!--frame:head-->, <!--frame:head:bare-->, <!--frame:header:SECTION-->, <!--frame:footer-->,
 // and <!--home:PART--> filled in (the home page's parts; count also in the lab's page). A part not known stops the build
 export const frame = (html, L, PG) => html
@@ -226,6 +274,7 @@ export const frame = (html, L, PG) => html
     if (!c) throw new Error(`<!--uses:${codes}-->: the library has no ${code}`);
     return `<a class="st plain" href="/algorithms/${slug(code)}/#stack">${esc(cap(c.name))} <small>level ${c.level}</small></a>`;
   }).join(""))
+  .replace(/<!--stack:([A-Z0-9 -]+)-->/g, (_, codes) => stackMap(L, codes.trim().split(/\s+/)))
   // <!--tex:SOURCE--> a law set as maths (MathML, at build): what a run checks, written above it, each part between
   // \qquad set on its own so that a narrow screen takes them one under another
   .replace(/<!--tex:([\s\S]+?)-->/g, (_, src) => `<div class="tex live-tex">${src.split("\\qquad").map((part) => `<span class="live-part">${tex(part.trim())}</span>`).join("")}</div>`);

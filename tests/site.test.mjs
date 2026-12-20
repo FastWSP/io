@@ -458,6 +458,30 @@ test("how the algorithms stack is the library's: each level is the one its index
   assert.ok(nb.length >= 3, "the notebook's live runs name no algorithm");
   for (const [, s, n, k] of nb) assert.equal(+k, byCode[s.toUpperCase()].level, `the notebook gives ${n} level ${k}`);
   assert.doesNotMatch(html["/notebook/"], /<!--uses:/, "a uses marker is left in the notebook");
+  // how each run's algorithms stack, drawn under it (and under the home page's tool): those it calls filled, all they
+  // rest on outlined, each in the row of its level, a line for each edge of the tree and none that a longer path implies
+  const maps = (page) => [...page.matchAll(/<figure class="stack-map">[\s\S]*?<\/figure>/g)].map((m) => m[0]);
+  const reachOf = (c, s = new Set()) => { for (const r of byCode[c].rests_on) if (!s.has(r)) { s.add(r); reachOf(r, s); } return s; };
+  const check = (map, calls, where) => {
+    const nodes = [...map.matchAll(/<a href="\/algorithms\/([a-z0-9-]+)\/#stack" class="sm-node( called)?" data-code="([A-Z0-9-]+)"><title>[^<]*<\/title><rect x="[\d.]+" y="(\d+)"/g)].map((m) => ({ code: m[3], called: !!m[2], y: +m[4], slug: m[1] }));
+    const all = new Set(calls); for (const c of calls) for (const r of reachOf(c)) all.add(r);
+    assert.deepEqual(nodes.map((n) => n.code).sort(), [...all].sort(), `${where}: the map's algorithms are not those called and all they rest on`);
+    const top = Math.max(...nodes.map((n) => byCode[n.code].level));
+    for (const n of nodes) {
+      assert.equal(n.called, calls.includes(n.code), `${where}: ${n.code} is ${n.called ? "" : "not "}filled`);
+      assert.equal(n.y, 8 + (top - byCode[n.code].level) * 58, `${where}: ${n.code} is not in the row of level ${byCode[n.code].level}`);
+      assert.equal(n.slug, n.code.toLowerCase(), `${where}: ${n.code} links elsewhere`);
+    }
+    const tree = [...all].flatMap((a) => byCode[a].rests_on.filter((b) => !byCode[a].rests_on.some((o) => o !== b && reachOf(o).has(b))));
+    assert.equal((map.match(/class="sm-edge"/g) || []).length, tree.length, `${where}: the map's lines are not the tree's edges`);
+  };
+  const runs = [...html["/notebook/"].matchAll(/<p class="live-uses">It calls ([\s\S]*?)<\/p>\s*(<figure class="stack-map">[\s\S]*?<\/figure>)/g)];
+  assert.equal(runs.length, 3, "a notebook run has no map of how it stacks under what it calls");
+  for (const [, uses, map] of runs) check(map, [...uses.matchAll(/href="\/algorithms\/([a-z0-9-]+)\/#stack"/g)].map((m) => m[1].toUpperCase()), "the notebook");
+  const homeMaps = maps(html["/"]);
+  assert.equal(homeMaps.length, 1, "the home page's tool has no map of how it stacks");
+  check(homeMaps[0], ["LEX-SPLIT", "LEX-PORTER", "LEX-HASHING", "VEC-INT8", "RANK-BM25"], "the home page");
+  assert.doesNotMatch(html["/"] + html["/notebook/"], /<!--stack:/, "a stack marker is left");
   // each live run's law is set as maths above it, every part typeset: no marker left, no TeX command left as text
   const laws = [...html["/notebook/"].matchAll(/<div class="tex live-tex">([\s\S]*?)<\/div>/g)].map((m) => m[1]);
   assert.equal(laws.length, 3, "the notebook's three live runs do not each set their law");
