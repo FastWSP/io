@@ -413,6 +413,8 @@ a.st:hover { border-color: var(--accent); color: var(--accent); }
 .rl-a2 { fill: var(--accent); fill-opacity: 0.85; }
 .rl-a3 { fill: var(--fg); fill-opacity: 0.55; }
 .rl-miss { stroke: var(--fg); stroke-width: 1.5; fill: none; }
+.rl-cur { fill: none; stroke: var(--fg); stroke-width: 2; pointer-events: none; }
+.rl-map:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 .gr-in { fill: var(--label); }
 .bd-key .k-pos { height: 3px; border-radius: 2px; background: var(--accent); }
 .bd-key .k-neg { height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--fg) 45%, transparent); }

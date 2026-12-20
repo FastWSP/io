@@ -1471,6 +1471,173 @@
         "Its result over the points it kept is [`from_points`]'s rules, default, reference, ceiling and conflicts over them, however they were split, merged, written and read back. The points themselves are not kept.",
         "Labelled points are added one at a time or as lists, each with its role, and the majority lookup is compiled from the counts whenever the result is read."
       ]
+    },
+    "GATE-VALIDITY": {
+      "math": [
+        {
+          "tex": "\\lvert v \\rvert \\le 10^6",
+          "is": "the bound gate: every weight and bias finite, and none past a million either way"
+        },
+        {
+          "tex": "P \\le P_{\\max}",
+          "is": "the size gate: no more weights and biases than allowed"
+        }
+      ],
+      "says": [
+        "The gates the candidate fails, in the order shape, finite, bound, size; empty when it passes them all.",
+        "a finite value with `|v| > 10^6` fails it.",
+        "more than `max_params` weights and biases fail it."
+      ]
+    },
+    "GATE-SPOT-CHECK": {
+      "math": [
+        {
+          "tex": "\\operatorname{wrong} = \\{\\, k : \\operatorname{decide}(x_k) \\neq y_k \\,\\}",
+          "is": "the cases the network gets wrong, each stated before and evaluated exactly; none when it gets them all right"
+        }
+      ],
+      "says": [
+        "the programmer states the intended output for a few inputs, and the written network is tested on them before anything else. The answer is the indices of the cases the network gets wrong, empty when it gets them all right."
+      ]
+    },
+    "TEXT-GRAMMAR": {
+      "math": [
+        {
+          "tex": "\\operatorname{parse}\\bigl(\\operatorname{render}(\\theta)\\bigr) = \\theta",
+          "is": "the round-trip law: a network written exactly and read back is the same network, its layers named L1 to Lk"
+        }
+      ],
+      "says": [
+        "`parse(render(θ, _, Digits::Exact)) == θ` for every θ whose layers are named `L1 … Lk`.",
+        "One unreadable line refuses the whole text"
+      ]
+    },
+    "TEXT-LENGTH": {
+      "math": [
+        {
+          "tex": "\\operatorname{cost}(\\theta) = \\bigl\\lvert \\operatorname{text}(\\theta) \\bigr\\rvert",
+          "is": "the length of a network's text, in characters: what it costs to show it"
+        }
+      ],
+      "says": [
+        "The length of a network's text, in characters: the cost of showing it (NB §9.1, §10)."
+      ]
+    },
+    "READ-DECISION-LIST": {
+      "math": [
+        {
+          "tex": "a \\cdot x \\ge c \\quad \\text{or} \\quad a \\cdot x < c",
+          "is": "the two basic comparisons a reading stores, a whole and not all 0, c whole"
+        },
+        {
+          "tex": "a \\cdot x > c \\;\\to\\; a \\cdot x \\ge c + 1",
+          "is": "the others read as basic comparisons in place, the numbers being whole"
+        },
+        {
+          "tex": "a \\cdot x \\le c \\;\\to\\; a \\cdot x < c + 1",
+          "is": "and == as the two of them together"
+        }
+      ],
+      "says": [
+        "It stores only the two basic comparisons, `a · x >= c` and `a · x < c`, each with whole coefficients, at least one of them not 0, and a whole right-hand side. `<=`, `>` and `==` are read as basic comparisons in place."
+      ]
+    },
+    "READ-POSITION": {
+      "math": [
+        {
+          "tex": "w_{2k} = w_{2k+1} = a",
+          "is": "two units of layer 1 side by side with one whole row, a, not all 0"
+        },
+        {
+          "tex": "b_{2k} - b_{2k+1} = 1, \\qquad b_{2k+1} = -c",
+          "is": "and biases one apart, the second −c: the step of a · x ≥ c"
+        },
+        {
+          "tex": "v_{a_i, i} = 2^{\\,r-i+1}",
+          "is": "rule i's one output weight, in the row of its action, exactly as the compiler writes it"
+        }
+      ],
+      "says": [
+        "Layer 1 holds steps side by side: units `2k` and `2k + 1` have equal whole rows `a`, not all 0, and biases one apart, the second `−c`; the comparison is `a · x ≥ c`.",
+        "Rule `i`, counted from 1 of `r`, has one output weight, exactly `2^(r−i+1)`, in the row of its action"
+      ]
+    },
+    "READ-STRUCTURE": {
+      "math": [
+        {
+          "tex": "u = s \\cdot \\operatorname{relu}(d \\cdot x - t), \\qquad s > 0",
+          "is": "each first-layer unit read by what it is: a whole direction d with no common factor, a scale s and a threshold t"
+        },
+        {
+          "tex": "t_B - t_A = \\frac{1}{g} \\;\\Rightarrow\\; (g\\,d) \\cdot x \\ge g\\, t_B",
+          "is": "two units of one direction, thresholds 1/g apart, are the step of a comparison, its scale g read from the gap"
+        }
+      ],
+      "says": [
+        "Each layer-1 unit is `s · relu(d · x − t)`, `d` its whole direction with no common factor and `s > 0`",
+        "A step is a pair `(A, B)` of one direction with `t_B − t_A = 1/g`, `g` a whole number of at least 1, and opposite effective weights in every layer-2 row. Its comparison is `(g · d) · x ≥ g · t_B`, whose right-hand side must be whole."
+      ]
+    },
+    "READ-GENERAL": {
+      "math": [
+        {
+          "tex": "d \\cdot x \\ge \\lfloor t \\rfloor + 1, \\qquad d \\cdot x \\ge \\lfloor t \\rfloor + 2",
+          "is": "the candidates a first-layer unit d · x > t gives: its own step and its neighbour, each with its negation"
+        }
+      ],
+      "says": [
+        "each first-layer unit, `d · x > t` in its whole direction `d`, gives `d · x ≥ ⌊t⌋ + 1` and its neighbour `d · x ≥ ⌊t⌋ + 2`, each with its negation.",
+        "Every answer agrees with the network at every point of the domain."
+      ]
+    },
+    "REPAIR-VISIBLE": {
+      "math": [
+        {
+          "tex": "(w_i, b_i) \\leftarrow \\tfrac{1}{g}\\,(w_i, b_i), \\qquad g > 1",
+          "is": "each whole first-layer unit with a common factor g divided by it, which undoes a hot unit"
+        },
+        {
+          "tex": "(b_L)_j \\leftarrow [\\,j = d\\,]",
+          "is": "each output bias set to the margin law's value: 1 on the default, 0 elsewhere"
+        }
+      ],
+      "says": [
+        "every first-layer unit whose weights and bias are whole, with a common factor `g > 1`, is divided by `g`;",
+        "every output bias is set to the margin law's value (NB §3.4): 1 on the specification's default, 0 elsewhere."
+      ]
+    },
+    "REPAIR-INVISIBLE": {
+      "math": [
+        {
+          "tex": "\\frac{a\\,(a - 1)}{2} + \\frac{d\\,(d - 1)}{2}",
+          "is": "the candidates, every exchange of two output rows and then of two input columns; the first that agrees fully is the repair"
+        }
+      ],
+      "says": [
+        "The repair of an invisible fault by enumerating its class: the transpositions of [`invisible_candidates`], `C(a, 2) + C(d, 2)` of them, the first that agrees fully."
+      ]
+    },
+    "ARM-REFERENCE": {
+      "math": [
+        {
+          "tex": "\\operatorname{apply}\\bigl(\\theta, \\operatorname{diff}(\\theta, \\theta_0)\\bigr) = \\theta_0",
+          "is": "the difference to the healthy network applied, which gives the healthy network itself: the ceiling of a repair"
+        }
+      ],
+      "says": [
+        "The reference repair: the difference to the healthy network applied, which leaves the healthy network itself (NB §10.4). The ceiling of a repair."
+      ]
+    },
+    "ARM-NO-EDIT": {
+      "math": [
+        {
+          "tex": "\\theta' = \\theta",
+          "is": "the network left as it is: its recovery is 0 by definition, the floor every repair is measured from"
+        }
+      ],
+      "says": [
+        "The arm that leaves the network as it is: recovery 0 by definition."
+      ]
     }
   }
 }

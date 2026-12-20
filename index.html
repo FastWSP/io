@@ -37,7 +37,7 @@
       <ul class="claims">
         <li><b>One answer in three languages.</b> Rust, Python and JavaScript give the same bytes for the same call. Every program on this site runs in all three before it is published, and <a href="#three">your browser can run them all again</a>.</li>
         <li><b>No dependencies.</b> The crate, the Python package and the npm package each depend on nothing. In a browser it is one WebAssembly file, served from this site.</li>
-        <li><b>It stacks.</b> Each algorithm names the others its law rests on, so the <!--home:count--> stand in <!--home:levels--> levels, from exact numbers up. <a href="/algorithms/?order=level">See them by level</a>.</li>
+        <li><b>It stacks.</b> Each algorithm names the others its law rests on, so the <!--home:count--> stand in <!--home:levels--> levels, from exact numbers up. <a href="/algorithms/?order=level">See them by level</a>, or <a href="#rules">write rules and get the network</a> one of them builds.</li>
         <li><b>Made for workers.</b> In a browser it runs in a Web Worker, off the page's thread, and keeps its data in the browser's private file system. <a href="#try">Try it on your own text</a>, or on <a href="#big">a file of any size</a>, in memory that stays flat; <a href="#seams">find where a text changes its subject</a>, or count <a href="#agree">two people's labels</a>.</li>
       </ul>
       <p class="cta"><a class="btn" href="/algorithms/">Explore the <!--home:count--> algorithms</a><a class="btn ghost" href="/lab/">Enter the lab</a><a class="btn ghost" href="/notebook/">Run the notebook</a></p>
@@ -156,6 +156,12 @@
       <pre class="try-lines" id="ag-lines"></pre>
       <!--home:agreeCode-->
     </details>
+  </section>
+
+  <section class="home-sec try-sec rules-sec" id="rules" aria-labelledby="rules-h" data-autorun>
+    <h2 id="rules-h">Write the rules, get the network</h2>
+    <p>A few lines of if-then rules over two numbers become a network of whole numbers that decides exactly as they do. fastwsp compiles them in a Web Worker, two ways, and this page checks both networks against your rules at every one of the 256 points. Change a rule and compile it again.</p>
+<!--live:rules-->
   </section>
 
   <section class="home-sec" aria-labelledby="places-h">

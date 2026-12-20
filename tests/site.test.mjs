@@ -481,7 +481,7 @@ test("how the algorithms stack is the library's: each level is the one its index
   assert.equal(runs.length, (html["/notebook/"].match(/<div class="live-run" id="run-/g) || []).length, "a notebook run has no map of how it stacks under what it calls");
   for (const [, uses, map] of runs) check(map, [...uses.matchAll(/href="\/algorithms\/([a-z0-9-]+)\/#stack"/g)].map((m) => m[1].toUpperCase()), "the notebook");
   // the home page: its text tool's map first, then one under each run it sets, the run's own
-  const homeMaps = maps(html["/"]), homeRuns = [...html["/"].matchAll(/<p class="live-uses">It calls ([\s\S]*?)<\/p>\s*(<figure class="stack-map">[\s\S]*?<\/figure>)/g)];
+  const homeMaps = maps(html["/"]), homeRuns = [...html["/"].matchAll(/<p class="live-uses">It calls ((?:(?!<\/p>)[\s\S])*)<\/p>\s*(<figure class="stack-map">[\s\S]*?<\/figure>)/g)];
   assert.equal(homeMaps.length, 1 + homeRuns.length, "the home page's tool, or a run it sets, has no map of how it stacks");
   assert.equal(homeRuns.length, (html["/"].match(/<div class="live-run" id="run-/g) || []).length, "a run on the home page has no map of how it stacks under what it calls");
   check(homeMaps[0], ["LEX-SPLIT", "LEX-PORTER", "LEX-HASHING", "VEC-INT8", "RANK-BM25"], "the home page");

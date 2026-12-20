@@ -563,7 +563,7 @@ test('an algorithm\'s page compiles a rule list of one\'s own both ways, each ne
 	const run = page.locator('#run-rules');
 	await run.locator('.live-go').click();
 	await expect(run).toHaveAttribute('data-done', 'ok', { timeout: 60000 });
-	await expect(run.locator('.rl-map rect')).toHaveCount(256);
+	await expect(run.locator('.rl-map rect:not(.rl-cur)')).toHaveCount(256);
 	await expect(run.locator('.rl-map path.rl-miss')).toHaveCount(0);
 	await expect(run.locator('tbody td:nth-child(4)')).toHaveText(['256 of 256', '256 of 256']);
 	// the point (2, 3): x1 + x2 < 8, so rule 1 answers 1, and both networks decide 1
@@ -571,7 +571,16 @@ test('an algorithm\'s page compiles a rule list of one\'s own both ways, each ne
 	const cell = await map.locator('rect').nth(3 * 16 + 2).boundingBox();
 	await page.mouse.move(cell.x + cell.width / 2, cell.y + cell.height / 2);
 	await expect(run.locator('.live-read')).toHaveText('x₁ = 2, x₂ = 3: rule 1, x1 + x2 < 8 -> 1, answers 1; the weighted network decides 1 and the layered one 1.');
+	await expect(run.locator('.rl-cur')).toHaveAttribute('visibility', 'visible');
 	expect(b.width).toBeGreaterThan(150);
+	// the same reading by keys: the first key lands on the corner (0, 0); three right, one back and thirteen up is (2, 13),
+	// where no rule holds
+	await page.mouse.move(0, 0);
+	await map.focus();
+	for (let k = 0; k < 4; k++) await page.keyboard.press('ArrowRight');
+	await page.keyboard.press('ArrowLeft');
+	for (let k = 0; k < 13; k++) await page.keyboard.press('ArrowUp');
+	await expect(run.locator('.live-read')).toHaveText('x₁ = 2, x₂ = 13: no rule holds, so the default answers 0; the weighted network decides 0 and the layered one 0.');
 	// a list of one's own: a band and a corner, the default named
 	const own = 'x1 >= 5 and x1 <= 9 -> 2\n2 x2 - x1 > 14 -> 3\nelse 1';
 	await run.locator('.rl-text').fill(own);
@@ -727,6 +736,22 @@ async function tiled(text) {
 	const cut = (id) => Array.from(ground.lex.tile(scores, T.WIDTH, T.ROUNDS, id, T.APART).boundaries);
 	return { gaps: scores.length, liberal: cut(T.CUTOFFS[0].id), fixed: cut(T.CUTOFFS[2].id) };
 }
+
+// the home page's rules: the rule list compiled two ways, which waits until it is in view and then starts by itself
+test('the home page compiles a rule list into a network two ways, by itself once in view, both held to the list at every point', async ({ page }) => {
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	const want = await ruled();
+	await page.goto('/');
+	await expect(page.locator('.claims a[href="#rules"]')).toHaveCount(1);
+	await page.waitForTimeout(500);
+	expect(await page.locator('#run-rules').getAttribute('data-done'), 'the run started before it was in view').toBeNull();
+	await page.locator('#run-rules .live-chart').scrollIntoViewIfNeeded();
+	await expect(page.locator('#run-rules')).toHaveAttribute('data-done', 'ok', { timeout: 30000 });
+	await expect(page.locator('#run-rules')).toHaveAttribute('data-params', JSON.stringify(want.params));
+	await expect(page.locator('#run-rules')).toHaveAttribute('data-agree', '[256,256]');
+	expect(errors).toEqual([]);
+});
 
 // the home page's seams: the TextTiling run, which waits until it is in view and then starts by itself
 test('the home page cuts a text where its subject changes, by itself once it is in view, as fastwsp cuts it in Node', async ({ page }) => {

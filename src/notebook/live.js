@@ -575,17 +575,33 @@ const RUNS = {
     const own = POINTS.map((x) => answer(list, x));
     for (const r of rows) r.agree = r.decisions.filter((d, k) => d === own[k]).length;
     const [w, l] = rows;
-    const cellAt = actmap(map, { decisions: w.decisions, own, n: TOP });
+    const cells = actmap(map, { decisions: w.decisions, own, n: TOP });
     netmap(svg, { layers: w.layers, names: w.layers.map((_, k) => `L${k + 1}`) });
     for (const r of rows) row(body, [r.layout, r.text.split("\n")[0].replace(/^arch /, ""), num(Number(r.params)), `${r.agree} of 256`]);
-    // a point read by pointer: the rule that answers there, and what both networks decide
-    readout(map, read, (x, y) => {
-      if (x === null || el.classList.contains("running")) return "";
-      const k = cellAt(x, y);
-      if (k < 0) return "";
+    // a point read by pointer, or by the arrow keys once the map has focus: the rule that answers there, and what both
+    // networks decide
+    const at = (k) => {
       const p = POINTS[k], i = which(list, p);
       return `x₁ = ${p[0]}, x₂ = ${p[1]}: ${i < 0 ? `no rule holds, so the default answers ${list.def}` : `rule ${i + 1}, ${list.texts[i]}, answers ${own[k]}`}; the weighted network decides ${w.decisions[k]} and the layered one ${l.decisions[k]}.`;
+    };
+    readout(map, read, (x, y) => {
+      if (x === null || el.classList.contains("running")) { cells.mark(-1); return ""; }
+      const k = cells.at(x, y);
+      cells.mark(k);
+      return k < 0 ? "" : at(k);
     });
+    let cur = -1;
+    map.tabIndex = 0;
+    map.onkeydown = (e) => {
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+      if (!d || el.classList.contains("running")) return;
+      e.preventDefault();
+      const a = cur < 0 ? 0 : Math.min(TOP, Math.max(0, (cur % (TOP + 1)) + d[0])), b = cur < 0 ? 0 : Math.min(TOP, Math.max(0, Math.floor(cur / (TOP + 1)) + d[1]));
+      cur = b * (TOP + 1) + a;
+      cells.mark(cur);
+      read.textContent = at(cur);
+    };
+    map.onblur = () => { cells.mark(-1); read.textContent = read.dataset.rest || ""; };
     const both = rows.every((r) => r.agree === 256);
     el.dataset.agree = JSON.stringify(rows.map((r) => r.agree));
     el.dataset.params = JSON.stringify(rows.map((r) => Number(r.params)));
@@ -620,12 +636,17 @@ if (sec) {
   for (const b of sec.querySelectorAll(".tl-go")) b.addEventListener("click", () => go("tiling", b, { own: true }));
   for (const f of sec.querySelectorAll(".tl-cut")) f.addEventListener("change", () => f.closest(".live-run")._tl?.recut());
   document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8", "lp", "perm", "tiling", "bounds", "grow", "sym", "rules"]) await go(name); e.target.focus(); });
-  // a run set to start by itself (the home page's) starts the first time half of its chart is in view, unless it has run
+  // a run set to start by itself (the home page's) starts the first time half of its chart is in view, unless it has run;
+  // one that comes into view while another runs waits its turn
+  let turn = Promise.resolve();
   const auto = new IntersectionObserver((seen) => {
     for (const e of seen) if (e.isIntersecting) {
       auto.unobserve(e.target);
       const run = e.target.closest(".live-run");
-      if (!run.dataset.done && !sec.querySelector(".live-run.running")) go(run.id.replace(/^run-/, ""));
+      turn = turn.then(async () => {
+        while (sec.querySelector(".live-run.running")) await new Promise((res) => setTimeout(res, 200));
+        if (!run.dataset.done) await go(run.id.replace(/^run-/, ""));
+      });
     }
   }, { threshold: 0.5 });
   for (const el of sec.querySelectorAll("[data-autorun] .live-run .live-chart")) auto.observe(el);
