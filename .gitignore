@@ -12,6 +12,7 @@ tools/library/target/
 /wspds/
 /public/wspds/
 /licenses/
+/notebook/scaffold/
 examples/rust/target/
 .lab-check/
 # copies read once from elsewhere, kept to ask nothing twice (tools/portraits.mjs)

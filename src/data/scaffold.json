@@ -1,0 +1,387 @@
+{
+ "version": "0.8.8",
+ "file": "FASTWSP-SCAFFOLD.ipynb",
+ "source": "https://github.com/FastWSP/fastwsp/blob/v0.8.8/FASTWSP-SCAFFOLD.ipynb",
+ "cells": [
+  {
+   "type": "markdown",
+   "source": "# How fastwsp's mathematics rests on itself\n\nBy [Peter Styk](https://styk.tv), under the Apache License 2.0.\n\n[The main notebook](FASTWSP-NOTEBOOK.ipynb) states what each capability of\n[fastwsp](https://github.com/FastWSP/fastwsp/blob/main/README.md) does, and checks it. This one states how the capabilities\nrest on one another, and checks that too. Each law below runs through fastwsp and names the test that holds the same law\nin the gate, in Rust or Python. The registry's own relations come first. Then five chains of the mathematics, each with\nthe law that ties its parts together and, where one exists, a broken part that breaks it. Last come the composition laws\nover the whole registry, and what the reuse has cost.\n\n> Run it with `python tools/notebook.py --run FASTWSP-SCAFFOLD.ipynb`: the standard library and an installed fastwsp\n> are all it needs. `tests/test_notebook.py` runs it again in the gate and holds its stored output to a fresh run.\n"
+  },
+  {
+   "type": "code",
+   "source": "\"\"\"How this notebook holds its laws: each runs through fastwsp, and names the test that holds it in the gate.\n\nA law names the capabilities it rests on, by code, and the test that holds the same law in the gate, as\n`path::function`. It runs as soon as the installed fastwsp implements every capability it names, and is reported as\npending until then. An unmet law stops the notebook. A law imports only the entries of the capabilities it names.\n\"\"\"\nimport hashlib\nfrom fractions import Fraction\nfrom itertools import product\nfrom math import gcd\n\nimport fastwsp\nfrom fastwsp import registry\n\nCAPABILITIES = {c.code: c for c in registry.capabilities()}\nRANK = {s.name: s.rank for s in registry.strata()}\nLAWS = []\n\n\ndef law(*codes, held_by, claim):\n    \"\"\"Register the next law: run it if fastwsp implements all of `codes`, or record it as pending.\"\"\"\n    def register(body):\n        needed = [CAPABILITIES[code] for code in codes]  # a KeyError names a code the registry does not hold\n        if any(c.status != \"implemented\" for c in needed):\n            state = \"pending\"\n        else:\n            body()\n            state = \"green\"\n        LAWS.append({\"codes\": codes, \"held_by\": held_by, \"claim\": claim, \"state\": state})\n        print(f\"law {len(LAWS):<2}  {state:<7}  {' '.join(codes) or 'the registry'}\\n    {claim}\\n    held by {held_by}\")\n        return body\n    return register\n\n\nprint(f\"{len(CAPABILITIES)} capabilities, {sum(c.status == 'implemented' for c in CAPABILITIES.values())} implemented\")\n",
+   "output": "121 capabilities, 121 implemented\n"
+  },
+  {
+   "type": "markdown",
+   "source": "## 1. Four relations, not one\n\nA dependency graph drawn from code mixes four different things. Parnas separated the first two when designing software\nfor subsets: A *uses* B when a correct B may be needed for A to do what its specification says, and some invocations\nare not uses (D. L. Parnas, \"Designing software for ease of extension and contraction\", Proc. 3rd ICSE, 1978, p. 268).\n\n| Relation | Meaning | How it is known |\n|---|---|---|\n| **calls** | code owned by A reaches code owned by B | measured from the source by `tools/deps.py` |\n| **carries** | A names a type owned by B, without relying on B's law: a rational held, a seed passed on | declared in the registry; `tools/deps.py` confirms the code reaches it |\n| **rests on** | every proof of A's law cites B's: Parnas's *uses* | declared in the registry, edge by edge |\n| **checked by** | B confirms A's output by running: each grow move is checked by `TABLE-SAME-FUNCTION` | declared in the registry; not in the code at all |\n\nEvery reach the code makes is declared as rests-on or carries, and every carry is reached (`tests/test_deps.py`). Calls\nneed the source, so this notebook reads the other three from the registry.\n\n**Layers.** Without a loop, rests-on gives each capability a level, as Parnas defines levels (p. 269): level 0 rests on\nnothing, and level $i$ on something of level $i-1$ and nothing higher. Each level, with those below it, is a subset that\ncan be used and tested on its own. The strata are coarser, and rests-on respects them too: nothing rests on a later\nstratum.\n\n**The tree.** For a relation without loops, the graph with the fewest edges and the same paths is unique: the\ntransitive reduction (Aho, Garey and Ullman, 1972, Theorem 1). It is rests-on less every edge that a longer path\nimplies, and it is the tree the index draws.\n"
+  },
+  {
+   "type": "code",
+   "source": "RESTS = {code: c.rests_on for code, c in CAPABILITIES.items()}\n\n\ndef levels(rests):\n    \"\"\"Parnas's levels, placed round by round: a capability is placed once everything it rests on is placed.\"\"\"\n    level, left = {}, dict(rests)\n    while left:\n        ready = [a for a, on in left.items() if all(b in level for b in on)]\n        if not ready:\n            raise AssertionError(f\"rests-on has a loop among {sorted(left)}\")\n        for a in ready:\n            level[a] = 1 + max((level[b] for b in left.pop(a)), default=-1)\n    return level\n\n\ndef below(rests, level):\n    \"\"\"Everything each capability rests on, directly or through others.\"\"\"\n    under = {}\n    for a in sorted(rests, key=level.get):\n        under[a] = set().union(*({b} | under[b] for b in rests[a]))\n    return under\n\n\ndef reduction(rests, under):\n    \"\"\"Rests-on less every edge a longer path implies.\"\"\"\n    return {a: [b for b in on if not any(b in under[x] for x in on if x != b)] for a, on in rests.items()}\n\n\n@law(held_by=\"lib/rust/tests/registry.rs::nothing_rests_on_or_carries_a_later_stratum\",\n     claim=\"nothing rests on or carries a capability of a later stratum\")\ndef t1():\n    for a, c in CAPABILITIES.items():\n        for b in c.rests_on + c.carries:\n            assert RANK[CAPABILITIES[b].stratum] <= RANK[c.stratum], (a, b)\n\n\n@law(held_by=\"lib/rust/tests/registry.rs::rests_on_has_no_loop\",\n     claim=\"rests-on has no loop, so every capability has a level\")\ndef t2():\n    level = levels(RESTS)\n    assert len(level) == len(CAPABILITIES) and level[\"NUM-RATIONAL\"] == 0\n    planted = {\"A\": (), \"B\": (\"A\", \"C\"), \"C\": (\"B\",), \"D\": (\"C\",)}\n    try:\n        levels(planted)\n    except AssertionError as e:\n        assert \"['B', 'C', 'D']\" in str(e)\n    else:\n        raise AssertionError(\"a planted loop was placed\")\n\n\n@law(held_by=\"tests/test_index.py::test_the_levels_are_parnas_and_the_tree_is_the_transitive_reduction\",\n     claim=\"the tree is rests-on less every edge a longer path implies, and every edge left out is implied\")\ndef tree():\n    level = levels(RESTS)\n    under = below(RESTS, level)\n    kept = reduction(RESTS, under)\n    for a, on in RESTS.items():\n        for b in on:\n            implied = any(b in under[x] for x in on if x != b)\n            assert (b not in kept[a]) == implied, (a, b)\n    assert kept[\"SHRINK-DEAD\"] == [\"BOUND-UNIT-STATUS\"]\n\n\n@law(held_by=\"lib/rust/tests/registry.rs::no_checker_rests_on_what_it_checks\",\n     claim=\"no capability rests on one it checks, directly or through others\")\ndef t7():\n    under = below(RESTS, levels(RESTS))\n    for a, c in CAPABILITIES.items():\n        for b in c.checked_by:\n            assert a not in under[b], (a, b)\n",
+   "output": "law 1   green    the registry\n    nothing rests on or carries a capability of a later stratum\n    held by lib/rust/tests/registry.rs::nothing_rests_on_or_carries_a_later_stratum\nlaw 2   green    the registry\n    rests-on has no loop, so every capability has a level\n    held by lib/rust/tests/registry.rs::rests_on_has_no_loop\nlaw 3   green    the registry\n    the tree is rests-on less every edge a longer path implies, and every edge left out is implied\n    held by tests/test_index.py::test_the_levels_are_parnas_and_the_tree_is_the_transitive_reduction\nlaw 4   green    the registry\n    no capability rests on one it checks, directly or through others\n    held by lib/rust/tests/registry.rs::no_checker_rests_on_what_it_checks\n"
+  },
+  {
+   "type": "code",
+   "source": "level = levels(RESTS)\nunder = below(RESTS, level)\nkept = reduction(RESTS, under)\ncount = lambda field: sum(len(getattr(c, field)) for c in CAPABILITIES.values())\nprint(f\"rests on {count('rests_on')}, {sum(map(len, kept.values()))} of them in the tree; \"\n      f\"carries {count('carries')}; checked by {count('checked_by')}\")\nfor i in range(max(level.values()) + 1):\n    n = sum(v == i for v in level.values())\n    print(f\"level {i}: {n:>2} {'capability' if n == 1 else 'capabilities'}\")\n\n\ndef draw(a, seen, depth=0):\n    \"\"\"The tree below `a`, each capability once; a repeat is marked and not drawn again.\"\"\"\n    print(\"    \" * depth + a + (\"  (drawn above)\" if a in seen else \"\"))\n    if a not in seen:\n        seen.add(a)\n        for b in kept[a]:\n            draw(b, seen, depth + 1)\n\n\nprint(\"\\nThe tree below SHRINK-DEAD:\")\ndraw(\"SHRINK-DEAD\", set())\n",
+   "output": "rests on 296, 171 of them in the tree; carries 113; checked by 48\nlevel 0: 15 capabilities\nlevel 1: 22 capabilities\nlevel 2: 35 capabilities\nlevel 3: 19 capabilities\nlevel 4: 13 capabilities\nlevel 5: 14 capabilities\nlevel 6:  2 capabilities\nlevel 7:  1 capability\n\nThe tree below SHRINK-DEAD:\nSHRINK-DEAD\n    BOUND-UNIT-STATUS\n        BOUND-INTERVAL\n            NUM-INTERVAL\n                NUM-RATIONAL\n            NET-VALUE\n                NUM-RATIONAL  (drawn above)\n                SEED-STREAMS\n"
+  },
+  {
+   "type": "markdown",
+   "source": "## 2. From the greatest common divisor to the canonical form\n\nEvery exact number in fastwsp is a `Rational` kept reduced: numerator and denominator share no factor but 1, and the\ndenominator is positive. So two equal values have one form, and a network's text has one form too.\n\nThe canonical form goes one step further, from one value to one network. A network has many weight settings that\ncompute the same function: the units of a hidden layer reordered, a ReLU unit scaled in by $c > 0$ and out by $1/c$, a\ntanh unit negated in and out. `canonical` picks one representative of each class, so $\\mathrm{canonical}(g\\cdot\\theta) =\n\\mathrm{canonical}(\\theta)$ for every such move $g$, and comparing two networks up to symmetry is comparing two texts.\n\n**Necessity.** The invariance rests on each move preserving the function. A ReLU is positively homogeneous only:\n$\\mathrm{relu}(cz) = c\\,\\mathrm{relu}(z)$ holds for $c > 0$ and fails for $c < 0$. So scaling a ReLU unit by a negative\nfactor is no symmetry: `rescale` refuses it, and done by hand it changes both the function and the canonical form.\n"
+  },
+  {
+   "type": "code",
+   "source": "@law(\"NUM-RATIONAL\", held_by=\"lib/rust/src/ground/num.rs::a_rational_is_reduced_with_a_positive_denominator\",\n     claim=\"a rational is reduced, with a positive denominator, and equals the fraction it was given\")\ndef reduced():\n    from fastwsp.ground.num import Rational\n    for n, d in product(range(-12, 13), [d for d in range(-12, 13) if d]):\n        r = Rational(n, d)\n        assert r.denominator > 0 and gcd(r.numerator, r.denominator) == 1\n        assert Fraction(r.numerator, r.denominator) == Fraction(n, d)\n\n\nRELU = \"arch 2-3-1 relu linear\\nL1.W[:, :] = [1, 2, -1, 3, 2, -2]\\nL1.b[:] = [0, 1, -1]\\nL2.W[:, :] = [1, -2, 3]\\nL2.b[:] = [1]\\n\"\nTANH = \"arch 2-2-1 tanh linear\\nL1.W[:, :] = [1, 2, 3, 4]\\nL1.b[:] = [0, 1]\\nL2.W[:, :] = [1, 1]\\nL2.b[:] = [0]\\n\"\n\n\n@law(\"SYM-CANONICAL\", \"SYM-PERMUTE\", \"SYM-RESCALE\", \"SYM-SIGN-FLIP\", \"TEXT-GRAMMAR\",\n     held_by=\"lib/rust/src/law/sym.rs::each_move_alone_keeps_the_canonical_form\",\n     claim=\"each move alone keeps the canonical form: a reordering, a positive rescaling of a relu unit, a flip of a tanh unit\")\ndef each_move_alone():\n    from fastwsp.law.sym import canonical, flip, permute, rescale\n    from fastwsp.ground.text import parse, render\n    relu, tanh = parse(RELU), parse(TANH)\n    form = lambda net: render(canonical(net))\n    for order in ([0, 1, 2], [2, 0, 1], [1, 2, 0]):\n        assert form(permute(relu, \"L1\", order)) == form(relu)\n    for unit, c in product(range(3), [Fraction(2), Fraction(1, 3), Fraction(7)]):\n        assert form(rescale(relu, \"L1\", unit, c)) == form(relu)\n    for unit in range(2):\n        assert form(flip(tanh, \"L1\", unit)) == form(tanh)\n    assert form(permute(tanh, \"L1\", [1, 0])) == form(tanh)\n\n\n@law(\"SYM-RESCALE\", \"SYM-CANONICAL\", \"TABLE-SAME-FUNCTION\", \"TEXT-GRAMMAR\",\n     held_by=\"lib/rust/src/law/sym.rs::a_move_that_is_no_symmetry_is_refused\",\n     claim=\"a relu unit rescaled by -2 is refused, and done by hand it changes the function and the canonical form\")\ndef negative_rescale():\n    from fastwsp.law.sym import canonical, rescale\n    from fastwsp.law.table import same_function\n    from fastwsp.ground.text import parse, render\n    relu = parse(RELU)\n    try:\n        rescale(relu, \"L1\", 0, Fraction(-2))\n    except fastwsp.OutsideDomain:\n        pass\n    else:\n        raise AssertionError(\"a rescaling by -2 was accepted\")\n    by_hand = parse(RELU.replace(\"[1, 2, -1, 3\", \"[-2, -4, -1, 3\").replace(\"L2.W[:, :] = [1,\", \"L2.W[:, :] = [-1/2,\"))\n    grid = [list(range(-2, 3))] * 2\n    assert not same_function(relu, by_hand, grid)\n    assert render(canonical(by_hand)) != render(canonical(relu))\n",
+   "output": "law 5   green    NUM-RATIONAL\n    a rational is reduced, with a positive denominator, and equals the fraction it was given\n    held by lib/rust/src/ground/num.rs::a_rational_is_reduced_with_a_positive_denominator\nlaw 6   green    SYM-CANONICAL SYM-PERMUTE SYM-RESCALE SYM-SIGN-FLIP TEXT-GRAMMAR\n    each move alone keeps the canonical form: a reordering, a positive rescaling of a relu unit, a flip of a tanh unit\n    held by lib/rust/src/law/sym.rs::each_move_alone_keeps_the_canonical_form\nlaw 7   green    SYM-RESCALE SYM-CANONICAL TABLE-SAME-FUNCTION TEXT-GRAMMAR\n    a relu unit rescaled by -2 is refused, and done by hand it changes the function and the canonical form\n    held by lib/rust/src/law/sym.rs::a_move_that_is_no_symmetry_is_refused\n"
+  },
+  {
+   "type": "markdown",
+   "source": "## 3. From intervals to dead units\n\nInterval arithmetic runs a network on boxes instead of points (R. E. Moore, *Interval Analysis*, 1966). Over a box of\ninputs, `interval` gives each output, and with `layers=True` each unit's pre-activation, an interval that holds every\nvalue the network takes there. A ReLU unit whose interval lies at or below zero is *dead* on the box: it outputs 0 at\nevery point of it. One whose interval lies at or above zero is *active*, and one that crosses zero is *unstable*.\n\n`drop_dead` removes the dead units, and the network left gives the same outputs at every point of the box. It claims\nnothing off the box.\n\n**Necessity.** The law rests on the status the intervals certify. Drop the unstable unit by hand, which the intervals\ndid not certify, and the function on the box changes.\n"
+  },
+  {
+   "type": "code",
+   "source": "NET3 = \"arch 2-3-1 relu linear\\nL1.W[:, :] = [1, 1, -1, -1, 1, -1]\\nL1.b[:] = [0, -5, 0]\\nL2.W[:, :] = [1, 1, 1]\\nL2.b[:] = [0]\\n\"\nBOX = [(0, 2), (0, 2)]\nGRID = [[Fraction(k, 2) for k in range(5)]] * 2  # the box's points on a half-step grid, its corners included\n\n\n@law(\"BOUND-INTERVAL\", \"NET-FORWARD\", \"TEXT-GRAMMAR\", held_by=\"lib/rust/src/know/bound.rs::interval_bounds_hold_every_point\",\n     claim=\"the interval of each output over a box holds the output at every point of the box\")\ndef enclosure():\n    from fastwsp.know.bound import interval\n    from fastwsp.ground.net import forward\n    from fastwsp.ground.text import parse\n    net = parse(NET3)\n    bounds = interval(net, BOX)\n    for x in product(*GRID):\n        for (lo, hi), y in zip(bounds, forward(net, list(x))):\n            assert lo <= y <= hi\n\n\n@law(\"BOUND-UNIT-STATUS\", \"SHRINK-DEAD\", \"TABLE-SAME-FUNCTION\", \"TEXT-GRAMMAR\",\n     held_by=\"lib/rust/tests/nb06_growth.rs::units_certified_dead_on_a_box_are_removed_with_no_change_on_it\",\n     claim=\"the units certified dead on a box are dropped, and the network left gives the same outputs on the box\")\ndef dead_dropped():\n    from fastwsp.know.bound import unit_status\n    from fastwsp.know.shrink import drop_dead\n    from fastwsp.law.table import same_function\n    from fastwsp.ground.text import parse\n    net = parse(NET3)\n    assert unit_status(net, BOX) == [[\"active\", \"dead\", \"unstable\"], None]\n    shrunk = drop_dead(net, BOX)\n    assert shrunk.widths == [2, 2, 1]\n    assert same_function(net, shrunk, GRID)\n\n\n@law(\"BOUND-UNIT-STATUS\", \"TABLE-SAME-FUNCTION\", \"TEXT-GRAMMAR\",\n     held_by=\"lib/rust/src/know/shrink.rs::dead_units_go_on_their_box_only\",\n     claim=\"the unstable unit, dropped by hand with the dead one, changes the outputs on the box\")\ndef unstable_dropped():\n    from fastwsp.law.table import same_function\n    from fastwsp.ground.text import parse\n    net = parse(NET3)\n    by_hand = parse(\"arch 2-1-1 relu linear\\nL1.W[:, :] = [1, 1]\\nL1.b[:] = [0]\\nL2.W[:, :] = [1]\\nL2.b[:] = [0]\\n\")\n    assert not same_function(net, by_hand, GRID)\n",
+   "output": "law 8   green    BOUND-INTERVAL NET-FORWARD TEXT-GRAMMAR\n    the interval of each output over a box holds the output at every point of the box\n    held by lib/rust/src/know/bound.rs::interval_bounds_hold_every_point\nlaw 9   green    BOUND-UNIT-STATUS SHRINK-DEAD TABLE-SAME-FUNCTION TEXT-GRAMMAR\n    the units certified dead on a box are dropped, and the network left gives the same outputs on the box\n    held by lib/rust/tests/nb06_growth.rs::units_certified_dead_on_a_box_are_removed_with_no_change_on_it\nlaw 10  green    BOUND-UNIT-STATUS TABLE-SAME-FUNCTION TEXT-GRAMMAR\n    the unstable unit, dropped by hand with the dead one, changes the outputs on the box\n    held by lib/rust/src/know/shrink.rs::dead_units_go_on_their_box_only\n"
+  },
+  {
+   "type": "markdown",
+   "source": "## 4. Grow and shrink as inverses\n\nEach move that grows a network without changing its function has a shrinking move that undoes it. Net2Net grows a\nnetwork by replicating a unit and dividing its outgoing weights, or by adding an identity layer (T. Chen, I. Goodfellow\nand J. Shlens, \"Net2Net: Accelerating Learning via Knowledge Transfer\", 2015). fastwsp's four pairs:\n\n| Grow | Shrink |\n|---|---|\n| a silent unit, which the next layer gives weight 0 | drop the units nothing hears |\n| a unit split in two, each sending half (Net2WiderNet) | merge proportional duplicates |\n| an identity layer (Net2DeeperNet) | drop exact identity layers |\n| a silent input, which the first layer gives weight 0 | drop an input nothing hears |\n\nEach grown network computes the same function as the one it grew from, and `TABLE-SAME-FUNCTION` checks it. Shrinking it\ngives back the network it grew from exactly, text for text.\n"
+  },
+  {
+   "type": "code",
+   "source": "BASE = (\"arch 2-2-2-1 relu relu linear\\nL1.W[:, :] = [1, 2, -1, 1]\\nL1.b[:] = [0, 1]\\n\"\n        \"L2.W[:, :] = [1, -1, 2, 1]\\nL2.b[:] = [1, 0]\\nL3.W[:, :] = [1, -3]\\nL3.b[:] = [2]\\n\")\nDOMAIN = [list(range(-2, 3))] * 2\n\n\n@law(\"GROW-SILENT-UNIT\", \"SHRINK-SILENT\", \"TABLE-SAME-FUNCTION\", \"TEXT-GRAMMAR\",\n     held_by=\"lib/rust/tests/nb06_growth.rs::removing_the_units_nothing_hears_gives_d5_back\",\n     claim=\"a silent unit keeps the function, and dropping the units nothing hears gives the network back\")\ndef silent_unit():\n    from fastwsp.make.grow import add_silent_unit\n    from fastwsp.know.shrink import drop_unheard\n    from fastwsp.law.table import same_function\n    from fastwsp.ground.text import parse, render\n    base = parse(BASE)\n    grown = add_silent_unit(base, \"L1\", [Fraction(5), Fraction(-7)], Fraction(3))\n    assert grown.widths == [2, 3, 2, 1] and same_function(base, grown, DOMAIN)\n    assert render(drop_unheard(grown)) == render(base)\n\n\n@law(\"GROW-NET2WIDER\", \"SHRINK-MERGE\", \"TABLE-SAME-FUNCTION\", \"TEXT-GRAMMAR\",\n     held_by=\"lib/rust/tests/nb06_growth.rs::merging_proportional_duplicates_gives_d5_back\",\n     claim=\"a unit split in two keeps the function, and merging proportional duplicates gives the network back\")\ndef split_unit():\n    from fastwsp.make.grow import split_unit\n    from fastwsp.know.shrink import merge_duplicates\n    from fastwsp.law.table import same_function\n    from fastwsp.ground.text import parse, render\n    base = parse(BASE)\n    for layer, unit in [(\"L1\", 0), (\"L1\", 1), (\"L2\", 0)]:\n        grown = split_unit(base, layer, unit)\n        assert same_function(base, grown, DOMAIN)\n        assert render(merge_duplicates(grown)) == render(base)\n\n\n@law(\"GROW-NET2DEEPER\", \"SHRINK-IDENTITY\", \"TABLE-SAME-FUNCTION\", \"TEXT-GRAMMAR\",\n     held_by=\"lib/rust/tests/nb06_growth.rs::removing_exact_identity_layers_gives_the_network_back\",\n     claim=\"an identity layer keeps the function, and dropping exact identity layers gives the network back\")\ndef identity_layer():\n    from fastwsp.make.grow import add_identity_layer\n    from fastwsp.know.shrink import drop_identity_layers\n    from fastwsp.law.table import same_function\n    from fastwsp.ground.text import parse, render\n    base = parse(BASE)\n    for after in (\"L1\", \"L2\"):\n        grown = add_identity_layer(base, after)\n        assert len(grown.widths) == 5 and same_function(base, grown, DOMAIN)\n        assert render(drop_identity_layers(grown)) == render(base)\n\n\n@law(\"GROW-SILENT-INPUT\", \"SHRINK-UNHEARD-INPUT\", \"NET-FORWARD\", \"TEXT-GRAMMAR\",\n     held_by=\"lib/rust/tests/nb06_growth.rs::an_input_nobody_listens_to_changes_nothing\",\n     claim=\"a silent input changes nothing whatever it holds, and dropping it gives the network back\")\ndef silent_input():\n    from fastwsp.make.grow import add_silent_input\n    from fastwsp.know.shrink import drop_unheard_input\n    from fastwsp.ground.net import forward\n    from fastwsp.ground.text import parse, render\n    base = parse(BASE)\n    grown = add_silent_input(base)\n    assert grown.widths == [3, 2, 2, 1]\n    for x in product(*DOMAIN):\n        for v in (Fraction(-5), Fraction(0), Fraction(7, 3)):\n            assert forward(grown, [*x, v]) == forward(base, list(x))\n    assert render(drop_unheard_input(grown, 2)) == render(base)\n",
+   "output": "law 11  green    GROW-SILENT-UNIT SHRINK-SILENT TABLE-SAME-FUNCTION TEXT-GRAMMAR\n    a silent unit keeps the function, and dropping the units nothing hears gives the network back\n    held by lib/rust/tests/nb06_growth.rs::removing_the_units_nothing_hears_gives_d5_back\nlaw 12  green    GROW-NET2WIDER SHRINK-MERGE TABLE-SAME-FUNCTION TEXT-GRAMMAR\n    a unit split in two keeps the function, and merging proportional duplicates gives the network back\n    held by lib/rust/tests/nb06_growth.rs::merging_proportional_duplicates_gives_d5_back\nlaw 13  green    GROW-NET2DEEPER SHRINK-IDENTITY TABLE-SAME-FUNCTION TEXT-GRAMMAR\n    an identity layer keeps the function, and dropping exact identity layers gives the network back\n    held by lib/rust/tests/nb06_growth.rs::removing_exact_identity_layers_gives_the_network_back\nlaw 14  green    GROW-SILENT-INPUT SHRINK-UNHEARD-INPUT NET-FORWARD TEXT-GRAMMAR\n    a silent input changes nothing whatever it holds, and dropping it gives the network back\n    held by lib/rust/tests/nb06_growth.rs::an_input_nobody_listens_to_changes_nothing\n"
+  },
+  {
+   "type": "markdown",
+   "source": "## 5. Threshold logic: XOR is parity, and parity is a symmetric function\n\nNo single threshold unit computes XOR (M. Minsky and S. Papert, *Perceptrons*, 1969); two ReLU units do:\n$\\mathrm{xor}(a, b) = \\mathrm{relu}(a + b) - 2\\,\\mathrm{relu}(a + b - 1)$. XOR is parity of two bits, and fastwsp builds\nboth the same way, so their texts are equal. Parity of $n$ bits depends only on $s$, the number of ones. So it is the\nsymmetric function whose value at $s$ is $s \\bmod 2$, and `compile_symmetric` writes, for every $n$ checked, the\nnetwork `parity(n)` writes.\n"
+  },
+  {
+   "type": "code",
+   "source": "@law(\"BUILD-MCCULLOCH-PITTS\", \"BUILD-PARITY\", \"TEXT-GRAMMAR\", held_by=\"lib/rust/src/make/build.rs::xor_is_parity_of_two\",\n     claim=\"xor is parity of 2 bits, text for text\")\ndef xor_is_parity():\n    from fastwsp.make.build import parity, xor\n    from fastwsp.ground.text import render\n    assert render(xor()) == render(parity(2))\n\n\n@law(\"BUILD-PARITY\", \"BUILD-SYMMETRIC\", \"TEXT-GRAMMAR\",\n     held_by=\"lib/rust/tests/nb03_vocabulary.rs::any_function_of_the_count_of_ones_compiles_as_parity_does\",\n     claim=\"parity of n bits is the symmetric function s mod 2, text for text, for n = 1 to 8\")\ndef parity_is_symmetric():\n    from fastwsp.make.build import compile_symmetric, parity\n    from fastwsp.ground.text import render\n    for n in range(1, 9):\n        assert render(compile_symmetric([s % 2 for s in range(n + 1)])) == render(parity(n))\n",
+   "output": "law 15  green    BUILD-MCCULLOCH-PITTS BUILD-PARITY TEXT-GRAMMAR\n    xor is parity of 2 bits, text for text\n    held by lib/rust/src/make/build.rs::xor_is_parity_of_two\nlaw 16  green    BUILD-PARITY BUILD-SYMMETRIC TEXT-GRAMMAR\n    parity of n bits is the symmetric function s mod 2, text for text, for n = 1 to 8\n    held by lib/rust/tests/nb03_vocabulary.rs::any_function_of_the_count_of_ones_compiles_as_parity_does\n"
+  },
+  {
+   "type": "markdown",
+   "source": "## 6. Folds: one law over every fold\n\nA fold reads a stream piece by piece and can be merged with another fold of the same kind. Cut a stream into pieces\n$a$, $b$, $c$, and let $e$ be the empty fold. Each fold obeys one law, in the form its policy allows:\n\n- **keeping every item, or only what a filter matches:** a commutative monoid. $e\\cdot a = a = a\\cdot e$,\n  $(a\\cdot b)\\cdot c = a\\cdot(b\\cdot c)$, $a\\cdot b = b\\cdot a$, and $a\\cdot b\\cdot c$ is the fold of the whole stream\n  in one pass;\n- **keeping the last $w$:** the same, in order: merging is associative and gives the one pass, and there is a cut where\n  the order matters;\n- **keeping the $k$ commonest:** merging commutes, and there is a cut where it is not the one pass.\n\nEquality is of the fold's bytes. Here are two of the ten folds; `lib/rust/tests/folds.rs` holds the law over all ten\nand every policy each takes, and `tests/test_folds.py` does the same in Python.\n"
+  },
+  {
+   "type": "code",
+   "source": "def fold_law(empty, add, n, in_order):\n    \"\"\"The fold law over every cut of a stream of n items in two places, by the folds' bytes.\"\"\"\n    def of(lo, hi):\n        f = empty()\n        for i in range(lo, hi):\n            add(f, i)\n        return f\n\n    def joined(f, *others):\n        for g in others:\n            f.merge(g)\n        return f\n\n    one, order_matters = of(0, n).bytes(), False\n    for i in range(n + 1):\n        for j in range(i, n + 1):\n            assert joined(empty(), of(0, i)).bytes() == of(0, i).bytes() == joined(of(0, i), empty()).bytes()\n            ab, ba = joined(of(0, i), of(i, j)).bytes(), joined(of(i, j), of(0, i)).bytes()\n            left = joined(joined(of(0, i), of(i, j)), of(j, n)).bytes()\n            right = joined(of(0, i), joined(of(i, j), of(j, n))).bytes()\n            assert left == right == one\n            if not in_order:\n                assert ab == ba\n            order_matters |= ab != ba\n    assert order_matters == in_order\n\n\nSTREAM = [((7 * i + 3) % 5, (3 * i + 1) % 5, i % 3 % 2) for i in range(12)]\nLINEAR = \"arch 2-2 linear\\nL1.W[:, :] = [1, -1, -1, 1]\\nL1.b[:] = [0, 0]\\n\"\n\n\n@law(\"TABLE-AGREEMENT\", \"TEXT-GRAMMAR\",\n     held_by=\"lib/rust/tests/folds.rs::an_agreement_fold_is_a_commutative_monoid_under_each_policy_it_takes\",\n     claim=\"an agreement fold is a commutative monoid, keeping every point or only those of one class\")\ndef agreement_fold():\n    from fastwsp.law.table import AgreementFold\n    from fastwsp.ground.text import parse\n    net = parse(LINEAR)\n    for keep in (\"all\", \"only class 1\"):\n        fold_law(lambda: AgreementFold(net, \"exact\", keep),\n                 lambda f, i: f.add(list(STREAM[i][:2]), STREAM[i][2]), len(STREAM), in_order=False)\n\n\n@law(\"TABLE-SUPPORT\", \"TEXT-GRAMMAR\",\n     held_by=\"lib/rust/tests/folds.rs::a_support_fold_commutes_over_all_and_keeps_its_order_over_the_last_w\",\n     claim=\"a support fold commutes keeping every point, and keeps its order keeping the last 5\")\ndef support_fold():\n    from fastwsp.law.table import SupportFold\n    from fastwsp.ground.text import parse\n    net = parse(\"arch 2-3 linear\\nL1.W[:, :] = [1, 0, 0, 1, 1, 1]\\n\")\n    for keep, in_order in ((\"all\", False), (\"last 5\", True)):\n        fold_law(lambda: SupportFold(net, [list(range(5))] * 2, 2, keep),\n                 lambda f, i: f.add(list(STREAM[i][:2]), STREAM[i][2]), len(STREAM), in_order)\n",
+   "output": "law 17  green    TABLE-AGREEMENT TEXT-GRAMMAR\n    an agreement fold is a commutative monoid, keeping every point or only those of one class\n    held by lib/rust/tests/folds.rs::an_agreement_fold_is_a_commutative_monoid_under_each_policy_it_takes\nlaw 18  green    TABLE-SUPPORT TEXT-GRAMMAR\n    a support fold commutes keeping every point, and keeps its order keeping the last 5\n    held by lib/rust/tests/folds.rs::a_support_fold_commutes_over_all_and_keeps_its_order_over_the_last_w\n"
+  },
+  {
+   "type": "markdown",
+   "source": "## 7. The composition laws, with each exception named\n\nEach capability is scored on four parts, which [§4 of the design](FASTWSP-SPEC-LLD.md#4-the-core-determinism-score-cds)\nexplains: its guarantee G (exact, certified, bounded, seeded, open), its cost law C, its scope S and how it is checked,\nK. When A rests on B, A's score on a\npart can be no better than B's, unless something along that edge accounts for it:\n\n- **T3, guarantees compose.** A guarantee is no stronger than one it rests on.\n- **T4, costs compose.** A cost law is no cheaper than one it rests on.\n- **T5, scope composes.** A scope is no wider than one it rests on. `NUM-RATIONAL` is left out by rule: exact\n  rationals refuse tanh, and no capability computes a tanh in them.\n\nBelow are the edges where a law does not hold as the scores state it, each with its reading. The law is that these are\nthe only ones, and that each still needs its reading.\n"
+  },
+  {
+   "type": "code",
+   "source": "GUARANTEE_HELD_BY = [\n    (\"TABLE-AGREEMENT\", \"TABLE-KEEP\", \"the fold refuses the k commonest, so only exact keeps\"),\n    (\"TABLE-SUPPORT\", \"TABLE-KEEP\", \"the fold refuses the k commonest, so only exact keeps\"),\n    (\"DATA-COUNT-THEN-COMPILE\", \"TABLE-KEEP\", \"exact with all, only and last; bounded with the k commonest\"),\n    (\"STAT-SELECTIVE\", \"TABLE-KEEP\", \"the fold refuses the k commonest, so only exact keeps\"),\n    (\"STAT-SELECTIVE-LEAN\", \"TABLE-KEEP\", \"the fold refuses the k commonest, so only exact keeps\"),\n    (\"ORACLE-HOST\", \"ORACLE-BATCH\", \"the seed picks the batch, and the score on it is exact\"),\n    (\"LEDGER-REPLAY\", \"ORACLE-BATCH\", \"replay needs the batches reproducible from the seed\"),\n]\nCOST_HELD_BY = [\n    (\"BUILD-RECIPE\", \"BUILD-TRUTH-TABLE\", \"a truth table's recipe holds its rows\"),\n    (\"DATA-TWINS\", \"DATA-RULE-TABLE\", \"a twin is made of the table it is given\"),\n    (\"LEDGER-REPLAY\", \"DATA-RULE-TABLE\", \"replay rebuilds only the eight catalogue tables\"),\n    (\"ARM-TRAINED\", \"NUM-FLOAT\", \"Float's arithmetic only, one operation at a time\"),\n    (\"TASK-PROBLEMS\", \"TABLE-SAME-FUNCTION\", \"over the domain the task holds: a pass a point\"),\n    (\"TASK-PROBLEMS\", \"READ-GRADE\", \"over the domain the task holds: a pass a point\"),\n    (\"PROTOCOL-RUN\", \"TABLE-EXHAUSTIVE\", \"over the domain the task holds: a pass a point\"),\n]\nSCOPE_HELD_BY = [\n    (\"SYM-COPY\", \"SYM-RESCALE\", \"rescales ReLU units only\"),\n    (\"SYM-COPY\", \"SYM-SIGN-FLIP\", \"flips tanh units only\"),\n    (\"READ-GENERAL\", \"READ-STRUCTURE\", \"synthesizes where the structure reader reads nothing\"),\n]\n\n\ndef composition(wider, held):\n    \"\"\"The rests-on edges along which `wider(A, B)`, less those `held` names; and the named edges that no longer\n    need it.\"\"\"\n    named = {(a, b) for a, b, _ in held}\n    broken = [(a, b) for a, c in CAPABILITIES.items() for b in c.rests_on\n              if wider(c, CAPABILITIES[b]) and (a, b) not in named]\n    stale = [(a, b) for a, b in sorted(named)\n             if not (b in CAPABILITIES[a].rests_on and wider(CAPABILITIES[a], CAPABILITIES[b]))]\n    return broken, stale\n\n\n@law(held_by=\"lib/rust/tests/registry.rs::a_guarantee_is_no_stronger_than_what_it_rests_on\",\n     claim=\"a guarantee is no stronger than one it rests on, but along the edges named, each with its reading\")\ndef t3():\n    assert composition(lambda a, b: a.g > b.g, GUARANTEE_HELD_BY) == ([], [])\n\n\n@law(held_by=\"lib/rust/tests/registry.rs::a_cost_law_is_no_cheaper_than_what_it_rests_on\",\n     claim=\"a cost law is no cheaper than one it rests on, but along the edges named, each with its reading\")\ndef t4():\n    assert composition(lambda a, b: a.c > b.c, COST_HELD_BY) == ([], [])\n\n\n@law(held_by=\"lib/rust/tests/registry.rs::a_scope_is_no_wider_than_what_it_rests_on\",\n     claim=\"a scope is no wider than one it rests on, but over NUM-RATIONAL and along the edges named\")\ndef t5():\n    assert composition(lambda a, b: b.code != \"NUM-RATIONAL\" and a.s > b.s, SCOPE_HELD_BY) == ([], [])\n\n\nfor name, held in ((\"guarantee\", GUARANTEE_HELD_BY), (\"cost\", COST_HELD_BY), (\"scope\", SCOPE_HELD_BY)):\n    print(f\"\\n{name}: {len(held)} edges, each with its reading\")\n    for a, b, why in held:\n        print(f\"  {a} -> {b}: {why}\")\n",
+   "output": "law 19  green    the registry\n    a guarantee is no stronger than one it rests on, but along the edges named, each with its reading\n    held by lib/rust/tests/registry.rs::a_guarantee_is_no_stronger_than_what_it_rests_on\nlaw 20  green    the registry\n    a cost law is no cheaper than one it rests on, but along the edges named, each with its reading\n    held by lib/rust/tests/registry.rs::a_cost_law_is_no_cheaper_than_what_it_rests_on\nlaw 21  green    the registry\n    a scope is no wider than one it rests on, but over NUM-RATIONAL and along the edges named\n    held by lib/rust/tests/registry.rs::a_scope_is_no_wider_than_what_it_rests_on\n\nguarantee: 7 edges, each with its reading\n  TABLE-AGREEMENT -> TABLE-KEEP: the fold refuses the k commonest, so only exact keeps\n  TABLE-SUPPORT -> TABLE-KEEP: the fold refuses the k commonest, so only exact keeps\n  DATA-COUNT-THEN-COMPILE -> TABLE-KEEP: exact with all, only and last; bounded with the k commonest\n  STAT-SELECTIVE -> TABLE-KEEP: the fold refuses the k commonest, so only exact keeps\n  STAT-SELECTIVE-LEAN -> TABLE-KEEP: the fold refuses the k commonest, so only exact keeps\n  ORACLE-HOST -> ORACLE-BATCH: the seed picks the batch, and the score on it is exact\n  LEDGER-REPLAY -> ORACLE-BATCH: replay needs the batches reproducible from the seed\n\ncost: 7 edges, each with its reading\n  BUILD-RECIPE -> BUILD-TRUTH-TABLE: a truth table's recipe holds its rows\n  DATA-TWINS -> DATA-RULE-TABLE: a twin is made of the table it is given\n  LEDGER-REPLAY -> DATA-RULE-TABLE: replay rebuilds only the eight catalogue tables\n  ARM-TRAINED -> NUM-FLOAT: Float's arithmetic only, one operation at a time\n  TASK-PROBLEMS -> TABLE-SAME-FUNCTION: over the domain the task holds: a pass a point\n  TASK-PROBLEMS -> READ-GRADE: over the domain the task holds: a pass a point\n  PROTOCOL-RUN -> TABLE-EXHAUSTIVE: over the domain the task holds: a pass a point\n\nscope: 3 edges, each with its reading\n  SYM-COPY -> SYM-RESCALE: rescales ReLU units only\n  SYM-COPY -> SYM-SIGN-FLIP: flips tanh units only\n  READ-GENERAL -> READ-STRUCTURE: synthesizes where the structure reader reads nothing\n"
+  },
+  {
+   "type": "markdown",
+   "source": "## 8. What the reuse has cost\n\nWhere one capability can rest on another instead of computing the same thing again, the change is taken only if it\nmeasures no worse. Its outputs must be identical, and its time, memory and instructions no worse beyond noise. A run of\nthis notebook cannot measure time or memory and still print the same thing each run, so the figures below are the ones\n[the design](FASTWSP-SPEC-LLD.md) records, measured on one machine in release builds, and the law checked here is the\nhalf that does not vary: the outputs.\n\n| `Network.random` (0.8.7) | Before | After |\n|---|---|---|\n| widths `[3, 16384, 1]`, time | 443 ms | 6.1 ms |\n| widths `[1, 1, 1]`, numerators −2000 … 2000, denominators 1 … 40, time | 3.3 s | 7 µs |\n| widths `[784, 512, 10]`, heap | 29.8 MB | 13.1 MB |\n\nA splitter finds its terminators by a binary search of a sorted copy (0.8.7). Searched as written, 60 terminators took\n31 % more instructions to split 245,000 characters, and 3 terminators 5 % more. The bounds' interval step became\n`NUM-INTERVAL`'s arithmetic (0.8.5), so three bounds now rest on it, and neither the public API nor `Interval`'s bits\nchanged.\n\n`Network.random` changed how it counts its values and finds a repeated unit, and none of its draws. The networks it draws are the ones it drew\nbefore, digest for digest: saturated layers, units whose keys collide, a count that must run to the end, a long list cut\nshort, and the ends of the 128-bit integers.\n"
+  },
+  {
+   "type": "code",
+   "source": "@law(\"NET-VALUE\", \"TEXT-GRAMMAR\",\n     held_by=\"lib/rust/src/ground/net.rs::wide_layers_and_long_lists_draw_the_networks_they_drew_before\",\n     claim=\"Network.random draws the networks it drew before the change, digest for digest\")\ndef random_unchanged():\n    from fastwsp.ground.net import Network\n    from fastwsp.ground.text import render\n    least, most = -2**127, 2**127 - 1\n    cases = [\n        ([2, 125, 1], [1, 2, 3, 4, 5], [1], \"1a4f1fc8d7056d2e35c43b68d72c9e6d4e1a25764ba7b84853018936d05d0f2a\"),\n        ([9, 1000, 1], [1, 2], [1], \"c9c3d288ae998b267bad0593fc919a4dcd57a7bfba0e2ea13d77e56b4ddbf71f\"),\n        ([3, 81, 1], [1, 2], [1, 2], \"e23197b7b58096f42b3a679d453f3d6b6b2ed8c387c02b7882e054755e35fc64\"),\n        ([1, 144], list(range(1, 13)), [1], \"706b7a17fc8a0a489cdb8f4ead1489fe595ea37f742d2405822d50e7ccbe9a91\"),\n        ([1, 1, 1], [n for n in range(-2000, 2001) if n], list(range(1, 41)),\n         \"48bbc385f1621e8c639de4d0acd61dddc087d92ba8b978bd95a2ec6f844dba80\"),\n        ([2, 100, 1], [least, most, -1, 1], [1, most], \"35973b7b0c8f7c0e053a097f911c36e0293720d30da6ecd04dd00ee0cffbeb2d\"),\n    ]\n    for widths, nums, dens, digest in cases:\n        net = Network.random(widths, 20261220, nums, dens)\n        assert hashlib.sha256(render(net).encode()).hexdigest() == digest, widths\n",
+   "output": "law 22  green    NET-VALUE TEXT-GRAMMAR\n    Network.random draws the networks it drew before the change, digest for digest\n    held by lib/rust/src/ground/net.rs::wide_layers_and_long_lists_draw_the_networks_they_drew_before\n"
+  },
+  {
+   "type": "markdown",
+   "source": "## Summary\n"
+  },
+  {
+   "type": "code",
+   "source": "green = sum(k[\"state\"] == \"green\" for k in LAWS)\nprint(f\"{len(LAWS)} laws: {green} green, {len(LAWS) - green} pending; each held in the gate by the test it names\")\n",
+   "output": "22 laws: 22 green, 0 pending; each held in the gate by the test it names\n"
+  }
+ ],
+ "laws": [
+  {
+   "n": 1,
+   "state": "green",
+   "codes": [],
+   "claim": "nothing rests on or carries a capability of a later stratum",
+   "held_by": "lib/rust/tests/registry.rs::nothing_rests_on_or_carries_a_later_stratum",
+   "path": "lib/rust/tests/registry.rs",
+   "test": "nothing_rests_on_or_carries_a_later_stratum",
+   "line": 543
+  },
+  {
+   "n": 2,
+   "state": "green",
+   "codes": [],
+   "claim": "rests-on has no loop, so every capability has a level",
+   "held_by": "lib/rust/tests/registry.rs::rests_on_has_no_loop",
+   "path": "lib/rust/tests/registry.rs",
+   "test": "rests_on_has_no_loop",
+   "line": 558
+  },
+  {
+   "n": 3,
+   "state": "green",
+   "codes": [],
+   "claim": "the tree is rests-on less every edge a longer path implies, and every edge left out is implied",
+   "held_by": "tests/test_index.py::test_the_levels_are_parnas_and_the_tree_is_the_transitive_reduction",
+   "path": "tests/test_index.py",
+   "test": "test_the_levels_are_parnas_and_the_tree_is_the_transitive_reduction",
+   "line": 81
+  },
+  {
+   "n": 4,
+   "state": "green",
+   "codes": [],
+   "claim": "no capability rests on one it checks, directly or through others",
+   "held_by": "lib/rust/tests/registry.rs::no_checker_rests_on_what_it_checks",
+   "path": "lib/rust/tests/registry.rs",
+   "test": "no_checker_rests_on_what_it_checks",
+   "line": 568
+  },
+  {
+   "n": 5,
+   "state": "green",
+   "codes": [
+    "NUM-RATIONAL"
+   ],
+   "claim": "a rational is reduced, with a positive denominator, and equals the fraction it was given",
+   "held_by": "lib/rust/src/ground/num.rs::a_rational_is_reduced_with_a_positive_denominator",
+   "path": "lib/rust/src/ground/num.rs",
+   "test": "a_rational_is_reduced_with_a_positive_denominator",
+   "line": 1419
+  },
+  {
+   "n": 6,
+   "state": "green",
+   "codes": [
+    "SYM-CANONICAL",
+    "SYM-PERMUTE",
+    "SYM-RESCALE",
+    "SYM-SIGN-FLIP",
+    "TEXT-GRAMMAR"
+   ],
+   "claim": "each move alone keeps the canonical form: a reordering, a positive rescaling of a relu unit, a flip of a tanh unit",
+   "held_by": "lib/rust/src/law/sym.rs::each_move_alone_keeps_the_canonical_form",
+   "path": "lib/rust/src/law/sym.rs",
+   "test": "each_move_alone_keeps_the_canonical_form",
+   "line": 504
+  },
+  {
+   "n": 7,
+   "state": "green",
+   "codes": [
+    "SYM-RESCALE",
+    "SYM-CANONICAL",
+    "TABLE-SAME-FUNCTION",
+    "TEXT-GRAMMAR"
+   ],
+   "claim": "a relu unit rescaled by -2 is refused, and done by hand it changes the function and the canonical form",
+   "held_by": "lib/rust/src/law/sym.rs::a_move_that_is_no_symmetry_is_refused",
+   "path": "lib/rust/src/law/sym.rs",
+   "test": "a_move_that_is_no_symmetry_is_refused",
+   "line": 437
+  },
+  {
+   "n": 8,
+   "state": "green",
+   "codes": [
+    "BOUND-INTERVAL",
+    "NET-FORWARD",
+    "TEXT-GRAMMAR"
+   ],
+   "claim": "the interval of each output over a box holds the output at every point of the box",
+   "held_by": "lib/rust/src/know/bound.rs::interval_bounds_hold_every_point",
+   "path": "lib/rust/src/know/bound.rs",
+   "test": "interval_bounds_hold_every_point",
+   "line": 849
+  },
+  {
+   "n": 9,
+   "state": "green",
+   "codes": [
+    "BOUND-UNIT-STATUS",
+    "SHRINK-DEAD",
+    "TABLE-SAME-FUNCTION",
+    "TEXT-GRAMMAR"
+   ],
+   "claim": "the units certified dead on a box are dropped, and the network left gives the same outputs on the box",
+   "held_by": "lib/rust/tests/nb06_growth.rs::units_certified_dead_on_a_box_are_removed_with_no_change_on_it",
+   "path": "lib/rust/tests/nb06_growth.rs",
+   "test": "units_certified_dead_on_a_box_are_removed_with_no_change_on_it",
+   "line": 208
+  },
+  {
+   "n": 10,
+   "state": "green",
+   "codes": [
+    "BOUND-UNIT-STATUS",
+    "TABLE-SAME-FUNCTION",
+    "TEXT-GRAMMAR"
+   ],
+   "claim": "the unstable unit, dropped by hand with the dead one, changes the outputs on the box",
+   "held_by": "lib/rust/src/know/shrink.rs::dead_units_go_on_their_box_only",
+   "path": "lib/rust/src/know/shrink.rs",
+   "test": "dead_units_go_on_their_box_only",
+   "line": 520
+  },
+  {
+   "n": 11,
+   "state": "green",
+   "codes": [
+    "GROW-SILENT-UNIT",
+    "SHRINK-SILENT",
+    "TABLE-SAME-FUNCTION",
+    "TEXT-GRAMMAR"
+   ],
+   "claim": "a silent unit keeps the function, and dropping the units nothing hears gives the network back",
+   "held_by": "lib/rust/tests/nb06_growth.rs::removing_the_units_nothing_hears_gives_d5_back",
+   "path": "lib/rust/tests/nb06_growth.rs",
+   "test": "removing_the_units_nothing_hears_gives_d5_back",
+   "line": 137
+  },
+  {
+   "n": 12,
+   "state": "green",
+   "codes": [
+    "GROW-NET2WIDER",
+    "SHRINK-MERGE",
+    "TABLE-SAME-FUNCTION",
+    "TEXT-GRAMMAR"
+   ],
+   "claim": "a unit split in two keeps the function, and merging proportional duplicates gives the network back",
+   "held_by": "lib/rust/tests/nb06_growth.rs::merging_proportional_duplicates_gives_d5_back",
+   "path": "lib/rust/tests/nb06_growth.rs",
+   "test": "merging_proportional_duplicates_gives_d5_back",
+   "line": 150
+  },
+  {
+   "n": 13,
+   "state": "green",
+   "codes": [
+    "GROW-NET2DEEPER",
+    "SHRINK-IDENTITY",
+    "TABLE-SAME-FUNCTION",
+    "TEXT-GRAMMAR"
+   ],
+   "claim": "an identity layer keeps the function, and dropping exact identity layers gives the network back",
+   "held_by": "lib/rust/tests/nb06_growth.rs::removing_exact_identity_layers_gives_the_network_back",
+   "path": "lib/rust/tests/nb06_growth.rs",
+   "test": "removing_exact_identity_layers_gives_the_network_back",
+   "line": 167
+  },
+  {
+   "n": 14,
+   "state": "green",
+   "codes": [
+    "GROW-SILENT-INPUT",
+    "SHRINK-UNHEARD-INPUT",
+    "NET-FORWARD",
+    "TEXT-GRAMMAR"
+   ],
+   "claim": "a silent input changes nothing whatever it holds, and dropping it gives the network back",
+   "held_by": "lib/rust/tests/nb06_growth.rs::an_input_nobody_listens_to_changes_nothing",
+   "path": "lib/rust/tests/nb06_growth.rs",
+   "test": "an_input_nobody_listens_to_changes_nothing",
+   "line": 182
+  },
+  {
+   "n": 15,
+   "state": "green",
+   "codes": [
+    "BUILD-MCCULLOCH-PITTS",
+    "BUILD-PARITY",
+    "TEXT-GRAMMAR"
+   ],
+   "claim": "xor is parity of 2 bits, text for text",
+   "held_by": "lib/rust/src/make/build.rs::xor_is_parity_of_two",
+   "path": "lib/rust/src/make/build.rs",
+   "test": "xor_is_parity_of_two",
+   "line": 2265
+  },
+  {
+   "n": 16,
+   "state": "green",
+   "codes": [
+    "BUILD-PARITY",
+    "BUILD-SYMMETRIC",
+    "TEXT-GRAMMAR"
+   ],
+   "claim": "parity of n bits is the symmetric function s mod 2, text for text, for n = 1 to 8",
+   "held_by": "lib/rust/tests/nb03_vocabulary.rs::any_function_of_the_count_of_ones_compiles_as_parity_does",
+   "path": "lib/rust/tests/nb03_vocabulary.rs",
+   "test": "any_function_of_the_count_of_ones_compiles_as_parity_does",
+   "line": 149
+  },
+  {
+   "n": 17,
+   "state": "green",
+   "codes": [
+    "TABLE-AGREEMENT",
+    "TEXT-GRAMMAR"
+   ],
+   "claim": "an agreement fold is a commutative monoid, keeping every point or only those of one class",
+   "held_by": "lib/rust/tests/folds.rs::an_agreement_fold_is_a_commutative_monoid_under_each_policy_it_takes",
+   "path": "lib/rust/tests/folds.rs",
+   "test": "an_agreement_fold_is_a_commutative_monoid_under_each_policy_it_takes",
+   "line": 172
+  },
+  {
+   "n": 18,
+   "state": "green",
+   "codes": [
+    "TABLE-SUPPORT",
+    "TEXT-GRAMMAR"
+   ],
+   "claim": "a support fold commutes keeping every point, and keeps its order keeping the last 5",
+   "held_by": "lib/rust/tests/folds.rs::a_support_fold_commutes_over_all_and_keeps_its_order_over_the_last_w",
+   "path": "lib/rust/tests/folds.rs",
+   "test": "a_support_fold_commutes_over_all_and_keeps_its_order_over_the_last_w",
+   "line": 206
+  },
+  {
+   "n": 19,
+   "state": "green",
+   "codes": [],
+   "claim": "a guarantee is no stronger than one it rests on, but along the edges named, each with its reading",
+   "held_by": "lib/rust/tests/registry.rs::a_guarantee_is_no_stronger_than_what_it_rests_on",
+   "path": "lib/rust/tests/registry.rs",
+   "test": "a_guarantee_is_no_stronger_than_what_it_rests_on",
+   "line": 688
+  },
+  {
+   "n": 20,
+   "state": "green",
+   "codes": [],
+   "claim": "a cost law is no cheaper than one it rests on, but along the edges named, each with its reading",
+   "held_by": "lib/rust/tests/registry.rs::a_cost_law_is_no_cheaper_than_what_it_rests_on",
+   "path": "lib/rust/tests/registry.rs",
+   "test": "a_cost_law_is_no_cheaper_than_what_it_rests_on",
+   "line": 697
+  },
+  {
+   "n": 21,
+   "state": "green",
+   "codes": [],
+   "claim": "a scope is no wider than one it rests on, but over NUM-RATIONAL and along the edges named",
+   "held_by": "lib/rust/tests/registry.rs::a_scope_is_no_wider_than_what_it_rests_on",
+   "path": "lib/rust/tests/registry.rs",
+   "test": "a_scope_is_no_wider_than_what_it_rests_on",
+   "line": 703
+  },
+  {
+   "n": 22,
+   "state": "green",
+   "codes": [
+    "NET-VALUE",
+    "TEXT-GRAMMAR"
+   ],
+   "claim": "Network.random draws the networks it drew before the change, digest for digest",
+   "held_by": "lib/rust/src/ground/net.rs::wide_layers_and_long_lists_draw_the_networks_they_drew_before",
+   "path": "lib/rust/src/ground/net.rs",
+   "test": "wide_layers_and_long_lists_draw_the_networks_they_drew_before",
+   "line": 1614
+  }
+ ]
+}

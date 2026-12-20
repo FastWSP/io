@@ -180,6 +180,7 @@
 /licenses/
 /llms.txt
 /notebook/
+/notebook/scaffold/
 /og/fastwsp.png
 /people/
 /people/ailsa-land-s.webp
@@ -575,4 +576,5 @@
 /wspds/wspds-0.8.5.csv
 /wspds/wspds-0.8.6.csv
 /wspds/wspds-0.8.7.csv
+/wspds/wspds-0.8.8.csv
 /wspds/wspds.json

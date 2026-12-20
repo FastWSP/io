@@ -12,6 +12,7 @@ import { playgrounds } from "./playgrounds.mjs";
 import { portraitOf } from "./portraits.mjs";
 import { FIGURE, figureOf } from "./figures.mjs";
 import { LIVE } from "./live.mjs";
+import { notebook as notebookHtml } from "./ipynb.mjs";
 import { runs as runnable } from "./run.mjs";
 import { BOX, layout, stackAround } from "../src/site/stack-layout.js";
 
@@ -20,6 +21,12 @@ const L = JSON.parse(readFileSync(join(root, "src/data/library.json"), "utf8"));
 const PG = playgrounds();
 const api = await import("@fastwsp/fastwsp");
 const V = L.version;
+// fastwsp's second notebook, read at the pinned tag (tools/scaffold.mjs): how the capabilities rest on one another,
+// in laws, each naming the test that holds it in the library's gate
+const SC = JSON.parse(readFileSync(join(root, "src/data/scaffold.json"), "utf8"));
+if (SC.version !== V) throw new Error(`src/data/scaffold.json is of ${SC.version}, the library data of ${V}: run npm run scaffold`);
+const SC_TITLE = "How fastwsp's mathematics rests on itself";
+const lawsOf = (code) => SC.laws.filter((l) => l.codes.includes(code));
 const NB = `${SITE.repo}/blob/v${V}/FASTWSP-NOTEBOOK.ipynb`;
 const COLAB = `https://colab.research.google.com/github/FastWSP/fastwsp/blob/v${V}/FASTWSP-NOTEBOOK.ipynb`;
 const caps = L.capabilities;
@@ -424,6 +431,9 @@ ${switcher(c)}
     <h2 id="notebook-h">In the notebook <span class="sub">${esc(anchorText(c.anchor))}</span></h2>
     <p>fastwsp's notebook states ${c.extension ? "the section this algorithm extends" : "this algorithm"} at ${esc(anchorText(c.anchor))}${group ? `, and checks its chapter, ${esc(group.name)}, with ${group.checks} checks` : ""}: ${L.notebook.checks} checks in all, each ported to the library's tests.</p>
     <p class="nb-links"><a class="btn" href="${COLAB}" rel="noopener">Open the notebook in Colab</a><a class="btn ghost" href="${NB}" rel="noopener">Read it on GitHub</a><a class="btn ghost" href="/notebook/">Its checks, run here</a></p>
+    ${lawsOf(c.code).length ? `<h3 class="nb-sc-h">How it rests on the others</h3>
+    <p>fastwsp's second notebook, <a href="/notebook/scaffold/">${esc(SC_TITLE)}</a>, states ${words(lawsOf(c.code).length)} law${lawsOf(c.code).length === 1 ? "" : "s"} that name${lawsOf(c.code).length === 1 ? "s" : ""} this algorithm, each held in the library's gate by the test named:</p>
+    <ul class="nb-sc-laws">${lawsOf(c.code).map((l) => `<li><a href="/notebook/scaffold/#law-${l.n}">Law ${l.n}</a>: ${esc(l.claim)}. <span class="nb-held">Held by <code>${esc(l.path)}::${esc(l.test)}</code></span></li>`).join("")}</ul>` : `<p>How the algorithms rest on one another is fastwsp's second notebook: <a href="/notebook/scaffold/">${esc(SC_TITLE)}</a>.</p>`}
   </section>
   ${siblings.length ? `<section class="sec related" aria-labelledby="rel-h"><h2 id="rel-h">In the same module</h2><ul class="cards">${siblings.map(acard).join("")}</ul></section>` : ""}
   <nav class="prevnext" aria-label="Previous and next">
@@ -614,6 +624,8 @@ function personPage(q, i) {
     ld: [{ "@context": "https://schema.org", "@type": "ProfilePage", url: SITE.url + path, mainEntity: person }] }));
 }
 // ---------------------------------------------------------------- WSPDS: the public score, its method and its record
+// what a release that changed no score added, as the library says it (its CHANGELOG's headline)
+const RELEASE_NOTES = { "0.8.8": "adds FASTWSP-SCAFFOLD.ipynb" };
 function wspdsPage() {
   const path = "/wspds/";
   const trail = [["FastWSP", "/"], ["WSPDS", path]];
@@ -689,7 +701,7 @@ function wspdsPage() {
   <h2 id="releases-h">The record</h2>
   <p>The score is published again with every release of the library, from its own index of itself. Each release is read at its tag: the scores, and the method's text, whose fingerprint shows when the method changes. Each release's scores stay here as data, as they were published.</p>
   <div class="table-wrap"><table class="record"><thead><tr><th scope="col">fastwsp</th><th scope="col">Date</th><th scope="col" class="num">Scored</th><th scope="col" class="num">Mean</th>${W.method.bands.map((b) => `<th scope="col" class="num">${b.band}</th>`).join("")}<th scope="col">What changed</th><th scope="col">Method</th><th scope="col">Data</th></tr></thead>
-  <tbody>${[...W.releases].reverse().map((r) => `<tr${r.version === V ? ' class="now"' : ""}><th scope="row"><a href="${SITE.repo}/blob/v${esc(r.version)}/FASTWSP-DETERMINISM-SCORE-INDEX.csv" rel="noopener">${esc(r.version)}</a></th><td class="nowrap">${esc(r.date)}</td><td class="num">${r.n}</td><td class="num">${r.mean}</td>${W.method.bands.map((b) => `<td class="num">${r.bands[b.band] ?? 0}</td>`).join("")}<td>${!r.changes ? "the first published" : r.changes.method ? "the method changed" : r.changes.changed.length || r.changes.added.length || r.changes.removed.length ? esc([r.changes.changed.length && `${r.changes.changed.length} rescored (${r.changes.changed.map((x) => `${x.code} ${x.from} → ${x.to}`).join(", ")})`, r.changes.added.length && `${r.changes.added.length} added`, r.changes.removed.length && `${r.changes.removed.length} removed`].filter(Boolean).join("; ")) : "nothing"}</td><td>${W.methods.find((m) => m.fingerprint === r.fingerprint).n} <code title="the method's fingerprint">${esc(r.fingerprint.slice(0, 8))}</code></td><td><a href="${csvOf(r.version)}" download>CSV</a></td></tr>`).join("")}</tbody></table></div>
+  <tbody>${[...W.releases].reverse().map((r) => `<tr${r.version === V ? ' class="now"' : ""}><th scope="row"><a href="${SITE.repo}/blob/v${esc(r.version)}/FASTWSP-DETERMINISM-SCORE-INDEX.csv" rel="noopener">${esc(r.version)}</a></th><td class="nowrap">${esc(r.date)}</td><td class="num">${r.n}</td><td class="num">${r.mean}</td>${W.method.bands.map((b) => `<td class="num">${r.bands[b.band] ?? 0}</td>`).join("")}<td>${!r.changes ? "the first published" : r.changes.method ? "the method changed" : r.changes.changed.length || r.changes.added.length || r.changes.removed.length ? esc([r.changes.changed.length && `${r.changes.changed.length} rescored (${r.changes.changed.map((x) => `${x.code} ${x.from} → ${x.to}`).join(", ")})`, r.changes.added.length && `${r.changes.added.length} added`, r.changes.removed.length && `${r.changes.removed.length} removed`].filter(Boolean).join("; ")) : RELEASE_NOTES[r.version] ? esc(`no score change; ${RELEASE_NOTES[r.version]}`) : "nothing"}</td><td>${W.methods.find((m) => m.fingerprint === r.fingerprint).n} <code title="the method's fingerprint">${esc(r.fingerprint.slice(0, 8))}</code></td><td><a href="${csvOf(r.version)}" download>CSV</a></td></tr>`).join("")}</tbody></table></div>
 </section>
 
 <section class="sec" aria-labelledby="use-h">
@@ -727,6 +739,30 @@ function wspdsPage() {
     sources: W.sources, record: W.releases.map(({ scores, ...r }) => ({ ...r, csv: SITE.url + csvOf(r.version) })),
     scores: caps.map((c) => ({ code: c.code, name: c.name, stratum: c.stratum, g: c.g.points, k: c.k.points, c: c.c.points, s: c.s.points, wspds: c.cds, band: c.band, url: `${SITE.url}/algorithms/${slug(c.code)}/` })),
   }, null, 1) + "\n");
+}
+
+// ---------------------------------------------------------------- the second notebook, as it was stored
+// its cells as the notebook holds them, its output as it printed it; nothing of it runs here: its laws run against
+// the Python package, and the library's gate runs them again
+function scaffoldPage() {
+  const path = "/notebook/scaffold/";
+  const trail = [["FastWSP", "/"], ["Notebook", "/notebook/"], [SC_TITLE, path]];
+  const green = SC.laws.filter((l) => l.state === "green").length;
+  const body = `<header class="page-head">
+  <p class="kicker">fastwsp ${esc(V)} · ${esc(SC.file)} · its stored output</p>
+  <h1>${esc(SC_TITLE)}</h1>
+  <p class="lede">fastwsp's second notebook. <a href="${NB}" rel="noopener">The first</a> states what each algorithm does and checks it; this one states how the algorithms rest on one another, in ${words(SC.laws.length)} laws, and names for each the test that holds the same law in the library's gate.</p>
+  <p class="note nb-stored">This is the notebook as it was stored at v${esc(V)}, with what it printed. Its laws run against fastwsp's Python package, which a browser cannot run, so none of them runs here: <code>tests/test_notebook.py</code> runs them again in the library's gate and holds this stored output to a fresh run. ${cap(words(green))} of the ${words(SC.laws.length)} laws are green.</p>
+  <p class="nb-links"><a class="btn ghost" href="${esc(SC.source)}" rel="noopener">Read it on GitHub</a><a class="btn ghost" href="/notebook/">The first notebook's checks, run here</a></p>
+</header>
+<nav class="sec nb-index" aria-labelledby="laws-h">
+  <h2 id="laws-h">The ${words(SC.laws.length)} laws, and the tests that hold them</h2>
+  <ol>${SC.laws.map((l) => `<li><a href="#law-${l.n}">${esc(cap(l.claim))}</a> <span class="nb-held">${esc(l.path)}::${esc(l.test)}</span></li>`).join("")}</ol>
+</nav>
+<article class="sec nb-doc">
+${notebookHtml(SC, { repo: SITE.repo, codes: new Set(caps.map((c) => c.code)) })}
+</article>`;
+  write(path, page({ path, title: `${SC_TITLE}: fastwsp's second notebook | ${SITE.name}`, description: `fastwsp's second notebook, as stored at ${V}: ${SC.laws.length} laws of how its algorithms rest on one another (Parnas's levels, the transitive reduction, symmetry, intervals, grow and shrink, threshold logic, folds, composition), each naming the test that holds it in the library's gate.`, type: "article", trail, section: "notebook", body }));
 }
 
 // ---------------------------------------------------------------- the licences of what this site serves
@@ -789,13 +825,14 @@ function notFound() {
 }
 
 // ---------------------------------------------------------------- write them all
-for (const d of ["algorithms", "people", "wspds", "licenses", "public/wspds"]) rmSync(join(root, d), { recursive: true, force: true });
+for (const d of ["algorithms", "people", "wspds", "licenses", "public/wspds", "notebook/scaffold"]) rmSync(join(root, d), { recursive: true, force: true });
 indexPage();
 L.strata.forEach(stratumPage);
 caps.forEach(algorithmPage);
 peoplePage();
 ORDER.forEach(personPage);
 wspdsPage();
+scaffoldPage();
 licensesPage();
 notFound();
 
@@ -807,7 +844,7 @@ writeFileSync(join(root, "src/lab/registry.json"), JSON.stringify({ version: V, 
 writeFileSync(join(root, "src/lab/version.js"), `// written by tools/pages.mjs: the release of fastwsp this site pins\nexport const VERSION = ${JSON.stringify(V)};\n`);
 
 // for search engines and agents: every page in a sitemap, and the whole site in a few lines (llms.txt)
-const all = ["/", "/algorithms/", ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/lab/", "/licenses/"];
+const all = ["/", "/algorithms/", ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", "/lab/", "/licenses/"];
 mkdirSync(join(root, "public"), { recursive: true });
 writeFileSync(join(root, "public/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map((p) => `  <url><loc>${SITE.url}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(root, "public/llms.txt"), `# ${SITE.name}: ${SITE.long}
@@ -822,6 +859,7 @@ Every algorithm has a page: what it does (from the library's own documentation),
 - [WSPDS](${SITE.url}/wspds/): the Weight-Space Programming Determinism Score of every algorithm, its method (WSPDS = G + K + C + S) and its record by release; data as [CSV](${SITE.url}/wspds/wspds-${V}.csv) and [JSON](${SITE.url}/wspds/wspds.json)
 - [The people](${SITE.url}/people/): the works the algorithms rest on, ${Math.min(...L.works.filter((w) => w.credited.length).map((w) => w.year))} to ${Math.max(...L.works.filter((w) => w.credited.length).map((w) => w.year))}, and a page for each of the ${who.size} people they credit
 - [The notebook](${SITE.url}/notebook/): fastwsp measured live in Web Workers (forward passes exact, in floats and scaled; a fold of a million points through the private file system; observed tables growing; int8 vectors, every similarity within its bound; a linear program turned once round its polygon, every answer certified; a permutation test, every arrangement dealt; a text cut where its subject changes, by TextTiling, or a text of the reader's own; a network bounded on a growing box three ways, by intervals, linear relaxation and branch and bound, the three ranges nested and every certificate checked; a network grown three ways and shrunk back, the same function at every step and the same network at the end; a network moved by its symmetries, by hand and at random, the same function at every step and one canonical form at the end; a rule list of the reader's own compiled two ways, both networks held to the list at every point), each law set as maths with a map of how its algorithms stack, then the notebook's checks and repair puzzles, run in the browser
+- [${SC_TITLE}](${SITE.url}/notebook/scaffold/): fastwsp's second notebook, as stored at ${V}: ${SC.laws.length} laws of how its algorithms rest on one another, each naming the test that holds it in the library's gate; shown with its stored output, not run here, as its laws run against the Python package
 - [The lab](${SITE.url}/lab/): a full-screen world with a place for each of several algorithms
 - [Licences](${SITE.url}/licenses/): the licences and notices of what the site serves
 - [Source of the library](${SITE.repo})

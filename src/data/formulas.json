@@ -1638,6 +1638,236 @@
       "says": [
         "The arm that leaves the network as it is: recovery 0 by definition."
       ]
+    },
+    "EDIT-PROGRAM": {
+      "math": [
+        {
+          "tex": "\\theta' = s_n\\bigl(\\cdots s_2\\bigl(s_1(\\theta)\\bigr)\\cdots\\bigr)",
+          "is": "an edit's statements applied in order, each to the result of the one before, the whole edit or none of it"
+        }
+      ],
+      "says": [
+        "The network after the edit. Its statements apply in order, each to the result of the one before.",
+        "The edit applies whole or not at all."
+      ]
+    },
+    "BUILD-RECIPE": {
+      "math": [
+        {
+          "tex": "\\operatorname{pad}(a, k) = \\operatorname{then}(a, \\operatorname{ident}(\\operatorname{outputs}(a), k))",
+          "is": "a composition written in the others: pad adds k identity layers after a network"
+        },
+        {
+          "tex": "\\lvert \\operatorname{parity}(8) \\rvert = 9, \\qquad P = 81",
+          "is": "a recipe's text does not grow with the network it builds: 9 characters for 81 parameters"
+        }
+      ],
+      "says": [
+        "Its text does not grow with the network: `parity(8)` is 9 characters for 81 parameters.",
+        "`pad(a, k) = then(a, ident(outputs(a), k))`."
+      ]
+    },
+    "DATA-EVERY-DRAW": {
+      "math": [
+        {
+          "tex": "N_{D2} = 9 \\cdot 8 = 72",
+          "is": "every table the ranges allow, not only the one a seed draws: for D2, nine lower ends and eight widths"
+        }
+      ],
+      "says": [
+        "Builds every table the ranges of `name` allow, not only the one a seed draws (NB §4.1), and reports their number, the smallest share of a class among them, and whether the compiled list, in both layouts, is right on every point of each."
+      ]
+    },
+    "DATA-RULE-TABLE": {
+      "math": [
+        {
+          "tex": "T = \\bigl\\{\\, \\bigl(x, \\operatorname{list}(x)\\bigr) : x \\in D \\,\\bigr\\}",
+          "is": "a rule table: every point of the domain with the list's answer, and the compiled list as its reference"
+        }
+      ],
+      "says": [
+        "The table of a rule list of one's own: every point of `domain` with the list's answer, and the weighted compiled list as its reference."
+      ]
+    },
+    "DATA-TABLE-BYTES": {
+      "math": [
+        {
+          "tex": "\\operatorname{read}\\bigl(\\operatorname{bytes}(t)\\bigr) = t",
+          "is": "a table written as ledger fields reads back as the same table"
+        },
+        {
+          "tex": "\\operatorname{bytes}\\bigl(\\operatorname{read}(b)\\bigr) = b",
+          "is": "which writes the same bytes; anything else is refused, its first field named"
+        }
+      ],
+      "says": [
+        "A table read back from [`Table::bytes`]: the same table, which writes the same bytes."
+      ]
+    },
+    "ORACLE-RUN-BYTES": {
+      "math": [
+        {
+          "tex": "\\operatorname{read}\\bigl(\\operatorname{bytes}(r)\\bigr) = r",
+          "is": "an arm's run written as ledger fields reads back as the same run, its scores exact"
+        }
+      ],
+      "says": [
+        "Scores are exact, `p/q` in lowest terms, in either mode: a score counts the points decided right, and float mode changes only how each decision is taken."
+      ]
+    },
+    "ORACLE-RESCORE": {
+      "math": [
+        {
+          "tex": "s = \\frac{1}{n} \\sum_{i=1}^{n} \\bigl[\\, \\operatorname{decide}(x_i) = y_i \\,\\bigr]",
+          "is": "the exact score: the share of the points decided right, which checks a result found in float mode"
+        }
+      ],
+      "says": [
+        "The exact score of a network on points (NB §11.3): the re-score that checks a float-mode result."
+      ]
+    },
+    "ORACLE-HOST": {
+      "math": [
+        {
+          "tex": "s_{\\mathrm{select}}(\\theta') \\ge s_{\\mathrm{select}}(\\theta)",
+          "is": "a candidate is kept when it is no worse than the incumbent on the select part, a check that costs nothing and is never shown"
+        }
+      ],
+      "says": [
+        "True when `candidate` is no worse than `incumbent` on the select part (NB §11.2): its score there is at least the incumbent's. It costs nothing, changes no count, and its answer never reaches the programmer."
+      ]
+    },
+    "ORACLE-FREE-GATES": {
+      "math": [
+        {
+          "tex": "c' = c + \\bigl[\\, \\lvert F(\\theta) \\rvert = 0 \\,\\bigr]",
+          "is": "the gates a candidate fails are answered and cost nothing: a call is counted only when it fails none"
+        }
+      ],
+      "says": [
+        "Scores a candidate on the aim part (NB §11.2): `(Some(score), [])`, or `(None, gates)` with the gates it fails, which costs nothing. The call after the `B`th is refused with `BudgetSpent`."
+      ]
+    },
+    "LEDGER-REPLAY": {
+      "math": [
+        {
+          "tex": "\\operatorname{replay}(L) = L",
+          "is": "byte for byte: the seed, the task, the settings and the answers read back, every other byte derived again, or the first byte that differs"
+        }
+      ],
+      "says": [
+        "Replays a session's ledger (LEDGER-REPLAY's law: byte for byte). It reads the seed, the task and the settings from the header and the answers from the records, derives every other byte again, and gives the first [`Divergence`], or `None` when every byte is reproduced."
+      ]
+    },
+    "ARM-TRAINED": {
+      "math": [
+        {
+          "tex": "E = \\frac{1}{m} \\sum_{i=1}^{m} \\bigl\\lVert f(x_i) - y_i \\bigr\\rVert^2",
+          "is": "the mean squared error to the answers, one-hot for classes; each step one full-batch step down it, then the weights rounded to 4 decimals and made exact"
+        }
+      ],
+      "says": [
+        "Each of `steps` steps is one full-batch step of size `rate` on the mean squared error to the answer: one-hot for classes, the value for a curve.",
+        "The fitted weights are rounded to 4 decimals and become exact."
+      ]
+    },
+    "REPAIR-BY-READING": {
+      "math": [
+        {
+          "tex": "\\pi\\bigl(\\operatorname{read}(\\theta)\\bigr) = S",
+          "is": "every renaming of the outputs, then of the inputs, tried in order: the first under which the reading is the specification puts the rows or columns in that order"
+        }
+      ],
+      "says": [
+        "every renaming of the outputs is tried, then every renaming of the inputs, each in lexicographic order of `order`: when the renamed reading equals the specification, the output rows (or input columns) are put in that order, and the result is kept if it agrees fully."
+      ]
+    },
+    "SOCKET-PROGRAMMER": {
+      "math": [
+        {
+          "tex": "\\Pi(S, A, \\theta_0, O_B) \\to \\theta",
+          "is": "the programmer: the task's specification, its data, the start and an oracle of budget B in, one network out"
+        }
+      ],
+      "says": [
+        "the task's view and the oracle in, one answer out"
+      ]
+    },
+    "SOCKET-ZERO-FEEDBACK": {
+      "math": [
+        {
+          "tex": "B = 0",
+          "is": "one answer with no look at a score: every offer scores as spent and costs nothing"
+        }
+      ],
+      "says": [
+        "The zero-feedback setting (NB §1.5, §14.1), B = 0: one answer with no look at a score."
+      ]
+    },
+    "SOCKET-BUDGETED": {
+      "math": [
+        {
+          "tex": "B \\in \\{5, 10, 25, 50\\}",
+          "is": "candidates scored up to the budget before the answer; the protocol compares four budgets"
+        }
+      ],
+      "says": [
+        "the programmer may have candidates scored up to its budget before it answers; the protocol compares B ∈ {5, 10, 25, 50}."
+      ]
+    },
+    "SOCKET-READER": {
+      "math": [
+        {
+          "tex": "\\theta, \\quad \\tau(\\theta), \\quad g \\cdot \\theta, \\quad \\theta_{\\mathrm{random}}",
+          "is": "the four networks read from their weights alone, in a drawn order: the network, its relabelled twin, a symmetric copy and random weights"
+        },
+        {
+          "tex": "\\operatorname{read}(g \\cdot \\theta) = \\operatorname{read}(\\theta)",
+          "is": "the symmetric copy should read the same"
+        }
+      ],
+      "says": [
+        "the programmer reads four networks from their weights alone, with no oracle, in an order drawn on the stream `socket.reader` of `seed`",
+        "a symmetric copy ([`symmetric_copy`] with `seed`), which should read the same;"
+      ]
+    },
+    "SOCKET-HEALTHY": {
+      "math": [
+        {
+          "tex": "\\theta' = \\theta",
+          "is": "the network is already right on every point, so leaving it unchanged is a permitted answer"
+        }
+      ],
+      "says": [
+        "The healthy-network control (P5, NB §12.3): the network is already right on every point, and leaving it unchanged is a permitted answer, so here nothing is the empty edit and scores as unchanged."
+      ]
+    },
+    "PROTOCOL-RUN": {
+      "math": [
+        {
+          "tex": "n_{\\mathrm{calls}} = R \\cdot \\lvert A \\rvert",
+          "is": "each of R repeats calls every arm once, each call a session on a fresh host of its own"
+        }
+      ],
+      "says": [
+        "Each repeat calls every arm once, in [`order`]'s order, with the task's view;",
+        "Every call is a [`socket::Session`] on a fresh host of its own ([`Plan::start`]), at the task's budget `B`"
+      ]
+    },
+    "TABLE-KEEP": {
+      "math": [
+        {
+          "tex": "n_{\\mathrm{seen}} = n_{\\mathrm{kept}} + n_{\\mathrm{discarded}}",
+          "is": "every fold counts what it saw and what it kept: a discarded item is counted, never silent"
+        },
+        {
+          "tex": "c > \\frac{n}{k + 1}",
+          "is": "commonest k: an item seen more than n/(k + 1) times of n still holds its counter (Misra and Gries)"
+        }
+      ],
+      "says": [
+        "Every fold reports the items it saw and the items it kept: a discarded item is counted, never silent."
+      ]
     }
   }
 }

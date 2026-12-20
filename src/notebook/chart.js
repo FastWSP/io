@@ -233,9 +233,10 @@ export function actmap(svg, { decisions, own = null, n = 15 }) {
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.setAttribute("width", W); svg.setAttribute("height", H);
   decisions.forEach((d, i) => {
-    const a = i % (n + 1), b = Math.floor(i / (n + 1)), x = X(a) - c / 2 + 0.5, y = Y(b) - c / 2 + 0.5;
-    svg.append(node("rect", { x, y, width: c - 1, height: c - 1, rx: 1.5, class: `rl-a${d}` }));
-    if (own && own[i] !== d) svg.append(node("path", { d: `M${x + 2} ${y + 2}L${x + c - 3} ${y + c - 3}M${x + c - 3} ${y + 2}L${x + 2} ${y + c - 3}`, class: "rl-miss" }));
+    const a = i % (n + 1), b = Math.floor(i / (n + 1)), x = X(a) - c / 2 + 1, y = Y(b) - c / 2 + 1, e = c - 2;
+    // a gap of 2 between cells, so two cells of one action read as two, and two hues never touch
+    svg.append(node("rect", { x, y, width: e, height: e, rx: 1.5, class: `rl-a${d}` }));
+    if (own && own[i] !== d) svg.append(node("path", { d: `M${x + 1.5} ${y + 1.5}L${x + e - 1.5} ${y + e - 1.5}M${x + e - 1.5} ${y + 1.5}L${x + 1.5} ${y + e - 1.5}`, class: "rl-miss" }));
   });
   for (const v of [0, n]) {
     svg.append(node("text", { x: X(v), y: H - 6, class: "ch-tick", "text-anchor": "middle" }, String(v)));

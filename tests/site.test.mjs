@@ -34,6 +34,7 @@ const PEOPLE = json("src/data/people.json").people;
 const DRAWN = json("src/data/portraits.json");
 const pin = json("package.json").dependencies["@fastwsp/fastwsp"];
 const caps = L.capabilities;
+const SC = json("src/data/scaffold.json");
 const slug = (c) => c.code.toLowerCase();
 
 const now = served();
@@ -799,6 +800,11 @@ test("a formula is spaced as TeX spaces it: signs, the names of functions, a lis
     assert.match(body(t), new RegExp(`<mo${/arrow/.test(t) ? ' stretchy="false"' : ""}>${sym}</mo>`), `${t} is not set as ${sym}`);
     assert.doesNotMatch(body(t), /<mtext>\\/, `${t} is set as the name of a command`);
   }
+  // a capital Greek letter is a letter, as a small one is: Π(S), not the name \Pi in text
+  for (const [t, sym] of [["\\Pi(S)", "Π"], ["\\Delta x", "Δ"], ["\\Sigma", "Σ"]]) {
+    assert.match(body(t), new RegExp(`<mi>${sym}</mi>`), `${t} is not set as the letter ${sym}`);
+    assert.doesNotMatch(body(t), /<mtext>\\/, `${t} is set as the name of a command`);
+  }
   // the dots of a list are a symbol, spaced by its commas: 1, …, r
   assert.match(body("1, \\ldots, r"), /<mi>…<\/mi>/, "the dots of a list are set as an operator");
   // max takes no space before its own bracket, and a thin one, not a browser's thick one, otherwise
@@ -923,6 +929,57 @@ test("nothing private is served, and a work no algorithm is credited with appear
   for (const f of files) {
     const t = readFileSync(f, "utf8"), at = f.slice(dist.length);
     assert.doesNotMatch(t, /\/Users\/|\/home\/[a-z]|\/Volumes\/|\/private\/tmp|file:\/\/|127\.0\.0\.1|localhost:\d|build_fastwsp|export_fastwsp|\.spec\.js|_W[I]P/, `${at} carries a private path or tool`);
-    if (named && at !== "/people/index.html") assert.doesNotMatch(t, named, `${at} names a work outside its attribution`);
+    // the library's second notebook cites the works its structure rests on, as a credit is cited (people, year,
+    // venue, no link): its page may name them, only where the stored notebook does
+    if (named && at === "/notebook/scaffold/index.html") {
+      const said = SC.cells.filter((c) => c.type === "markdown").map((c) => c.source).join("\n");
+      for (const m of t.matchAll(new RegExp(named.source, "gi"))) assert.ok(said.toLowerCase().includes(m[0].toLowerCase()), `${at} names ${m[0]}, which the notebook does not`);
+    } else if (named && at !== "/people/index.html") assert.doesNotMatch(t, named, `${at} names a work outside its attribution`);
   }
+});
+
+// ------------------------------------------------------------------------------------------- the second notebook
+test("the second notebook is shown as it was stored at the pin: every cell, what it printed word for word, and each law's test a link to it at the tag", () => {
+  const at = `${SITE.repo}/blob/v${pin}/`;
+  assert.equal(SC.version, pin, "src/data/scaffold.json is not of the pinned release: npm run scaffold");
+  assert.equal(SC.source, `${at}FASTWSP-SCAFFOLD.ipynb`);
+  const h = html["/notebook/scaffold/"];
+  assert.ok(h, "/notebook/scaffold/ is not built");
+  assert.equal(titleOf(headOf(h)), "How fastwsp's mathematics rests on itself: fastwsp's second notebook | FastWSP");
+  // every cell, in order: prose as prose, code as code, and what each code cell printed, as it printed it
+  const md = SC.cells.filter((c) => c.type === "markdown").length, code = SC.cells.filter((c) => c.type === "code");
+  assert.equal((h.match(/<div class="nb-md">/g) || []).length, md, "a markdown cell is missing");
+  assert.equal((h.match(/<div class="nb-cell">/g) || []).length, code.length, "a code cell is missing");
+  const outs = [...h.matchAll(/<pre class="nb-out">([\s\S]*?)<\/pre>/g)].map((m) => decode(m[1].replace(/<[^>]+>/g, "")));
+  assert.deepEqual(outs, code.filter((c) => c.output).map((c) => c.output.replace(/\n$/, "")), "what a cell printed is not shown as it was stored");
+  const codes = [...h.matchAll(/<div class="snip" data-lang="python">[\s\S]*?<pre><code>([\s\S]*?)<\/code><\/pre>/g)].map((m) => decode(m[1].replace(/<[^>]+>/g, "")));
+  assert.deepEqual(codes, code.map((c) => c.source.replace(/\s+$/, "")), "a code cell is not shown as it is stored");
+  // each law: an anchor, its state, its codes each a link to its page, and the test that holds it, a link to the line
+  // it starts on in its file at the tag
+  assert.equal(SC.laws.length, 22);
+  for (const l of SC.laws) {
+    const m = new RegExp(`<span class="nb-law" id="law-${l.n}">([\\s\\S]*?)</span></span>`).exec(h);
+    assert.ok(m, `law ${l.n} has no anchor`);
+    assert.match(m[1], new RegExp(`<span class="nb-held">held by <a href="${(at + l.path).replace(/[.]/g, "\\.")}#L${l.line}" rel="noopener">`), `law ${l.n}'s test is not a link to its line at the tag`);
+    for (const c of l.codes) assert.ok(m[1].includes(`<a href="/algorithms/${c.toLowerCase()}/">${c}</a>`), `law ${l.n} does not link ${c}`);
+    assert.ok(caps.some((c) => l.codes.includes(c.code)) || !l.codes.length, `law ${l.n} names no algorithm the library holds`);
+  }
+  // said on the page: stored, not run here, and run again in the library's gate
+  assert.match(h, /none of them runs here/);
+  assert.match(h, /<code>tests\/test_notebook\.py<\/code> runs them again in the library's gate/);
+  // a link the notebook makes into its own repository goes to the tag, never to main
+  for (const page of pages) assert.doesNotMatch(html[page], /github\.com\/FastWSP\/fastwsp\/(?:blob|tree)\/main\//, `${page} links the library's main branch, which moves`);
+  // each algorithm a law names lists the law, linked to it, with its test
+  for (const c of caps) {
+    const named = SC.laws.filter((l) => l.codes.includes(c.code)), p = html[`/algorithms/${slug(c)}/`];
+    for (const l of named) assert.ok(p.includes(`<a href="/notebook/scaffold/#law-${l.n}">Law ${l.n}</a>: `) && p.includes(`<code>${l.path}::${l.test}</code>`), `${c.code}'s page does not list law ${l.n}`);
+    assert.ok(p.includes('href="/notebook/scaffold/"'), `${c.code}'s page does not link the second notebook`);
+  }
+  // beside the first notebook on the notebook page, both at the tag
+  assert.ok(html["/notebook/"].includes(`href="${at}FASTWSP-NOTEBOOK.ipynb"`) && html["/notebook/"].includes('href="/notebook/scaffold/"'), "the notebook page does not name both notebooks");
+  // every page's footer links the library's changes at the tag; the release that changed no score says what it added
+  const footed = content.filter((page) => html[page].includes('<footer class="site-foot">'));
+  assert.ok(footed.length > 250, "the site's footer is on too few pages");
+  for (const page of footed) assert.ok(html[page].includes(`href="${at}CHANGELOG.md"`) && html[page].includes(`href="${at}ATTRIBUTIONS.md"`), `${page}'s footer does not link the changes beside the attributions`);
+  assert.match(html["/wspds/"], /0\.8\.8<\/a><\/th>[\s\S]*?<td>no score change; adds FASTWSP-SCAFFOLD\.ipynb<\/td>/);
 });

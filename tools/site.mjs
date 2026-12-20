@@ -36,7 +36,7 @@ export const said = (list) => (list.length < 2 ? list.join("") : `${list.slice(0
 
 // a small highlighter of our own, the lab's: comments, strings, keywords and numbers, as spans of the lab's colours
 const KEYWORDS = {
-  python: /\b(?:from|import|print|as|def|return|for|in|if|else|try|except|with|lambda|not|and|or|is|None|True|False)\b/,
+  python: /\b(?:from|import|print|as|def|return|for|while|in|if|elif|else|try|except|raise|assert|pass|with|lambda|not|and|or|is|None|True|False)\b/,
   javascript: /\b(?:import|from|const|let|for|of|if|else|try|catch|new|return|function|console|null|true|false)\b/,
   rust: /\b(?:use|fn|let|mut|for|in|if|else|match|Ok|Err|Some|None|Result|Vec|self|println|assert_eq|assert|impl|struct|pub|return|as|true|false)\b/,
   text: /\b(?:arch|relu|linear|tanh|if|elif|else|and)\b/,
@@ -148,7 +148,7 @@ export const footer = (version) => `<footer class="site-foot">
   <div class="foot-lib">
     <p class="foot-k">The library</p>
     <p class="foot-links"><a href="${SITE.repo}" rel="noopener">Source</a><a href="${SITE.crate}" rel="noopener">crates.io</a><a href="${SITE.pypi}" rel="noopener">PyPI</a><a href="${SITE.npm}" rel="noopener">npm</a></p>
-    <p class="foot-small">fastwsp ${esc(version)} · Apache-2.0 · every score and every program's output on this site is the library's, at this version; the playgrounds run in your browser with its WebAssembly build. Everything is served from this site, nothing from another · <a href="${SITE.repo}/blob/v${esc(version)}/ATTRIBUTIONS.md" rel="noopener">attributions</a> · <a href="/licenses/">licences</a> · <a href="${SITE.site}" rel="noopener">this site's source</a></p>
+    <p class="foot-small">fastwsp ${esc(version)} · Apache-2.0 · every score and every program's output on this site is the library's, at this version; the playgrounds run in your browser with its WebAssembly build. Everything is served from this site, nothing from another · <a href="${SITE.repo}/blob/v${esc(version)}/ATTRIBUTIONS.md" rel="noopener">attributions</a> · <a href="${SITE.repo}/blob/v${esc(version)}/CHANGELOG.md" rel="noopener">changes</a> · <a href="/licenses/">licences</a> · <a href="${SITE.site}" rel="noopener">this site's source</a></p>
   </div>
 </footer>`;
 
@@ -213,6 +213,9 @@ const home = {
   agreeCode: () => editor(agree.programs(), "Two coders' agreement through fastwsp, in three languages", "ag"),
   Questions: (L) => cap(words(L.strata.length)),
   version: (L) => esc(L.version),
+  // the two notebooks: the library's first, at the pinned tag, whose checks the notebook page runs, and its second,
+  // shown here as it was stored
+  notebooks: (L) => `<p class="to-lab to-notebooks">fastwsp has two notebooks. <a href="${SITE.repo}/blob/v${esc(L.version)}/FASTWSP-NOTEBOOK.ipynb" rel="noopener">The first</a> states what each algorithm does and checks it: its checks run below. <a href="/notebook/scaffold/">The second, How fastwsp's mathematics rests on itself →</a> states how the algorithms rest on one another, each law with the test that holds it in the library's gate.</p>`,
   places: (L, PG) => PG.places.map((p) => {
     const c = L.capabilities.find((x) => x.code === p.codes[0]);
     return `<li class="acard place"><a href="/algorithms/${slug(c.code)}/">${tile(p.id)}<span class="acard-name">${esc(cap(p.name))}</span><span class="acard-who">${esc(p.who)}</span><span class="acard-text">${esc(p.lede)}</span></a></li>`;

@@ -311,7 +311,9 @@ test('an algorithm\'s map of how it stacks lights a box\'s paths and moves onto 
 	await fig.locator('.sx-home').click();
 	await expect(fig).toHaveAttribute('data-centre', 'NET-VALUE');
 	await expect(fig.locator('.sx-bar')).toBeHidden();
-	// by keys: a box takes focus, is named, and Enter moves the map onto it
+	// by keys: a box takes focus, is named, and Enter moves the map onto it. The pointer leaves the map first: the map
+	// redrawn round its home sets a box under a pointer at rest, and Chrome lights it by pointer as the box takes focus
+	await page.mouse.move(0, 0);
 	await fig.locator('.sx-node[data-code="SEED-STREAMS"]').focus();
 	await expect(fig.locator('.sx-say')).toContainText('SEED-STREAMS:');
 	await page.keyboard.press('Enter');
@@ -802,4 +804,31 @@ test('an algorithm\'s page tiles a text of the reader\'s own: cut as fastwsp cut
 	await expect(page.locator('#run-tiling')).toHaveAttribute('data-cuts', JSON.stringify(want.fixed));
 	await expect(page.locator('#run-tiling .tl-cut-mark')).toHaveCount(want.fixed.length);
 	expect(errors).toEqual([]);
+});
+
+// the second notebook, as it was stored: shown whole at every width, what each cell printed laid out as it printed
+// it, and a law reached from an algorithm's page lands on its lines, its test there to read in full
+test('the second notebook shows what it printed as it was stored, no wider than the window, a law reached from an algorithm\'s page', async ({ page }) => {
+	const SC = json('../../src/data/scaffold.json');
+	await page.goto('/notebook/scaffold/');
+	for (const w of [320, 390, 768, 1366]) {
+		await page.setViewportSize({ width: w, height: 900 });
+		expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${w} px`).toBeLessThanOrEqual(0);
+		// what each cell printed wraps rather than scrolls, so every law's test is read in full at any width
+		const hidden = await page.$$eval('.nb-out', (els) => els.filter((e) => e.scrollWidth > e.clientWidth).length);
+		expect(hidden, `${w} px: a cell's output scrolls`).toBe(0);
+	}
+	expect(await page.$$eval('.nb-out', (els) => els.map((e) => e.textContent))).toEqual(SC.cells.filter((c) => c.output).map((c) => c.output.replace(/\n$/, '')));
+	expect(await page.locator('math mtext', { hasText: /^\\/ }).count(), 'a command is set as its name').toBe(0);
+	// from the page of an algorithm a law names, to the law: its lines marked, in view, its test a link at the tag
+	const law = SC.laws.find((l) => l.codes.includes('SYM-CANONICAL'));
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/algorithms/sym-canonical/#notebook');
+	await page.locator(`a[href="/notebook/scaffold/#law-${law.n}"]`).click();
+	await expect(page).toHaveURL(new RegExp(`/notebook/scaffold/#law-${law.n}$`));
+	const target = page.locator(`#law-${law.n}`);
+	await expect(target).toBeInViewport();
+	expect(await target.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid');
+	await expect(target.locator('.nb-held a')).toHaveAttribute('href', new RegExp(`/blob/v${SC.version.replace(/\./g, '\\.')}/${law.path.replace(/\./g, '\\.')}#L${law.line}$`));
+	await expect(target).toContainText(`held by ${law.path}::${law.test}`);
 });

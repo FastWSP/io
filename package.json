@@ -8,6 +8,7 @@
     "preview": "vite preview",
     "library": "node tools/library.mjs",
     "wspds": "node tools/wspds.mjs",
+    "scaffold": "node tools/scaffold.mjs",
     "og": "node tools/og.mjs",
     "tiles": "node tools/tiles.mjs",
     "portraits": "node tools/portraits.mjs",
@@ -18,7 +19,7 @@
     "served": "node tools/served.mjs"
   },
   "dependencies": {
-    "@fastwsp/fastwsp": "0.8.7",
+    "@fastwsp/fastwsp": "0.8.8",
     "babylonjs": "9.38.1"
   },
   "devDependencies": {
