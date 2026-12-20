@@ -18,13 +18,16 @@ const WIDTHS = [320, 360, 390, 768, 1024, 1366];
 const measure = (page) => page.evaluate(async () => {
 	await document.fonts.ready;
 	await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-	// a long sum is drawn as several pieces that wrap: each is measured
-	return [...document.querySelectorAll('.f-m, .tex')].filter((box) => box.offsetParent).map((box) => {
+	// a long sum is drawn as several pieces that wrap: each is measured; and each part of a live run's law, which
+	// scrolls inside itself when it is wider than its place, so its box alone would never be past it
+	return [...document.querySelectorAll('.f-m, .tex, .live-part')].filter((box) => box.offsetParent).map((box) => {
 		const ms = [...box.children], b = box.getBoundingClientRect(), m = ms[0];
 		const now = parseFloat(getComputedStyle(m).fontSize);
 		m.style.fontSize = ''; const full = parseFloat(getComputedStyle(m).fontSize); m.style.fontSize = `${now}px`;
 		const past = Math.max(0, ...ms.map((x) => { const r = x.getBoundingClientRect(); return Math.max(b.left - r.left, r.right - b.right); }));
-		return { kind: box.className, pieces: ms.length, scale: now / full, past, scrolls: box.scrollWidth - box.clientWidth, clips: box.scrollHeight - box.clientHeight };
+		// a box cuts what stands above or below it only when it clips: one whose overflow shows draws it whole
+		const clips = getComputedStyle(box).overflowY === 'visible' ? 0 : box.scrollHeight - box.clientHeight;
+		return { kind: box.className, pieces: ms.length, scale: now / full, past, scrolls: box.scrollWidth - box.clientWidth, clips };
 	});
 });
 
@@ -46,6 +49,18 @@ test('every formula, a typeset rule or the docs\' own, fits its place at every w
 			const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 			if (wide > 0) bad.push(`${code} at ${w} px: the page is ${wide} px wider than the window`);
 		}
+	}
+	// the notebook, every run's law on it, as it is on each page the run is on
+	await page.goto('/notebook/');
+	for (const w of WIDTHS) {
+		await page.setViewportSize({ width: w, height: 900 });
+		const laws = (await measure(page)).filter((l) => /live-tex|live-part/.test(l.kind));
+		expect(laws.length, 'the notebook sets its runs\' laws').toBeGreaterThan(10);
+		laws.forEach((l, i) => {
+			if (l.past > 0.5 || l.scrolls > 1) bad.push(`the notebook's ${l.kind} ${i + 1} at ${w} px: ${l.past.toFixed(1)} px past its place`);
+			if (l.clips > 0) bad.push(`the notebook's ${l.kind} ${i + 1} at ${w} px: ${l.clips} px cut above or below`);
+			if (l.scale < 0.7 - 1e-6) bad.push(`the notebook's ${l.kind} ${i + 1} at ${w} px: set at ${l.scale.toFixed(2)} of its size`);
+		});
 	}
 	expect(bad, bad.join('\n')).toEqual([]);
 });
@@ -406,14 +421,14 @@ test('the home page reads a text of any size a megabyte at a time, in flat memor
 	expect(errors).toEqual([]);
 });
 
-test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line, every int8 similarity within its bound, every linear program certified, every permutation dealt, a text cut where its subject changes, a network bounded three ways, a network grown and shrunk back, a network moved by its symmetries', async ({ page }) => {
+test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line, every int8 similarity within its bound, every linear program certified, every permutation dealt, a text cut where its subject changes, a network bounded three ways, a network grown and shrunk back, a network moved by its symmetries, a rule list compiled two ways', async ({ page }) => {
 	test.setTimeout(240000);
 	const errors = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.goto('/notebook/');
 	await page.click('#live-all');
-	await page.waitForFunction(() => ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling', 'bounds', 'grow', 'sym'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
-	for (const n of ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling', 'bounds', 'grow', 'sym']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
+	await page.waitForFunction(() => ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling', 'bounds', 'grow', 'sym', 'rules'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
+	for (const n of ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling', 'bounds', 'grow', 'sym', 'rules']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
 	// five kinds of weight, each timed three ways over 1,000 points three times, every scaled sum the exact one
 	await expect(page.locator('#run-forward tbody tr')).toHaveCount(5);
 	await expect(page.locator('#run-forward tbody td:last-child')).toHaveText(Array(5).fill('equal'));
@@ -515,6 +530,62 @@ test('the notebook measures fastwsp live in Workers: every scaled sum exact, a m
 	await expect(page.locator('#run-sym')).toHaveAttribute('data-forward', '256');
 	await expect(page.locator('#run-sym tbody td:nth-child(3)')).toHaveText(Array(SY.moved.length).fill('same, 256 of 256'));
 	await expect(page.locator('#run-sym tbody td:nth-child(4)')).toHaveText(Array(SY.moved.length).fill('the start\'s'));
+	// the sample rule list compiled both ways: each network's parameters as the npm package counts them here in Node,
+	// and both deciding as the list does at all 256 points
+	const RL = await ruled();
+	expect(RL.agree).toEqual([256, 256]);
+	await expect(page.locator('#run-rules')).toHaveAttribute('data-params', JSON.stringify(RL.params));
+	await expect(page.locator('#run-rules')).toHaveAttribute('data-agree', '[256,256]');
+	expect(errors).toEqual([]);
+});
+
+// a rule list compiled both ways as the npm package does it here in Node, read by the page's own reader: each network's
+// parameters, and the points of the square where it decides as the list does
+async function ruled(text) {
+	const { make, ground, law } = await import('@fastwsp/fastwsp');
+	const { parse, answer, POINTS, SAMPLE, TOP, ACTIONS } = await import('../../src/notebook/rules.js');
+	const list = parse(text ?? SAMPLE), domain = [0, 1].map(() => Array.from({ length: TOP + 1 }, (_, i) => i));
+	const out = { params: [], agree: [] };
+	for (const layout of ['weighted', 'layered']) {
+		const n = make.build.compileRules(list.rules, list.def, ACTIONS, domain, layout);
+		out.params.push(Number(law.count.params(n)));
+		out.agree.push(POINTS.filter((x) => ground.net.decide(n, x) === answer(list, x)).length);
+	}
+	return out;
+}
+
+// a rule list on an algorithm's page: the sample compiled, a point read by pointer, a list of one's own compiled, and a
+// list that does not read refused with its line named
+test('an algorithm\'s page compiles a rule list of one\'s own both ways, each network held to the list at every point', async ({ page }) => {
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto('/algorithms/build-decision-list/');
+	const run = page.locator('#run-rules');
+	await run.locator('.live-go').click();
+	await expect(run).toHaveAttribute('data-done', 'ok', { timeout: 60000 });
+	await expect(run.locator('.rl-map rect')).toHaveCount(256);
+	await expect(run.locator('.rl-map path.rl-miss')).toHaveCount(0);
+	await expect(run.locator('tbody td:nth-child(4)')).toHaveText(['256 of 256', '256 of 256']);
+	// the point (2, 3): x1 + x2 < 8, so rule 1 answers 1, and both networks decide 1
+	const map = run.locator('.rl-map'), b = await map.boundingBox();
+	const cell = await map.locator('rect').nth(3 * 16 + 2).boundingBox();
+	await page.mouse.move(cell.x + cell.width / 2, cell.y + cell.height / 2);
+	await expect(run.locator('.live-read')).toHaveText('x₁ = 2, x₂ = 3: rule 1, x1 + x2 < 8 -> 1, answers 1; the weighted network decides 1 and the layered one 1.');
+	expect(b.width).toBeGreaterThan(150);
+	// a list of one's own: a band and a corner, the default named
+	const own = 'x1 >= 5 and x1 <= 9 -> 2\n2 x2 - x1 > 14 -> 3\nelse 1';
+	await run.locator('.rl-text').fill(own);
+	await run.locator('.live-go').click();
+	await expect(run).toHaveAttribute('data-done', 'ok', { timeout: 60000 });
+	const R = await ruled(own);
+	expect(R.agree).toEqual([256, 256]);
+	await expect(run).toHaveAttribute('data-params', JSON.stringify(R.params));
+	await expect(run.locator('.live-read')).toContainText('2 rules and a default, compiled two ways');
+	// a list that does not read: refused, its line named, and nothing compiled
+	await run.locator('.rl-text').fill('x1 < 3 -> 1\nx3 > 2 -> 2');
+	await run.locator('.live-go').click();
+	await expect(run).toHaveAttribute('data-done', 'error');
+	await expect(run.locator('.live-status')).toHaveText('Stopped: line 2: "x3" is not a whole multiple of x1 or x2');
 	expect(errors).toEqual([]);
 });
 

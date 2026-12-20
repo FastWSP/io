@@ -2,6 +2,7 @@
 // <!--live:NAME--> and on the page of each algorithm it is about (`on`), under "Watch it run". The page's script starts
 // any run it finds, wherever it is set. tools/site.mjs puts the markup in before the laws, chips and maps are set.
 import { CUTOFFS } from "../src/notebook/tiling.js";
+import { SAMPLE as RULES } from "../src/notebook/rules.js";
 
 // TextTiling's cutoffs, from the list its page and Worker use, the first chosen
 const cutoffs = CUTOFFS.map((c, i) => `<label><input type="radio" name="tl-cut" value="${c.id}"${i ? "" : " checked"}> ${c.name}</label>`).join("");
@@ -121,5 +122,17 @@ export const LIVE = {
 	<div class="gr-steps" role="group" aria-label="The steps, each with the weights other than the start's: point at one to see its network"></div>
 	<figure class="live-chart"><svg class="live-svg gr-net" role="img" aria-label="The network at the step shown: its units by layer and its weights as lines, what the step moved lit"></svg><p class="bd-key gr-key"><span><i class="k-pos"></i>a positive weight</span><span><i class="k-neg"></i>a negative one</span><span><i class="k-lit"></i>a weight the step moved</span><span><i class="k-ring"></i>a unit whose bias it moved</span></p><figcaption class="live-read" aria-live="polite"></figcaption></figure>
 	<details class="live-table"><summary>The numbers</summary><table><thead><tr><th scope="col">Step</th><th scope="col">Weights other than the start's</th><th scope="col">Outputs, by fastwsp and at the page's 256 points</th><th scope="col">Canonical form</th></tr></thead><tbody></tbody></table></details>`,
+  },
+  rules: {
+    on: ["BUILD-DECISION-LIST"],
+    html: String.raw`	<h3>A rule list of your own, compiled to a network that decides as it does</h3>
+	<!--tex:[\,s \ge 0\,] = \operatorname{relu}(s + 1) - \operatorname{relu}(s) \qquad y_j = \sum_{i} 2^{\,r-i+1}\, [\,a_i = j\,]\, u_i + [\,j = d\,]-->
+	<p class="live-law">Write a decision list (Rivest, 1987) over two inputs, x1 and x2, each a whole number from 0 to 15: one rule a line, its comparisons joined by and, an arrow, and an action from 0 to 3. The first rule whose comparisons all hold answers, and otherwise names the answer where none does. fastwsp compiles the list into a network of whole numbers: each comparison a · x ≥ c becomes the two halves of a step in s = a · x − c, each rule an AND of its steps, and the output weighs the first rule that holds above every rule after it. Laid out a second way, layered, a priority layer lets only the first rule through. Your browser compiles both, in a Worker, and this page decides the list itself at all 256 points of the square and holds both networks to it, point by point.</p>
+	<p class="live-uses">It calls <!--uses:BUILD-DECISION-LIST NET-FORWARD COUNT-PARAMS--></p>
+	<!--stack:BUILD-DECISION-LIST NET-FORWARD COUNT-PARAMS-->
+	<label class="rl-own"><span>The rule list: x1 and x2 from 0 to 15, actions 0 to 3, at most eight rules</span><textarea class="rl-text" rows="5" maxlength="2000" spellcheck="false" autocapitalize="off" autocomplete="off">${RULES.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</textarea></label>
+	<p class="live-act"><button type="button" class="btn ghost live-go" data-run="rules">Compile it</button><span class="live-status" role="status">The list, two networks, 256 points.</span></p>
+	<figure class="live-chart"><div class="rl-figs"><svg class="live-svg rl-map" role="img" aria-label="The square of x1 and x2, each point shaded by the action the weighted network decides there, crossed where it differs from the list"></svg><svg class="live-svg gr-net" role="img" aria-label="The weighted network: its units by layer and its weights as lines"></svg></div><p class="bd-key rl-key"><span><i class="k-a0"></i>action 0</span><span><i class="k-a1"></i>1</span><span><i class="k-a2"></i>2</span><span><i class="k-a3"></i>3</span><span><i class="k-pos"></i>a positive weight</span><span><i class="k-neg"></i>a negative one</span></p><figcaption class="live-read" aria-live="polite"></figcaption></figure>
+	<details class="live-table"><summary>The numbers</summary><table><thead><tr><th scope="col">Layout</th><th scope="col">Widths and activations</th><th scope="col">Parameters</th><th scope="col">Decides as the list does</th></tr></thead><tbody></tbody></table></details>`,
   },
 };

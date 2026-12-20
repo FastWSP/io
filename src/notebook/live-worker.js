@@ -13,11 +13,13 @@
 //   { type: "row", row: { words, at, tokens, scores, cuts, … } }  TextTiling's run: the text's tokens and every gap and cut
 //   { type: "map", … } then { type: "step", step }       the bounds' run: the network's decisions, then each box's bounds
 //   { type: "step", step }                                the grow-and-shrink run and the symmetry run: each network
+//   { type: "row", row: { layout, layers, decisions, … } }  the rules run: the list compiled one way, decided everywhere
 //   { type: "done", t, memory, peak, items, opfs, spent }
 //   { type: "error", message }
 import * as fw from "@fastwsp/fastwsp";
 import init from "fastwsp-glue";
 import { tokenise, SAMPLE, STARTS, W, K, F, WIDTH, ROUNDS, APART, CUTOFFS } from "./tiling.js";
+import { ACTIONS, POINTS, TOP } from "./rules.js";
 
 const started = performance.now();
 const wasm = await init();   // the instance the package made: its memory is the module's own
@@ -386,6 +388,22 @@ const RUNS = {
     if (net !== first) net.free();
     form.free();
     first.free();
+  },
+
+  // The rules run (src/notebook/rules.js): a rule list, read on the page into the compiler's form, compiled by fastwsp
+  // both ways it lays a list out, weighted and layered, and each network decided at every point of the 16 by 16 square
+  rules({ list }) {
+    const { make, ground, law } = fw;
+    const domain = [0, 1].map(() => Array.from({ length: TOP + 1 }, (_, i) => i));
+    for (const layout of ["weighted", "layered"]) {
+      const t0 = performance.now();
+      const net = core(() => make.build.compileRules(list.rules, list.def, ACTIONS, domain, layout));
+      const decisions = core(() => POINTS.map((x) => ground.net.decide(net, x)));
+      const row = { layout, layers: net.layers(), text: String(net), params: core(() => String(law.count.params(net))), decisions, us: (performance.now() - t0) * 1000 };
+      net.free();
+      items++; sample();
+      postMessage({ type: "row", row });
+    }
   },
 };
 

@@ -1,6 +1,7 @@
 // The notebook's live runs (src/notebook/live-worker.js), drawn as they happen: each run in a fresh Worker, its samples
 // drawn as they arrive, its rows into its chart and its table, and the Worker closed at the end.
-import { bars, boxmap, funnel, hist, line, netmap, plane, readout, tiles } from "./chart.js";
+import { actmap, bars, boxmap, funnel, hist, line, netmap, plane, readout, tiles } from "./chart.js";
+import { POINTS, TOP, answer, parse, which } from "./rules.js";
 import { W as SEQ, F as PLACES, CUTOFFS, blocks, checkScores, depthStage } from "./tiling.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -558,6 +559,41 @@ const RUNS = {
     status.textContent = `Done: ${steps.length} networks, each checked at 256 points, in ${ms(end.t)}: ${split(end.spent, end.t)}.`;
     return good === steps.length && form;
   },
+
+  // A rule list of the reader's own (src/notebook/rules.js): read on the page, compiled by fastwsp both ways in a Worker,
+  // and both networks held to the list at all 256 points of the square, the list decided by the page itself
+  async rules(el) {
+    const map = $(".rl-map", el), svg = $(".gr-net", el), read = $(".live-read", el), status = $(".live-status", el), body = $("tbody", el);
+    body.replaceChildren(); read.textContent = ""; delete read.dataset.rest;
+    // a list that does not read is refused here, its line named, before any Worker starts
+    const list = parse($(".rl-text", el).value);
+    const rows = [];
+    const end = await inWorker("rules", { list: { rules: list.rules, def: list.def } }, (m) => {
+      if (m.type === "ready") status.textContent = `fastwsp ${m.version} loaded in a Worker in ${ms(m.loadMs)}. Compiling…`;
+      if (m.type === "row") rows.push(m.row);
+    });
+    const own = POINTS.map((x) => answer(list, x));
+    for (const r of rows) r.agree = r.decisions.filter((d, k) => d === own[k]).length;
+    const [w, l] = rows;
+    const cellAt = actmap(map, { decisions: w.decisions, own, n: TOP });
+    netmap(svg, { layers: w.layers, names: w.layers.map((_, k) => `L${k + 1}`) });
+    for (const r of rows) row(body, [r.layout, r.text.split("\n")[0].replace(/^arch /, ""), num(Number(r.params)), `${r.agree} of 256`]);
+    // a point read by pointer: the rule that answers there, and what both networks decide
+    readout(map, read, (x, y) => {
+      if (x === null || el.classList.contains("running")) return "";
+      const k = cellAt(x, y);
+      if (k < 0) return "";
+      const p = POINTS[k], i = which(list, p);
+      return `x₁ = ${p[0]}, x₂ = ${p[1]}: ${i < 0 ? `no rule holds, so the default answers ${list.def}` : `rule ${i + 1}, ${list.texts[i]}, answers ${own[k]}`}; the weighted network decides ${w.decisions[k]} and the layered one ${l.decisions[k]}.`;
+    });
+    const both = rows.every((r) => r.agree === 256);
+    el.dataset.agree = JSON.stringify(rows.map((r) => r.agree));
+    el.dataset.params = JSON.stringify(rows.map((r) => Number(r.params)));
+    read.dataset.rest = `${list.rules.length} rule${list.rules.length === 1 ? "" : "s"} and a default, compiled two ways: weighted, ${num(Number(w.params))} parameters, and layered, ${num(Number(l.params))}. ${both ? "Both networks decide as the list does at every one of the 256 points, counted on this page against the list itself." : `A network does NOT decide as the list does: the weighted one agrees at ${w.agree} points and the layered one at ${l.agree}.`} Point at the map for the rule that answers at a point.`;
+    read.textContent = read.dataset.rest;
+    status.textContent = `Done: two networks, 512 decisions, in ${ms(end.t)}: ${split(end.spent, end.t)}.`;
+    return both;
+  },
 };
 
 // any run on the page: the notebook's five, or the one or two on an algorithm's page
@@ -583,7 +619,7 @@ if (sec) {
   // TextTiling's own text, and its cutoff switched after a run without running again
   for (const b of sec.querySelectorAll(".tl-go")) b.addEventListener("click", () => go("tiling", b, { own: true }));
   for (const f of sec.querySelectorAll(".tl-cut")) f.addEventListener("change", () => f.closest(".live-run")._tl?.recut());
-  document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8", "lp", "perm", "tiling", "bounds", "grow", "sym"]) await go(name); e.target.focus(); });
+  document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8", "lp", "perm", "tiling", "bounds", "grow", "sym", "rules"]) await go(name); e.target.focus(); });
   // a run set to start by itself (the home page's) starts the first time half of its chart is in view, unless it has run
   const auto = new IntersectionObserver((seen) => {
     for (const e of seen) if (e.isIntersecting) {

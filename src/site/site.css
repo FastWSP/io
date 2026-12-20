@@ -401,12 +401,28 @@ a.st:hover { border-color: var(--accent); color: var(--accent); }
 .gr-unit { fill: var(--card); stroke: var(--fg); stroke-width: 1.5; }
 .gr-fresh { fill: var(--accent); stroke: var(--accent); }
 .gr-shifted { stroke: var(--accent); stroke-width: 2.5; }
+.rl-own { display: block; margin: 0 0 10px; }
+.rl-own span { display: block; margin-bottom: 4px; font-size: 13px; color: var(--label); }
+.rl-text { display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; font: 14px/1.6 var(--mono); color: var(--fg); background: var(--card); border: 1px solid var(--rule2); border-radius: 8px; resize: vertical; }
+.rl-text:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rl-figs { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 28px; }
+.rl-figs .rl-map { flex: none; width: auto; max-width: 100%; }
+.rl-figs .gr-net { flex: 1 1 280px; min-width: 0; }
+.rl-a0 { fill: var(--fg); fill-opacity: 0.07; }
+.rl-a1 { fill: var(--accent); fill-opacity: 0.3; }
+.rl-a2 { fill: var(--accent); fill-opacity: 0.85; }
+.rl-a3 { fill: var(--fg); fill-opacity: 0.55; }
+.rl-miss { stroke: var(--fg); stroke-width: 1.5; fill: none; }
 .gr-in { fill: var(--label); }
 .bd-key .k-pos { height: 3px; border-radius: 2px; background: var(--accent); }
 .bd-key .k-neg { height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--fg) 45%, transparent); }
 .bd-key .k-zero { height: 0; border-top: 2px dashed var(--label); border-radius: 0; }
 .bd-key .k-lit { background: color-mix(in srgb, var(--accent) 28%, transparent); border-radius: 50%; }
 .bd-key .k-ring { border: 2px solid var(--accent); box-sizing: border-box; border-radius: 50%; }
+.bd-key .k-a0 { background: color-mix(in srgb, var(--fg) 7%, transparent); }
+.bd-key .k-a1 { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.bd-key .k-a2 { background: color-mix(in srgb, var(--accent) 85%, transparent); }
+.bd-key .k-a3 { background: color-mix(in srgb, var(--fg) 55%, transparent); }
 
 /* the score's page */
 .stats { list-style: none; margin: 22px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
@@ -544,7 +560,7 @@ a.st:hover { border-color: var(--accent); color: var(--accent); }
 .tex math { display: inline math; math-style: normal; font-size: 1.1em; }
 /* a notebook run's law, its parts side by side where they fit and one under another where not */
 .tex.live-tex { max-width: 880px; margin: 2px 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 44px; text-align: left; overflow-x: visible; }
-.live-part { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+.live-part { display: inline-block; }
 .tk-c { color: var(--dim); font-style: italic; } .tk-s { color: var(--good); } .tk-k { color: var(--accent); } .tk-n { color: var(--proof); }
 html:root[data-theme="dark"] .tk-n { color: #9fb7c9; }
 .copy { margin-left: auto; font: 600 12px var(--sans); color: var(--label); background: var(--bg2); border: 1px solid var(--rule); border-radius: 6px; padding: 4px 8px; cursor: pointer; }

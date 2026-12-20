@@ -1294,6 +1294,183 @@
         "A network is a chain of fully connected layers. Layer ℓ has a weight matrix `W` with one row per unit and one column per input, a bias `b`, and an activation, so it computes `act(W h + b)` (NB §1.1). Its weights are always listed in one order: layer by layer, `W` row by row, then `b`.",
         "Where one weight lives: a layer's name, and a place in its `W` or its `b`. A name and a row survive growth, where a position in one flat list would shift (NB §2.4)."
       ]
+    },
+    "BUILD-DECISION-LIST": {
+      "math": [
+        {
+          "tex": "[\\,a \\cdot x \\ge c\\,] = \\operatorname{relu}(a \\cdot x + 1 - c) - \\operatorname{relu}(a \\cdot x - c)",
+          "is": "a comparison as the two halves of a step, exact wherever a · x is a whole number"
+        },
+        {
+          "tex": "u_i = \\operatorname{relu}\\Bigl(\\sum_{l=1}^{m} \\ell_l - (m - 1)\\Bigr)",
+          "is": "a rule's AND over its m literals, each a comparison's step s, or 1 − s where it is negated: 1 exactly when all of them hold"
+        },
+        {
+          "tex": "y_j = \\sum_{i=1}^{r} 2^{\\,r-i+1}\\, [\\,a_i = j\\,]\\, u_i + [\\,j = d\\,]",
+          "is": "the weighted layout: the first rule that holds outweighs every rule after it and the default put together"
+        }
+      ],
+      "says": [
+        "Comparison `k` gives units `2k` and `2k + 1`, the two halves of its step, with rows `a` and `a` and biases `1 − c` and `−c`.",
+        "A literal adds `+1` at unit `2k` and `−1` at `2k + 1`, the signs swapped when it is negated. The bias is the number negated minus `(m − 1)`, for `m` literals.",
+        "[`Layout::Weighted`]: row `j` weighs rule `i`, counted from 1, by `2^(r−i+1)` when its action is `j`, and the default's bias is 1."
+      ]
+    },
+    "FAULT-INVISIBLE": {
+      "math": [
+        {
+          "tex": "\\operatorname{sort}\\bigl(W_\\ell'\\bigr) = \\operatorname{sort}\\bigl(W_\\ell\\bigr)",
+          "is": "in every layer the same weights, taken as a multiset, in other places"
+        },
+        {
+          "tex": "\\operatorname{sort}\\bigl(b_\\ell'\\bigr) = \\operatorname{sort}\\bigl(b_\\ell\\bigr)",
+          "is": "and the same biases"
+        }
+      ],
+      "says": [
+        "True when `faulty` holds the same numbers as `healthy`, in other places (NB §15.1): the same widths and activations, and in every layer the same multiset of weights and the same multiset of biases. No statistic of a layer's weights that ignores their positions can then tell the two apart."
+      ]
+    },
+    "DATA-TWINS": {
+      "math": [
+        {
+          "tex": "y \\mapsto (y + 1) \\bmod a",
+          "is": "the relabelled twin, without a permutation: every label up by one, so none keeps its index, and the reference's output rows move with them"
+        },
+        {
+          "tex": "\\operatorname{col}_i(W_1') = \\operatorname{col}_j(W_1), \\qquad \\operatorname{col}_j(W_1') = \\operatorname{col}_i(W_1)",
+          "is": "the feature twin: inputs i and j exchanged, and the reference's first layer exchanges the same two columns"
+        }
+      ],
+      "says": [
+        "Without a permutation every label moves up by one, `y → (y + 1) mod a`, so that no label keeps its index.",
+        "The feature twin (NB §4.2): inputs `i` and `j` exchanged.",
+        "the reference exchanges the same two columns of its first layer, and each comparison its two coefficients."
+      ]
+    },
+    "EDIT-DIFF": {
+      "math": [
+        {
+          "tex": "\\operatorname{apply}\\bigl(a, \\operatorname{diff}(a, b)\\bigr) = b",
+          "is": "the difference, one statement for each weight that differs, applied to a gives b"
+        },
+        {
+          "tex": "\\bigl\\lvert \\operatorname{diff}(a, b) \\bigr\\rvert = \\lVert \\Delta \\rVert_0",
+          "is": "and it holds as many statements as weights that differ: the edit size"
+        }
+      ],
+      "says": [
+        "one `=` statement for each weight that differs, in the one order. `apply(a, diff(a, b)) == b`, and its length is the edit size `‖Δ‖₀` (NB §1.4, §10.4)."
+      ]
+    },
+    "TABLE-SUPPORT": {
+      "math": [
+        {
+          "tex": "\\sum_{p \\in D} n_k(p) = N_k",
+          "is": "for each part k, its counts over every place of the domain add up to its number of points"
+        },
+        {
+          "tex": "\\rho = \\frac{\\bigl\\lvert \\{\\, p \\in D : n_1(p) > 0 \\,\\} \\bigr\\rvert}{\\lvert D \\rvert}",
+          "is": "the share of the domain the first part, the one aimed at, reaches: a place it does not reach is answered from no data"
+        }
+      ],
+      "says": [
+        "For each part, the counts over all places add up to its number of points.",
+        "every point of the domain with the network's exact outputs there and the number of each part's points at it, and the share of the domain the first part reaches."
+      ]
+    },
+    "READ-GRADE": {
+      "math": [
+        {
+          "tex": "g = \\frac{\\bigl\\lvert \\{\\, x \\in D : r(x) = \\operatorname{decide}(x) \\,\\} \\bigr\\rvert}{\\lvert D \\rvert}",
+          "is": "the share of the domain's points where the reading r gives the network's exact decision; the reading's size is the grade's other half"
+        }
+      ],
+      "says": [
+        "The grade of a reading of a network on a domain (NB §13.3): the share of the domain's points where the reading's answer is the network's exact decision, and the reading's size."
+      ]
+    },
+    "SHRINK-UNHEARD-INPUT": {
+      "math": [
+        {
+          "tex": "w_{ik} = 0 \\ \\text{for every } i",
+          "is": "nothing hears input k: every unit of the first layer gives it weight 0, so it goes, and the inputs after it move down one"
+        },
+        {
+          "tex": "\\operatorname{drop}_k\\bigl(\\operatorname{add}_k(\\theta)\\bigr) = \\theta",
+          "is": "dropping the input that growth added gives back the network it grew from"
+        }
+      ],
+      "says": [
+        "Removes `input` when nothing hears it: every unit of the first layer gives it weight 0 (NB §6.1 on the input side, run backwards). The inputs after it move down one, so a table read by the network drops the same column.",
+        "Dropping the input [`crate::make::grow::add_silent_input`] added gives back the network it grew from, weight for weight and name for name."
+      ]
+    },
+    "ARM-RANDOM-SEARCH": {
+      "math": [
+        {
+          "tex": "s(\\theta') > s(\\theta^{\\ast}) \\;\\Rightarrow\\; \\theta^{\\ast} \\leftarrow \\theta'",
+          "is": "a random edit replaces the best only when it scores strictly higher"
+        },
+        {
+          "tex": "1 + n_{\\mathrm{edits}} \\le B",
+          "is": "the start scored once, and each call left spent on one edit of k weights of the start"
+        }
+      ],
+      "says": [
+        "The start is scored once; each call left is spent on a random edit of `size` weights of the start, drawn from the stream `arm.search` of `seed`. An edit replaces the best only when it scores strictly higher."
+      ]
+    },
+    "ARM-PLACEBO": {
+      "math": [
+        {
+          "tex": "\\lVert \\theta' - \\theta \\rVert_0 = k",
+          "is": "one random edit of k weights, each set to another value the network already holds, left in place whatever it scores"
+        }
+      ],
+      "says": [
+        "The placebo: one random edit of `size` weights, drawn from the stream `arm.placebo` of `seed`, and left in place whatever it scores. It costs no call.",
+        "picks `k` distinct weights and sets each to another value that already occurs in the network, so it changes exactly `k` weights and uses only the network's own numbers."
+      ]
+    },
+    "ORACLE-BUDGET": {
+      "math": [
+        {
+          "tex": "n_{\\mathrm{calls}} \\le B",
+          "is": "at most B scored calls; B = 0 is the setting with no feedback at all"
+        }
+      ],
+      "says": [
+        "The budget: at most `B` scored calls (NB §1.5). `Budget(0)` is the zero-feedback setting."
+      ]
+    },
+    "DATA-OBSERVED-TABLE": {
+      "math": [
+        {
+          "tex": "\\hat y(x) = \\min\\, \\{\\, k : n_{x,k} = \\max_j n_{x,j} \\,\\}",
+          "is": "the reference, the majority lookup: each input seen answered by its commonest class, the lowest on a tie"
+        },
+        {
+          "tex": "c = \\frac{1}{N} \\sum_{x} \\max_k n_{x,k}",
+          "is": "the ceiling, the reference's agreement on the points: 1 exactly when no input is seen in two classes"
+        }
+      ],
+      "says": [
+        "One rule for each input seen, in increasing order: when every input equals its value there, the answer is the input's commonest class, the lowest on a tie.",
+        "The reference's agreement on the points is the ceiling, and the ceiling is 1 exactly when no input is seen in two classes."
+      ]
+    },
+    "DATA-COUNT-THEN-COMPILE": {
+      "math": [
+        {
+          "tex": "\\operatorname{fold}(A) \\oplus \\operatorname{fold}(B) = \\operatorname{fold}(A \\cup B)",
+          "is": "counts merge, so however the points are split, merged, written and read back, the same fold, and the same rules compiled from it"
+        }
+      ],
+      "says": [
+        "Its result over the points it kept is [`from_points`]'s rules, default, reference, ceiling and conflicts over them, however they were split, merged, written and read back. The points themselves are not kept.",
+        "Labelled points are added one at a time or as lists, each with its role, and the majority lookup is compiled from the counts whenever the result is read."
+      ]
     }
   }
 }

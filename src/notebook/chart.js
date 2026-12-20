@@ -222,6 +222,33 @@ export function boxmap(svg, { decisions, n = 15, yes = 1, box = null, hi = null,
   if (hi) svg.append(node("circle", { cx: X(fx(hi[0])), cy: Y(fx(hi[1])), r: 4.5, class: "ch-dot" }));
 }
 
+// a square of two inputs from 0 to `n`, each whole point a cell shaded by the action a network decides there, the
+// second input upward, and crossed where it differs from `own`, what the list itself answers. Returns the index of the
+// cell under a point of the drawing as the pointer reads it, or -1, however the drawing is scaled on the page.
+export function actmap(svg, { decisions, own = null, n = 15 }) {
+  const W = Math.round(Math.min(280, Math.max(200, svg.getBoundingClientRect().width || 260))), M = 22, c = (W - M - 6) / (n + 1), H = M + 6 + c * (n + 1);
+  const X = (v) => M + (v + 0.5) * c, Y = (v) => 6 + (n - v + 0.5) * c;
+  svg.replaceChildren();
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("width", W); svg.setAttribute("height", H);
+  decisions.forEach((d, i) => {
+    const a = i % (n + 1), b = Math.floor(i / (n + 1)), x = X(a) - c / 2 + 0.5, y = Y(b) - c / 2 + 0.5;
+    svg.append(node("rect", { x, y, width: c - 1, height: c - 1, rx: 1.5, class: `rl-a${d}` }));
+    if (own && own[i] !== d) svg.append(node("path", { d: `M${x + 2} ${y + 2}L${x + c - 3} ${y + c - 3}M${x + c - 3} ${y + 2}L${x + 2} ${y + c - 3}`, class: "rl-miss" }));
+  });
+  for (const v of [0, n]) {
+    svg.append(node("text", { x: X(v), y: H - 6, class: "ch-tick", "text-anchor": "middle" }, String(v)));
+    svg.append(node("text", { x: M - 6, y: Y(v) + 4, class: "ch-tick", "text-anchor": "end" }, String(v)));
+  }
+  svg.append(node("text", { x: (X(0) + X(n)) / 2, y: H - 6, class: "ch-name", "text-anchor": "middle" }, "x₁"));
+  svg.append(node("text", { x: M - 6, y: (Y(0) + Y(n)) / 2 + 4, class: "ch-name", "text-anchor": "end" }, "x₂"));
+  return (x, y) => {
+    const r = svg.getBoundingClientRect(), u = (x * W) / (r.width || W), v = (y * H) / (r.height || H);
+    const a = Math.floor((u - M) / c), b = n - Math.floor((v - 6) / c);
+    return a >= 0 && a <= n && b >= 0 && b <= n ? b * (n + 1) + a : -1;
+  };
+}
+
 // bounds of one output against a box's radius: for each way of bounding, its range at every radius so far as a band,
 // the loosest faintest and the exact one in the accent, each named at its right end; `at` marks the radius read out
 export function funnel(svg, steps, { top, at = null, kinds }) {
