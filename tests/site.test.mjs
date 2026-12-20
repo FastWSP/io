@@ -1020,3 +1020,19 @@ test("under each cell of the second notebook whose laws name algorithms, a map o
   }
   assert.equal(maps, 6, "a cell whose laws name algorithms draws no map");
 });
+
+test("the green that marks what holds reads as text: at least 4.5 to 1 against each background of its theme, in the site and the lab, light and dark", () => {
+  const lum = (h) => { const c = [0, 2, 4].map((i) => parseInt(h.slice(1 + i, 3 + i), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  let themes = 0;
+  for (const file of ["src/site/site.css", "src/lab/lab.css"]) {
+    for (const [, block] of read(file).matchAll(/\{([^{}]*--good:[^{}]*)\}/g)) {
+      const v = (name) => (new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})\\b`).exec(block) || [])[1];
+      const good = v("good"), backs = ["bg", "bg2", "card"].map(v).filter(Boolean);
+      assert.ok(good && backs.length, `${file}: a theme names its green without its backgrounds`);
+      for (const b of backs) assert.ok(ratio(good, b) >= 4.5, `${file}: the green ${good} on ${b} is ${ratio(good, b).toFixed(2)} to 1`);
+      themes += 1;
+    }
+  }
+  assert.equal(themes, 4, "a theme of the site or the lab was not found");
+});

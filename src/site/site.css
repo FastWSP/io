@@ -13,7 +13,7 @@ html:root {
   --bg: #fbf5ec; --bg2: #f3e9da; --card: #fffaf3; --fg: #1c1917; --body: #3d3833; --label: #6b625a; --dim: #a59b8f;
   --rule: rgba(28, 25, 23, 0.12); --rule2: rgba(28, 25, 23, 0.22);
   --accent: #b85c00; --accent2: #8a4400; --on-accent: #fff; --wash: rgba(184, 92, 0, 0.08);
-  --law: #6b3300; --proof: #8f4800; --bound: #b05f00; --trial: #cf7f1f; --frontier: #e3a557; --good: #1a8a5a;
+  --law: #6b3300; --proof: #8f4800; --bound: #b05f00; --trial: #cf7f1f; --frontier: #e3a557; --good: #137049;
   --act1: #257de0; --act2: #f47230; --act3: #00b894;
   --people: var(--accent); --pie: #a17a4c; --pie-t: rgba(28, 25, 23, 0.12); --sel: var(--accent); --code-bg: var(--wash);
   --max: 1200px;

@@ -34,7 +34,7 @@ function draw(r) {
   const tall = Math.max(1, Math.min(16, Math.round(slots / 4 / Math.max(1, shown))));
   const cv = out.canvas, ctx = cv.getContext("2d");
   cv.width = slots; cv.height = shown * tall;
-  const css = getComputedStyle(document.documentElement), plus = css.getPropertyValue("--accent").trim() || "#b85c00", minus = css.getPropertyValue("--good").trim() || "#1a8a5a";
+  const css = getComputedStyle(document.documentElement), plus = css.getPropertyValue("--accent").trim() || "#b85c00", minus = css.getPropertyValue("--good").trim() || "#137049";
   ctx.clearRect(0, 0, cv.width, cv.height);
   for (let i = 0; i < shown; i++) for (let j = 0; j < slots; j++) {
     const v = r.codes[i * slots + j];

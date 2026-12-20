@@ -15,7 +15,7 @@
 	--panel: rgba(251, 247, 241, 0.86); --border: rgba(28, 25, 23, 0.13); --border-bright: rgba(28, 25, 23, 0.4); --well: rgba(28, 25, 23, 0.05);
 	--ink: 28, 25, 23;
 	/* the world's colours (world.js reads them) */
-	--cyan: #1f5fae; --blue: #2a78d6; --amber: #b85c00; --coral: #c92a2a; --good: #1a8a5a; --pos: #7a6f64; --neg: #6250d6; --zero: #d8cbb6;
+	--cyan: #1f5fae; --blue: #2a78d6; --amber: #b85c00; --coral: #c92a2a; --good: #137049; --pos: #7a6f64; --neg: #6250d6; --zero: #d8cbb6;
 	--c0: #2a78d6; --c1: #1a9a6b; --c2: #e0632e;
 	color-scheme: light;
 }
