@@ -337,7 +337,7 @@ test("what the pages say in prose still holds for the library they are built fro
   for (const n of named) assert.ok(credited.some((w) => w.people.some((p) => p.family === n)), `the people page's description names ${n}, who is no longer credited`);
 });
 
-test("every work's link is whole as the attributions wrote it, and each page that shows the work links it there", () => {
+test("every work's link is whole as the attributions wrote it, and each page that shows the work names it without linking out", () => {
   // a DOI may hold parentheses (Misra & Gries: 10.1016/0167-6423(82)90012-0); a reader that stops at the first ")"
   // publishes a link to nowhere and a note that starts with the rest of the address
   const depth = (s) => [...s].reduce((d, ch) => (d < 0 ? d : d + (ch === "(") - (ch === ")")), 0);
@@ -349,11 +349,22 @@ test("every work's link is whole as the attributions wrote it, and each page tha
     if (u.hostname === "doi.org") assert.match(decodeURIComponent(u.pathname), /^\/10\.\d{4,9}\/\S+$/, `${w.title}: not a DOI: ${w.link}`);
     assert.doesNotMatch(w.note, /^[^\s(]*\)/, `${w.title}: its note starts with the end of an address: "${w.note.slice(0, 30)}"`);
     if (w.label) continue;   // a dataset the attributions name, which the site does not show
-    const href = `href="${esc(w.link)}"`;
-    // a credited work is linked from the page of each of its people; the index names it and links the people
-    if (!w.credited.length) assert.ok(html["/people/"].includes(href), `/people/ does not link ${w.title} at ${w.link}`);
-    for (const p of w.credited.length ? w.people : []) { const u = `/people/${PEOPLE[personId(p)].slug}/`; assert.ok(html[u] && html[u].includes(href), `${u} does not link ${w.title} at ${w.link}`); }
-    for (const code of w.credited) assert.ok(html[`/algorithms/${slug(byCode[code])}/`].includes(href), `${code}'s page does not link ${w.title} at ${w.link}`);
+    // the user, 2026-12-20: a work is named here, its people, year and venue, and not linked out; its address stays
+    // whole in the data and the pages' structured data (JSON-LD), for machines, but no page sends a reader to it
+    const href = `href="${esc(w.link)}"`, title = `<p class="credit-title">${esc(w.title)}</p>`;
+    const shown = [...(w.credited.length ? [] : ["/people/"]), ...(w.credited.length ? w.people.map((p) => `/people/${PEOPLE[personId(p)].slug}/`) : []), ...w.credited.map((code) => `/algorithms/${slug(byCode[code])}/`)];
+    for (const u of shown) {
+      assert.ok(html[u] && html[u].includes(title), `${u} does not name ${w.title}`);
+      assert.ok(!html[u].includes(href), `${u} links ${w.title} out, at ${w.link}`);
+    }
+  }
+  // nor does any page about the work or its people link out but where a licence asks it: the library's own pages
+  // (GitHub, its notebook in Colab), and a photograph's or a picture's credit (its file page and its licence)
+  const allowed = /^https:\/\/(github\.com\/FastWSP\/|colab\.research\.google\.com\/github\/FastWSP\/|commons\.wikimedia\.org\/wiki\/File:|creativecommons\.org\/|www\.flickr\.com\/commons\/usage)/;
+  for (const [u, page] of Object.entries(html)) {
+    if (!/^\/(algorithms|people)\//.test(u)) continue;
+    const main = page.slice(page.indexOf("<main"), page.indexOf("</main>"));
+    for (const [, out] of main.matchAll(/href="(https?:[^"]+)"/g)) assert.match(out.replace(/&amp;/g, "&"), allowed, `${u} links out to ${out}`);
   }
 });
 
@@ -516,7 +527,8 @@ test("every person a credited work names has a page, linked from the timeline an
     const ld = ldOf(h).find((b) => b["@type"] === "ProfilePage");
     assert.ok(ld && ld.mainEntity["@type"] === "Person" && ld.mainEntity.name === q.name && ld.url === SITE.url + u, `${u}: its structured data is not a profile of ${q.name}`);
     if (q.bio) assert.ok(h.includes(`<p class="lede">${esc(q.bio)}</p>`), `${u} does not show the bio`);
-    if (q.wikipedia) { assert.match(q.wikipedia, /^https:\/\/en\.wikipedia\.org\/wiki\/[^\s]+$/, `${q.name}: not a Wikipedia article`); assert.ok(h.includes(`href="${esc(q.wikipedia)}"`), `${u} does not link ${q.name}'s Wikipedia article`); }
+    // the article is kept as data, the person's sameAs for machines, and not linked out (the user, 2026-12-20)
+    if (q.wikipedia) { assert.match(q.wikipedia, /^https:\/\/en\.wikipedia\.org\/wiki\/[^\s]+$/, `${q.name}: not a Wikipedia article`); assert.ok(!h.includes(`href="${esc(q.wikipedia)}"`), `${u} links ${q.name}'s Wikipedia article out`); assert.deepEqual(ld.mainEntity.sameAs, [q.wikipedia], `${u}: its structured data does not name the article`); }
   }
 });
 

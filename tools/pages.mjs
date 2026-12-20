@@ -104,6 +104,23 @@ for (const c of L.capabilities) {
   if (!c.departure !== (c.relation !== "extended")) throw new Error(`${c.code}: ${c.relation}, with ${c.departure ? "a departure" : "no departure"}`);
 }
 const METHODS = `${SITE.repo}/blob/v${V}/FASTWSP-SPEC-LLD.md#74-published-methods`;
+// a credited work is named here, with its people, year and venue, and never linked out (the user, 2026-12-20: "let
+// people operate within our site instead of passing the links out"): its title is plain text, and a link in its note
+// keeps its words and loses its address, the address's own parentheses included (a DOI may hold them)
+const unlinked = (note) => {
+  let out = "", i = 0;
+  while (i < note.length) {
+    const open = note.indexOf("[", i), close = open < 0 ? -1 : note.indexOf("](", open);
+    if (open < 0 || close < 0 || !/^https?:\/\//.test(note.slice(close + 2))) { out += note.slice(i); break; }
+    let j = close + 2, depth = 1;
+    while (j < note.length && depth) { depth += (note[j] === "(") - (note[j] === ")"); j++; }
+    out += note.slice(i, open) + note.slice(open + 1, close);
+    i = j;
+  }
+  return out;
+};
+const workTitle = (w) => `<p class="credit-title">${esc(w.title)}</p>`;
+const workNote = (w) => (w.note ? `<p class="credit-note">${md(unlinked(w.note), { inline: true })}</p>` : "");
 const relationLine = (c) => {
   const pub = `a <a href="${METHODS}" rel="noopener">published method</a>, <b>${esc(c.method)}</b>`;
   if (c.relation === "as published") return `It computes ${pub}, as its source publishes it.`;
@@ -299,8 +316,8 @@ ${switcher(c)}
     ${works.length ? works.map((w) => `<div class="credit${figureByWork.has(w) ? " has-fig" : ""}">
       ${figureImg(w)}
       <p class="credit-who">${namedLinks(w.people)} <span class="yr">${w.year}</span></p>
-      <p class="credit-title">${w.link ? `<a href="${esc(w.link)}" rel="noopener">${esc(w.title)}</a>` : esc(w.title)}</p>
-      ${w.note ? `<p class="credit-note">${md(w.note, { inline: true })}</p>` : ""}
+      ${workTitle(w)}
+      ${workNote(w)}
       ${figureCap(w)}
     </div>`).join("\n") : `<p>This method has no attributable origin: it was written for fastwsp, by ${esc(SITE.author.name)}, from the library's notebook. The credit for the field it serves goes to the people on <a href="/people/">the people page</a>.</p>`}
     ${c.credit && c.credit.includes("run backwards") ? `<p class="note">The library credits it as ${esc(c.credit)}.</p>` : ""}
@@ -438,7 +455,7 @@ ${credited.map((w) => `<li class="credit" id="${personId(w.people[0])}-${w.year}
   <div>
     <ul class="credit-people">${w.people.map((p, i) => `<li id="${personId(p)}-${w.year}-${i}">${chip(personOf(p))}</li>`).join("")}</ul>
     <p class="credit-title">${esc(w.title)}</p>
-    ${w.note ? `<p class="credit-note">${md(w.note, { inline: true })}</p>` : ""}
+    ${workNote(w)}
     ${algos(w)}
   </div>
 </li>`).join("\n")}
@@ -447,7 +464,7 @@ ${credited.map((w) => `<li class="credit" id="${personId(w.people[0])}-${w.year}
   <h2 id="everyone-h">Everyone, A to Z</h2>
   <ul class="az">${AZ.map((q) => `<li>${chip(q)}</li>`).join("")}</ul>
 </section>
-${sections.map((s) => `<section class="sec" aria-labelledby="${slug(s).replace(/[^a-z0-9]+/g, "-")}"><h2 id="${slug(s).replace(/[^a-z0-9]+/g, "-")}">${esc(s)}</h2>${more.filter((w) => w.section === s).map((w) => `<div class="credit"><p class="credit-who">${esc(named(w.people))} <span class="yr">${w.year}</span></p><p class="credit-title">${w.link ? `<a href="${esc(w.link)}" rel="noopener">${esc(w.title)}</a>` : esc(w.title)}</p>${w.note ? `<p class="credit-note">${md(w.note, { inline: true })}</p>` : ""}</div>`).join("")}</section>`).join("\n")}
+${sections.map((s) => `<section class="sec" aria-labelledby="${slug(s).replace(/[^a-z0-9]+/g, "-")}"><h2 id="${slug(s).replace(/[^a-z0-9]+/g, "-")}">${esc(s)}</h2>${more.filter((w) => w.section === s).map((w) => `<div class="credit"><p class="credit-who">${esc(named(w.people))} <span class="yr">${w.year}</span></p>${workTitle(w)}${workNote(w)}</div>`).join("")}</section>`).join("\n")}
 <p class="note">Every name here is credited in full in fastwsp's <a href="${SITE.repo}/blob/v${V}/ATTRIBUTIONS.md" rel="noopener">attributions</a>. If something of yours is used and not credited, or credited wrongly, <a href="${SITE.repo}/issues" rel="noopener">open an issue</a>.</p>`;
   write(path, page({ path, title: `The people behind weight-space programming, ${first} to ${last} | ${SITE.name}`, description: `The researchers whose credit fastwsp's algorithms rest on: McCulloch and Pitts, Land and Doig, Moore, Haber and Stornetta, Chen, Goodfellow and Shlens, and the weight-space programming papers of 2026.`, trail, section: "people", body,
     ld: [{ "@context": "https://schema.org", "@type": "ItemList", name: "Works fastwsp rests on", itemListElement: credited.map((w, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "ScholarlyArticle", name: w.title, datePublished: String(w.year), ...(w.link ? { url: w.link } : {}), author: w.people.map((p) => ({ "@type": "Person", name: personOf(p).name, url: `${SITE.url}/people/${personOf(p).slug}/` })) } })) }] }));
@@ -469,7 +486,6 @@ function personPage(q, i) {
     <h1>${esc(q.name)}</h1>
     ${q.bio ? `<p class="lede">${esc(q.bio)}</p>` : ""}
     <p>${said_}</p>
-    ${q.wikipedia ? `<p class="person-links"><a href="${esc(q.wikipedia)}" rel="noopener">${esc(q.name)} on Wikipedia</a></p>` : ""}
   </div>
 </header>
 <section class="sec" aria-labelledby="works-h">
@@ -478,15 +494,15 @@ function personPage(q, i) {
   ${q.works.map((w) => { const others = w.people.map(personOf).filter((x) => x !== q); return `<li class="credit" id="${personId(w.people[0])}-${w.year}">
     <p class="yr">${w.year}</p>
     <div>
-      <p class="credit-title">${w.link ? `<a href="${esc(w.link)}" rel="noopener">${esc(w.title)}</a>` : esc(w.title)}</p>
+      ${workTitle(w)}
       ${others.length ? `<p class="credit-with">With</p><ul class="credit-people">${others.map((x) => `<li>${chip(x)}</li>`).join("")}</ul>` : ""}
-      ${w.note ? `<p class="credit-note">${md(w.note, { inline: true })}</p>` : ""}
+      ${workNote(w)}
       ${algos(w)}
     </div>
   </li>`; }).join("\n  ")}
   </ol>
 </section>
-<p class="note">${q.bio ? "The few words above are this site's own. " : ""}The name is read from ${q.source ? `<a href="${esc(q.source)}" rel="noopener">${fromWiki ? "Wikipedia" : "the work's own page"}</a>` : "the attributions"}${q.credited !== q.name ? `; the attributions give it as ${esc(q.credited)}` : ""}. Each work is on the <a href="/people/#${personId(q.works[0].people[0])}-${q.works[0].year}">timeline of the people</a>. If something here is wrong, <a href="${SITE.repo}/issues" rel="noopener">open an issue</a>.</p>
+<p class="note">${q.bio ? "The few words above are this site's own. " : ""}The name is read from ${q.source ? (fromWiki ? "Wikipedia" : "the work's own record") : "the attributions"}${q.credited !== q.name ? `; the attributions give it as ${esc(q.credited)}` : ""}. Each work is on the <a href="/people/#${personId(q.works[0].people[0])}-${q.works[0].year}">timeline of the people</a>. If something here is wrong, <a href="${SITE.repo}/issues" rel="noopener">open an issue</a>.</p>
 <nav class="prevnext" aria-label="Previous and next person">${before ? `<a rel="prev" href="/people/${before.slug}/"><span>Before</span>${esc(before.name)}</a>` : "<span></span>"}${after ? `<a rel="next" href="/people/${after.slug}/"><span>After</span>${esc(after.name)}</a>` : ""}</nav>`;
   const w0 = q.works[0];
   const description = plainAnd(q.bio
