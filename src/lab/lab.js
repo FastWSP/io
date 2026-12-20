@@ -26,7 +26,7 @@ import bench from './scenes/bench.js';
 import symmetry from './scenes/symmetry.js';
 import intervals from './scenes/intervals.js';
 import repair from './scenes/repair.js';
-import { systemOf, toWorld, stageOf } from './systems/index.js';
+import { SYSTEMS, systemOf, toWorld, stageOf } from './systems/index.js';
 
 const $ = (id) => document.getElementById(id);
 const B = window.BABYLON;
@@ -375,7 +375,7 @@ function benchStep(dt) { if (BF.v !== BF.to) benchShow(BF.to > BF.v ? Math.min(B
 function spawn(s, code, { t = 0, snap = false, keep = false, play = true } = {}) {
 	if (sys === s) { if (s.focus) s.focus(ctx, code); ctx.select(code); return; }
 	if (sys) leave({ fly: false }); else benchT = TL.t;
-	sys = s; sysCode = code;
+	sys = s; sysCode = code; placesMark();
 	sysRoot = new B.TransformNode(`system:${s.id}`, W.scene); sysRoot.parent = ctx.root;
 	const st = stageOf(s); sysRoot.position.copyFrom(st.pos); sysRoot.rotation.y = st.phi;
 	if (cur.beacon) cur.beacon(ctx, s.id, false);
@@ -395,7 +395,7 @@ function spawn(s, code, { t = 0, snap = false, keep = false, play = true } = {})
 function leave({ fly = true } = {}) {
 	if (!sys) return;
 	const s = sys, root = sysRoot;
-	sys = null; sysRoot = null; sysCode = null;
+	sys = null; sysRoot = null; sysCode = null; placesMark();
 	const down = () => { if (s.exit) s.exit(ctx); if (!root.isDisposed()) root.dispose(false, true); if (cur.beacon && sys !== s) cur.beacon(ctx, s.id, true); };
 	const u = new URL(location.href); u.searchParams.delete('sys'); history.replaceState(null, '', u);
 	BF.to = 1;
@@ -677,6 +677,24 @@ for (const s of SCENES) {
 	b.addEventListener('click', () => enter(s.id));
 	$('scenes').append(b);
 }
+// the places round the bench, in a menu beside the scenes: each is reached from here as from its block ("go to it"), so
+// one place leads to another without the library's list; the one you are at is marked
+const places = el('details', { className: 'places' });
+const placeList = el('ul', { className: 'places-list' });
+places.append(el('summary', { textContent: 'places', title: 'Every place round the bench: one algorithm each, to play with' }), placeList);
+for (const s of SYSTEMS) {
+	const b = el('button', { type: 'button' }, el('span', { className: 'pl-name', textContent: s.name }), el('span', { className: 'pl-who', textContent: s.who }));
+	b.dataset.id = s.id;
+	b.addEventListener('click', () => { places.open = false; choose(s.codes[0]); });
+	placeList.append(el('li', {}, b));
+}
+$('scenes').append(places);
+document.addEventListener('pointerdown', (e) => { if (places.open && !places.contains(e.target)) places.open = false; });
+places.addEventListener('keydown', (e) => { if (e.key === 'Escape' && places.open) { e.stopPropagation(); places.open = false; places.querySelector('summary').focus(); } });
+function placesMark() {
+	for (const b of placeList.querySelectorAll('button')) { if (sys && b.dataset.id === sys.id) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
+	places.classList.toggle('at', !!sys);
+}
 let enterCount = 0;
 function enter(id, t = 0, keep = false) {
 	const s = SCENES.find((x) => x.id === id) || SCENES[0];
@@ -771,6 +789,7 @@ mq.addEventListener('change', () => { if (!themeChoice) { setTheme(); W.readColo
 // keys: space plays and pauses, T the theme, F full screen, H every panel away and back
 addEventListener('keydown', (e) => {
 	if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, textarea, select, .kn, #track')) return;
+	if (e.key === 'Escape' && places.open) { places.open = false; return; }
 	if (e.key === 'Escape' && sys) { leave(); return; }
 	if (e.key === ' ') { e.preventDefault(); setPlaying(!TL.playing); }
 	else if (e.key === 't' || e.key === 'T') flipTheme();

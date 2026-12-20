@@ -282,6 +282,51 @@ test('the library and the world: names and people; a block with a place of its o
 	expect(errors).toEqual([]);
 });
 
+test('the places menu: every place round the bench by name and people; one chosen from another, marked, and left', async ({ page }) => {
+	const { errors } = await open(page, '?scene=bench&play=0');
+	const menu = page.locator('#scenes .places'), rows = page.locator('#scenes .places-list button');
+	await expect(rows).toHaveCount(PG.places.length);
+	// shut, it shows only its name; opened, each place by its own name and people, none marked off a place
+	await expect(page.locator('#scenes .places-list')).toBeHidden();
+	await menu.locator('summary').click();
+	for (const p of PG.places) {
+		const b = page.locator(`#scenes .places-list button[data-id="${p.id}"]`);
+		await expect(b.locator('.pl-name')).toHaveText(p.name);
+		await expect(b.locator('.pl-who')).toHaveText(p.who);
+	}
+	await expect(page.locator('#scenes .places-list button[aria-current]')).toHaveCount(0);
+	// a place chosen: flown to, as from its block, the menu shut, the place marked and in the address
+	const [a, b] = [PG.places[0], PG.places[1]];
+	await page.locator(`#scenes .places-list button[data-id="${a.id}"]`).click();
+	expect(await page.evaluate(() => window.lab.system())).toBe(a.id);
+	expect(await menu.evaluate((d) => d.open)).toBe(false);
+	expect(new URL(page.url()).searchParams.get('sys')).toBe(a.codes[0]);
+	// from one place straight to another, without going back to the bench
+	await menu.locator('summary').click();
+	await expect(page.locator('#scenes .places-list button[aria-current="true"]')).toHaveAttribute('data-id', a.id);
+	await page.locator(`#scenes .places-list button[data-id="${b.id}"]`).click();
+	expect(await page.evaluate(() => window.lab.system())).toBe(b.id);
+	expect(new URL(page.url()).searchParams.get('sys')).toBe(b.codes[0]);
+	await expect(page.locator('#scenes .places-list button[aria-current="true"]')).toHaveCount(1);
+	await expect(page.locator('#scenes .places-list button[aria-current="true"]')).toHaveAttribute('data-id', b.id);
+	await expect(menu).toHaveClass(/\bat\b/);
+	// Esc shuts the menu and leaves the place where it is; a click elsewhere shuts it too
+	await menu.locator('summary').click();
+	await page.keyboard.press('Escape');
+	expect(await menu.evaluate((d) => d.open)).toBe(false);
+	expect(await page.evaluate(() => window.lab.system())).toBe(b.id);
+	await menu.locator('summary').click();
+	await page.mouse.click(5, 450);
+	expect(await menu.evaluate((d) => d.open)).toBe(false);
+	// left, nothing is marked and the address has no place
+	await page.keyboard.press('Escape');
+	expect(await page.evaluate(() => window.lab.system())).toBe(null);
+	await expect(page.locator('#scenes .places-list button[aria-current]')).toHaveCount(0);
+	await expect(menu).not.toHaveClass(/\bat\b/);
+	expect(new URL(page.url()).searchParams.get('sys')).toBe(null);
+	expect(errors).toEqual([]);
+});
+
 test('the systems: each one\'s numbers are the library\'s; its knobs and its world answer', async ({ page }) => {
 	test.setTimeout(120000);
 	const go = async (code) => { await page.evaluate((c) => window.lab.choose(c), code); await page.evaluate(() => window.lab.seek(0)); };

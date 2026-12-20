@@ -60,6 +60,21 @@ button.ico.on { color: rgba(var(--ink), 0.88); }
 #scenes button::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: 0.3; }
 #scenes button:hover { color: rgba(var(--ink), 0.95); }
 #scenes button[aria-pressed="true"] { color: rgba(var(--ink), 0.95); }
+/* the places menu beside the scenes (lab.js): every place round the bench, the one you are at marked */
+#scenes .places { position: relative; }
+#scenes .places > summary { list-style: none; height: 24px; padding: 0 7px; display: inline-flex; align-items: center; gap: 6px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(var(--ink), 0.45); cursor: pointer; }
+#scenes .places > summary::-webkit-details-marker { display: none; }
+#scenes .places > summary::after { content: '▾'; letter-spacing: 0; font-size: 10px; opacity: 0.7; }
+#scenes .places > summary:hover, #scenes .places[open] > summary, #scenes .places.at > summary { color: rgba(var(--ink), 0.95); }
+#scenes .places-list { position: absolute; top: 28px; left: 0; z-index: 40; list-style: none; margin: 0; padding: 6px; width: 320px; max-height: min(70vh, 560px); overflow-y: auto; background: var(--bg); border: 1px solid var(--border-bright); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); }
+#scenes .places-list button { width: 100%; height: auto; padding: 6px 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; letter-spacing: 0; text-transform: none; border-radius: 6px; color: rgba(var(--ink), 0.85); }
+#scenes .places-list button::before { display: none; }
+#scenes .places-list button:hover, #scenes .places-list button:focus-visible { background: rgba(var(--ink), 0.06); color: rgba(var(--ink), 1); }
+#scenes .places-list button[aria-current="true"] { background: rgba(var(--ink), 0.09); color: rgba(var(--ink), 1); }
+#scenes .places-list .pl-name { font-size: 13px; font-weight: 600; }
+#scenes .places-list .pl-who { font-size: 11px; color: rgba(var(--ink), 0.55); white-space: normal; }
+/* open, the menu sits over the rails (both 12) */
+#top:has(.places[open]) { z-index: 25; }
 #scenes button[aria-pressed="true"]::before { background: var(--accent); opacity: 1; box-shadow: 0 0 6px var(--accent); }
 .top-end { margin-left: auto; display: flex; align-items: center; }
 .top-end a.txt { color: rgba(var(--ink), 0.45); text-decoration: none; padding: 0 8px; }
@@ -333,7 +348,7 @@ pre.code { padding: 6px; font: 9.5px/1.5 var(--mono); background: var(--well); b
 	.ctl-row .r { justify-content: flex-end; }
 	.ctl-row .r .sep { display: none; }
 }
-@media (max-width: 520px) { #scenes button { padding: 0 3px; letter-spacing: 0.04em; } #scenes button::before { display: none; } .top-end a.txt { display: none; } .brand .name { letter-spacing: 0.14em; } #top { gap: 4px; } }
+@media (max-width: 520px) { #scenes button { padding: 0 3px; letter-spacing: 0.04em; } #scenes .places > summary { padding: 0 3px; letter-spacing: 0.04em; } #scenes .places-list { position: fixed; top: 44px; left: 8px; right: 8px; width: auto; } #scenes button::before { display: none; } .top-end a.txt { display: none; } .brand .name { letter-spacing: 0.14em; } #top { gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { .panel { animation: none; } #deck { transition: none; } }
 
 /* the lab embedded in a page (?embed=1): the world, its knobs and its player; the panels, the rails and the history stay away.
