@@ -389,6 +389,8 @@
 /people/zhewei-wei/
 /robots.txt
 /sitemap.xml
+/text/lex-porter-1980.txt
+/text/lex-splitter.txt
 /theme.js
 /wspds/
 /wspds/wspds-0.1.0.csv

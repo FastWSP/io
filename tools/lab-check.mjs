@@ -137,6 +137,22 @@ if (ivBad.length) { failed++; console.error(`the npm package's intervals (interv
 if (symBad.length) { failed++; console.error(`sym.js differs from fastwsp ${pin} (Python) on ${symBad.length} of ${syms.length} moves, first ${J(symBad[0])}`); }
 if (!ivBad.length && !symBad.length) console.log(`the npm package's intervals (interval.js) agree with Python's, fastwsp ${pin}, on ${intervals.length} boxes (intervals, unit states, dead units taken out); sym.js on ${syms.length} moves (rescale, permute, canonical)`);
 
+// ---------------------------------------------------------------- the home page's tool: your text, through fastwsp
+// src/text/text.js is the pipeline the home page's Worker runs and the program it shows in each language; on its sample
+// text and question, at each number of slots it offers, the three programs must print the lines the pipeline gives.
+// They read the rules the site serves (public/text/) and the text from where they run.
+{
+  const home = await import(pathToFileURL(join(root, "src/text/text.js")).href);
+  const rules = { splitter: readFileSync(join(root, "public/text/lex-splitter.txt"), "utf8"), porter: readFileSync(join(root, "public/text/lex-porter-1980.txt"), "utf8") };
+  writeFileSync(join(work, "lex-splitter.txt"), rules.splitter);
+  writeFileSync(join(work, "lex-porter-1980.txt"), rules.porter);
+  writeFileSync(join(work, "text.txt"), home.SAMPLE);
+  for (const slots of home.SLOTS) {
+    const r = home.run(fw, rules, { text: home.SAMPLE, question: home.QUESTION, slots });
+    cases.push({ id: `home_text_${slots}`, x: [], expect: all(home.lines(r)), ...home.programs({ question: home.QUESTION, slots }) });
+  }
+}
+
 // ---------------------------------------------------------------- every program, in its three languages
 const rs = join(work, "rust");
 writeFileSync(join(rs, "Cargo.toml"), `[package]\nname = "fastwsp-lab-check"\nversion = "0.0.0"\nedition = "2021"\npublish = false\n\n[dependencies]\nfastwsp = "=${pin}"\n`);

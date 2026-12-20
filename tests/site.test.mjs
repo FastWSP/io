@@ -455,6 +455,42 @@ test("how the algorithms stack is the library's: each level is the one its index
   assert.ok(idx.includes(`<option value="level">by level</option>`), "the index cannot be ordered by level");
 });
 
+test("the home page's tool shows its sample, its question and its programs from src/text/text.js, the library's rules and the one wasm npm published", async () => {
+  // the page, its Worker and lab-check share one source: the sample and question the page shows are text.js's, and its
+  // programs are the ones lab-check runs in Python, JavaScript and Rust
+  const home = await import("../src/text/text.js");
+  const h = html["/"], sec = h.match(/<section class="home-sec try-sec" id="try"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(sec, "the home page has no tool for your own text");
+  assert.ok(sec.includes(`<textarea id="try-text" rows="11" spellcheck="false">${esc(home.SAMPLE)}</textarea>`), "the textarea does not hold text.js's sample");
+  assert.ok(sec.includes(`<input id="try-q" type="text" value="${esc(home.QUESTION)}"`), "the question is not text.js's");
+  assert.deepEqual([...sec.matchAll(/<option value="(\d+)"/g)].map((m) => +m[1]), home.SLOTS, "the slots offered are not text.js's");
+  const unhtml = (s) => s.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+  const p = home.programs({ question: home.QUESTION, slots: 256 });
+  for (const lang of ["python", "javascript", "rust"]) {
+    const code = sec.match(new RegExp(`id="ed-p-${lang}"[^>]*><pre class="ed-code"><code>([\\s\\S]*?)</code></pre>`))?.[1];
+    assert.equal(code && unhtml(code), p[lang], `the home page's ${lang} program is not text.js's`);
+  }
+  // the rules it fetches are the library's own test files, as the examples use them
+  for (const f of ["lex-splitter.txt", "lex-porter-1980.txt"]) {
+    assert.ok(sec.includes(`<a href="/text/${f}" download>${f}</a>`), `the home page does not offer ${f}`);
+    assert.ok(read(`dist/text/${f}`) === read(`examples/data/${f}`) && read(`public/text/${f}`) === read(`examples/data/${f}`), `/text/${f} is not the library's ${f}`);
+    assert.ok(home.RULES[f.startsWith("lex-splitter") ? "splitter" : "porter"] === `/text/${f}`, `the Worker does not fetch /text/${f}`);
+  }
+  // its Worker is built as its own module, and loads the one wasm file the site serves, the bytes npm published
+  const assets = readdirSync(join(dist, "assets")), worker = assets.filter((f) => /^text-worker-[\w-]+\.js$/.test(f)), wasm = assets.filter((f) => f.endsWith(".wasm"));
+  assert.equal(worker.length, 1, `the build has ${worker.length} home Workers`);
+  assert.equal(wasm.length, 1, `the build has ${wasm.length} wasm files`);
+  assert.ok(read(`dist/assets/${worker[0]}`).includes(wasm[0]), "the Worker does not load the wasm the site serves");
+  assert.ok(readFileSync(join(dist, "assets", wasm[0])).equals(readFileSync(join(root, "node_modules/@fastwsp/fastwsp/pkg/fastwsp_bg.wasm"))), "the wasm served is not npm's");
+  // the claims above it: its numbers are the library's
+  const levels = 1 + Math.max(...caps.map((c) => c.level));
+  assert.ok(h.includes(`so the ${caps.length} stand in ${["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][levels] ?? levels} levels`), "the home page does not give the library's levels");
+  for (const claim of ["One answer in three languages.", "No dependencies.", "It stacks.", "Made for workers."]) assert.ok(h.includes(`<li><b>${claim}</b>`), `the home page does not claim "${claim}"`);
+  // no dependency: the npm package names none, as the claim says
+  const npm = json("node_modules/@fastwsp/fastwsp/package.json");
+  assert.deepEqual([npm.dependencies, npm.peerDependencies, npm.optionalDependencies].filter(Boolean).flatMap(Object.keys), [], "the npm package depends on something");
+});
+
 test("no count of the library is typed into the source: each is read from the library's data as it is built", () => {
   // a count typed by hand is right for one release and wrong from the next; the pages, the lab and the README
   // say their counts from library.json, wspds.json and the registry, or not at all

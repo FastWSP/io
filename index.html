@@ -31,18 +31,62 @@
     <div>
       <p class="kicker">fastwsp <!--home:version--> · Rust · Python · WebAssembly · Apache-2.0</p>
       <h1 id="hero-h">Fast <b>Weight-Space</b> Programming</h1>
-      <p class="lede big">Write a network's weights by hand, read them, grow them, repair them and measure them, exactly, with no training loop. <!--home:count--> algorithms, each with the people who first worked it out, to play with right here.</p>
+      <p class="lede big">Write a network's weights by hand, read them, grow them, repair them and measure them, exactly, with no training loop. <!--home:count--> algorithms, each with the people who first worked it out, to use and to play with right here.</p>
+      <ul class="claims">
+        <li><b>One answer in three languages.</b> Rust, Python and JavaScript give the same bytes for the same call. Every program on this site runs in all three before it is published, and prints the same.</li>
+        <li><b>No dependencies.</b> The crate, the Python package and the npm package each depend on nothing. In a browser it is one WebAssembly file, served from this site.</li>
+        <li><b>It stacks.</b> Each algorithm names the others its law rests on, so the <!--home:count--> stand in <!--home:levels--> levels, from exact numbers up. <a href="/algorithms/?order=level">See them by level</a>.</li>
+        <li><b>Made for workers.</b> In a browser it runs in a Web Worker, off the page's thread, and keeps its data in the browser's private file system. <a href="#try">Try it on your own text</a>.</li>
+      </ul>
       <p class="cta"><a class="btn" href="/algorithms/">Explore the <!--home:count--> algorithms</a><a class="btn ghost" href="/lab/">Enter the lab</a><a class="btn ghost" href="/notebook/">Run the notebook</a></p>
       <p id="wasm" class="wasm">WebAssembly: loading…</p>
     </div>
-    <div class="play-stage" data-embed="/lab/?sys=BUILD-MCCULLOCH-PITTS&amp;embed=1">
-      <button type="button" class="play-go"><span class="go-k">Play</span><span class="go-t">AND, OR, NOT and XOR, written by hand</span><span class="go-w">McCulloch &amp; Pitts 1943</span></button>
+  </section>
+
+  <section class="home-sec try-sec" id="try" aria-labelledby="try-h">
+    <h2 id="try-h">Try it on your own text</h2>
+    <p>Paste anything: an article, notes, a chapter. A Web Worker splits it into sentences, stems each word by Porter's rules of 1980, hashes the stems into signed slots and holds each sentence as a vector of small integers: an array you can download. Then it ranks the sentences for your question by BM25. It all runs in your browser, on this site's copy of fastwsp, and your text goes nowhere.</p>
+    <div class="try">
+      <div class="try-in">
+        <label for="try-text">Your text</label>
+        <textarea id="try-text" rows="11" spellcheck="false"><!--home:sample--></textarea>
+        <label for="try-q">A question, to rank its sentences by</label>
+        <input id="try-q" type="text" value="<!--home:question-->" spellcheck="false" autocomplete="off">
+        <div class="try-row">
+          <label for="try-slots">Slots</label>
+          <select id="try-slots"><!--home:slots--></select>
+          <button type="button" class="btn" id="try-go">Run it in a Worker</button>
+        </div>
+      </div>
+      <div class="try-out" id="try-out">
+        <p class="try-status" id="try-status" aria-live="polite">Runs when you press the button, or by itself once the page is ready.</p>
+        <ol class="try-steps" id="try-steps"></ol>
+        <figure class="try-array" id="try-figure" hidden>
+          <canvas id="try-array" width="256" height="64" aria-describedby="try-array-cap"></canvas>
+          <figcaption id="try-array-cap"></figcaption>
+        </figure>
+        <div class="try-ranked" id="try-ranked" hidden>
+          <h3>Ranked for your question</h3>
+          <ol id="try-rank"></ol>
+          <p class="try-none" id="try-none"></p>
+        </div>
+        <p class="try-files" id="try-files" hidden><button type="button" class="chip" id="try-dl-vectors">the vectors, as bytes</button><button type="button" class="chip" id="try-dl-json">the array, as JSON</button></p>
+      </div>
     </div>
+    <details class="try-code" id="try-code">
+      <summary>The same in Python, JavaScript and Rust: the same three lines, to the last digit</summary>
+      <p>Each program prints what the Worker printed, below. Run it beside three files: <a href="/text/lex-splitter.txt" download>lex-splitter.txt</a>, <a href="/text/lex-porter-1980.txt" download>lex-porter-1980.txt</a>, which fastwsp reads as values since it holds no language, and <button type="button" class="linkish" id="try-dl-text">text.txt</button>, your text.</p>
+      <pre class="try-lines" id="try-lines"></pre>
+      <!--home:tryCode-->
+    </details>
   </section>
 
   <section class="home-sec" aria-labelledby="places-h">
     <h2 id="places-h">Start with a playground</h2>
     <p>Each of these is one algorithm built as something to play with: its own look, its own knobs and its maths written out as you turn them. It runs in your browser, with the library's WebAssembly build.</p>
+    <div class="play-stage" data-embed="/lab/?sys=BUILD-MCCULLOCH-PITTS&amp;embed=1">
+      <button type="button" class="play-go"><span class="go-k">Play</span><span class="go-t">AND, OR, NOT and XOR, written by hand</span><span class="go-w">McCulloch &amp; Pitts 1943</span></button>
+    </div>
     <ul class="cards places"><!--home:places--></ul>
   </section>
 

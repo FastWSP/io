@@ -126,3 +126,45 @@ test('the algorithms ordered by level: each in its level\'s group, the order kep
 	await expect(page.locator('#level-3')).toBeInViewport();
 	await expect(page.locator(`#levels .group[data-level="3"] .acard a[href="/algorithms/${c.code.toLowerCase()}/"]`)).toBeVisible();
 });
+
+// the home page's tool: the Worker prints what the same pipeline gives in Node (and lab-check holds that Python and
+// Rust print it too), keeps its vectors in OPFS and reads them back the same, and redraws its programs for the
+// visitor's own question and slots
+test('the home page runs your text through fastwsp in a Worker, and prints what Node, Python and Rust print', async ({ page }) => {
+	const fw = await import('@fastwsp/fastwsp');
+	const home = await import('../../src/text/text.js');
+	const rules = { splitter: readFileSync(new URL('../../public/text/lex-splitter.txt', import.meta.url), 'utf8'), porter: readFileSync(new URL('../../public/text/lex-porter-1980.txt', import.meta.url), 'utf8') };
+	const want = (text, question, slots) => home.lines(home.run(fw, rules, { text, question, slots })).join('\n');
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto('/');
+	// by itself, once the page is idle: the sample
+	await expect(page.locator('#try-lines')).toHaveText(want(home.SAMPLE, home.QUESTION, 256), { timeout: 20000 });
+	await expect(page.locator('#try-status')).toContainText('read them back the same');
+	await expect(page.locator('#try-steps li')).toHaveCount(5);
+	await expect(page.locator('#try-rank li').first()).toContainText('two machines always agree');
+	expect(await page.locator('#try-array').evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 0; return n; })).toBeGreaterThan(0);
+	// a text of its own, another question and 64 slots: the same lines as Node, and the programs say them
+	const text = 'Ships sail from the harbour at dawn. The harbour is quiet at night.\n\nTrains leave the station every hour. A ship is not a train.';
+	await page.fill('#try-text', text);
+	await page.fill('#try-q', 'When do ships leave the harbour?');
+	await page.selectOption('#try-slots', '64');
+	await page.click('#try-go');
+	await expect(page.locator('#try-lines')).toHaveText(want(text, 'When do ships leave the harbour?', 64), { timeout: 20000 });
+	await expect(page.locator('#try-code #ed-p-python code')).toContainText('"When do ships leave the harbour?"');
+	await expect(page.locator('#try-code #ed-p-rust code')).toContainText('Int8Vectors::from_sparse(64, &rows)');
+	// a large text: 1,600 sentences, the array drawn for the first 400
+	const big = Array.from({ length: 200 }, () => home.SAMPLE).join('\n\n');
+	await page.fill('#try-text', big);
+	await page.click('#try-go');
+	await expect(page.locator('#try-lines')).toHaveText(want(big, 'When do ships leave the harbour?', 64), { timeout: 30000 });
+	await expect(page.locator('#try-array-cap')).toContainText('The first 400 rows are drawn.');
+	// nothing to run
+	await page.fill('#try-text', '. . .');
+	await page.click('#try-go');
+	await expect(page.locator('#try-status')).toHaveText('Stopped: the text has no word in it.', { timeout: 20000 });
+	await page.fill('#try-text', '   ');
+	await page.click('#try-go');
+	await expect(page.locator('#try-status')).toHaveText('Paste a text first.');
+	expect(errors).toEqual([]);
+});

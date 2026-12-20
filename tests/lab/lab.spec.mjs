@@ -679,9 +679,9 @@ test('the home page: each playground\'s card shows its device in the theme shown
 		expect(at.h, 'a link to a heading opens it below the header').toBeGreaterThanOrEqual(at.under);
 		// the playground at the top of the page, scrolled under the header: the header is what is seen there
 		await page.goto('/');
-		const stage = page.locator('.hero .play-stage');
-		await page.evaluate(() => { const s = document.querySelector('.hero .play-stage'), h = document.querySelector('.site-head'); scrollBy(0, s.getBoundingClientRect().top - h.getBoundingClientRect().height / 2); });
-		const hit = await page.evaluate(() => { const h = document.querySelector('.site-head').getBoundingClientRect(), s = document.querySelector('.hero .play-stage').getBoundingClientRect(); return { under: s.top < h.bottom && s.bottom > h.bottom, top: document.elementFromPoint(innerWidth / 2, h.top + h.height / 2)?.closest('.site-head') !== null }; });
+		const stage = page.locator('.home .play-stage');
+		await page.evaluate(() => { const s = document.querySelector('.home .play-stage'), h = document.querySelector('.site-head'); scrollBy(0, s.getBoundingClientRect().top - h.getBoundingClientRect().height / 2); });
+		const hit = await page.evaluate(() => { const h = document.querySelector('.site-head').getBoundingClientRect(), s = document.querySelector('.home .play-stage').getBoundingClientRect(); return { under: s.top < h.bottom && s.bottom > h.bottom, top: document.elementFromPoint(innerWidth / 2, h.top + h.height / 2)?.closest('.site-head') !== null }; });
 		expect(hit, 'the playground passes under the header, which covers it').toEqual({ under: true, top: true });
 		await expect(stage).toBeVisible();
 	}

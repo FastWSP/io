@@ -2,6 +2,7 @@
 // vite.config.js (which puts the same head, header and footer round every page, written or made).
 import { texTerms } from "./tex.mjs";
 import { TILE, tileOf } from "./tiles.mjs";
+import { SAMPLE, QUESTION, SLOTS, programs } from "../src/text/text.js";
 
 export const SITE = {
   name: "FastWSP",
@@ -181,6 +182,20 @@ const tile = (id) => `<span class="place-tile">${TILE.themes.map((t) => `<img cl
 const home = {
   count: (L) => String(L.capabilities.length),
   questions: (L) => words(L.strata.length),
+  // the levels the algorithms stack in (Parnas's, from what each rests on: tools/library.mjs)
+  levels: (L) => words(1 + Math.max(...L.capabilities.map((c) => c.level))),
+  // the home page's tool (src/text/text.js): its sample text and question, the slots it offers, and its program in each
+  // language as an editor like an algorithm's, which the page redraws for the visitor's own question
+  sample: () => esc(SAMPLE),
+  question: () => esc(QUESTION),
+  slots: () => SLOTS.map((n) => `<option value="${n}"${n === 256 ? " selected" : ""}>${n}</option>`).join(""),
+  tryCode: () => {
+    const p = programs({ question: QUESTION, slots: 256 }), langs = [["python", "Python"], ["javascript", "JavaScript"], ["rust", "Rust"]];
+    return `<div class="editor" data-first="python">
+      <div class="ed-tabs" role="tablist" aria-label="Your text through fastwsp, in three languages">${langs.map(([id, text], i) => `<button type="button" role="tab" id="ed-${id}" aria-controls="ed-p-${id}" aria-selected="${i === 0}" data-lang="${id}">${text}</button>`).join("")}</div>
+      ${langs.map(([id], i) => `<div class="ed-panel${i === 0 ? " on" : ""}" role="tabpanel" id="ed-p-${id}" aria-labelledby="ed-${id}" data-lang="${id}"><pre class="ed-code"><code>${highlight(p[id], id)}</code></pre></div>`).join("\n      ")}
+    </div>`;
+  },
   Questions: (L) => cap(words(L.strata.length)),
   version: (L) => esc(L.version),
   places: (L, PG) => PG.places.map((p) => {

@@ -26,6 +26,10 @@ const PG = playgrounds();
 export default defineConfig({
   appType: "mpa",
   plugins: [{ name: "fastwsp-frame", transformIndexHtml: { order: "pre", handler: (html) => frame(html, library, PG) } }],
+  // the home page's Worker is a module, so it can load the package; and it reads the package's own glue, which the
+  // package's exports do not name, for the memory of the instance the package made (src/text/text-worker.js)
+  worker: { format: "es" },
+  resolve: { alias: { "fastwsp-glue": join(root, "node_modules/@fastwsp/fastwsp/pkg/fastwsp.js") } },
   build: {
     target: "es2022",
     assetsInlineLimit: 0,
