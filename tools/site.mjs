@@ -1,6 +1,6 @@
 // fastwsp.com's frame and its helpers, shared by tools/pages.mjs (which writes the pages made from the library) and
 // vite.config.js (which puts the same head, header and footer round every page, written or made).
-import { texTerms } from "./tex.mjs";
+import { tex, texTerms } from "./tex.mjs";
 import { TILE, tileOf } from "./tiles.mjs";
 import { SAMPLE, QUESTION, SLOTS, programs } from "../src/text/text.js";
 
@@ -225,4 +225,7 @@ export const frame = (html, L, PG) => html
     const c = L.capabilities.find((x) => x.code === code);
     if (!c) throw new Error(`<!--uses:${codes}-->: the library has no ${code}`);
     return `<a class="st plain" href="/algorithms/${slug(code)}/#stack">${esc(cap(c.name))} <small>level ${c.level}</small></a>`;
-  }).join(""));
+  }).join(""))
+  // <!--tex:SOURCE--> a law set as maths (MathML, at build): what a run checks, written above it, each part between
+  // \qquad set on its own so that a narrow screen takes them one under another
+  .replace(/<!--tex:([\s\S]+?)-->/g, (_, src) => `<div class="tex live-tex">${src.split("\\qquad").map((part) => `<span class="live-part">${tex(part.trim())}</span>`).join("")}</div>`);

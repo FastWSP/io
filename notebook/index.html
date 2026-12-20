@@ -43,7 +43,8 @@
 
 		<div class="live-run" id="run-forward">
 			<h3>Forward passes: exact, in floats, and scaled to whole weights</h3>
-			<p class="live-law">Five networks of widths 16-64-64-16, each with its own kind of weight, over 1,000 points, timed three ways: in exact rationals, in floats, and scaled to whole weights. The law the run checks: the scaled network computes the same numbers, so its outputs summed over every point equal the exact network's, <span class="live-eq">∑ <i>f</i><sub>scaled</sub>(<i>x</i>) = ∑ <i>f</i>(<i>x</i>)</span>.</p>
+			<!--tex:\operatorname{relu}(c\,z) = c\,\operatorname{relu}(z),\ c > 0 \qquad \operatorname{whole}(D\,x) = C \cdot \operatorname{net}(x) \qquad \sum_{x} \frac{\operatorname{whole}(D\,x)}{C} = \sum_{x} \operatorname{net}(x)-->
+			<p class="live-law">Five networks of widths 16-64-64-16, each with its own kind of weight, over 1,000 points, timed three ways: in exact rationals, in floats, and scaled to whole weights. The law the run checks, above: a relu layer multiplied by <i>c</i> &gt; 0 gives <i>c</i> times its output, so the network scaled to whole weights gives <i>C</i> times the exact one at every point, and its outputs divided by <i>C</i>, summed over every point, equal the exact network's sum.</p>
 			<p class="live-uses">It calls <!--uses:NET-VALUE NET-FORWARD NUM-FLOAT NET-SCALED NUM-RATIONAL--></p>
 			<p class="live-act"><button type="button" class="btn ghost live-go" data-run="forward">Run it</button><span class="live-status" role="status">Microseconds a point, the best of three passes.</span></p>
 			<figure class="live-chart"><svg class="live-svg live-bars" role="img" aria-label="Microseconds a point for each kind of weight, exact, in floats and scaled"></svg><figcaption class="live-read" aria-live="polite"></figcaption></figure>
@@ -52,6 +53,7 @@
 
 		<div class="live-run" id="run-stream">
 			<h3>A fold over a stream, a million points through the private file system</h3>
+			<!--tex:c(x, k) = \#\{\, i \le n : x_i = x,\ y_i = k \,\} \qquad \operatorname{lookup}(x) = \operatorname{argmax}_{k}\, c(x, k) \qquad \text{memory} \propto \lvert \{\, x_i \,\} \rvert \le 512,\ \text{not } n-->
 			<p class="live-law">The 512 points of the library's table D5, written once to OPFS as two blocks and read back 2,000 times, each batch added to one fold: 1,024,000 points. Every 100 batches the fold's own bytes go to OPFS, and at the end they are read back and must be the same fold. The law: a fold holds counts, not points, so its memory does not grow with the stream.</p>
 			<p class="live-uses">It calls <!--uses:DATA-RULE-TABLE DATA-COUNT-THEN-COMPILE BLOCK-VALUE--></p>
 			<p class="live-act"><button type="button" class="btn ghost live-go" data-run="stream">Run it</button><span class="live-status" role="status">The module's memory, drawn as the points go through.</span></p>
@@ -61,6 +63,7 @@
 
 		<div class="live-run" id="run-tables">
 			<h3>Observed tables, growing</h3>
+			<!--tex:m(n) \approx a + b\,n, \qquad b = \frac{\sum_i (n_i - \bar{n})(m_i - \bar{m})}{\sum_i (n_i - \bar{n})^2}-->
 			<p class="live-law">One table of 250 up to 4,096 distinct inputs over a 64 × 64 domain, each in a Worker of its own, so the memory after it is what that table costs. The law: an observed table's rules never overlap, so its network has no priority layer, and what it costs grows in a line with its inputs, not with their square.</p>
 			<p class="live-uses">It calls <!--uses:DATA-OBSERVED-TABLE--></p>
 			<p class="live-act"><button type="button" class="btn ghost live-go" data-run="tables">Run it</button><span class="live-status" role="status">The module's memory after each table.</span></p>

@@ -54,7 +54,7 @@ export function bars(svg, groups, { unit = "", digits = 1 } = {}) {
 // written at its end; `cross` draws the line the pointer is nearest
 export function line(svg, points, { xName = "", yName = "", yUnit = "", xMax, yMax, markers = false, digits = 2 } = {}) {
   const W = Math.max(280, svg.parentElement.clientWidth), H = 204, L = 46, R = 70, T = 26, B = 34;
-  const xm = xMax ?? Math.max(1, ...points.map((p) => p[0])), ym = yMax ?? Math.max(1e-9, ...points.map((p) => p[1])) * 1.15;
+  const xm = xMax ?? Math.max(1, ...points.map((p) => p[0])), ym = yMax ?? (points.length ? Math.max(1e-9, ...points.map((p) => p[1])) * 1.15 : 1);
   const xt = ticks(xm, Math.max(2, Math.floor((W - L - R) / 90))), yt = ticks(ym, 4);
   const X = (v) => L + (v / xt.at(-1)) * (W - L - R), Y = (v) => T + (1 - v / yt.at(-1)) * (H - T - B);
   svg.replaceChildren();

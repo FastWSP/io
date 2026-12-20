@@ -458,6 +458,15 @@ test("how the algorithms stack is the library's: each level is the one its index
   assert.ok(nb.length >= 3, "the notebook's live runs name no algorithm");
   for (const [, s, n, k] of nb) assert.equal(+k, byCode[s.toUpperCase()].level, `the notebook gives ${n} level ${k}`);
   assert.doesNotMatch(html["/notebook/"], /<!--uses:/, "a uses marker is left in the notebook");
+  // each live run's law is set as maths above it, every part typeset: no marker left, no TeX command left as text
+  const laws = [...html["/notebook/"].matchAll(/<div class="tex live-tex">([\s\S]*?)<\/div>/g)].map((m) => m[1]);
+  assert.equal(laws.length, 3, "the notebook's three live runs do not each set their law");
+  assert.doesNotMatch(html["/notebook/"], /<!--tex:/, "a tex marker is left in the notebook");
+  for (const law of laws) {
+    assert.ok((law.match(/<span class="live-part"><math display="block">/g) || []).length >= 1, "a law with no part set as maths");
+    const shown = law.replace(/<annotation[\s\S]*?<\/annotation>/g, "").replace(/<[^>]+>/g, "");
+    assert.doesNotMatch(shown, /\\[A-Za-z]+/, `a TeX command left as text: ${shown.match(/\\[A-Za-z]+/)?.[0]}`);
+  }
 });
 
 test("the home page's tool shows its sample, its question and its programs from src/text/text.js, the library's rules and the one wasm npm published", async () => {
