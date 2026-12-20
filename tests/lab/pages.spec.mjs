@@ -168,3 +168,32 @@ test('the home page runs your text through fastwsp in a Worker, and prints what 
 	await expect(page.locator('#try-status')).toHaveText('Paste a text first.');
 	expect(errors).toEqual([]);
 });
+
+// the notebook's live runs, each in Workers, on the package the site pins: every law each run checks holds, and the
+// sizes its words give are the sizes it ran
+test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line', async ({ page }) => {
+	test.setTimeout(240000);
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto('/notebook/');
+	await page.click('#live-all');
+	await page.waitForFunction(() => ['forward', 'stream', 'tables'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
+	for (const n of ['forward', 'stream', 'tables']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
+	// five kinds of weight, each timed three ways over 1,000 points three times, every scaled sum the exact one
+	await expect(page.locator('#run-forward tbody tr')).toHaveCount(5);
+	await expect(page.locator('#run-forward tbody td:last-child')).toHaveText(Array(5).fill('equal'));
+	await expect(page.locator('#run-forward .live-status')).toContainText('45,000 points');
+	await expect(page.locator('#run-forward .live-bars path.ch-bar')).toHaveCount(15);
+	// 2,000 batches of D5's 512 points, the fold read back from OPFS the same, its memory one value all through
+	await expect(page.locator('#run-stream tbody')).toContainText('1,024,000');
+	await expect(page.locator('#run-stream tbody')).toContainText('the same fold');
+	const [lo, hi] = JSON.parse(await page.locator('#run-stream').getAttribute('data-during'));
+	expect(hi - lo, 'the fold\'s memory grew with the stream').toBeLessThan(0.25);
+	// seven tables, 250 to 4,096 inputs, and memory in a line with them: about a KiB an input
+	await expect(page.locator('#run-tables tbody tr')).toHaveCount(7);
+	await expect(page.locator('#run-tables tbody tr th').first()).toHaveText('250');
+	await expect(page.locator('#run-tables tbody tr th').last()).toHaveText('4,096');
+	const kib = +(await page.locator('#run-tables .live-read').textContent()).match(/about ([\d.]+) KiB/)[1];
+	expect(kib).toBeGreaterThan(0.5); expect(kib).toBeLessThan(2);
+	expect(errors).toEqual([]);
+});

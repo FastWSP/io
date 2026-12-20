@@ -1,0 +1,158 @@
+// The notebook's live runs, one a Worker: fastwsp's speed and memory measured as they happen, after the library's own
+// examples/live, on the npm package the site pins. The page starts a fresh Worker for each run, and for each size of
+// the tables run, and closes it after: a WebAssembly memory grows and never shrinks, so closing the Worker is what
+// gives it back, and the memory after a run is what that run cost. Each call into fastwsp is synchronous and timed;
+// only the private file system (OPFS) is awaited.
+//
+// To the page:
+//   { type: "ready", version, loadMs, memory }       the package loaded, its module instantiated
+//   { type: "sample", t, memory, items, opfs, spent } while it runs, at most every 25 ms, and after each step
+//   { type: "row", row }                             one result of the run
+//   { type: "done", t, memory, peak, items, opfs, spent }
+//   { type: "error", message }
+import * as fw from "@fastwsp/fastwsp";
+import init from "fastwsp-glue";
+
+const started = performance.now();
+const wasm = await init();   // the instance the package made: its memory is the module's own
+const memory = () => wasm.memory.buffer.byteLength;
+postMessage({ type: "ready", version: fw.version, loadMs: performance.now() - started, memory: memory() });
+
+let clock = 0, last = -Infinity, peak = 0, items = 0, opfs = 0;
+const spent = { core: 0, opfs: 0 };
+const now = () => performance.now() - clock;
+const core = (fn) => { const t = performance.now(); try { return fn(); } finally { spent.core += performance.now() - t; } };
+const disk = async (fn) => { const t = performance.now(); try { return await fn(); } finally { spent.opfs += performance.now() - t; } };
+function sample(force = false) {
+  peak = Math.max(peak, memory());
+  const t = now();
+  if (!force && t - last < 25) return;
+  last = t;
+  postMessage({ type: "sample", t, memory: memory(), items, opfs, spent: { ...spent } });
+}
+async function open(name) {
+  return disk(async () => {
+    const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle("fastwsp-notebook", { create: true });
+    return (await dir.getFileHandle(name, { create: true })).createSyncAccessHandle();
+  });
+}
+
+const RUNS = {
+  // The timing run's workload (the library's design, §9.5): five networks of widths 16-64-64-16, each with its own kind
+  // of weight, over 1,000 points, exact, in floats and scaled to whole weights. Each time is the best of three passes,
+  // in microseconds a point; the scaled network's sum over every output must equal the exact network's.
+  forward({ passes = 3 }) {
+    const { Network, forward, scaled } = fw.ground.net, { Rational } = fw.ground.num;
+    const WIDTHS = [16, 64, 64, 16], POINTS = 1000;
+    const KINDS = [
+      ["binary", [-1, 1], [1]],
+      ["ternary", [-1, 0, 1], [1]],
+      ["sparse whole", [...Array(12).fill(0), -3, -2, -1, 1, 2, 3], [1]],
+      ["dyadic", null, null],
+      ["fractions", [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5], [7, 9, 10]],
+    ];
+    const xs = Array.from({ length: POINTS }, (_, p) => Array.from({ length: WIDTHS[0] }, (_, i) => (7 * p + 3 * i + p * i) % 6));
+    const best = (pass) => {
+      let b = Infinity;
+      for (let k = 0; k < passes; k++) {
+        const t = performance.now();
+        core(pass);
+        b = Math.min(b, ((performance.now() - t) * 1e3) / POINTS);
+        items += POINTS;
+        sample();
+      }
+      return b;
+    };
+    // every exact output summed; each partial sum lives in the module's memory, so each is freed once the next exists
+    const total = (outputs) => {
+      let sum = new Rational(0);
+      for (const x of xs) for (const v of outputs(x)) { const next = sum.add(v); sum.free(); sum = next; }
+      return sum;
+    };
+    for (const [kind, nums, dens] of KINDS) {
+      const net = core(() => Network.random(WIDTHS, 1, nums, dens));
+      const sum = core(() => total((x) => forward(net, x)));
+      const exact = best(() => { for (const x of xs) forward(net, x, "exact"); });
+      const float = best(() => { for (const x of xs) forward(net, x, "float"); });
+      const whole = core(() => scaled(net, Array.from({ length: WIDTHS[0] }, () => [0, 1, 2, 3, 4, 5])));
+      const same = core(() => total((x) => whole.forward(x)));
+      const fast = best(() => { for (const x of xs) whole.forward(x); });
+      postMessage({ type: "row", row: { kind, exact, float, scaled: fast, agrees: same.equals(sum) } });
+      for (const value of [sum, same, whole, net]) value.free();
+      sample(true);
+    }
+  },
+
+  // A fold over a stream: the 512 points of the library's table D5, added again and again. They are written to OPFS
+  // once as two blocks, the inputs and the classes, and each batch reads them back from OPFS and adds them; every 100
+  // batches the fold's own bytes go to OPFS, and at the end they are read back and must be the same fold.
+  async stream({ batches = 2000, every = 100 }) {
+    const { ObservedFold } = fw.make.data, { Block } = fw.ground.block;
+    const table = core(() => fw.make.data.fromRule("D5", 20261204));
+    const points = table.points;
+    const fold = new ObservedFold(table.domain, table.classes, "all");
+    const handle = await open("fold.bytes");
+    let writes = 0;
+    const files = [];
+    const made = core(() => [Block.fromRationals([points.length, table.domain.length], points.flatMap(([x]) => x)), Block.fromI32([points.length], points.map(([, y]) => y))]);
+    for (const [k, block] of made.entries()) {
+      const bytes = core(() => block.bytes());
+      const file = await open(`points-${k}.block`);
+      await disk(() => { file.truncate(0); file.write(bytes, { at: 0 }); file.flush(); });
+      opfs += bytes.length;
+      files.push({ file, buffer: new Uint8Array(bytes.length) });
+      block.free();
+    }
+    // the module's memory while the points go through, from the first batch on: the fold's own cost
+    let lo = Infinity, hi = 0;
+    for (let b = 1; b <= batches; b++) {
+      for (const { file, buffer } of files) await disk(() => file.read(buffer, { at: 0 }));
+      const [xs, ys] = files.map(({ buffer }) => core(() => Block.read(buffer)));
+      core(() => fold.addBlock(xs, ys, "aim"));
+      xs.free(); ys.free();
+      items += points.length;
+      if (b % every === 0 || b === batches) {
+        const bytes = core(() => fold.bytes());
+        await disk(() => { handle.truncate(0); handle.write(bytes, { at: 0 }); handle.flush(); });
+        opfs += bytes.length;
+        writes += 1;
+      }
+      lo = Math.min(lo, memory()); hi = Math.max(hi, memory());
+      sample();
+    }
+    const back = await disk(() => { const buf = new Uint8Array(handle.getSize()); handle.read(buf, { at: 0 }); handle.close(); return buf; });
+    for (const { file } of files) file.close();
+    const read = core(() => ObservedFold.read(back));
+    const lookup = core(() => fold.result());
+    postMessage({ type: "row", row: { seen: Number(fold.seen), kept: Number(fold.kept), writes, size: back.length, rules: lookup.rules.length, digest: fold.digest(), readBack: read.digest() === fold.digest(), during: [lo, hi], after: memory() } });
+    for (const value of [lookup, read, fold, table]) value.free();
+  },
+
+  // One observed table of n distinct inputs, one point an input over a 64 x 64 domain, in a Worker of its own: the
+  // module's memory after it is what that table costs.
+  table({ n = 1000 }) {
+    const side = 64, values = Array.from({ length: side }, (_, i) => i), domain = [values, values];
+    const points = Array.from({ length: Math.min(n, side * side) }, (_, i) => [[i % side, Math.floor(i / side)], i % 3]);
+    const before = memory(), t = performance.now();
+    const observed = core(() => fw.make.data.fromPoints(domain, ["a", "b", "c"], points));
+    const ms = performance.now() - t;
+    observed.free();
+    items += points.length;
+    sample(true);
+    postMessage({ type: "row", row: { n: points.length, ms, memory: memory(), grew: memory() - before } });
+  },
+};
+
+onmessage = async ({ data: { run, options } }) => {
+  try {
+    clock = performance.now();
+    if (!RUNS[run]) throw new Error(`no run named ${run}`);
+    sample(true);
+    if (run === "stream" && !navigator.storage?.getDirectory) throw new Error("this browser offers no private file system (OPFS) to a Worker");
+    await RUNS[run](options || {});
+    sample(true);
+    postMessage({ type: "done", t: now(), memory: memory(), peak, items, opfs, spent: { ...spent } });
+  } catch (e) {
+    postMessage({ type: "error", message: e?.message || String(e) });
+  }
+};

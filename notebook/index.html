@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The notebook in your browser: fastwsp's checks and repair puzzles | FastWSP</title>
-<meta name="description" content="fastwsp's WebAssembly build checks itself against its notebook and README in your browser, exactly; then you repair small broken networks by editing their weights, and the library's host judges the repair.">
+<title>The notebook in your browser: fastwsp measured live, its checks and repair puzzles | FastWSP</title>
+<meta name="description" content="fastwsp's WebAssembly build measures itself live in Web Workers, its speed and memory charted as it runs, and checks itself against its notebook and README, exactly; then you repair small broken networks by editing their weights, and the library's host judges the repair.">
 <link rel="canonical" href="https://fastwsp.com/notebook/">
 <meta property="og:site_name" content="FastWSP">
 <meta property="og:type" content="website">
-<meta property="og:title" content="The notebook in your browser: fastwsp's checks and repair puzzles | FastWSP">
-<meta property="og:description" content="fastwsp's WebAssembly build checks itself against its notebook and README in your browser, exactly; then you repair small broken networks by editing their weights, and the library's host judges the repair.">
+<meta property="og:title" content="The notebook in your browser: fastwsp measured live, its checks and repair puzzles | FastWSP">
+<meta property="og:description" content="fastwsp's WebAssembly build measures itself live in Web Workers, its speed and memory charted as it runs, and checks itself against its notebook and README, exactly; then you repair small broken networks by editing their weights, and the library's host judges the repair.">
 <meta property="og:url" content="https://fastwsp.com/notebook/">
 <meta property="og:image" content="https://fastwsp.com/og/fastwsp.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="The notebook in your browser: fastwsp's checks and repair puzzles | FastWSP">
-<meta name="twitter:description" content="fastwsp's WebAssembly build checks itself against its notebook and README in your browser, exactly; then you repair small broken networks by editing their weights, and the library's host judges the repair.">
+<meta name="twitter:title" content="The notebook in your browser: fastwsp measured live, its checks and repair puzzles | FastWSP">
+<meta name="twitter:description" content="fastwsp's WebAssembly build measures itself live in Web Workers, its speed and memory charted as it runs, and checks itself against its notebook and README, exactly; then you repair small broken networks by editing their weights, and the library's host judges the repair.">
 <meta name="twitter:image" content="https://fastwsp.com/og/fastwsp.png">
 <meta name="author" content="Peter Styk">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"The notebook in your browser: fastwsp's checks and repair puzzles","url":"https://fastwsp.com/notebook/","description":"fastwsp's WebAssembly build checks itself against its notebook and README in your browser, exactly; then you repair small broken networks by editing their weights, and the library's host judges the repair.","isPartOf":{"@type":"WebSite","name":"FastWSP, Fast Weight-Space Programming","url":"https://fastwsp.com/"},"author":{"@type":"Person","name":"Peter Styk","url":"https://styk.tv","sameAs":["https://www.linkedin.com/in/peterstyk"]}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"The notebook in your browser: fastwsp measured live, its checks and repair puzzles","url":"https://fastwsp.com/notebook/","description":"fastwsp's WebAssembly build measures itself live in Web Workers, its speed and memory charted as it runs, and checks itself against its notebook and README, exactly; then you repair small broken networks by editing their weights, and the library's host judges the repair.","isPartOf":{"@type":"WebSite","name":"FastWSP, Fast Weight-Space Programming","url":"https://fastwsp.com/"},"author":{"@type":"Person","name":"Peter Styk","url":"https://styk.tv","sameAs":["https://www.linkedin.com/in/peterstyk"]}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"FastWSP","item":"https://fastwsp.com/"},{"@type":"ListItem","position":2,"name":"Notebook","item":"https://fastwsp.com/notebook/"}]}</script>
 <link rel="stylesheet" href="/src/lab/bench.css">
 <!--frame:head-->
@@ -31,10 +31,43 @@
 	<header>
 		<p class="eyebrow">The notebook · in your browser</p>
 		<h1>fastwsp in the browser</h1>
-		<p class="lede">The library's WebAssembly build, served from this site, doing exact arithmetic in your browser. It first checks itself against claims from its own notebook and README. Then you repair small networks by editing their weights, and the library's host judges the repair.</p>
+		<p class="lede">The library's WebAssembly build, served from this site, doing exact arithmetic in your browser. First it measures itself live, in Web Workers: how fast, in how much memory, through the browser's private file system. Then it checks itself against claims from its own notebook and README, and you repair small networks by editing their weights, and the library's host judges the repair.</p>
 		<p class="status" id="status" role="status">Loading fastwsp…</p>
 		<p class="to-lab"><a href="/lab/">Open the lab, full screen →</a> A world that plays by itself: a bench where the library poses a problem and scores your answer, and round it places of their own, each one algorithm to play with, named with the people who first worked it out. Knobs on both sides, the maths written out live.</p>
 	</header>
+
+	<section id="live" class="live" aria-labelledby="live-h">
+		<h2 id="live-h">Live: speed and memory, measured as it runs</h2>
+		<p>Each run starts a Web Worker, loads fastwsp's WebAssembly in it and reports while it works: the time spent inside fastwsp, the module's memory, and what goes through the browser's private file system (OPFS). The Worker closes at the end, which gives its memory back. The runs are the library's own, from its live example, on the npm package this site pins; nothing leaves your browser.</p>
+		<p class="live-top"><button type="button" class="btn" id="live-all">Run all three</button></p>
+
+		<div class="live-run" id="run-forward">
+			<h3>Forward passes: exact, in floats, and scaled to whole weights</h3>
+			<p class="live-law">Five networks of widths 16-64-64-16, each with its own kind of weight, over 1,000 points, timed three ways: in exact rationals, in floats, and scaled to whole weights. The law the run checks: the scaled network computes the same numbers, so its outputs summed over every point equal the exact network's, <span class="live-eq">∑ <i>f</i><sub>scaled</sub>(<i>x</i>) = ∑ <i>f</i>(<i>x</i>)</span>.</p>
+			<p class="live-uses">It calls <!--uses:NET-VALUE NET-FORWARD NUM-FLOAT NET-SCALED NUM-RATIONAL--></p>
+			<p class="live-act"><button type="button" class="btn ghost live-go" data-run="forward">Run it</button><span class="live-status" role="status">Microseconds a point, the best of three passes.</span></p>
+			<figure class="live-chart"><svg class="live-svg live-bars" role="img" aria-label="Microseconds a point for each kind of weight, exact, in floats and scaled"></svg><figcaption class="live-read" aria-live="polite"></figcaption></figure>
+			<details class="live-table"><summary>The numbers</summary><table><thead><tr><th scope="col">Kind of weight</th><th scope="col">Exact, µs</th><th scope="col">Float, µs</th><th scope="col">Scaled, µs</th><th scope="col">Exact ÷ scaled</th><th scope="col">Scaled sum</th></tr></thead><tbody></tbody></table></details>
+		</div>
+
+		<div class="live-run" id="run-stream">
+			<h3>A fold over a stream, a million points through the private file system</h3>
+			<p class="live-law">The 512 points of the library's table D5, written once to OPFS as two blocks and read back 2,000 times, each batch added to one fold: 1,024,000 points. Every 100 batches the fold's own bytes go to OPFS, and at the end they are read back and must be the same fold. The law: a fold holds counts, not points, so its memory does not grow with the stream.</p>
+			<p class="live-uses">It calls <!--uses:DATA-RULE-TABLE DATA-COUNT-THEN-COMPILE BLOCK-VALUE--></p>
+			<p class="live-act"><button type="button" class="btn ghost live-go" data-run="stream">Run it</button><span class="live-status" role="status">The module's memory, drawn as the points go through.</span></p>
+			<figure class="live-chart"><svg class="live-svg live-line" data-x="points folded" data-y="module memory, MiB" data-xmax="1024000" role="img" aria-label="The module's memory as the points are folded"></svg><figcaption class="live-read" aria-live="polite"></figcaption></figure>
+			<details class="live-table"><summary>The numbers</summary><table><tbody></tbody></table></details>
+		</div>
+
+		<div class="live-run" id="run-tables">
+			<h3>Observed tables, growing</h3>
+			<p class="live-law">One table of 250 up to 4,096 distinct inputs over a 64 × 64 domain, each in a Worker of its own, so the memory after it is what that table costs. The law: an observed table's rules never overlap, so its network has no priority layer, and what it costs grows in a line with its inputs, not with their square.</p>
+			<p class="live-uses">It calls <!--uses:DATA-OBSERVED-TABLE--></p>
+			<p class="live-act"><button type="button" class="btn ghost live-go" data-run="tables">Run it</button><span class="live-status" role="status">The module's memory after each table.</span></p>
+			<figure class="live-chart"><svg class="live-svg live-line" data-x="distinct inputs" data-y="module memory, MiB" data-xmax="4096" role="img" aria-label="The module's memory after each table, by its distinct inputs"></svg><figcaption class="live-read" aria-live="polite"></figcaption></figure>
+			<details class="live-table"><summary>The numbers</summary><table><thead><tr><th scope="col">Distinct inputs</th><th scope="col">Built in</th><th scope="col">Module memory</th><th scope="col">It grew by</th></tr></thead><tbody></tbody></table></details>
+		</div>
+	</section>
 
 	<section id="checks" aria-labelledby="checks-h">
 		<h2 id="checks-h">Self-check</h2>
@@ -147,6 +180,7 @@
 	</footer>
 </main>
 <!--frame:footer-->
+<script type="module" src="/src/notebook/live.js"></script>
 <script type="module" src="/src/lab/notebook-main.js"></script>
 </body>
 </html>

@@ -218,4 +218,11 @@ export const frame = (html, L, PG) => html
   .replace("<!--frame:head-->", head())
   .replace(/<!--frame:header:([a-z]*)-->/, (_, a) => header(a))
   .replace("<!--frame:footer-->", footer(L.version))
-  .replace(/<!--home:([A-Za-z]+)-->/g, (_, k) => { if (!home[k]) throw new Error(`<!--home:${k}-->: no such part`); return home[k](L, PG); });
+  .replace(/<!--home:([A-Za-z]+)-->/g, (_, k) => { if (!home[k]) throw new Error(`<!--home:${k}-->: no such part`); return home[k](L, PG); })
+  // <!--uses:CODE CODE--> the algorithms a run calls, each a link to how it stacks, with its level; a code the library
+  // does not hold stops the build
+  .replace(/<!--uses:([A-Z0-9 -]+)-->/g, (_, codes) => codes.trim().split(/\s+/).map((code) => {
+    const c = L.capabilities.find((x) => x.code === code);
+    if (!c) throw new Error(`<!--uses:${codes}-->: the library has no ${code}`);
+    return `<a class="st plain" href="/algorithms/${slug(code)}/#stack">${esc(cap(c.name))} <small>level ${c.level}</small></a>`;
+  }).join(""));

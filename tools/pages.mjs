@@ -765,7 +765,7 @@ notFound();
 // JavaScript example shows), and the version it shows, next to its modules
 writeFileSync(join(root, "src/lab/registry.json"), JSON.stringify({ version: V, bands: L.bands, strata: L.strata, capabilities: caps.map((c) => ({
   code: c.code, name: c.name, module: c.module, stratum: c.stratum, anchor: c.anchor, band: c.band, cds: c.cds, g: c.g.points, k: c.k.points, c: c.c.points, s: c.s.points,
-  credit: c.credit, guarantee: c.g.letter, entry: c.entry.join(", "), extension: c.extension, status: c.status, js: !!exampleOf(c).javascript })) }));
+  credit: c.credit, guarantee: c.g.letter, entry: c.entry.join(", "), extension: c.extension, status: c.status, js: !!exampleOf(c).javascript, level: c.level, rests_on: c.rests_on })) }));
 writeFileSync(join(root, "src/lab/version.js"), `// written by tools/pages.mjs: the release of fastwsp this site pins\nexport const VERSION = ${JSON.stringify(V)};\n`);
 
 // for search engines and agents: every page in a sitemap, and the whole site in a few lines (llms.txt)
@@ -779,10 +779,11 @@ writeFileSync(join(root, "public/llms.txt"), `# ${SITE.name}: ${SITE.long}
 Every algorithm has a page: what it does (from the library's own documentation), which published method it computes, if any, and how fastwsp's relates to it, the people whose credit it rests on, its WSPDS (the Weight-Space Programming Determinism Score, 0 to 100, where 100 is deterministic; ${SITE.url}/wspds/), the same call in Rust, Python and JavaScript, its place in the notebook, and a playground where it has one.
 
 ## Pages
-- [All algorithms](${SITE.url}/algorithms/): the ${caps.length}, by stratum
+- [Home](${SITE.url}/): what fastwsp is good for, and a tool that runs your own text through it in a Web Worker (split, stemmed by Porter's rules, hashed, held as int8 vectors, ranked by BM25), its vectors kept in the browser's private file system, with the same program in Python, JavaScript and Rust
+- [All algorithms](${SITE.url}/algorithms/): the ${caps.length}, by stratum, or by the ${LEVELS} levels they stack in (${SITE.url}/algorithms/?order=level)
 - [WSPDS](${SITE.url}/wspds/): the Weight-Space Programming Determinism Score of every algorithm, its method (WSPDS = G + K + C + S) and its record by release; data as [CSV](${SITE.url}/wspds/wspds-${V}.csv) and [JSON](${SITE.url}/wspds/wspds.json)
 - [The people](${SITE.url}/people/): the works the algorithms rest on, ${Math.min(...L.works.filter((w) => w.credited.length).map((w) => w.year))} to ${Math.max(...L.works.filter((w) => w.credited.length).map((w) => w.year))}, and a page for each of the ${who.size} people they credit
-- [The notebook](${SITE.url}/notebook/): the notebook's checks and repair puzzles, run in the browser
+- [The notebook](${SITE.url}/notebook/): fastwsp measured live in Web Workers (forward passes exact, in floats and scaled; a fold of a million points through the private file system; observed tables growing), then the notebook's checks and repair puzzles, run in the browser
 - [The lab](${SITE.url}/lab/): a full-screen world with a place for each of several algorithms
 - [Licences](${SITE.url}/licenses/): the licences and notices of what the site serves
 - [Source of the library](${SITE.repo})

@@ -453,6 +453,11 @@ test("how the algorithms stack is the library's: each level is the one its index
     assert.match(idx, new RegExp(`<section class="group" data-level="${k}" aria-labelledby="level-${k}">\\s*<h2 id="level-${k}">Level ${k} <span class="q">[^<]*\\b(${n}|${["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][n]})\\b algorithms?, `, "i"), `the index has no group for level ${k} of ${n}`);
   }
   assert.ok(idx.includes(`<option value="level">by level</option>`), "the index cannot be ordered by level");
+  // the notebook's live runs name the algorithms they call, each with its level
+  const nb = [...html["/notebook/"].matchAll(/<a class="st plain" href="\/algorithms\/([a-z0-9-]+)\/#stack">([^<]*) <small>level (\d)<\/small><\/a>/g)];
+  assert.ok(nb.length >= 3, "the notebook's live runs name no algorithm");
+  for (const [, s, n, k] of nb) assert.equal(+k, byCode[s.toUpperCase()].level, `the notebook gives ${n} level ${k}`);
+  assert.doesNotMatch(html["/notebook/"], /<!--uses:/, "a uses marker is left in the notebook");
 });
 
 test("the home page's tool shows its sample, its question and its programs from src/text/text.js, the library's rules and the one wasm npm published", async () => {
