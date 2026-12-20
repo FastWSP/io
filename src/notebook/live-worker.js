@@ -12,6 +12,7 @@
 //   { type: "setup", … } then { type: "bins", … }       the permutation test's run: its data, then its histogram so far
 //   { type: "row", row: { words, at, tokens, scores, cuts, … } }  TextTiling's run: the text's tokens and every gap and cut
 //   { type: "map", … } then { type: "step", step }       the bounds' run: the network's decisions, then each box's bounds
+//   { type: "step", step }                                the grow-and-shrink run: each step's network and what it keeps
 //   { type: "done", t, memory, peak, items, opfs, spent }
 //   { type: "error", message }
 import * as fw from "@fastwsp/fastwsp";
@@ -304,6 +305,42 @@ const RUNS = {
       items++; sample();
       postMessage({ type: "step", step: { r, box, interval: iv, linear: lin, exact: [neg(`${lo.bound}`), `${hi.bound}`], hiX: hi.x, loX: lo.x, atHi, atLo, leaves: hi.leaves + lo.leaves, verified, us } });
     }
+  },
+
+  // The grow-and-shrink run: the network compiled for table D6 grown three ways that keep its function (a unit nobody
+  // listens to, a unit split in two, an identity layer), then shrunk the same three ways in reverse. At each step the
+  // network, its parameter count, whether it gives the first network's outputs at every point of the 16 by 16 square,
+  // and whether it is the first network again, weight for weight.
+  grow() {
+    const { make, know, law, ground } = fw;
+    const first = core(() => make.data.fromRule("D6", 7).reference);
+    const domain = [0, 1].map(() => Array.from({ length: 16 }, (_, i) => i));
+    const STEPS = [
+      ["start", "the start", "The network compiled from rule table D6", (n) => n],
+      ["grow", "a silent unit", "A unit nobody listens to, added last to L1, with weights 1 and −1 and bias 2, chosen freely", (n) => make.grow.addSilentUnit(n, "L1", [1, -1], 2)],
+      ["grow", "a split", "The first unit of L1 split in two, each half sending half its weights", (n) => make.grow.splitUnit(n, "L1", 0)],
+      ["grow", "a layer", "An identity layer after L1", (n) => make.grow.addIdentityLayer(n, "L1")],
+      ["shrink", "no identity", "Identity layers removed", (n) => know.shrink.dropIdentityLayers(n)],
+      ["shrink", "merged", "Proportional duplicates merged", (n) => know.shrink.mergeDuplicates(n)],
+      ["shrink", "no silent unit", "Units nobody listens to removed", (n) => know.shrink.dropUnheard(n)],
+    ];
+    let net = first;
+    for (const [kind, short, does, change] of STEPS) {
+      const t0 = performance.now();
+      const next = core(() => change(net));
+      const same = core(() => law.table.sameFunction(first, next, domain));
+      const params = core(() => String(law.count.params(next)));
+      const back = core(() => next.equals(first));
+      const step = { kind, short, does, layers: next.layers(), text: String(next), params, same, back, us: (performance.now() - t0) * 1000 };
+      // the first network's own outputs at the square's points, for the page to hold its forward pass to
+      if (kind === "start") step.outputs = core(() => { const o = []; for (const b of domain[1]) for (const a of domain[0]) o.push(ground.net.forward(first, [a, b]).join(" ")); return o; });
+      if (net !== first && net !== next) net.free();
+      net = next;
+      items++; sample();
+      postMessage({ type: "step", step });
+    }
+    if (net !== first) net.free();
+    first.free();
   },
 };
 

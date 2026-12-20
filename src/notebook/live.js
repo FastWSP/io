@@ -1,6 +1,6 @@
 // The notebook's live runs (src/notebook/live-worker.js), drawn as they happen: each run in a fresh Worker, its samples
 // drawn as they arrive, its rows into its chart and its table, and the Worker closed at the end.
-import { bars, boxmap, funnel, hist, line, plane, readout, tiles } from "./chart.js";
+import { bars, boxmap, funnel, hist, line, netmap, plane, readout, tiles } from "./chart.js";
 import { W as SEQ, F as PLACES, CUTOFFS, blocks, checkScores, depthStage } from "./tiling.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -408,6 +408,94 @@ const RUNS = {
     status.textContent = `Done: ${all.length} boxes, each bounded three ways, in ${ms(end.t)}: ${split(end.spent, end.t)}.`;
     return good === all.length;
   },
+
+  // Grow and shrink: each step's network drawn with what it added or changed lit, a step at a time; the page runs every
+  // network itself over the 256 points of the square in exact fractions, counts its parameters, and compares the last
+  // network's text with the first's
+  async grow(el) {
+    const svg = $(".gr-net", el), read = $(".live-read", el), status = $(".live-status", el), body = $("tbody", el), strip = $(".gr-steps", el);
+    const steps = [];
+    body.replaceChildren(); strip.replaceChildren(); read.textContent = ""; delete read.dataset.rest;
+    const end = await inWorker("grow", {}, (m) => {
+      if (m.type === "ready") status.textContent = `fastwsp ${m.version} loaded in a Worker in ${ms(m.loadMs)}. Growing…`;
+      if (m.type === "step") steps.push(m.step);
+    });
+    // exact fractions in BigInt, each kept in lowest terms
+    const gcd = (a, b) => { a = a < 0n ? -a : a; while (b) [a, b] = [b, a % b]; return a; };
+    const Q = (t) => { const [p, q = "1"] = String(t).split("/"); return [BigInt(p), BigInt(q)]; };
+    const low = ([p, q]) => { const g = gcd(p, q) || 1n; return [p / g, q / g]; };
+    // the network's outputs at x, exactly: each unit its bias plus its weights times what the column before holds
+    const forward = (layers, x) => {
+      let h = x.map((v) => [BigInt(v), 1n]);
+      for (const [W, b, act] of layers) {
+        h = W.map((row, i) => {
+          let z = Q(b[i]);
+          row.forEach((w, j) => { const [a, c] = Q(w), [u, v] = h[j]; z = low([z[0] * c * v + a * u * z[1], z[1] * c * v]); });
+          if (act === "relu" && z[0] < 0n) z = [0n, 1n];
+          if (act !== "relu" && act !== "linear") throw new Error(`the page runs relu and linear layers only, not ${act}`);
+          return z;
+        });
+      }
+      return h.map(([p, q]) => (q === 1n ? `${p}` : `${p}/${q}`)).join(" ");
+    };
+    const points = [];
+    for (let b = 0; b <= 15; b++) for (let a = 0; a <= 15; a++) points.push([a, b]);
+    const want = points.map((x) => forward(steps[0].layers, x));
+    // the page's forward pass held to fastwsp's own outputs for the first network, at every point
+    const agreed = want.filter((o, k) => o === steps[0].outputs[k]).length;
+    el.dataset.forward = agreed;
+    const names = (s) => { const m = /^arch .*? layers (.+)$/m.exec(s.text); return m ? m[1].trim().split(/\s+/) : s.layers.map((_, k) => `L${k + 1}`); };
+    const count = (s) => s.layers.reduce((n, [W, b]) => n + W.length * W[0].length + b.length, 0);
+    for (const s of steps) {
+      s.names = names(s);
+      s.held = points.filter((x, k) => forward(s.layers, x) === want[k]).length;
+      s.counted = count(s) === Number(s.params);
+    }
+    let at = 0, places = [];
+    const show = (k) => {
+      at = k;
+      const s = steps[k], p = k ? steps[k - 1] : null;
+      places = netmap(svg, { layers: s.layers, names: s.names, prev: p && p.layers, prevNames: p ? p.names : [] });
+      for (const [i, b] of [...strip.children].entries()) b.setAttribute("aria-pressed", String(i === k));
+    };
+    const say = (s) => `${s.does}: ${num(Number(s.params))} parameters, ${s.same ? "the same outputs" : "OTHER OUTPUTS"} at every point of the square by fastwsp, and at ${s.held} of 256 by this page${s.back ? "; the first network again, weight for weight" : ""}.`;
+    // a step at a time, about six seconds in all; at once where motion is reduced
+    const slow = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    for (const [k, s] of steps.entries()) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = `gr-step gr-${s.kind}`;
+      b.innerHTML = `<span class="gr-k"></span><b></b>`;
+      b.firstChild.textContent = s.short; b.lastChild.textContent = num(Number(s.params));
+      b.addEventListener("click", () => { show(k); read.textContent = say(s); });
+      b.addEventListener("pointerenter", () => { show(k); read.textContent = say(s); });
+      strip.append(b);
+      show(k);
+      status.textContent = `${s.does}…`;
+      row(body, [s.short, s.text.split("\n")[0].replace(/^arch /, ""), num(Number(s.params)), `${s.same ? "same" : "OTHER"}, ${s.held} of 256`, s.back ? "yes" : "no"]);
+      if (slow && k < steps.length - 1) await new Promise((res) => setTimeout(res, 850));
+    }
+    // a unit read by pointer: its weights in and its bias
+    readout(svg, read, (x, y) => {
+      if (x === null || el.classList.contains("running")) return "";
+      const near = places.reduce((b, p) => (Math.hypot(p.x - x, p.y - y) < Math.hypot(b.x - x, b.y - y) ? p : b), places[0]);
+      if (Math.hypot(near.x - x, near.y - y) > 14) return "";
+      const s = steps[at];
+      if (near.layer < 0) return `Input x${"₁₂₃₄"[near.unit] || near.unit + 1}.`;
+      const [W, bias, act] = s.layers[near.layer], next = s.layers[near.layer + 1];
+      const heard = next ? next[0].map((r) => r[near.unit]) : null;
+      return `${s.names[near.layer]}, unit ${near.unit + 1} (${act}): weights ${W[near.unit].join(", ")} and bias ${bias[near.unit]}${heard ? `; the next layer gives it ${heard.join(", ")}` : "; an output"}.`;
+    });
+    const good = agreed === 256 ? steps.filter((s) => s.same && s.held === 256 && s.counted).length : 0, last = steps.at(-1);
+    const top = Math.max(...steps.map((s) => Number(s.params)));
+    el.dataset.steps = steps.length;
+    el.dataset.same = good;
+    el.dataset.params = JSON.stringify(steps.map((s) => Number(s.params)));
+    el.dataset.back = String(last.back && last.text === steps[0].text);
+    read.dataset.rest = `Grown from ${steps[0].params} parameters to ${top} and shrunk back to ${last.params}. ${good === steps.length ? `At every one of the ${steps.length} steps the network gives the first one's outputs at all 256 points of the square, as fastwsp says and as this page's own exact forward pass counts, a pass that gives fastwsp's outputs for the first network at every point, and its parameters are the ones fastwsp counts` : `At ${steps.length - good} of the ${steps.length} steps a check FAILED`}. ${el.dataset.back === "true" ? "Shrinking gave back the very network it grew from, weight for weight and name for name: its text is the first one's to the character." : "Shrinking did NOT give back the network it grew from."}`;
+    read.textContent = read.dataset.rest;
+    status.textContent = `Done: ${steps.length} networks, each checked at 256 points, in ${ms(end.t)}: ${split(end.spent, end.t)}.`;
+    return good === steps.length && el.dataset.back === "true";
+  },
 };
 
 // any run on the page: the notebook's five, or the one or two on an algorithm's page
@@ -433,7 +521,7 @@ if (sec) {
   // TextTiling's own text, and its cutoff switched after a run without running again
   for (const b of sec.querySelectorAll(".tl-go")) b.addEventListener("click", () => go("tiling", b, { own: true }));
   for (const f of sec.querySelectorAll(".tl-cut")) f.addEventListener("change", () => f.closest(".live-run")._tl?.recut());
-  document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8", "lp", "perm", "tiling", "bounds"]) await go(name); e.target.focus(); });
+  document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8", "lp", "perm", "tiling", "bounds", "grow"]) await go(name); e.target.focus(); });
   // a run set to start by itself (the home page's) starts the first time half of its chart is in view, unless it has run
   const auto = new IntersectionObserver((seen) => {
     for (const e of seen) if (e.isIntersecting) {

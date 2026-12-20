@@ -385,6 +385,26 @@ a.st:hover { border-color: var(--accent); color: var(--accent); }
 .bd-key .k-hi { background: var(--accent); border-radius: 50%; }
 .bd-key .k-lo { border: 2px solid var(--accent); box-sizing: border-box; border-radius: 50%; }
 @media (max-width: 640px) { .bd-pair { grid-template-columns: minmax(0, 1fr); } }
+/* the grow-and-shrink run: its steps as a strip to point at, and the network drawn, a positive weight in the accent, a
+   negative one neutral, a 0 dashed, and what a step added or changed lit behind */
+.gr-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.gr-steps:empty { display: none; }
+.gr-step { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 5px 10px; border: 1px solid var(--rule2); border-radius: 8px; background: var(--card); color: var(--body); font: 12.5px var(--sans); cursor: pointer; }
+.gr-step b { font: 500 15px var(--mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+.gr-step.gr-grow .gr-k::before { content: "+ "; }
+.gr-step.gr-shrink .gr-k::before { content: "− "; }
+.gr-step[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.gr-pos { stroke: var(--accent); fill: none; }
+.gr-neg { stroke: var(--fg); stroke-opacity: 0.45; fill: none; }
+.gr-zero { stroke: var(--label); stroke-width: 1.25; stroke-dasharray: 3 3; fill: none; }
+.gr-glow { stroke: var(--accent); stroke-opacity: 0.28; stroke-width: 7; stroke-linecap: round; fill: none; }
+.gr-unit { fill: var(--card); stroke: var(--fg); stroke-width: 1.5; }
+.gr-fresh { fill: var(--accent); stroke: var(--accent); }
+.gr-in { fill: var(--label); }
+.bd-key .k-pos { height: 3px; border-radius: 2px; background: var(--accent); }
+.bd-key .k-neg { height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--fg) 45%, transparent); }
+.bd-key .k-zero { height: 0; border-top: 2px dashed var(--label); border-radius: 0; }
+.bd-key .k-lit { background: color-mix(in srgb, var(--accent) 28%, transparent); border-radius: 50%; }
 
 /* the score's page */
 .stats { list-style: none; margin: 22px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }

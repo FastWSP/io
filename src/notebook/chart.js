@@ -257,3 +257,47 @@ export function funnel(svg, steps, { top, at = null, kinds }) {
   if (at !== null) svg.append(node("line", { x1: X(at), x2: X(at), y1: T, y2: H - B, class: "ch-cross" }));
   return steps.map((s) => X(s.r));
 }
+
+// a network drawn: a column for its inputs and one for each layer, named above and its activation below, a unit a dot
+// and a weight a line from the unit it reads, its sign its colour and its size its width. A weight of 0 is not drawn,
+// but for a unit nobody listens to, whose zeros are dashed. What differs from `prev` (a unit or a layer it lacks, a
+// weight it holds otherwise) is lit. Returns each unit's place, for the pointer.
+export function netmap(svg, { layers, names, prev = null, prevNames = [] }) {
+  const W = Math.round(Math.max(280, svg.getBoundingClientRect().width || svg.parentElement.clientWidth)), H = 272, L = 26, R = 26, T = 24, B = 26;
+  const cols = [layers[0][0][0].length, ...layers.map((l) => l[0].length)], most = Math.max(...cols);
+  const gap = Math.min(30, (H - T - B) / most), X = (k) => L + (k * (W - L - R)) / (cols.length - 1);
+  const Y = (k, i) => (H + T - B) / 2 + (i - (cols[k] - 1) / 2) * gap;
+  const val = (t) => { const [p, q = "1"] = String(t).split("/"); return Number(p) / Number(q); };
+  const before = Object.fromEntries((prev || []).map((l, k) => [prevNames[k], l]));
+  svg.replaceChildren();
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("width", W); svg.setAttribute("height", H);
+  const lines = node("g"), glow = node("g"), dots = node("g");
+  layers.forEach(([Wl, , act], l) => {
+    const old = prev ? before[names[l]] : null;
+    // unit j of the column before nobody listens to: every unit of this layer gives it weight 0
+    const unheard = (j) => l > 0 && Wl.every((r) => val(r[j]) === 0);
+    Wl.forEach((row, i) => row.forEach((w, j) => {
+      const v = val(w);
+      const lit = prev && (!old || i >= old[0].length || j >= old[0][i].length || old[0][i][j] !== w);
+      if (v === 0 && !unheard(j)) return;
+      const d = `M${X(l).toFixed(1)} ${Y(l, j).toFixed(1)}L${X(l + 1).toFixed(1)} ${Y(l + 1, i).toFixed(1)}`;
+      if (lit) glow.append(node("path", { d, class: "gr-glow" }));
+      lines.append(node("path", { d, class: v > 0 ? "gr-pos" : v < 0 ? "gr-neg" : "gr-zero", "stroke-width": (0.75 + Math.min(2.25, Math.abs(v) * 0.75)).toFixed(2) }));
+    }));
+    svg.append(node("text", { x: X(l + 1), y: T - 10, class: "ch-tick", "text-anchor": "middle" }, names[l]));
+    svg.append(node("text", { x: X(l + 1), y: H - 8, class: "ch-tick", "text-anchor": "middle" }, act));
+  });
+  svg.append(node("text", { x: X(0), y: T - 10, class: "ch-tick", "text-anchor": "middle" }, "in"));
+  const at = [];
+  cols.forEach((n, k) => {
+    const old = k && prev ? before[names[k - 1]] : null;
+    for (let i = 0; i < n; i++) {
+      const fresh = k > 0 && prev && (!old || i >= old[0].length);
+      dots.append(node("circle", { cx: X(k), cy: Y(k, i), r: 6, class: k === 0 ? "gr-in" : fresh ? "gr-unit gr-fresh" : "gr-unit" }));
+      at.push({ x: X(k), y: Y(k, i), layer: k - 1, unit: i });
+    }
+  });
+  svg.append(glow, lines, dots);
+  return at;
+}

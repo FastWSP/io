@@ -353,14 +353,14 @@ test('the home page reads a text of any size a megabyte at a time, in flat memor
 	expect(errors).toEqual([]);
 });
 
-test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line, every int8 similarity within its bound, every linear program certified, every permutation dealt, a text cut where its subject changes, a network bounded three ways', async ({ page }) => {
+test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line, every int8 similarity within its bound, every linear program certified, every permutation dealt, a text cut where its subject changes, a network bounded three ways, a network grown and shrunk back', async ({ page }) => {
 	test.setTimeout(240000);
 	const errors = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.goto('/notebook/');
 	await page.click('#live-all');
-	await page.waitForFunction(() => ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling', 'bounds'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
-	for (const n of ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling', 'bounds']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
+	await page.waitForFunction(() => ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling', 'bounds', 'grow'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
+	for (const n of ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling', 'bounds', 'grow']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
 	// five kinds of weight, each timed three ways over 1,000 points three times, every scaled sum the exact one
 	await expect(page.locator('#run-forward tbody tr')).toHaveCount(5);
 	await expect(page.locator('#run-forward tbody td:last-child')).toHaveText(Array(5).fill('equal'));
@@ -443,6 +443,51 @@ test('the notebook measures fastwsp live in Workers: every scaled sum exact, a m
 	await expect(page.locator('#run-bounds .live-read')).toContainText('first falls at radius 2.5, from 2 to 1');
 	await expect(page.locator('#run-bounds .bd-map rect.bd-box')).toHaveCount(1);
 	await expect(page.locator('#run-bounds .bd-funnel path.bd-band')).toHaveCount(3);
+	// the network grown three ways and shrunk back: every step's parameters as the npm package counts them here in
+	// Node, the same outputs at every step, the first network again at the end
+	const GR = await grown();
+	await expect(page.locator('#run-grow')).toHaveAttribute('data-params', JSON.stringify(GR.params));
+	await expect(page.locator('#run-grow')).toHaveAttribute('data-same', String(GR.params.length));
+	await expect(page.locator('#run-grow')).toHaveAttribute('data-back', 'true');
+	await expect(page.locator('#run-grow')).toHaveAttribute('data-forward', '256');
+	await expect(page.locator('#run-grow .gr-step')).toHaveCount(GR.params.length);
+	await expect(page.locator('#run-grow tbody td:nth-child(4)')).toHaveText(Array(GR.params.length).fill('same, 256 of 256'));
+	expect(errors).toEqual([]);
+});
+
+// D6's network grown and shrunk back as the npm package does it here in Node: each step's parameter count
+async function grown() {
+	const { make, know, law } = await import('@fastwsp/fastwsp');
+	const n0 = make.data.fromRule('D6', 7).reference;
+	const steps = [(n) => n, (n) => make.grow.addSilentUnit(n, 'L1', [1, -1], 2), (n) => make.grow.splitUnit(n, 'L1', 0), (n) => make.grow.addIdentityLayer(n, 'L1'),
+		(n) => know.shrink.dropIdentityLayers(n), (n) => know.shrink.mergeDuplicates(n), (n) => know.shrink.dropUnheard(n)];
+	let n = n0;
+	const params = steps.map((f) => { n = f(n); return Number(law.count.params(n)); });
+	return { params, back: n.equals(n0) };
+}
+
+// grow and shrink on an algorithm's page: a step pointed at shows its network, what it added lit, and a unit read
+test('an algorithm\'s page grows a network and shrinks it back, each step shown by pointer, a unit read', async ({ page }) => {
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto('/algorithms/grow-net2deeper/');
+	await page.locator('#run-grow .live-go').click();
+	await expect(page.locator('#run-grow')).toHaveAttribute('data-done', 'ok', { timeout: 60000 });
+	const G = await grown();
+	expect(G.back).toBe(true);
+	// the identity layer's step: eight new units lit, and the readout names it
+	await page.locator('#run-grow .gr-step').nth(3).hover();
+	await expect(page.locator('#run-grow .gr-step').nth(3)).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('#run-grow .gr-net circle.gr-fresh')).toHaveCount(8);
+	await expect(page.locator('#run-grow .live-read')).toContainText(`An identity layer after L1: ${G.params[3]} parameters`);
+	// the silent unit's step: one new unit, its zeros dashed
+	await page.locator('#run-grow .gr-step').nth(1).hover();
+	await expect(page.locator('#run-grow .gr-net circle.gr-fresh')).toHaveCount(1);
+	expect(await page.locator('#run-grow .gr-net path.gr-zero').count()).toBeGreaterThan(0);
+	// a unit read by pointer: the silent unit, last in L1, its weights 1 and -1 and bias 2, heard with 0
+	const dot = page.locator('#run-grow .gr-net circle.gr-fresh'), b = await dot.boundingBox();
+	await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+	await expect(page.locator('#run-grow .live-read')).toContainText('L1, unit 7 (relu): weights 1, -1 and bias 2; the next layer gives it 0');
 	expect(errors).toEqual([]);
 });
 
