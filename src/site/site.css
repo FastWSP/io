@@ -519,6 +519,24 @@ html:root[data-theme="dark"] .work-fig img { filter: brightness(0.86); }
 .try-code > p { max-width: 760px; font-size: 14.5px; }
 .try-lines { font: 12.5px/1.55 var(--mono); background: var(--code-bg); color: var(--fg); padding: 10px 12px; border-radius: 8px; overflow-x: auto; white-space: pre; }
 .try-lines:empty { display: none; }
+/* the second tool: a text of any size, a megabyte at a time (src/text/big.js) */
+.big { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--rule); max-width: 1100px; }
+.big h3 { font-size: 19px; margin: 0 0 8px; }
+.big > p { max-width: 760px; }
+.big-pick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 14px 0 10px; }
+.big-pick input[type="file"] { font: 14px var(--sans); color: var(--body); max-width: 100%; }
+.big-pick input[type="file"]::file-selector-button { font: 600 14px var(--sans); color: var(--on-accent); background: var(--accent); border: 0; border-radius: 999px; padding: 8px 14px; margin-right: 10px; cursor: pointer; }
+.big-pick .chip:disabled, .big-pick input:disabled { opacity: 0.55; cursor: progress; }
+.big-or { font-size: 14px; color: var(--label); }
+.big-chart { margin: 6px 0 14px; }
+.big .try-ranked { margin: 0 0 14px; max-width: 880px; }
+.big .try-ranked h4 { font-size: 15px; margin: 0 0 8px; }
+.big-facts { border-collapse: collapse; font-size: 13.5px; margin: 0 0 12px; max-width: 880px; }
+.big-facts:has(tbody:empty) { display: none; }
+.big-facts th { text-align: left; font-weight: 600; color: var(--label); padding: 4px 16px 4px 0; vertical-align: top; white-space: nowrap; }
+.big-facts td { color: var(--body); padding: 4px 0; font-variant-numeric: tabular-nums; }
+.big-facts tr + tr th, .big-facts tr + tr td { border-top: 1px solid var(--rule); }
+.big .try-lines { max-width: 880px; }
 .linkish { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 .places .acard-name { font-size: 19px; }
 /* a playground's card: its device's tile beside its name and people, its lede below; the theme's tile shows */
@@ -582,6 +600,7 @@ html:root[data-theme="dark"] .place-tile .tile-dark { display: block; }
   .try-steps a { grid-row: 1; }
   .try-ms { grid-row: 1; grid-column: 2; }
   .try-what { grid-column: 1 / -1; grid-row: 2; }
+  .big-facts th { white-space: normal; padding-right: 10px; }
   .stack-rel > div { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .st-row { grid-template-columns: 26px minmax(0, 1fr); gap: 8px; }
   .hbars li { grid-template-columns: 112px minmax(0, 1fr) 36px; gap: 8px; }

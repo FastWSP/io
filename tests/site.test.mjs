@@ -496,6 +496,52 @@ test("the home page's tool shows its sample, its question and its programs from 
   assert.deepEqual([npm.dependencies, npm.peerDependencies, npm.optionalDependencies].filter(Boolean).flatMap(Object.keys), [], "the npm package depends on something");
 });
 
+test("the home page's second tool reads a text in pieces and gives the lines the whole text gives, its paragraphs cut only where LEX-SPLIT cuts them", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const home = await import("../src/text/text.js"), st = await import("../src/text/stream.js");
+  const rules = { splitter: read("public/text/lex-splitter.txt"), porter: read("public/text/lex-porter-1980.txt") };
+  const whole = (text, question) => { const L = home.lines(home.run(fw, rules, { text, question, slots: 64 })); return [L[0], L[2]]; };
+  const pieces = (text, n) => { const out = []; for (let i = 0; i < text.length; i += n) out.push(text.slice(i, i + n)); return out; };
+  // texts that try the cuts: three kinds of line end (a \r\n cut in two among them), blank lines of spaces, tabs and
+  // no-break spaces, letters past ASCII, a question mark ending a paragraph, the made-up text
+  const texts = [
+    home.SAMPLE,
+    home.SAMPLE.replace(/\n/g, "\r\n"),
+    home.SAMPLE.replace(/\n/g, "\r"),
+    home.SAMPLE.replace(/\n\n/g, "\n  \u00a0\t\n"),
+    "Café crème? Déjà vu. Naïve façade!\n\n" + home.SAMPLE + "\n\nWhy do they agree?",
+    [...st.made(300000)].join(""),
+    // wrapped as a book is, every few words: a paragraph's lines are one run, so a cut at a line end would show
+    home.SAMPLE.split("\n\n").map((p) => p.replace(/(.{1,28})(?: |$)/g, "$1\n").trim()).join("\n\n") + "\n\nAsk Dr.\nSmith why.",
+  ];
+  for (const [k, text] of texts.entries()) for (const n of [1, 7, 64, 4096, 1 << 20]) {
+    if (n === 1 && text.length > 5000) continue;
+    assert.deepEqual(st.streamLines(st.streamAll(fw, rules, pieces(text, n), { question: home.QUESTION })), whole(text, home.QUESTION), `text ${k}, read in pieces of ${n}: not the lines of the whole text`);
+  }
+  // the sentences found are the whole text's, word for word
+  const s = st.streamAll(fw, rules, pieces(home.SAMPLE, 13), { question: home.QUESTION }), w = home.run(fw, rules, { text: home.SAMPLE, question: home.QUESTION, slots: 64 });
+  assert.deepEqual(s.texts, w.ranked.map(([i]) => w.sentences[i]), "the five's words are not the whole text's sentences");
+  // what fastwsp is handed at once: whole paragraphs, each cut after a line of spaces alone, the whole kept
+  const made = [...st.made(400000)].join(""), runs = [...st.runsOf(made, 5000)];
+  assert.ok(runs.length > 50 && runs.join("") === made, "the runs are not the text, cut");
+  for (const r of runs.slice(0, -1)) assert.ok(r.endsWith("\n\n"), "a run handed to fastwsp ends inside a paragraph");
+  // a paragraph longer than the cap is cut at a line end, and counted; one sentence a line splits the same
+  const one = Array.from({ length: 400 }, (_, i) => `Line ${i} says the weight is exact.`).join("\n");
+  const cut = st.streamAll(fw, rules, pieces(one, 500), { question: "Is the weight exact?", cap: 2000 });
+  assert.ok(cut.cuts > 0, "a paragraph past the cap was not cut");
+  assert.deepEqual(st.streamLines(cut), whole(one, "Is the weight exact?"), "cut at line ends, a text of one sentence a line split differently");
+  // the made-up text: the same for the same size, a piece at a time
+  assert.equal([...st.made(100000)].join(""), [...st.made(100000)].join(""), "the made-up text is not the same twice");
+  // its Worker is built as its own module, loads the one wasm the site serves, and the page holds the tool
+  const assets = readdirSync(join(dist, "assets")), worker = assets.filter((f) => /^stream-worker-[\w-]+\.js$/.test(f)), wasm = assets.filter((f) => f.endsWith(".wasm"));
+  assert.equal(worker.length, 1, `the build has ${worker.length} streaming Workers`);
+  assert.ok(read(`dist/assets/${worker[0]}`).includes(wasm[0]), "the streaming Worker does not load the wasm the site serves");
+  const h = html["/"];
+  assert.match(h, /<div class="big" id="big" aria-labelledby="big-h">/, "the home page has no tool for a text of any size");
+  assert.deepEqual([...h.matchAll(/data-mb="(\d+)"/g)].map((m) => +m[1]), [8, 32, 128], "the made-up sizes offered");
+  assert.match(h, /<input type="file" id="big-file"/, "the home page takes no file");
+});
+
 test("no count of the library is typed into the source: each is read from the library's data as it is built", () => {
   // a count typed by hand is right for one release and wrong from the next; the pages, the lab and the README
   // say their counts from library.json, wspds.json and the registry, or not at all

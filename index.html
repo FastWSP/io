@@ -36,7 +36,7 @@
         <li><b>One answer in three languages.</b> Rust, Python and JavaScript give the same bytes for the same call. Every program on this site runs in all three before it is published, and prints the same.</li>
         <li><b>No dependencies.</b> The crate, the Python package and the npm package each depend on nothing. In a browser it is one WebAssembly file, served from this site.</li>
         <li><b>It stacks.</b> Each algorithm names the others its law rests on, so the <!--home:count--> stand in <!--home:levels--> levels, from exact numbers up. <a href="/algorithms/?order=level">See them by level</a>.</li>
-        <li><b>Made for workers.</b> In a browser it runs in a Web Worker, off the page's thread, and keeps its data in the browser's private file system. <a href="#try">Try it on your own text</a>.</li>
+        <li><b>Made for workers.</b> In a browser it runs in a Web Worker, off the page's thread, and keeps its data in the browser's private file system. <a href="#try">Try it on your own text</a>, or on <a href="#big">a file of any size</a>, in memory that stays flat.</li>
       </ul>
       <p class="cta"><a class="btn" href="/algorithms/">Explore the <!--home:count--> algorithms</a><a class="btn ghost" href="/lab/">Enter the lab</a><a class="btn ghost" href="/notebook/">Run the notebook</a></p>
       <p id="wasm" class="wasm">WebAssembly: loading…</p>
@@ -79,6 +79,30 @@
       <pre class="try-lines" id="try-lines"></pre>
       <!--home:tryCode-->
     </details>
+    <div class="big" id="big" aria-labelledby="big-h">
+      <h3 id="big-h">A text of any size, a megabyte at a time</h3>
+      <p>Choose a text file as large as you like: a book, a log, an export. Another Worker reads it a megabyte at a time and never holds it whole. It counts every sentence into BM25's counts, writes the stems as numbers to the browser's private file system, reads them back to score every sentence for the question above, and keeps the best five. The chart is that Worker's memory as the text goes through. Your file stays on your machine.</p>
+      <div class="big-pick">
+        <input type="file" id="big-file" aria-label="A text file" accept=".txt,.md,.csv,.tsv,.log,.json,.xml,.html,.srt,text/plain">
+        <span class="big-or">or a made-up text of</span>
+        <button type="button" class="chip" data-mb="8">8 MB</button>
+        <button type="button" class="chip" data-mb="32">32 MB</button>
+        <button type="button" class="chip" data-mb="128">128 MB</button>
+        <button type="button" class="chip" id="big-stop" hidden>Stop</button>
+      </div>
+      <p class="try-status" id="big-status" aria-live="polite">Nothing runs until you choose.</p>
+      <figure class="live-chart big-chart" id="big-chart" hidden>
+        <svg class="live-svg" id="big-svg" role="img" aria-label="The Worker's WebAssembly memory, in MiB, against the MiB of text read"></svg>
+        <figcaption class="live-read" id="big-read"></figcaption>
+      </figure>
+      <div class="try-ranked" id="big-ranked" hidden>
+        <h4>The best for your question, of every sentence</h4>
+        <ol id="big-rank"></ol>
+      </div>
+      <table class="big-facts"><tbody id="big-facts"></tbody></table>
+      <pre class="try-lines" id="big-lines"></pre>
+      <p class="try-files" id="big-files" hidden><button type="button" class="chip" id="big-dl">every stem and its count of sentences, as TSV</button></p>
+    </div>
   </section>
 
   <section class="home-sec" aria-labelledby="places-h">

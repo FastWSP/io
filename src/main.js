@@ -1,6 +1,7 @@
 // Loads the WebAssembly build of @fastwsp/fastwsp from this origin and shows the version it reports, and starts the
-// tool that runs it on your own text in a Worker (src/text/try.js).
+// tools that run it on your own text in a Worker (src/text/try.js), and on a text of any size (src/text/big.js).
 import "./text/try.js";
+import "./text/big.js";
 const out = document.getElementById("wasm");
 
 try {

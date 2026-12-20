@@ -171,6 +171,49 @@ test('the home page runs your text through fastwsp in a Worker, and prints what 
 
 // the notebook's live runs, each in Workers, on the package the site pins: every law each run checks holds, and the
 // sizes its words give are the sizes it ran
+// the home page's second tool: a text of any size, read by a Worker a megabyte at a time, gives what Node gives when it
+// reads the same text in pieces (and tests/site.test.mjs holds that this is what the whole text gives), its numbers
+// through OPFS, the Worker's memory flat from the first megabyte to the last
+test('the home page reads a text of any size a megabyte at a time, in flat memory, and gives what the whole text gives', async ({ page }) => {
+	test.setTimeout(120000);
+	const fw = await import('@fastwsp/fastwsp');
+	const home = await import('../../src/text/text.js'), st = await import('../../src/text/stream.js');
+	const rules = { splitter: readFileSync(new URL('../../public/text/lex-splitter.txt', import.meta.url), 'utf8'), porter: readFileSync(new URL('../../public/text/lex-porter-1980.txt', import.meta.url), 'utf8') };
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto('/');
+	const big = page.locator('#big');
+	await expect(big.locator('#big-status')).toHaveText('Nothing runs until you choose.');
+	// the made-up text of 8 MB
+	await big.locator('[data-mb="8"]').click();
+	await expect(big).toHaveAttribute('data-done', 'ok', { timeout: 60000 });
+	const made = st.streamAll(fw, rules, [...st.made(8 << 20)], { question: home.QUESTION });
+	expect(JSON.parse(await big.getAttribute('data-lines'))).toEqual(st.streamLines(made));
+	await expect(big.locator('#big-lines')).toHaveText(st.streamLines(made).join('\n'));
+	expect(await big.getAttribute('data-where')).toBe('opfs');
+	expect(+(await big.getAttribute('data-spread')), 'the memory moved from the first megabyte to the last').toBeLessThan(0.25);
+	expect(await big.locator('#big-svg .ch-line').count()).toBe(1);
+	await expect(big.locator('#big-rank li').first()).toContainText('two machines agree');
+	await expect(big.locator('#big-facts')).toContainText('written to the private file system and read back');
+	// a file of its own, 2.5 MB: Windows line ends, a \r\n and letters of two bytes or more cut by the megabyte's edge
+	const para = 'Café owners agree on a price. The façade is old, déjà vu for some.\r\nNaïve rules still round a weight! Why do two machines agree?\r\n\r\n';
+	let text = '';
+	for (let k = 0; Buffer.byteLength(text) < 2.5 * (1 << 20); k++) text += para.replace('price', `price ${k % 97}`);
+	await big.locator('#big-file').setInputFiles({ name: 'cafe.txt', mimeType: 'text/plain', buffer: Buffer.from(text) });
+	await expect(big).toHaveAttribute('data-done', 'ok', { timeout: 60000 });
+	const own = st.streamAll(fw, rules, [text], { question: home.QUESTION });
+	expect(JSON.parse(await big.getAttribute('data-lines'))).toEqual(st.streamLines(own));
+	await expect(big.locator('#big-status')).toContainText('“cafe.txt”');
+	// stopped, the Worker is closed and the choices are back
+	await big.locator('[data-mb="128"]').click();
+	await expect(big.locator('#big-stop')).toBeVisible();
+	await big.locator('#big-stop').click();
+	await expect(big).toHaveAttribute('data-done', 'stopped');
+	await expect(big.locator('[data-mb="8"]')).toBeEnabled();
+	await expect(big.locator('#big-stop')).toBeHidden();
+	expect(errors).toEqual([]);
+});
+
 test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line', async ({ page }) => {
 	test.setTimeout(240000);
 	const errors = [];
