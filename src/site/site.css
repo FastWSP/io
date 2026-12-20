@@ -844,4 +844,6 @@ pre.legal { margin: 0.6em 0 0; padding: 14px 16px; max-height: 32em; overflow: a
 .nb-run .live-top { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .nb-run[data-done="same"] .live-status { color: var(--good); }
 .nb-cell[data-same="false"] .nb-here pre { outline: 2px solid var(--accent); }
+.nb-map { margin: 4px 0 18px; }
+.nb-map-h { margin: 0 0 2px; font: 600 12px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--label); }
 

@@ -1868,6 +1868,21 @@
       "says": [
         "Every fold reports the items it saw and the items it kept: a discarded item is counted, never silent."
       ]
+    },
+    "SOCKET-RECIPE": {
+      "math": [
+        {
+          "tex": "\\lvert r \\rvert = O(1), \\qquad P \\to \\infty",
+          "is": "a recipe's length stays the same however many parameters the network it builds has"
+        },
+        {
+          "tex": "\\operatorname{realize}(r) = \\theta",
+          "is": "the host reads the recipe as data and builds the network from it; any other answer is refused in the verdict as not a recipe"
+        }
+      ],
+      "says": [
+        "the answer must be a [`Recipe`], a program whose length does not grow with P, which the host reads as data and realizes."
+      ]
     }
   }
 }

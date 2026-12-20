@@ -7,7 +7,7 @@ import { tex } from "./tex.mjs";
 
 export const anchor = (title) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-export function notebook(nb, { repo, codes }) {
+export function notebook(nb, { repo, codes, mapOf = null }) {
   const at = `${repo}/blob/v${nb.version}/`;
   const href = (h) => (/^https?:/.test(h) ? h.replace(`${repo}/blob/main/`, at) : at + h);
   const codeLink = (c) => (codes.has(c) ? `<a href="/algorithms/${slug(c)}/"><code>${esc(c)}</code></a>` : `<code>${esc(c)}</code>`);
@@ -61,6 +61,9 @@ export function notebook(nb, { repo, codes }) {
   return nb.cells.map((c, i) => {
     if (c.type === "markdown") return `<div class="nb-md">${md(c.source, { skipTitle: i === 0 })}</div>`;
     n += 1;
-    return `<div class="nb-cell" data-cell="${i}"><div class="snip" data-lang="python"><div class="snip-bar"><span>Python</span><span class="nb-in">In [${n}]</span></div><pre><code>${highlight(c.source.replace(/\s+$/, ""), "python")}</code></pre>${c.output ? `<div class="ed-out"><p>Printed when it was stored</p><pre class="nb-out">${output(c.output.replace(/\n$/, ""))}</pre></div>` : ""}</div></div>`;
+    // the algorithms the laws this cell holds name, and what they rest on, drawn as a map under it
+    const named = [...new Set(nb.laws.filter((l) => new RegExp(`^law ${l.n} `, "m").test(c.output || "")).flatMap((l) => l.codes))];
+    const map = mapOf && named.length ? mapOf(named) : "";
+    return `<div class="nb-cell" data-cell="${i}"><div class="snip" data-lang="python"><div class="snip-bar"><span>Python</span><span class="nb-in">In [${n}]</span></div><pre><code>${highlight(c.source.replace(/\s+$/, ""), "python")}</code></pre>${c.output ? `<div class="ed-out"><p>Printed when it was stored</p><pre class="nb-out">${output(c.output.replace(/\n$/, ""))}</pre></div>` : ""}</div>${map}</div>`;
   }).join("\n");
 }

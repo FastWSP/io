@@ -1002,3 +1002,21 @@ test("the home page's claim that it stacks links the second notebook's laws, cou
   assert.ok(html["/notebook/scaffold/"].includes('id="run-laws"'), "the laws the home page promises cannot be run again");
   assert.ok(html["/notebook/"].includes(`<a href="${SITE.repo}/tree/v${pin}/examples/live" rel="noopener">its live example</a>`), "the notebook page does not link the library's live example at the tag");
 });
+
+test("under each cell of the second notebook whose laws name algorithms, a map of how they stack: those named filled, and everything they rest on", () => {
+  const h = html["/notebook/scaffold/"], by = Object.fromEntries(caps.map((c) => [c.code, c]));
+  const parts = h.split(/(?=<div class="nb-cell" data-cell=")/).slice(1).map((p) => p.split(/<div class="nb-md">|<\/article>/)[0]);
+  let maps = 0;
+  for (const part of parts) {
+    const i = +/^<div class="nb-cell" data-cell="(\d+)">/.exec(part)[1];
+    const named = [...new Set(SC.laws.filter((l) => new RegExp(`^law ${l.n} `, "m").test(SC.cells[i].output || "")).flatMap((l) => l.codes))];
+    const nodes = [...part.matchAll(/<a href="\/algorithms\/[a-z0-9-]+\/#stack" class="sm-node( called)?" data-code="([A-Z0-9-]+)">/g)];
+    if (!named.length) { assert.equal(nodes.length, 0, `cell ${i} names no algorithm, yet draws a map`); continue; }
+    maps += 1;
+    const all = new Set(), go = (c) => { if (all.has(c)) return; all.add(c); by[c].rests_on.forEach(go); };
+    named.forEach(go);
+    assert.deepEqual(nodes.map((m) => m[2]).sort(), [...all].sort(), `cell ${i}'s map is not what its laws name and all they rest on`);
+    assert.deepEqual(nodes.filter((m) => m[1]).map((m) => m[2]).sort(), [...named].sort(), `cell ${i}'s map fills other than what its laws name`);
+  }
+  assert.equal(maps, 6, "a cell whose laws name algorithms draws no map");
+});

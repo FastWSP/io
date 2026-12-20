@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tex } from "./tex.mjs";
-import { SITE, esc, slug, cap, md, plain, named, personId, crumbs, crumbsLd, meta, highlight, words, said } from "./site.mjs";
+import { SITE, esc, slug, cap, md, plain, named, personId, crumbs, crumbsLd, meta, highlight, words, said, stackMap } from "./site.mjs";
 import { playgrounds } from "./playgrounds.mjs";
 import { portraitOf } from "./portraits.mjs";
 import { FIGURE, figureOf } from "./figures.mjs";
@@ -764,7 +764,7 @@ function scaffoldPage() {
   <ol>${SC.laws.map((l) => `<li><a href="#law-${l.n}">${esc(cap(l.claim))}</a> <span class="nb-held">${esc(l.path)}::${esc(l.test)}</span></li>`).join("")}</ol>
 </nav>
 <article class="sec nb-doc">
-${notebookHtml(SC, { repo: SITE.repo, codes: new Set(caps.map((c) => c.code)) })}
+${notebookHtml(SC, { repo: SITE.repo, codes: new Set(caps.map((c) => c.code)), mapOf: (codes) => `<div class="nb-map"><p class="nb-map-h">How the algorithms these laws name stack</p>${stackMap(L, codes, { named: "named by a law above", caption: "Filled, what the laws above name; outlined, what those rest on, a row a level." })}</div>` })}
 </article>`;
   write(path, page({ path, title: `${SC_TITLE}: fastwsp's second notebook | ${SITE.name}`, description: `fastwsp's second notebook, as stored at ${V}: ${SC.laws.length} laws of how its algorithms rest on one another (Parnas's levels, the transitive reduction, symmetry, intervals, grow and shrink, threshold logic, folds, composition), each naming the test that holds it in the library's gate.`, type: "article", trail, section: "notebook", body, scripts: ["/src/notebook/scaffold.js"] }));
 }
