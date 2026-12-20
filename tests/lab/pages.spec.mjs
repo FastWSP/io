@@ -201,6 +201,22 @@ test('the home page runs your text through fastwsp in a Worker, and prints what 
 	expect(errors).toEqual([]);
 });
 
+// a run on the page of the algorithm it is about: the same run as in the notebook, its button on that page, and that
+// algorithm ringed in the run's map of how it stacks
+test('an algorithm\'s page runs the notebook\'s run about it: the linear program, every answer certified', async ({ page }) => {
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto('/algorithms/lp-simplex/');
+	await page.locator('.algo-tabs a[href="#run"]').click();
+	await expect(page.locator('#run-h')).toBeInViewport();
+	await expect(page.locator('#run-lp .sm-node.here')).toHaveAttribute('data-code', 'LP-SIMPLEX');
+	await page.locator('#run-lp .live-go').click();
+	await expect(page.locator('#run-lp')).toHaveAttribute('data-done', 'ok', { timeout: 30000 });
+	await expect(page.locator('#run-lp')).toHaveAttribute('data-checked', '360');
+	await expect(page.locator('#run-lp .pl-region')).toHaveCount(1);
+	expect(errors).toEqual([]);
+});
+
 // the home page's agreement tool: two people's labels, counted in a Worker, give the lines Node gives from the same
 // reading (and lab-check holds that Python and Rust print them too); the table drawn is the count, and labels.tsv is
 // what the programs read
@@ -286,14 +302,14 @@ test('the home page reads a text of any size a megabyte at a time, in flat memor
 	expect(errors).toEqual([]);
 });
 
-test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line, every int8 similarity within its bound, every linear program certified', async ({ page }) => {
+test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line, every int8 similarity within its bound, every linear program certified, every permutation dealt', async ({ page }) => {
 	test.setTimeout(240000);
 	const errors = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.goto('/notebook/');
 	await page.click('#live-all');
-	await page.waitForFunction(() => ['forward', 'stream', 'tables', 'int8', 'lp'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
-	for (const n of ['forward', 'stream', 'tables', 'int8', 'lp']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
+	await page.waitForFunction(() => ['forward', 'stream', 'tables', 'int8', 'lp', 'perm'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
+	for (const n of ['forward', 'stream', 'tables', 'int8', 'lp', 'perm']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
 	// five kinds of weight, each timed three ways over 1,000 points three times, every scaled sum the exact one
 	await expect(page.locator('#run-forward tbody tr')).toHaveCount(5);
 	await expect(page.locator('#run-forward tbody td:last-child')).toHaveText(Array(5).fill('equal'));
@@ -340,5 +356,17 @@ test('the notebook measures fastwsp live in Workers: every scaled sum exact, a m
 	await page.mouse.move(at.x + at.width - 4, at.y + at.height / 2);
 	await expect(page.locator('#run-lp .live-read')).toContainText(/^g = \([−-]?\d+, [−-]?\d+\), \d+°: the best is x = .* both checks hold\.$/);
 	await expect(page.locator('#run-lp .pl-g')).toHaveCount(1);
+	// every arrangement of twelve plants within two beds of six dealt: fastwsp's p, which the page counts again, is the
+	// p the npm package gives here in Node from the same plants
+	const { measure } = await import('@fastwsp/fastwsp');
+	const G = [31, 27, 35, 24, 29, 22, 26, 30, 21, 25, 19, 23], NEW = [0, 1, 2, 6, 7, 8], T = (o) => NEW.reduce((a, i) => a + G[o[i]], 0);
+	const P = new measure.stat.Permutations([6, 6], 600000, 2026, 'site.live');
+	const p = P.pValue(T(G.map((_, i) => i)), Array.from({ length: P.count }, (_, k) => T(P.arrangement(k)))).p;
+	await expect(page.locator('#run-perm')).toHaveAttribute('data-p', p);
+	await expect(page.locator('#run-perm')).toHaveAttribute('data-same', 'true');
+	await expect(page.locator('#run-perm .live-read')).toContainText(`p = ${p}`);
+	await expect(page.locator('#run-perm .ch-mark')).toHaveCount(1);
+	expect(await page.locator('#run-perm rect.ch-bar').count()).toBeGreaterThan(0);
+	expect(await page.locator('#run-perm rect.ch-bar-muted').count()).toBeGreaterThan(0);
 	expect(errors).toEqual([]);
 });

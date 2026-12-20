@@ -1,12 +1,13 @@
 // The notebook's live runs (src/notebook/live-worker.js), drawn as they happen: each run in a fresh Worker, its samples
 // drawn as they arrive, its rows into its chart and its table, and the Worker closed at the end.
-import { bars, line, plane, readout } from "./chart.js";
+import { bars, hist, line, plane, readout } from "./chart.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const MiB = (b) => b / 1048576;
 const num = (v) => Math.round(v).toLocaleString("en");
 const ms = (t) => (t < 10 ? `${t.toFixed(1)} ms` : `${num(t)} ms`);
 const cell = (tr, v, head = false) => { const c = document.createElement(head ? "th" : "td"); c.textContent = v; if (head) c.scope = "row"; tr.append(c); };
+const fx = (t) => { const [n, d = "1"] = String(t).split("/"); return Number(n) / Number(d); };
 const row = (tbody, values) => { const tr = document.createElement("tr"); values.forEach((v, i) => cell(tr, v, i === 0)); tbody.append(tr); };
 
 // one run in a Worker of its own: `on` hears every sample and row; resolves with the run's end
@@ -142,7 +143,6 @@ const RUNS = {
     const TURNS = 360, PER_FRAME = 3;
     let rows = [], corners = [], shown = -1, at = [0, 0];
     const steps = [], queue = [], seen = new Map();   // seen: a corner's exact text → its row in the table
-    const fx = (t) => { const [n, d = "1"] = String(t).split("/"); return Number(n) / Number(d); };
     const show = (t) => String(t).replace("-", "−");
     const pricedOf = (st) => st.u.flatMap((u, r) => (u === "0" ? [] : [r]));
     const draw = (st) => {
@@ -222,13 +222,51 @@ const RUNS = {
     status.textContent = `Done: ${num(TURNS)} linear programs, each solved and checked by the library in ${us.toFixed(0)} µs, in ${ms(end.t)}: ${split(end.spent, end.t)}.`;
     return all;
   },
+
+  async perm(el) {
+    const svg = $(".live-svg", el), read = $(".live-read", el), status = $(".live-status", el), body = $("tbody", el);
+    let setup = null, bins = [], hits = [], k = 0, extreme = 0;
+    const share = (n, of) => `${((100 * n) / of).toFixed(n / of < 0.01 ? 2 : 1)}%`;
+    const draw = soon(() => { if (setup) hits = hist(svg, bins, { observed: setup.observed, xName: "the new feed's total, cm", yName: "arrangements" }); });
+    readout(svg, read, (x) => {
+      const h = x === null ? null : hits.find((b) => x >= b.x0 && x < b.x1);
+      return h ? `A total of ${h.v} cm: ${num(h.c)} of the ${num(k)} arrangements dealt (${share(h.c, k)})${h.v >= setup.observed ? ", as large as the observed or larger" : ""}.` : "";
+    });
+    body.replaceChildren(); read.textContent = ""; delete read.dataset.rest;
+    const end = await inWorker("perm", {}, (m) => {
+      if (m.type === "ready") status.textContent = `fastwsp ${m.version} loaded in a Worker in ${ms(m.loadMs)}. Dealing…`;
+      if (m.type === "setup") { setup = m; }
+      if (m.type === "bins") {
+        bins = m.bins; k = m.k; extreme = m.extreme; draw();
+        status.textContent = `${num(k)} of ${num(setup.m)} arrangements dealt, ${num(extreme)} as large as the observed total or larger…`;
+      }
+      if (m.type === "row") {
+        const r = m.row, j = r.judged;
+        // the p this page counts: (b + 1)/(m + 1), in lowest terms
+        const gcd = (a, b) => (b ? gcd(b, a % b) : a), g = gcd(r.extreme + 1, r.m + 1), mine = `${(r.extreme + 1) / g}/${(r.m + 1) / g}`;
+        row(body, ["the observed total, new feed", `${r.observed} cm`]);
+        row(body, ["arrangements within the beds, besides the data's own", `${num(r.m)}: every one (${j.exact ? "exact" : "NOT exact"})`]);
+        row(body, ["as large as the observed or larger", `${num(r.extreme)} counted here, ${num(j.extreme)} by fastwsp`]);
+        row(body, ["p, fastwsp's", `${j.p}, about ${fx(j.p).toFixed(4)}`]);
+        row(body, ["p, counted on this page", `${mine}: ${mine === j.p && r.extreme === j.extreme ? "the same" : "DIFFERENT"}`]);
+        for (const d of r.drawn) row(body, [`p from 999 drawn, seed ${d.seed}`, `${d.p}, about ${fx(d.p).toFixed(4)}`]);
+        el.dataset.p = j.p; el.dataset.same = String(mine === j.p && r.extreme === j.extreme);
+        const ps = r.drawn.map((d) => fx(d.p));
+        read.dataset.rest = `Of the ${num(r.m)} ways to relabel the plants within their beds, ${num(r.extreme)} give the new feed a total as large as the one observed, or larger: p = ${j.p}, about ${fx(j.p).toFixed(4)}, and this page's own count gives the same. Drawn 999 at a time instead, p came to between ${Math.min(...ps).toFixed(4)} and ${Math.max(...ps).toFixed(4)} over ${r.drawn.length} seeds, and by (b + 1)/(m + 1) it is never 0.`;
+        read.textContent = read.dataset.rest;
+      }
+    });
+    status.textContent = `Done: ${num(setup.m)} arrangements dealt and judged, and ${num(end.items - setup.m)} drawn from seeds, in ${ms(end.t)}: ${split(end.spent, end.t)}.`;
+    return el.dataset.same === "true";
+  },
 };
 
-const sec = document.getElementById("live");
+// any run on the page: the notebook's five, or the one or two on an algorithm's page
+const sec = document.querySelector(".live-run") ? document : null;
 if (sec) {
   const go = async (name, btn) => {
     const el = document.getElementById(`run-${name}`);
-    for (const b of sec.querySelectorAll("button")) b.disabled = true;
+    for (const b of sec.querySelectorAll(".live-go, #live-all")) b.disabled = true;
     el.classList.add("running");
     try {
       const ok = await RUNS[name](el);
@@ -238,12 +276,15 @@ if (sec) {
       el.dataset.done = "error";
     } finally {
       el.classList.remove("running");
-      for (const b of sec.querySelectorAll("button")) b.disabled = false;
+      for (const b of sec.querySelectorAll(".live-go, #live-all")) b.disabled = false;
       btn?.focus();
     }
   };
   for (const b of sec.querySelectorAll(".live-go")) b.addEventListener("click", () => go(b.dataset.run, b));
-  document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8", "lp"]) await go(name); e.target.focus(); });
+  document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8", "lp", "perm"]) await go(name); e.target.focus(); });
+  // on an algorithm's page, that algorithm ringed in each run's map of how it stacks
+  const here = document.querySelector("article.algo")?.dataset.code;
+  if (here) for (const n of document.querySelectorAll(`.live-run .sm-node[data-code="${here}"]`)) n.classList.add("here");
   // the charts' empty frames, sized to their places, until a run fills them
   for (const svg of sec.querySelectorAll(".live-line")) line(svg, [], { xName: svg.dataset.x, yName: svg.dataset.y, xMax: +svg.dataset.xmax });
 }

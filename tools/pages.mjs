@@ -11,6 +11,7 @@ import { SITE, esc, slug, cap, md, plain, named, personId, crumbs, crumbsLd, met
 import { playgrounds } from "./playgrounds.mjs";
 import { portraitOf } from "./portraits.mjs";
 import { FIGURE, figureOf } from "./figures.mjs";
+import { LIVE } from "./live.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const L = JSON.parse(readFileSync(join(root, "src/data/library.json"), "utf8"));
@@ -238,7 +239,7 @@ const figureCap = (w) => { const f = figureByWork.get(w); return f ? `<p class="
 const namedLinks = (people) => { const n = people.map((p) => `<a href="/people/${PEOPLE[personId(p)].slug}/">${esc(`${p.given} ${p.family}`)}</a>`); return n.length < 2 ? n.join("") : `${n.slice(0, -1).join(", ")} &amp; ${n[n.length - 1]}`; };
 
 // ---------------------------------------------------------------- the page around a body
-const page = ({ path, title, description, type, ld = [], trail, section, body, bodyClass = "" }) => `<!doctype html>
+const page = ({ path, title, description, type, ld = [], trail, section, body, bodyClass = "", scripts = [] }) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -253,6 +254,7 @@ ${trail ? crumbs(trail) : ""}
 ${body}
 </main>
 <!--frame:footer-->
+${scripts.map((src) => `<script type="module" src="${src}"></script>`).join("\n")}
 </body>
 </html>
 `;
@@ -319,7 +321,8 @@ function algorithmPage(c, i) {
   const siblings = caps.filter((x) => x.module === c.module && x !== c);
   const chapter = chapterOf(c.anchor), group = L.notebook.groups.find((g) => g.chapter === chapter);
   const moduleDoc = (L.modules[c.module]?.doc || "").split(/\n\s*\n/).filter((p) => !/^Capabilities, indexed/.test(p) && !/^- [A-Z]+-/.test(p) && !/^`[a-z]+`:/.test(p)).join("\n\n");
-  const tabs = [play && ["playground", "Playground"], ["how", "How it works"], ["stack", "How it stacks"], ["score", "Its score"], ["people", c.works.length ? "The people" : "Its origin"], ["code", "Code"], ["notebook", "Notebook"]].filter(Boolean);
+  const runs = Object.entries(LIVE).filter(([, r]) => r.on.includes(c.code));
+  const tabs = [play && ["playground", "Playground"], ["how", "How it works"], runs.length && ["run", "Watch it run"], ["stack", "How it stacks"], ["score", "Its score"], ["people", c.works.length ? "The people" : "Its origin"], ["code", "Code"], ["notebook", "Notebook"]].filter(Boolean);
   const ld = [{
     "@context": "https://schema.org", "@type": "TechArticle", headline: `${name(c)} (${c.code})`, description: describe(c), url: SITE.url + path,
     about: { "@type": "DefinedTerm", name: name(c), termCode: c.code, inDefinedTermSet: SITE.url + "/algorithms/" },
@@ -357,6 +360,12 @@ ${switcher(c)}
     ${docs}
     ${moduleDoc ? `<details class="context"><summary>Its module, <code>${esc(c.stratum)}::${esc(c.module)}</code></summary>${md(moduleDoc)}</details>` : ""}
   </section>
+  ${runs.length ? `<section id="run" class="sec live" aria-labelledby="run-h">
+    <h2 id="run-h">Watch it run <span class="sub">in a Web Worker, as it happens</span></h2>
+    <p>Press the button: a Web Worker loads fastwsp's WebAssembly, runs ${runs.length > 1 ? "these" : "this"} on the npm package this site pins, and draws what it finds as it goes, every number from the run itself. The law above the run is what it checks. Nothing leaves your browser.</p>
+    ${runs.map(([k]) => `<!--live:${k}-->`).join("\n    ")}
+    <p class="note">${runs.length > 1 ? "These runs are" : "This run is"} also in <a href="/notebook/#live">the notebook</a>, beside the others.</p>
+  </section>` : ""}
   ${stackSection(c)}
   <section id="score" class="sec" aria-labelledby="score-h">
     <h2 id="score-h">Its score <span class="sub">WSPDS ${c.cds} of 100 · ${esc(c.band)}</span></h2>
@@ -395,7 +404,7 @@ ${switcher(c)}
   </nav>
 </article>
 </div>`;
-  write(path, page({ path, title, description: describe(c), type: "article", ld, trail, section: "algorithms", body, bodyClass: "with-switcher" }));
+  write(path, page({ path, title, description: describe(c), type: "article", ld, trail, section: "algorithms", body, bodyClass: "with-switcher", scripts: runs.length ? ["/src/notebook/live.js"] : [] }));
 }
 
 // a card in a list of algorithms
@@ -781,7 +790,7 @@ Every algorithm has a page: what it does (from the library's own documentation),
 
 ## Pages
 - [Home](${SITE.url}/): what fastwsp is good for, and a tool that runs your own text through it in a Web Worker (split, stemmed by Porter's rules, hashed, held as int8 vectors, ranked by BM25), its vectors kept in the browser's private file system, with the same program in Python, JavaScript and Rust; and a second that reads a text file of any size a megabyte at a time, in flat memory, and ranks every sentence; and a third that counts two people's labels for the same items and gives their agreement beyond chance, Cohen's kappa and Scott's pi, as exact fractions, with its program in the three languages
-- [All algorithms](${SITE.url}/algorithms/): the ${caps.length}, by stratum, or by the ${LEVELS} levels they stack in (${SITE.url}/algorithms/?order=level)
+- [All algorithms](${SITE.url}/algorithms/): the ${caps.length}, by stratum, or by the ${LEVELS} levels they stack in (${SITE.url}/algorithms/?order=level); on the page of each algorithm a notebook run is about, that run, live in a Web Worker
 - [WSPDS](${SITE.url}/wspds/): the Weight-Space Programming Determinism Score of every algorithm, its method (WSPDS = G + K + C + S) and its record by release; data as [CSV](${SITE.url}/wspds/wspds-${V}.csv) and [JSON](${SITE.url}/wspds/wspds.json)
 - [The people](${SITE.url}/people/): the works the algorithms rest on, ${Math.min(...L.works.filter((w) => w.credited.length).map((w) => w.year))} to ${Math.max(...L.works.filter((w) => w.credited.length).map((w) => w.year))}, and a page for each of the ${who.size} people they credit
 - [The notebook](${SITE.url}/notebook/): fastwsp measured live in Web Workers (forward passes exact, in floats and scaled; a fold of a million points through the private file system; observed tables growing; int8 vectors, every similarity within its bound; a linear program turned once round its polygon, every answer certified), each law set as maths with a map of how its algorithms stack, then the notebook's checks and repair puzzles, run in the browser

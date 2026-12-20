@@ -9,6 +9,7 @@
 //   { type: "sample", t, memory, items, opfs, spent } while it runs, at most every 25 ms, and after each step
 //   { type: "row", row }                             one result of the run
 //   { type: "rows", rows } then { type: "step", step }  the linear-program run: its polygon, then each answer
+//   { type: "setup", … } then { type: "bins", … }       the permutation test's run: its data, then its histogram so far
 //   { type: "done", t, memory, peak, items, opfs, spent }
 //   { type: "error", message }
 import * as fw from "@fastwsp/fastwsp";
@@ -215,6 +216,43 @@ const RUNS = {
       postMessage({ type: "step", step: { k, g, tag, value, x, u, verified: reasons.length === 0, own, us } });
       sample();
     }
+  },
+
+  // The permutation test's run: twelve plants in two beds of six, in each bed three had the new feed (made-up numbers).
+  // Every way to relabel the plants within their beds is dealt, 6!·6! − 1 of them besides the data's own, and the
+  // statistic of each (the new feed's total) counted into a histogram as it comes; then the library's p, which this
+  // page counts again, and the same test drawn from seeds, 999 arrangements a seed.
+  perm({ seeds = [1, 2, 3, 4, 5, 6] }) {
+    const { Permutations } = fw.measure.stat;
+    const BEDS = [6, 6], GROWTH = [31, 27, 35, 24, 29, 22, 26, 30, 21, 25, 19, 23], NEW = [0, 1, 2, 6, 7, 8];
+    const T = (o) => NEW.reduce((a, i) => a + GROWTH[o[i]], 0);
+    const observed = T(GROWTH.map((_, i) => i));
+    const P = core(() => new Permutations(BEDS, 600000, 2026, "site.live"));
+    const m = P.count, stats = new Int32Array(m), bins = new Map();
+    let extreme = 0, last = 0;
+    postMessage({ type: "setup", observed, m, total: P.total, exhaustive: P.exhaustive, growth: GROWTH, beds: BEDS, chosen: NEW });
+    for (let k = 0; k < m; k++) {
+      const v = (stats[k] = T(core(() => P.arrangement(k))));
+      bins.set(v, (bins.get(v) || 0) + 1);
+      if (v >= observed) extreme++;
+      items++;
+      // the histogram so far, at most every 25 ms
+      if (now() - last > 25) { last = now(); postMessage({ type: "bins", k: k + 1, extreme, bins: [...bins] }); sample(); }
+    }
+    postMessage({ type: "bins", k: m, extreme, bins: [...bins] });
+    const pv = core(() => P.pValue(observed, Array.from(stats)));
+    const judged = { p: pv.p, extreme: pv.extreme, arrangements: pv.arrangements, exact: pv.exact };
+    pv.free(); P.free();
+    // the same test, 999 arrangements drawn from each seed
+    const drawn = seeds.map((seed) => {
+      const D = core(() => new Permutations(BEDS, 999, seed, "site.live"));
+      const vals = Array.from({ length: D.count }, (_, k) => T(core(() => D.arrangement(k))));
+      const q = core(() => D.pValue(observed, vals));
+      const out = { seed, p: q.p, extreme: q.extreme, arrangements: q.arrangements, exact: q.exact };
+      q.free(); D.free(); items += vals.length; sample();
+      return out;
+    });
+    postMessage({ type: "row", row: { observed, m, extreme, judged, drawn } });
   },
 };
 

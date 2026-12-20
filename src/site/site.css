@@ -288,6 +288,7 @@ a.st:hover { border-color: var(--accent); color: var(--accent); }
 .sm-node.called rect { fill: var(--accent); stroke: var(--accent); }
 .sm-node.called text { fill: var(--on-accent); }
 .sm-node:hover rect, .sm-node:focus-visible rect { stroke: var(--fg); stroke-width: 2; }
+.sm-node.here rect { stroke: var(--fg); stroke-width: 2.5; }
 .sm-edge { fill: none; stroke: var(--label); stroke-width: 1.25; opacity: 0.55; }
 .sm-level { fill: var(--label); font: 11.5px var(--sans); }
 .stack-map figcaption { font-size: 12.5px; color: var(--label); margin-top: 4px; }
@@ -302,6 +303,8 @@ a.st:hover { border-color: var(--accent); color: var(--accent); }
 .live-table th, .live-table td { text-align: left; padding: 4px 14px 4px 0; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
 .live-table th[scope="row"] { font-weight: 500; color: var(--fg); }
 .ch-bar { fill: var(--accent); }
+.ch-bar-muted { fill: var(--rule2); }
+.ch-mark { stroke: var(--fg); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .ch-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .ch-dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
 .ch-axis { stroke: var(--rule2); stroke-width: 1; }

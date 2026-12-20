@@ -4,6 +4,7 @@ import { tex, texTerms } from "./tex.mjs";
 import { TILE, tileOf } from "./tiles.mjs";
 import { SAMPLE, QUESTION, SLOTS, programs } from "../src/text/text.js";
 import * as agree from "../src/text/agree.js";
+import { LIVE } from "./live.mjs";
 
 export const SITE = {
   name: "FastWSP",
@@ -273,6 +274,8 @@ export const frame = (html, L, PG) => html
   .replace(/<!--frame:header:([a-z]*)-->/, (_, a) => header(a))
   .replace("<!--frame:footer-->", footer(L.version))
   .replace(/<!--home:([A-Za-z]+)-->/g, (_, k) => { if (!home[k]) throw new Error(`<!--home:${k}-->: no such part`); return home[k](L, PG); })
+  // <!--live:NAME--> a live run (tools/live.mjs), set wherever it is shown, before its law, chips and map are set
+  .replace(/<!--live:([a-z0-9]+)-->/g, (_, k) => { if (!LIVE[k]) throw new Error(`<!--live:${k}-->: no such run`); return `<div class="live-run" id="run-${k}">\n${LIVE[k].html}\n</div>`; })
   // <!--uses:CODE CODE--> the algorithms a run calls, each a link to how it stacks, with its level; a code the library
   // does not hold stops the build
   .replace(/<!--uses:([A-Z0-9 -]+)-->/g, (_, codes) => codes.trim().split(/\s+/).map((code) => {

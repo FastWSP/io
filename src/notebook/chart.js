@@ -131,3 +131,35 @@ export function plane(svg, { rows, corners, seen = [], step = null, priced = [] 
   }
   return [X(0), Y(0)];
 }
+
+// a histogram: bins [value, count], one column a whole value, those at least `observed` in the accent and the rest
+// muted, the observed value marked by a line; returns each column's span, for the pointer
+export function hist(svg, bins, { observed, xName = "", yName = "", yMax } = {}) {
+  const W = Math.max(280, svg.parentElement.clientWidth), H = 220, L = 52, R = 16, T = 26, B = 34;
+  const lo = Math.min(observed, ...bins.map((b) => b[0])), hi = Math.max(observed, ...bins.map((b) => b[0]));
+  const ym = yMax ?? Math.max(1, ...bins.map((b) => b[1])) * 1.1, yt = ticks(ym, 4);
+  const n = hi - lo + 1, cw = (W - L - R) / n, X = (v) => L + (v - lo) * cw, Y = (v) => T + (1 - v / yt.at(-1)) * (H - T - B);
+  svg.replaceChildren();
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("width", W); svg.setAttribute("height", H);
+  for (const v of yt) {
+    svg.append(node("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: v ? "ch-grid" : "ch-axis" }));
+    svg.append(node("text", { x: L - 6, y: Y(v) + 4, class: "ch-tick", "text-anchor": "end" }, fmt(v)));
+  }
+  const xt = ticks(hi - lo, Math.max(2, Math.floor((W - L - R) / 80)));
+  for (const d of xt) if (lo + d <= hi) svg.append(node("text", { x: X(lo + d) + cw / 2, y: H - B + 16, class: "ch-tick", "text-anchor": "middle" }, fmt(lo + d)));
+  svg.append(node("text", { x: W - R, y: H - 4, class: "ch-name", "text-anchor": "end" }, xName));
+  svg.append(node("text", { x: 0, y: 11, class: "ch-name" }, yName));
+  const gap = cw > 6 ? 2 : cw > 3 ? 1 : 0, hits = [];
+  for (const [v, c] of bins) {
+    const x = X(v) + gap / 2, w = Math.max(1, cw - gap), y = Y(c), h = Y(0) - y;
+    if (h > 0) svg.append(node("rect", { x, y, width: w, height: h, rx: Math.min(2, w / 2), class: v >= observed ? "ch-bar" : "ch-bar-muted" }));
+    hits.push({ x0: X(v), x1: X(v) + cw, v, c });
+  }
+  const ox = X(observed) + cw / 2;
+  svg.append(node("line", { x1: ox, x2: ox, y1: T - 6, y2: Y(0), class: "ch-mark" }));
+  // the label on the side with room for it
+  const left = ox + 6 + 7.4 * `observed ${observed}`.length > W;
+  svg.append(node("text", { x: left ? ox - 6 : ox + 6, y: T - 2, class: "ch-value", "text-anchor": left ? "end" : "start" }, `observed ${observed}`));
+  return hits;
+}

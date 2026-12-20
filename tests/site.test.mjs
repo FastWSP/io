@@ -493,6 +493,29 @@ test("how the algorithms stack is the library's: each level is the one its index
   }
 });
 
+test("each live run is written once and set in the notebook and on the page of each algorithm it is about, with its script", async () => {
+  const { LIVE } = await import("../tools/live.mjs");
+  const at = (page, k) => (page.match(new RegExp(`<div class="live-run" id="run-${k}">`, "g")) || []).length;
+  for (const [k, r] of Object.entries(LIVE)) {
+    assert.equal(at(html["/notebook/"], k), 1, `the notebook does not set the run ${k} once`);
+    assert.ok(r.on.length, `the run ${k} is about no algorithm`);
+    for (const code of r.on) {
+      const page = html[`/algorithms/${code.toLowerCase()}/`];
+      assert.ok(page, `${code} has no page`);
+      assert.equal(at(page, k), 1, `${code}'s page does not set the run ${k} once`);
+      assert.match(page, /<section id="run" class="sec live" aria-labelledby="run-h">/, `${code}'s page has no section to watch it run`);
+      assert.match(page, /<nav class="algo-tabs"[^>]*>[\s\S]*?<a href="#run">Watch it run<\/a>/, `${code}'s page has no tab to its run`);
+      assert.match(page, /<script type="module" crossorigin src="\/assets\/live-[\w-]+\.js">/, `${code}'s page does not load the runs' script`);
+    }
+  }
+  const about = new Set(Object.values(LIVE).flatMap((r) => r.on)), byCode = Object.fromEntries(caps.map((c) => [c.code, c]));
+  for (const u of content) {
+    assert.doesNotMatch(html[u], /<!--live:/, `a live marker is left on ${u}`);
+    const m = u.match(/^\/algorithms\/([a-z0-9-]+)\/$/);
+    if (m && byCode[m[1].toUpperCase()] && !about.has(m[1].toUpperCase())) assert.doesNotMatch(html[u], /class="live-run"/, `${u} sets a run that is not about it`);
+  }
+});
+
 test("the home page's tool shows its sample, its question and its programs from src/text/text.js, the library's rules and the one wasm npm published", async () => {
   // the page, its Worker and lab-check share one source: the sample and question the page shows are text.js's, and its
   // programs are the ones lab-check runs in Python, JavaScript and Rust
