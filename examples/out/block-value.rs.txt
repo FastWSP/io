@@ -1,0 +1,5 @@
+shape (2, 3), 6 values, i32, over 2
+rows: 1/2 1 3/2 | 2 5/2 3
+from fractions, the same block: yes | from i64, held as i32
+40 bytes, digest 74041e5c4f222688..., read back the same: yes
+a shape of 4 places for 3 numbers: OutsideDomain a block is not defined here: the shape 2x2 has 4 places and there are 3 numerators

@@ -1,0 +1,7 @@
+4 rows by 3 columns
+  columns   sum of squares 553/6, 2 degrees of freedom, mean square 553/12
+  rows      sum of squares 57/4, 3 degrees of freedom, mean square 19/4
+  remainder sum of squares 9/2, 6 degrees of freedom, mean square 3/4
+  total     sum of squares 1331/12, 11 degrees of freedom
+the arms against the remainder: 553/9, about 61.444; the seeds: 19/3
+as a fold, split and merged: the same

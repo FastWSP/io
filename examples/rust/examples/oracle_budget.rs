@@ -17,7 +17,11 @@ fn main() -> Result<(), fastwsp::Error> {
             match aim.evaluate(&Candidate::from(net)) {
                 Ok((score, _)) => {
                     let score = score.unwrap();
-                    println!("  score {score}, calls {}, remaining {}", aim.calls(), aim.remaining());
+                    println!(
+                        "  score {score}, calls {}, remaining {}",
+                        aim.calls(),
+                        aim.remaining()
+                    );
                 }
                 Err(e) => {
                     println!("  {} {e}", e.name());

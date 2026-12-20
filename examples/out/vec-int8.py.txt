@@ -1,0 +1,8 @@
+3 vectors of 4: codes [21, -53, 127, 4, 21, -53, 127, 4, -127, 0, 63, 85]
+  vector 0: codes [21, -53, 127, 4], scale 12681991 * 2^-29
+  vector 1: codes [21, -53, 127, 4], scale 12681991 * 2^-28
+  vector 2: codes [-127, 0, 63, 85], scale 12681991 * 2^-29
+codes dot 19395; similarity 21.644867 within 0.229896
+cosines of vector 0, at 16 places: [65536, 65536, 16153]
+from pairs: [127, 0, 0, -63, 0, 0, 0, 127, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] cosines [65536, 0, None]
+52 bytes, digest 008203cc8e7255c1..., read back the same: yes

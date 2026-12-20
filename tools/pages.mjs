@@ -502,7 +502,10 @@ function wspdsPage() {
   const path = "/wspds/";
   const trail = [["FastWSP", "/"], ["WSPDS", path]];
   const top = caps.filter((c) => c.cds === 100).length, low = Math.min(...caps.map((c) => c.cds));
-  const values = [...new Set(caps.map((c) => c.cds))].sort((a, b) => b - a);
+  // every score a release has published keeps its place and its anchor, held by no algorithm now or not, since a link
+  // may point at it: such a row says who last held it, and until which release
+  const values = [...new Set([...caps.map((c) => c.cds), ...W.releases.flatMap((r) => r.scores.map((x) => x.score))])].sort((a, b) => b - a);
+  const lastHeld = (v) => { const r = [...W.releases].reverse().find((r) => r.scores.some((x) => x.score === v)); return { r, at: r.scores.filter((x) => x.score === v) }; };
   const byScore = (a, b) => b.cds - a.cds || caps.indexOf(a) - caps.indexOf(b);
   const csv = csvOf(V), json = "/wspds/wspds.json";
   const pct = (n) => Math.round((n / caps.length) * 1000) / 10;
@@ -527,7 +530,7 @@ function wspdsPage() {
 <section class="sec" aria-labelledby="ladder-h">
   <h2 id="ladder-h">From deterministic to open</h2>
   <p>Every algorithm at its score. Each name opens its page, its playground and its score's box.</p>
-  <ol class="ladder">${values.map((v) => { const at = caps.filter((c) => c.cds === v); return `<li id="score-${v}"><span class="ld-v"><b>${v}</b>${bandTag(at[0].band, v)}</span><span class="ld-list">${at.map((c) => `<a href="/algorithms/${slug(c.code)}/" title="${esc(c.code)}: ${KEYS.map((k) => c[k].points).join(" + ")}">${esc(c.name)}</a>`).join("")}</span></li>`; }).join("")}</ol>
+  <ol class="ladder">${values.map((v) => { const at = caps.filter((c) => c.cds === v); if (!at.length) { const { r, at: was } = lastHeld(v); return `<li id="score-${v}" class="ld-past"><span class="ld-v"><b>${v}</b>${bandTag(was[0].band, v)}</span><span class="ld-list"><span class="ld-none">No algorithm at fastwsp ${esc(W.version)}. Last held until fastwsp ${esc(r.version)} by ${was.map((x) => caps.some((c) => c.code === x.code) ? `<a href="/algorithms/${slug(x.code)}/">${esc(x.name)}</a>` : esc(x.name)).join(", ")}.</span></span></li>`; } return `<li id="score-${v}"><span class="ld-v"><b>${v}</b>${bandTag(at[0].band, v)}</span><span class="ld-list">${at.map((c) => `<a href="/algorithms/${slug(c.code)}/" title="${esc(c.code)}: ${KEYS.map((k) => c[k].points).join(" + ")}">${esc(c.name)}</a>`).join("")}</span></li>`; }).join("")}</ol>
 </section>
 
 <section class="sec" id="method" aria-labelledby="method-h">
@@ -543,7 +546,7 @@ function wspdsPage() {
   <h3>Five worked examples</h3>
   <p>As the library's design reads them. The same box stands on every algorithm's page.</p>
   <ul class="examples">${W.method.examples.map((e) => { const c = byCode[e.code]; return c ? `<li>${wspdsBox(c, { how: false })}<div><p class="ex-name"><a href="/algorithms/${slug(c.code)}/">${esc(name(c))}</a> <code>${esc(c.code)}</code></p><p>${md(e.reading, { inline: true })}</p></div></li>` : ""; }).join("")}</ul>
-  <p class="callout"><strong>It scores determinism, not usefulness.</strong> The position reader scores 85 and fails on every symmetric copy of a network; the programmer's interface scores 25 and is the reason the library exists. The score shows where proofs end and experiments begin, so that each algorithm is tested by the right kind of check.</p>
+  <p class="callout"><strong>It scores determinism, not usefulness.</strong> The position reader scores ${caps.find((c) => c.code === "READ-POSITION").cds} and fails on every symmetric copy of a network; the programmer's interface scores ${caps.find((c) => c.code === "SOCKET-PROGRAMMER").cds} and is the reason the library exists. The score shows where proofs end and experiments begin, so that each algorithm is tested by the right kind of check.</p>
 </section>
 
 <section class="sec" aria-labelledby="strata-h">

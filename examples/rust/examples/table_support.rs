@@ -15,7 +15,11 @@ fn main() -> Result<(), fastwsp::Error> {
     let s = split(&d5, Seed(20261204), MINIMUM)?;
     let parts = [inputs(&s.aim), inputs(&s.select), inputs(&s.report)];
     let sup = support(&d5.reference, &d5.domain, &parts)?;
-    println!("situations: {} | the aim part reaches {}", sup.places.len(), sup.reached);
+    println!(
+        "situations: {} | the aim part reaches {}",
+        sup.places.len(),
+        sup.reached
+    );
     for (i, part) in ["aim", "select", "report"].iter().enumerate() {
         let points: usize = sup.places.iter().map(|p| p.counts[i]).sum();
         let on = sup.places.iter().filter(|p| p.counts[i] > 0).count();

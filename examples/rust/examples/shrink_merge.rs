@@ -13,6 +13,10 @@ L2.W[:, :] = [3, 1]",
     let merged = merge_duplicates(&net)?;
     println!("{}", render(&merged, Layout::Dense, Digits::Exact));
     let x = [Rational::integer(3)];
-    println!("at x = 3: {} before, {} after", forward(&net, &x)?[0], forward(&merged, &x)?[0]);
+    println!(
+        "at x = 3: {} before, {} after",
+        forward(&net, &x)?[0],
+        forward(&merged, &x)?[0]
+    );
     Ok(())
 }

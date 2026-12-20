@@ -1,0 +1,3 @@
+observed 22/25; by chance, pooled: 2007/5000
+pi = 2393/2993, about 0.7995; kappa = 121/151, about 0.8013
+one leans 60/40, the other 40/60: observed 3/5, pi 1/5, kappa 3/13

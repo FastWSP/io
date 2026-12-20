@@ -10,7 +10,10 @@ fn main() -> Result<(), fastwsp::Error> {
     for x in [1.0, 2.0, 3.0] {
         println!("x = {x}: {:.6}", forward(&float, &[Float(x)])?[0].0);
     }
-    println!("miss at 3: {:.6}", 1.0 - forward(&float, &[Float(3.0)])?[0].0);
+    println!(
+        "miss at 3: {:.6}",
+        1.0 - forward(&float, &[Float(3.0)])?[0].0
+    );
 
     if let Err(e) = forward(&net, &[Rational::integer(3)]) {
         println!("{} {e}", e.name());

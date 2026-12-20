@@ -310,7 +310,9 @@ test("what the pages say in prose still holds for the library they are built fro
   const credited = L.works.filter((w) => w.credited.length);
   const years = credited.map((w) => w.year);
   const first = credited.find((w) => w.year === Math.min(...years));
-  assert.ok(home.includes(`from an arithmetic of intervals in ${first.year} to the papers of ${Math.max(...years)}`) && /interval/i.test(first.title + first.note), "the home page's span of years is not the credited works'");
+  // the sentence names the earliest credited work by its first author, and its year, and the latest year
+  const span = home.match(/from ([^<]*?) in (\d{4}) to the papers of (\d{4})/);
+  assert.ok(span && +span[2] === first.year && +span[3] === Math.max(...years) && span[1].includes(first.people[0].family), "the home page's span of years is not the credited works'");
   const byCode = Object.fromEntries(caps.map((c) => [c.code, c]));
   assert.ok(html["/wspds/"].includes(`The position reader scores ${byCode["READ-POSITION"].cds} `) && html["/wspds/"].includes(`interface scores ${byCode["SOCKET-PROGRAMMER"].cds} `), "the WSPDS page's example scores are not the registry's");
   assert.ok(W.sources.design.endsWith("#4-the-core-determinism-score-cds"), "the design no longer names the score CDS in §4's heading; the WSPDS page says it does");

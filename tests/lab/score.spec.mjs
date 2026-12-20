@@ -1,10 +1,11 @@
-// The WSPDS score card, as laid out: on /wspds/, where five stand in a list of their own, and on every algorithm's page,
+// The WSPDS score card, as laid out: on /wspds/, where the method's worked examples stand in a list of their own, and on every algorithm's page,
 // in a real browser (the installed Chrome), against the site as built in dist/.
 //   npm run build && npm run test:lab
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 const LIB = JSON.parse(readFileSync(new URL('../../src/data/library.json', import.meta.url), 'utf8'));
+const W = JSON.parse(readFileSync(new URL('../../src/data/wspds.json', import.meta.url), 'utf8'));
 const slug = (code) => code.toLowerCase();
 
 // each row of each card (G, K, C, S): its letter, its points and its word inside the card and on one line; a rule
@@ -31,7 +32,8 @@ test('on /wspds/, each score card holds its own rows, one line each, at every wi
 	for (const w of [320, 390, 768, 1024, 1170, 1366]) {
 		await page.setViewportSize({ width: w, height: 900 });
 		const list = await rows(page);
-		expect(list.length, 'the five examples\' cards, four rows each').toBe(20);
+		// one card for each worked example the method gives, four rows each
+		expect(list.length, 'the examples\' cards, four rows each').toBe(4 * W.method.examples.length);
 		bad.push(...faults(`/wspds/ at ${w} px`, list));
 	}
 	expect(bad, bad.join('\n')).toEqual([]);

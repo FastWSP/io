@@ -8,7 +8,7 @@ const task = Task.repair(t, hot, 2, make.data.split(t, 20261204));
 const rule = new measure.stat.SuccessRule("P2", { budget: 2 });
 const answers = { fix: "L1.W[3, :] *= 1/20\nL1.b[3] *= 1/20", blank: null };
 
-const p = plan(task, rule, rule.digest, Object.keys(answers), 4, 20261204);
+const p = plan(task, rule, rule.digest(), Object.keys(answers), 4, 20261204);
 const sessions = p.calls.map((_, i) => p.start(i));
 const outcomes = sessions.map((session, i) => session.submit(answers[p.calls[i][3]]));
 const record = judge(p, outcomes);

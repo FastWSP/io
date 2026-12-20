@@ -12,7 +12,10 @@ fn main() -> Result<(), fastwsp::Error> {
     println!("table:     {}", table.map(|a| a.to_string()).join(" "));
     print!("decisions:");
     for i in 0..8 {
-        let x: Vec<Rational> = [4, 2, 1].iter().map(|b| Rational::integer(i / b % 2)).collect();
+        let x: Vec<Rational> = [4, 2, 1]
+            .iter()
+            .map(|b| Rational::integer(i / b % 2))
+            .collect();
         print!(" {}", decide(&net, &x)?);
     }
     println!();

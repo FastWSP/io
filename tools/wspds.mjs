@@ -17,8 +17,10 @@ const pin = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).depende
 const REPO = "FastWSP/fastwsp";
 const UA = { "User-Agent": "fastwsp.com site build" };
 
+// GitHub answers 60 API calls an hour without a token, two a release: set GITHUB_TOKEN (gh auth token) past that
+const auth = (url) => (process.env.GITHUB_TOKEN && url.startsWith("https://api.github.com/") ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {});
 const get = async (url, kind = "text") => {
-  const r = await fetch(url, { headers: UA });
+  const r = await fetch(url, { headers: { ...UA, ...auth(url) } });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   return kind === "json" ? r.json() : r.text();

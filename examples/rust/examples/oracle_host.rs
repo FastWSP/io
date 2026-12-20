@@ -13,8 +13,14 @@ fn main() -> Result<(), fastwsp::Error> {
     let (score, _) = host.aim().evaluate(&Candidate::from(&hot))?;
     println!("aim part, hot unit: {}", score.unwrap());
     let word = |keeps: bool| if keeps { "yes" } else { "no" };
-    println!("keeps the reference over the hot unit: {}", word(host.keeps(&t.reference, &hot)?));
-    println!("keeps the hot unit over the reference: {}", word(host.keeps(&hot, &t.reference)?));
+    println!(
+        "keeps the reference over the hot unit: {}",
+        word(host.keeps(&t.reference, &hot)?)
+    );
+    println!(
+        "keeps the hot unit over the reference: {}",
+        word(host.keeps(&hot, &t.reference)?)
+    );
     println!("report part, hot unit: {}", host.report(&hot)?);
     if let Err(e) = host.report(&t.reference) {
         println!("report again: {} {e}", e.name());

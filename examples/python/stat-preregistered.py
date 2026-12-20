@@ -2,7 +2,7 @@ from fractions import Fraction
 from fastwsp.measure.stat import SuccessRule, Evidence, judge
 
 rule = SuccessRule("P1", size_limit=57)
-recorded = rule.digest
+recorded = rule.digest()
 print(rule.text, end="")
 print("recorded", recorded)
 for label, evidence in [("right everywhere, 57 weights", Evidence.write(1, 57)),

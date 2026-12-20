@@ -1,0 +1,8 @@
+log2(10) at 16 places: 217705, that is 217705/65536 or about 3.321915
+log2(8) at 16 places: 196608, that is 3 or about 3.000000
+log2(3/4) at 16 places: -27200, that is -425/1024 or about -0.415039
+log2(1/1000) at 16 places: -653118, that is -326559/32768 or about -9.965790
+log2(1267650600228229401496703205376) at 16 places: 6553600, that is 100 or about 100.000000
+log2(1/8) at 48 places: -844424930131968 = -844424930131968
+log2(0) at 16 places: OutsideDomain the fixed-point binary logarithm is not defined here: 0 is not positive
+log2(5) at 49 places: OutsideDomain the fixed-point binary logarithm is not defined here: 49 binary places; at most 48

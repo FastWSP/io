@@ -9,7 +9,13 @@ fn main() -> Result<(), fastwsp::Error> {
     let net = compile_symmetric(&[q(0), q(0), q(1), q(1)])?;
     println!("{}", render(&net, Layout::Dense, Digits::Exact));
     for x in [[0, 0, 0], [0, 1, 0], [1, 0, 1], [1, 1, 1]] {
-        println!("{} {} {} -> {}", x[0], x[1], x[2], forward(&net, &x.map(q))?[0]);
+        println!(
+            "{} {} {} -> {}",
+            x[0],
+            x[1],
+            x[2],
+            forward(&net, &x.map(q))?[0]
+        );
     }
     let same = compile_symmetric(&[q(0), q(1), q(0), q(1)])? == parity(3)?;
     println!("[0, 1, 0, 1] is parity(3): {same}");

@@ -14,6 +14,9 @@ fn main() -> Result<(), fastwsp::Error> {
     let copy = symmetric_copy(&t.reference, Seed(20261204))?;
     println!("symmetric copy, by position: {}", show(by_position(&copy)));
     let same = by_structure(&copy)? == reading;
-    println!("symmetric copy, by structure: {}", if same { "the same reading" } else { "another" });
+    println!(
+        "symmetric copy, by structure: {}",
+        if same { "the same reading" } else { "another" }
+    );
     Ok(())
 }

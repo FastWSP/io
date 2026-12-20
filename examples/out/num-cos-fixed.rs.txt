@@ -1,0 +1,7 @@
+cos at 8 places: 94, that is 47/128
+cos at 16 places: 24197, that is 24197/65536
+cos at 62 places: 1702776376034727841, that is 1702776376034727841/4611686018427387904
+the real cosine is 24/65 = 0.369230769231
+pointing apart: -24197
+dot 0, norms 0 and 25: OutsideDomain the fixed-point cosine is not defined here: the squared norms are 0 and 25; each is positive
+dot 30, norms 25 and 25: OutsideDomain the fixed-point cosine is not defined here: dot² = 900 passes norm2_a · norm2_b = 625, which no two vectors give

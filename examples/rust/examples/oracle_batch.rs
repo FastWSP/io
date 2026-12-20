@@ -18,6 +18,9 @@ fn main() -> Result<(), fastwsp::Error> {
     println!("hot unit, 5 batches of 64: {}", scores.join(" "));
     let points = parts.aim.len();
     let mut whole = Host::new(&t, parts, Budget(1), None, Mode::Exact, None, None)?;
-    println!("hot unit, all {points} aim points: {}", whole.aim().evaluate(&hot)?.0.unwrap());
+    println!(
+        "hot unit, all {points} aim points: {}",
+        whole.aim().evaluate(&hot)?.0.unwrap()
+    );
     Ok(())
 }

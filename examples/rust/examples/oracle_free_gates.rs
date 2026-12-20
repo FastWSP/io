@@ -15,7 +15,10 @@ fn main() -> Result<(), fastwsp::Error> {
     let bigger = add_silent_unit(&t.reference, "L2", &incoming, &Rational::integer(-3))?;
     for (label, candidate) in [
         ("not a network", Candidate::read("not a network")),
-        ("a weight of 10^7", Candidate::from(&apply(&t.reference, "L1.W[0, 0] = 10000000")?)),
+        (
+            "a weight of 10^7",
+            Candidate::from(&apply(&t.reference, "L1.W[0, 0] = 10000000")?),
+        ),
         ("one unit more", Candidate::from(&bigger)),
         ("the reference", Candidate::from(&t.reference)),
         ("one unit more, budget spent", Candidate::from(&bigger)),
@@ -23,7 +26,14 @@ fn main() -> Result<(), fastwsp::Error> {
         let (score, failed) = host.aim().evaluate(&candidate)?;
         let result = match score {
             Some(score) => format!("score {score}"),
-            None => format!("fails {}", failed.iter().map(|g| g.name()).collect::<Vec<_>>().join(", ")),
+            None => format!(
+                "fails {}",
+                failed
+                    .iter()
+                    .map(|g| g.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
         };
         println!("{label}: {result}, calls {}", host.calls());
     }

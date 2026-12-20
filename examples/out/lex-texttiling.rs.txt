@@ -1,0 +1,4 @@
+52 tokens, 12 gaps between sequences of 4
+scores at 16 places: 44522 58617 60494 43962 0 44984 60494 60494 40235 0 34487 44591
+gap 4, after token 20: the blocks either side share no term
+gap 9, after token 40: the blocks either side share no term

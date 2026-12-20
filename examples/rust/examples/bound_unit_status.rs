@@ -8,7 +8,12 @@ fn main() -> Result<(), fastwsp::Error> {
     let low_fuel = [(n(0), n(1)), (n(0), n(7)), (n(0), n(7))];
     for (label, cube) in [("fuel 0..7", [(n(0), n(7)); 3]), ("fuel 0..1", low_fuel)] {
         println!("{label}, load 0..7, dist 0..7");
-        for (name, units) in t.reference.names().iter().zip(unit_status(&t.reference, &cube)?) {
+        for (name, units) in t
+            .reference
+            .names()
+            .iter()
+            .zip(unit_status(&t.reference, &cube)?)
+        {
             match units {
                 Some(units) => {
                     let names: Vec<&str> = units.iter().map(|s| s.name()).collect();

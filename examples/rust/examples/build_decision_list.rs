@@ -7,7 +7,11 @@ use fastwsp::make::build::{compile_rules, Comparison, Relation, Rule};
 fn main() -> Result<(), fastwsp::Error> {
     let q = Rational::integer;
     let rule = |relation, rhs, action| Rule {
-        comparisons: vec![Comparison { coefficients: vec![q(1)], relation, rhs: q(rhs) }],
+        comparisons: vec![Comparison {
+            coefficients: vec![q(1)],
+            relation,
+            rhs: q(rhs),
+        }],
         action,
     };
     // a thermostat on t in 0..9: t < 3 heats (1), t > 6 cools (2), otherwise off (0)

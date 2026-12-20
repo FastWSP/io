@@ -7,7 +7,11 @@ fn main() -> Result<(), fastwsp::Error> {
     let (q, k) = (Rational::new(1, 5)?, 4);
     let w = width(&q, k)?;
     println!("width, {k} fresh candidates: {w}");
-    for rho in [Rational::new(1, 10)?, Rational::new(1, 5)?, Rational::new(3, 10)?] {
+    for rho in [
+        Rational::new(1, 10)?,
+        Rational::new(1, 5)?,
+        Rational::new(3, 10)?,
+    ] {
         let d = depth(&q, &rho, k)?;
         let word = match d.cmp(&w) {
             Ordering::Greater => "above width",

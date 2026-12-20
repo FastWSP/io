@@ -1,0 +1,10 @@
+pass 0: point 4 (food) was taken for sport
+pass 1: point 0 (sport) was taken for food
+converged: yes, after 3 passes; 10 weights changed from zeros
+arch 6-2 linear
+L1.W[:, :] = [1, 1, 1, -1, -1, 0, -1, -1, -1, 1, 1, 0]
+L1.b[:] = [0, 0]
+arch 6-2 linear
+L1.W[:, :] = [9/10, 9/10, 9/10, -19/20, -19/20, 0, -9/10, -9/10, -9/10, 19/20, 19/20, 0]
+L1.b[:] = [-1/20, 1/20]
+'match oven sugar': sport and food

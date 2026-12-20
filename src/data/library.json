@@ -1,9 +1,9 @@
 {
- "version": "0.5.0",
+ "version": "0.8.5",
  "sources": {
-  "crate": "fastwsp 0.5.0 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.5.0/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.5.0 (PyPI)"
+  "crate": "fastwsp 0.8.5 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.8.5/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.8.5 (PyPI)"
  },
  "strata": [
   {
@@ -16,7 +16,11 @@
     "net",
     "text",
     "edit",
-    "gate"
+    "gate",
+    "block",
+    "lex",
+    "vec",
+    "lp"
    ]
   },
   {
@@ -57,6 +61,7 @@
    "modules": [
     "oracle",
     "stat",
+    "rank",
     "ledger"
    ]
   },
@@ -186,31 +191,47 @@
  "modules": {
   "num": {
    "stratum": "ground",
-   "doc": "`num`: exact rationals; outward-rounded intervals; float mode with an error bound.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- NUM-RATIONAL exact rationals: [`Rational`], implemented\n- NUM-INTERVAL outward-rounded intervals: [`Interval`], implemented\n- NUM-FLOAT float mode with an error bound: [`float_error`], implemented\n\n[`Float`] is the number type of float mode: an `f64` whose tanh is computed in the crate, so\nthat every platform gets the same bits. [`float_error`] bounds how far it lies from the exact\nvalue.\n\nA [`Rational`] is a numerator and a positive denominator, both `i128`, always reduced. Every\noperation is checked: one that would overflow is refused with [`Error::Overflow`], never\nwrapped, and one outside its domain, such as a division by zero, with\n[`Error::OutsideDomain`]."
+   "doc": "`num`: exact rationals; outward-rounded intervals; float mode with an error bound.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- NUM-RATIONAL exact rationals: [`Rational`], [`Scalar`], [`next_up`], [`next_down`], implemented\n- NUM-INTERVAL outward-rounded intervals: [`Interval`], implemented\n- NUM-FLOAT float mode with an error bound: [`float_error`], [`Float`], implemented\n- NUM-LOG2-FIXED binary logarithm in fixed point, by squaring: [`log2_fixed`], [`LOG2_FRAC_BITS`], implemented\n- NUM-COS-FIXED cosine in fixed point, exact: [`cos_fixed`], [`COS_FRAC_BITS`], implemented\n\n[`Float`] is the number type of float mode: an `f64` whose tanh is computed in the crate, so\nthat every platform gets the same bits. [`float_error`] bounds how far it lies from the exact\nvalue.\n\nA [`Rational`] is a numerator and a positive denominator, both `i128`, always reduced. Every\noperation is checked: one that would overflow is refused with [`Error::Overflow`], never\nwrapped, and one outside its domain, such as a division by zero, with\n[`Error::OutsideDomain`].\n\n[`log2_fixed`] and [`cos_fixed`] give a logarithm and a cosine in fixed point by integers\nalone, so their bits are the same on every platform, where a float's last bits may differ\nand flip a near tie."
   },
   "seed": {
    "stratum": "ground",
-   "doc": "`seed`: one seed, named substreams.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SEED-STREAMS one seed, named substreams: [`Seed::stream`], implemented\n\nOne seed fixes every random choice (L4, NB §15.2). Each kind of draw takes its own stream,\nkeyed by the seed together with the stream's name, so adding a consumer never moves another's\ndraws.\n\nThe generator is counter-based: draw `k` of a stream with key `K` is\n\n$$x_k = \\operatorname{mix}(K + (k+1)\\,\\gamma \\bmod 2^{64}), \\qquad \\gamma = \\texttt{0x9e3779b97f4a7c15}$$\n\nso the k-th draw needs none of the k−1 before it. This is the SplitMix generator of Steele, Lea\nand Flood (2014), with its golden gamma, read at a counter; `mix` is Stafford's Mix13 (2011).\nA stream's key is\n\n$$K = \\operatorname{mix}(\\text{seed} \\oplus \\operatorname{fnv1a}(\\text{name}))$$\n\nwhere `fnv1a` is the 64-bit FNV-1a hash of the name's UTF-8 bytes (Fowler, Noll and Vo,\n1991). Everything is integer arithmetic, so every platform draws the same bits."
+   "doc": "`seed`: one seed, named substreams.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SEED-STREAMS one seed, named substreams: [`Seed::stream`], [`Seed`], [`Stream`], implemented\n\nOne seed fixes every random choice (L4, NB §15.2). Each kind of draw takes its own stream,\nkeyed by the seed together with the stream's name, so adding a consumer never moves another's\ndraws.\n\nThe generator is counter-based: draw `k` of a stream with key `K` is\n\n$$x_k = \\operatorname{mix}(K + (k+1)\\,\\gamma \\bmod 2^{64}), \\qquad \\gamma = \\texttt{0x9e3779b97f4a7c15}$$\n\nso the k-th draw needs none of the k−1 before it. This is the SplitMix generator of Steele, Lea\nand Flood (2014), with its golden gamma, read at a counter; `mix` is Stafford's Mix13 (2011).\nA stream's key is\n\n$$K = \\operatorname{mix}(\\text{seed} \\oplus \\operatorname{fnv1a}(\\text{name}))$$\n\nwhere `fnv1a` is the 64-bit FNV-1a hash of the name's UTF-8 bytes (Fowler, Noll and Vo,\n1991). Everything is integer arithmetic, so every platform draws the same bits."
   },
   "net": {
    "stratum": "ground",
-   "doc": "`net`: network value, architecture, addresses; forward pass and decision; decide, or abstain within a margin; exact fractions at integer speed.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- NET-VALUE network value, architecture, addresses: [`Network`], [`Address`], implemented\n- NET-FORWARD forward pass and decision: [`forward`], [`decide`], implemented\n- NET-REJECT-OPTION decide, or abstain within a margin: [`decide_or_abstain`], [`decide_or_abstain_among`], implemented\n- NET-SCALED exact fractions at integer speed: [`scaled`], [`Scaled`], implemented\n\nA network is a chain of fully connected layers. Layer ℓ has a weight matrix `W` with one row\nper unit and one column per input, a bias `b`, and an activation, so it computes\n`act(W h + b)` (NB §1.1). Its weights are always listed in one order: layer by layer, `W`\nrow by row, then `b`."
+   "doc": "`net`: network value, architecture, addresses; forward pass and decision; decide, or abstain within a margin; exact fractions at integer speed.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- NET-VALUE network value, architecture, addresses: [`Network`], [`Address`], [`Layer`], [`Act`], [`Place`], [`is_layer_name`], [`default_names`], [`to_float`], [`RANDOM_NUMERATORS`], [`RANDOM_DENOMINATORS`], implemented\n- NET-FORWARD forward pass and decision: [`forward`], [`decide`], [`evaluate`], [`decide_in`], [`Mode`], [`Outputs`], [`grid`], implemented\n- NET-REJECT-OPTION decide, or abstain within a margin: [`decide_or_abstain`], [`decide_or_abstain_among`], implemented\n- NET-SCALED exact fractions at integer speed: [`scaled`], [`Scaled`], [`EXACT_IN_F64`], implemented\n\nA network is a chain of fully connected layers. Layer ℓ has a weight matrix `W` with one row\nper unit and one column per input, a bias `b`, and an activation, so it computes\n`act(W h + b)` (NB §1.1). Its weights are always listed in one order: layer by layer, `W`\nrow by row, then `b`."
   },
   "text": {
    "stratum": "ground",
-   "doc": "`text`: one strict grammar: parse and render; text-length law.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- TEXT-GRAMMAR one strict grammar: parse and render: [`parse`], [`render`], implemented\n- TEXT-LENGTH text-length law: [`length`], implemented\n\nThe grammar is the notebook's (NB §10.2):\n\n```text\narch <n0>-<n1>-…-<nL> <act1> … <actL> [layers <name1> … <nameL>]\n<name>.W[<rows>, <columns>] <op> <value>\n<name>.b[<rows>] <op> <value>\n```\n\n- a layer's name is `L`, a whole number from 1, then lowercase letters: `L1`, `L2a`. Without\n  a `layers` clause the layers are `L1 … Lk`. A grown network keeps its names, and a layer\n  that growth inserts takes a suffix after the layer it follows, so its `arch` line names its\n  layers, in order: `arch 3-4-4-4-2 relu relu tanh linear layers L1 L2 L2a L3`. The clause is\n  written only when the names are not `L1 … Lk`;\n- an index is one number, or a half-open range `a:b` with either end optional;\n- `<op>` is one of `=`, `+=`, `-=`, `*=`;\n- `<value>` is one number for every place, or a list `[v, …]` with one number for each place,\n  row by row;\n- a number is an integer, a decimal or a fraction `p/q` (see [`Rational`]'s grammar).\n\nA network is its `arch` line followed by statements that build it from all zeros, so reading a\nnetwork and applying an edit are one operation. **One unreadable line refuses the whole text**,\nand every unreadable line is reported with its number and its reason (NB §10.3). The text is\nread as data, never run as code."
+   "doc": "`text`: one strict grammar: parse and render; text-length law.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- TEXT-GRAMMAR one strict grammar: parse and render: [`parse`], [`render`], [`Arch`], [`Statement`], [`Target`], [`Index`], [`Op`], [`Value`], [`Layout`], [`Digits`], implemented\n- TEXT-LENGTH text-length law: [`length`], implemented\n\nThe grammar is the notebook's (NB §10.2):\n\n```text\narch <n0>-<n1>-…-<nL> <act1> … <actL> [layers <name1> … <nameL>]\n<name>.W[<rows>, <columns>] <op> <value>\n<name>.b[<rows>] <op> <value>\n```\n\n- a layer's name is `L`, a whole number from 1, then lowercase letters: `L1`, `L2a`. Without\n  a `layers` clause the layers are `L1 … Lk`. A grown network keeps its names, and a layer\n  that growth inserts takes a suffix after the layer it follows, so its `arch` line names its\n  layers, in order: `arch 3-4-4-4-2 relu relu tanh linear layers L1 L2 L2a L3`. The clause is\n  written only when the names are not `L1 … Lk`;\n- an index is one number, or a half-open range `a:b` with either end optional;\n- `<op>` is one of `=`, `+=`, `-=`, `*=`;\n- `<value>` is one number for every place, or a list `[v, …]` with one number for each place,\n  row by row;\n- a number is an integer, a decimal or a fraction `p/q` (see [`Rational`]'s grammar).\n\nA network is its `arch` line followed by statements that build it from all zeros, so reading a\nnetwork and applying an edit are one operation. **One unreadable line refuses the whole text**,\nand every unreadable line is reported with its number and its reason (NB §10.3). The text is\nread as data, never run as code."
   },
   "edit": {
    "stratum": "ground",
-   "doc": "`edit`: edits as short programs; difference of two networks; projection edit.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- EDIT-PROGRAM edits as short programs: [`Edit`], [`apply`], implemented\n- EDIT-DIFF difference of two networks: [`diff`], implemented\n- EDIT-PROJECT projection edit: [`project_out`], implemented\n\nAn edit is a program of the one grammar without an `arch` line (see [`crate::ground::text`]).\nIt is applied whole or not at all: one statement that does not apply to the network refuses\nthe edit, and every such statement is reported."
+   "doc": "`edit`: edits as short programs; difference of two networks; projection edit.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- EDIT-PROGRAM edits as short programs: [`Edit`], [`apply`], [`Source`], implemented\n- EDIT-DIFF difference of two networks: [`diff`], implemented\n- EDIT-PROJECT projection edit: [`project_out`], implemented\n\nAn edit is a program of the one grammar without an `arch` line (see [`crate::ground::text`]).\nIt is applied whole or not at all: one statement that does not apply to the network refuses\nthe edit, and every such statement is reported."
   },
   "gate": {
    "stratum": "ground",
-   "doc": "`gate`: four validity gates, total; stated-output spot check.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- GATE-VALIDITY four validity gates, total: [`check`], implemented\n- GATE-SPOT-CHECK stated-output spot check: [`spot_check`], implemented\n\nA candidate is scored only if every gate holds (NB §7.2):\n\n$$G(\\theta) = G_{\\text{shape}} \\cdot G_{\\text{finite}} \\cdot G_{\\text{bound}} \\cdot G_{\\text{size}} \\in \\{0, 1\\}$$\n\n**The gates are total.** They answer for anything they are handed: a ragged matrix, an empty\nlayer, an unknown activation or a value that is not a number is a failed gate, never an error\nof the checker. Their answer is a value, the list of gates that fail, and it is empty when the\ncandidate is well formed."
+   "doc": "`gate`: four validity gates, total; stated-output spot check.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- GATE-VALIDITY four validity gates, total: [`check`], [`Candidate`], [`Written`], [`Value`], [`Gate`], [`BOUND`], implemented\n- GATE-SPOT-CHECK stated-output spot check: [`spot_check`], [`Stated`], implemented\n\nA candidate is scored only if every gate holds (NB §7.2):\n\n$$G(\\theta) = G_{\\text{shape}} \\cdot G_{\\text{finite}} \\cdot G_{\\text{bound}} \\cdot G_{\\text{size}} \\in \\{0, 1\\}$$\n\n**The gates are total.** They answer for anything they are handed: a ragged matrix, an empty\nlayer, an unknown activation or a value that is not a number is a failed gate, never an error\nof the checker. Their answer is a value, the list of gates that fail, and it is empty when the\ncandidate is well formed."
+  },
+  "block": {
+   "stratum": "ground",
+   "doc": "`block`: stacked exact numbers in one canonical array.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- BLOCK-VALUE stacked exact numbers in one canonical array: [`Block`], [`Kind`], implemented\n\nA block holds many exact numbers at once: a shape, row-major, and the numbers in\ncommon-denominator form, a whole numerator for each place over one denominator for the whole\nblock. It is how values cross into and out of fastwsp without a value at a time: a list of\npoints, a batch of outputs. The numerators are `i32` or `i64` side by side, so a caller reads\nthem in place, as a typed array in JavaScript or through numpy in Python.\n\n**Canonical, so equal values give equal bytes.** The denominator is the least one: no whole\nnumber above 1 divides it and every numerator, and a block of zeros has denominator 1. The\nkind is the narrowest that holds every numerator. Every constructor gives that form, and\n[`Block::read`] refuses bytes in any other."
+  },
+  "lex": {
+   "stratum": "ground",
+   "doc": "`lex`: sentences, words and terms, by lists and rules the caller hands in, and the hashing\ntrick.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LEX-SPLIT sentences and words by fixed rules over delivered lists: [`Splitter`], [`Pieces`], implemented\n- LEX-PORTER suffix stripping by rules in Porter's notation: [`SuffixRules`], [`TermMap`], implemented\n- LEX-HASHING the hashing trick, on FNV-1a: [`hashed_counts`], [`fnv1a64`], [`Vocabulary`], implemented\n- LEX-TEXTTILING TextTiling's block comparison, gap scores in fixed point: [`block_scores`], implemented\n- LEX-TEXTTILING-DEPTH TextTiling's depths and boundaries, on any exact gap scores: [`tile`], [`Tiling`], [`Cutoff`], implemented\n\n**Nothing here knows a language.** The terminators, abbreviations and list markers of a\n[`Splitter`], the alphabet and suffix rules of [`SuffixRules`], a [`TermMap`] and a\n[`Vocabulary`] are values the caller hands in, as a network is: each is read from a closed\ntext form, refused whole when one line is wrong (every wrong line is named), and named by the\nSHA-256 digest of its bytes, so a run that used one can record which. What the crate keeps is\nthe rules that read them, and what a character is: a letter, a digit, an upper-case letter\nand a space are what the Unicode tables of the Rust that built the crate say they are. A test\nnames the versions the module has been checked under, 17.0.0 and 18.0.0, and fails on any\nother until it is checked and named.\nLower case is taken character by character, so it never depends on a character's neighbours:\n`Σ` becomes `σ` at the end of a word too, and `ς` stays `ς`.\n\nA text value's lines are separated by line breaks; a final line break is optional on reading\nand always written. Items on a line are separated by spaces, and extra spaces are allowed on\nreading; [`Splitter::bytes`] and the others write the one canonical form, so a value's digest\ndoes not depend on how it was spaced."
+  },
+  "vec": {
+   "stratum": "ground",
+   "doc": "`vec`: vectors as int8 codes, each vector with one dyadic scale.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- VEC-INT8 int8 codes of vectors, with an exact similarity and a certified bound: [`Int8Vectors`], [`SCALE_MIN`], implemented\n\n**Vectors arrive as data.** fastwsp computes no vector of its own and calls no model: a\ncaller hands in numbers (an encoder's output, counts from the hashing trick), and they are\nread exactly, a finite `f64` as the dyadic number it is and an `i64` as itself.\n\n**One scale a vector, the least that holds its peak.** A vector's scale is `s = m·2^e`, with\n`m` a 24-bit whole number (`2^23 ≤ m < 2^24`), the least such number with `127·s ≥ peak`, the\nlargest magnitude in the vector. A value `x` is coded as `x / s` rounded to the nearest whole\nnumber, ties to even, so every code lies in `[−127, 127]` and one of them is `±127`. A vector of\nzeros has the codes 0 and the scale `m = 0`, `e = 0`. This is the absmax scheme of Dettmers et\nal. (2022), with the scale a dyadic number rather than a float, so the codes are exact and the\nsame on every platform.\n\n**What the codes keep.** Every value is within `s/2` of its code's value `q·s`. So for two\nvectors `x`, `y` of dimension `d`, read with scales `s_x`, `s_y` and codes `q_x`, `q_y`, the\ndot product of the codes' values, `s_x·s_y·(q_x · q_y)`, is within\n`s_x·s_y·(2‖q_x‖₁ + 2‖q_y‖₁ + d)/4` of `x · y`: each product `x_i·y_i` differs from its codes'\nby at most `|q_xi|·s_x·s_y/2 + |q_yi|·s_x·s_y/2 + s_x·s_y/4`. [`Int8Vectors::similarity`] and\n[`Int8Vectors::bound`] give both exactly. And the cosine of two code vectors is a cosine of\nwhole numbers, in which the scales cancel: [`Int8Vectors::cosine`] gives it exactly, in fixed\npoint, by [`crate::ground::num::cos_fixed`]."
+  },
+  "lp": {
+   "stratum": "ground",
+   "doc": "`lp`: linear programs, exact and certified.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LP-SIMPLEX linear programs, exact and certified: [`maximize`], [`verify`], [`Solution`], [`Row`], implemented\n\nA linear program here is `max g · x` subject to rows `a_r · x ≤ β_r`, with `x` free in Qⁿ.\nIts dual is `min Σ u_r β_r` subject to `Σ u_r a_r = g`, `u ≥ 0`. Each may be feasible or not,\nand both may be infeasible (Dantzig 1963, §6-3). [`maximize`] tells the cases apart and gives\neach answer with what proves it:\n- **optimal**: a point `x` that meets every row, and multipliers `u ≥ 0` with `Σ u_r a_r = g`\n  and `g · x = Σ u_r β_r`. Every point that meets the rows has `g · x ≤ Σ u_r β_r` (weak\n  duality), so no point does better;\n- **unbounded**: a point `x` that meets every row, and a ray along which every row stays met,\n  `a_r · ray ≤ 0`, and the objective grows, `g · ray > 0`;\n- **infeasible**: multipliers `y ≥ 0` with `Σ y_r a_r = 0` and `Σ y_r β_r < 0`, so the rows,\n  added with them, say `0 ≤ Σ y_r β_r < 0` (Farkas), whether or not the dual is feasible.\n\n[`verify`] checks an answer's certificate against the rows alone, exactly.\n\n**The method** is the simplex method in exact rationals, on the dual: two phases as Dantzig\n(1963, §5-2) sets them out, each right side made non-negative, one artificial variable a\nrow, Phase I minimizing their sum, artificials left at zero pivoted out and a row with no\nreal entry deleted as redundant. The pivot is Bland's Rule I (1977): the entering column is\nthe first with a negative reduced cost, and among the rows tied at the least ratio the\nleaving one is that whose basic variable has the least index, so the method cannot cycle.\nEvery pivot is exact, so the ties are exact and the theorem holds as stated. The point `x`\nsolves the rows the final basis holds tight; where they do not fix every coordinate, the free\nones are 0, and every such point is optimal."
   },
   "count": {
    "stratum": "law",
-   "doc": "`count`: parameter-count law; edit size and share; compiled-size law; written-network signature; rounding law.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- COUNT-PARAMS parameter-count law: [`params`], implemented\n- COUNT-EDIT edit size and share: [`edit_size`], [`edit_share`], implemented\n- COUNT-COMPILED compiled-size law: [`compiled_size`], implemented\n- COUNT-SIGNATURE written-network signature: [`signature`], implemented\n- COUNT-ROUNDING rounding law: [`rounding_shift`], implemented"
+   "doc": "`count`: parameter-count law; edit size and share; compiled-size law; written-network signature; rounding law.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- COUNT-PARAMS parameter-count law: [`params`], implemented\n- COUNT-EDIT edit size and share: [`edit_size`], [`edit_share`], implemented\n- COUNT-COMPILED compiled-size law: [`compiled_size`], [`Layout`], implemented\n- COUNT-SIGNATURE written-network signature: [`signature`], implemented\n- COUNT-ROUNDING rounding law: [`rounding_shift`], implemented"
   },
   "sym": {
    "stratum": "law",
@@ -218,11 +239,11 @@
   },
   "table": {
    "stratum": "law",
-   "doc": "`table`: exhaustive table; functional equality on a domain; agreement, score, majority floor; support: where the points lie; what a fold keeps, declared.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- TABLE-EXHAUSTIVE exhaustive table: [`tabulate`], implemented\n- TABLE-SAME-FUNCTION functional equality on a domain: [`same_function`], implemented\n- TABLE-AGREEMENT agreement, score, majority floor: [`agreement`], [`AgreementFold`], [`score`], [`majority_floor`], implemented\n- TABLE-SUPPORT support: where the points lie: [`support`], [`SupportFold`], implemented\n- TABLE-KEEP what a fold keeps, declared: [`Keep`], [`Filter`], [`Role`], [`Form`], [`Outcome`], implemented\n\nA domain gives each input a finite list of values. Its points are every combination, in\nlexicographic order: the first input changes slowest, as in Python's `itertools.product`. Every\npoint is evaluated exactly, so a table has no sampling error (NB §4.1)."
+   "doc": "`table`: exhaustive table; functional equality on a domain; agreement, score, majority floor; support: where the points lie; what a fold keeps, declared.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- TABLE-EXHAUSTIVE exhaustive table: [`tabulate`], [`Row`], implemented\n- TABLE-SAME-FUNCTION functional equality on a domain: [`same_function`], implemented\n- TABLE-AGREEMENT agreement, score, majority floor: [`agreement`], [`AgreementFold`], [`score`], [`majority_floor`], [`Point`], implemented\n- TABLE-SUPPORT support: where the points lie: [`support`], [`SupportFold`], [`Support`], [`Place`], implemented\n- TABLE-KEEP what a fold keeps, declared: [`Keep`], [`Filter`], [`Role`], [`Form`], [`Outcome`], implemented\n\nA domain gives each input a finite list of values. Its points are every combination, in\nlexicographic order: the first input changes slowest, as in Python's `itertools.product`. Every\npoint is evaluated exactly, so a table has no sampling error (NB §4.1)."
   },
   "build": {
    "stratum": "make",
-   "doc": "`build`: step on an integer form; AND, OR, NOT, XOR; parity with n units; priority weights and priority layer; rule-list compiler; piecewise-linear curves; saturating soft steps; symmetric-function compiler; truth-table compiler; recipes: networks written by code.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- BUILD-STEP step on an integer form: [`step`], implemented\n- BUILD-MCCULLOCH-PITTS AND, OR, NOT, XOR: [`conj`], [`disj`], [`neg`], [`xor`], implemented\n- BUILD-PARITY parity with n units: [`parity`], implemented\n- BUILD-PRIORITY priority weights and priority layer: [`priority`], [`priority_layer`], implemented\n- BUILD-DECISION-LIST rule-list compiler: [`compile_rules`], implemented\n- BUILD-PIECEWISE piecewise-linear curves: [`curve`], implemented\n- BUILD-SOFT-STEP saturating soft steps: [`soft_step`], implemented\n- BUILD-SYMMETRIC symmetric-function compiler: [`compile_symmetric`], implemented\n- BUILD-TRUTH-TABLE truth-table compiler: [`compile_truth_table`], implemented\n- BUILD-RECIPE recipes: networks written by code: [`Recipe`], [`realize`], implemented\n\nEvery network built here but the soft step is exact: on its declared inputs it equals its rule\nat every point, in exact rationals (NB §3). The soft step is tanh, and is bounded instead."
+   "doc": "`build`: step on an integer form; AND, OR, NOT, XOR; parity with n units; priority weights and priority layer; rule-list compiler; piecewise-linear curves; saturating soft steps; symmetric-function compiler; truth-table compiler; recipes: networks written by code.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- BUILD-STEP step on an integer form: [`step`], implemented\n- BUILD-MCCULLOCH-PITTS AND, OR, NOT, XOR: [`conj`], [`disj`], [`neg`], [`xor`], implemented\n- BUILD-PARITY parity with n units: [`parity`], implemented\n- BUILD-PRIORITY priority weights and priority layer: [`priority`], [`priority_layer`], implemented\n- BUILD-DECISION-LIST rule-list compiler: [`compile_rules`], [`Rule`], [`Comparison`], [`Relation`], implemented\n- BUILD-PIECEWISE piecewise-linear curves: [`curve`], implemented\n- BUILD-SOFT-STEP saturating soft steps: [`soft_step`], implemented\n- BUILD-SYMMETRIC symmetric-function compiler: [`compile_symmetric`], implemented\n- BUILD-TRUTH-TABLE truth-table compiler: [`compile_truth_table`], implemented\n- BUILD-RECIPE recipes: networks written by code: [`Recipe`], [`realize`], [`Arg`], [`LEAVES`], [`COMPOSITIONS`], [`RECIPE_DEPTH`], implemented\n\nEvery network built here but the soft step is exact: on its declared inputs it equals its rule\nat every point, in exact rationals (NB §3). The soft step is tanh, and is bounded instead."
   },
   "grow": {
    "stratum": "make",
@@ -230,19 +251,19 @@
   },
   "data": {
    "stratum": "make",
-   "doc": "`data`: rule tables with reference networks; observed tables with their ceiling and conflicts; teaching by counting, then compiling; every allowed parameter checked; relabelled and feature twins; aim, select, report split.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- DATA-RULE-TABLE rule tables with reference networks: [`from_rule`], [`from_rules`], implemented\n- DATA-OBSERVED-TABLE observed tables with their ceiling and conflicts: [`from_points`], [`Observed`], [`split_given`], [`SplitGiven`], implemented\n- DATA-COUNT-THEN-COMPILE teaching by counting, then compiling: [`ObservedFold`], [`Lookup`], implemented\n- DATA-EVERY-DRAW every allowed parameter checked: [`check_every_draw`], implemented\n- DATA-TWINS relabelled and feature twins: [`relabel_twin`], [`feature_twin`], implemented\n- DATA-SPLIT aim, select, report split: [`split`], implemented\n- DATA-TABLE-BYTES a table and its parts as ledger fields: [`Table::bytes`], [`Table::read`], [`Split::bytes`], [`Split::read`], [`Observed::bytes`], [`Observed::read`], [`SplitGiven::bytes`], [`SplitGiven::read`], implemented\n\nA table is the whole table of a rule (NB §4.1): every point of its domain, first input\nslowest, with the answer the **rule** gives there, computed from the rule and never from a\nnetwork. Beside it stands a reference network built by the compilers, so the ceiling is 100%\nby construction, and a test of the table is a test of the compiler.\n\n| | features | classes | rule | drawn |\n| --- | --- | --- | --- | --- |\n| D1 | x in 0..15 | no, yes | `x >= c` | `c = 4 + below(9)` |\n| D2 | x in 0..31 | no, yes | `x >= lo` and `x < hi + 1` | `lo = 4 + below(9)`, then `hi = lo + 3 + below(8)` |\n| D3 | a, b in 0..1 | no, yes | `a + b >= 1` and `a + b < 2` | nothing |\n| D4 | b0 … b5 in 0..1 | even, odd | the sum is odd | nothing |\n| D5 | fuel, load, dist in 0..7 | wait, refuel, deliver | `fuel < 2`: refuel; `load >= 1` and `fuel − dist >= 1`: deliver; `load >= 1`: refuel; else wait | nothing |\n| D6 | x1, x2 in 0..15 | no, yes | `x1 >= p` and `x2 >= q` and `x1 + 2 x2 < t` | `p = 1 + below(5)`, `q = 1 + below(5)`, `t = 24 + below(13)` |\n| D7 | ball, paddle in 0..9 | stay, left, right | `ball − paddle >= 1`: right; `ball − paddle < 0`: left; else stay | nothing |\n| D8 | x = i/64, i in 0..64 | (a curve) | piecewise linear through `(i/4, y_i)` | `y_i = (below(9) − 4)/2`, `i = 0 … 4` |\n\nThe rules use only the two basic comparisons, `>=` and `<`, the form a reading stores\n(NB §13.2), so `x ≤ hi` is written `x < hi + 1` and `a + b = 1` as `a + b ≥ 1` and `a + b < 2`.\nThe compiled networks are the same either way.\n\nEach drawn table reads its own stream, `data.D1`, `data.D2`, `data.D6` or `data.D8`, and draws\nits parameters in the order the table names them. The references are the weighted compiled\nrule list for D1 to D3 and D5 to D7; for D4 the parity network's hidden layer with the outputs\n`1 − parity` and `parity`; for D8 the curve through the five knots."
+   "doc": "`data`: rule tables with reference networks; observed tables with their ceiling and conflicts; teaching by counting, then compiling; every allowed parameter checked; relabelled and feature twins; aim, select, report split.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- DATA-RULE-TABLE rule tables with reference networks: [`from_rule`], [`from_rules`], [`Table`], [`Points`], [`NAMES`], implemented\n- DATA-OBSERVED-TABLE observed tables with their ceiling and conflicts: [`from_points`], [`Observed`], [`split_given`], [`SplitGiven`], implemented\n- DATA-COUNT-THEN-COMPILE teaching by counting, then compiling: [`ObservedFold`], [`Lookup`], implemented\n- DATA-EVERY-DRAW every allowed parameter checked: [`check_every_draw`], [`Draws`], implemented\n- DATA-TWINS relabelled and feature twins: [`relabel_twin`], [`feature_twin`], implemented\n- DATA-SPLIT aim, select, report split: [`split`], [`Split`], [`MINIMUM`], implemented\n- DATA-TABLE-BYTES a table and its parts as ledger fields: [`Table::bytes`], [`Table::read`], [`Split::bytes`], [`Split::read`], [`Observed::bytes`], [`Observed::read`], [`SplitGiven::bytes`], [`SplitGiven::read`], [`Table::digest`], [`Split::digest`], [`Observed::digest`], [`SplitGiven::digest`], implemented\n- DATA-NAIVE-BAYES multinomial naive Bayes, counted, then compiled to a network: [`NaiveBayesFold`], implemented\n\nA table is the whole table of a rule (NB §4.1): every point of its domain, first input\nslowest, with the answer the **rule** gives there, computed from the rule and never from a\nnetwork. Beside it stands a reference network built by the compilers, so the ceiling is 100%\nby construction, and a test of the table is a test of the compiler.\n\n| | features | classes | rule | drawn |\n| --- | --- | --- | --- | --- |\n| D1 | x in 0..15 | no, yes | `x >= c` | `c = 4 + below(9)` |\n| D2 | x in 0..31 | no, yes | `x >= lo` and `x < hi + 1` | `lo = 4 + below(9)`, then `hi = lo + 3 + below(8)` |\n| D3 | a, b in 0..1 | no, yes | `a + b >= 1` and `a + b < 2` | nothing |\n| D4 | b0 … b5 in 0..1 | even, odd | the sum is odd | nothing |\n| D5 | fuel, load, dist in 0..7 | wait, refuel, deliver | `fuel < 2`: refuel; `load >= 1` and `fuel − dist >= 1`: deliver; `load >= 1`: refuel; else wait | nothing |\n| D6 | x1, x2 in 0..15 | no, yes | `x1 >= p` and `x2 >= q` and `x1 + 2 x2 < t` | `p = 1 + below(5)`, `q = 1 + below(5)`, `t = 24 + below(13)` |\n| D7 | ball, paddle in 0..9 | stay, left, right | `ball − paddle >= 1`: right; `ball − paddle < 0`: left; else stay | nothing |\n| D8 | x = i/64, i in 0..64 | (a curve) | piecewise linear through `(i/4, y_i)` | `y_i = (below(9) − 4)/2`, `i = 0 … 4` |\n\nThe rules use only the two basic comparisons, `>=` and `<`, the form a reading stores\n(NB §13.2), so `x ≤ hi` is written `x < hi + 1` and `a + b = 1` as `a + b ≥ 1` and `a + b < 2`.\nThe compiled networks are the same either way.\n\nEach drawn table reads its own stream, `data.D1`, `data.D2`, `data.D6` or `data.D8`, and draws\nits parameters in the order the table names them. The references are the weighted compiled\nrule list for D1 to D3 and D5 to D7; for D4 the parity network's hidden layer with the outputs\n`1 − parity` and `parity`; for D8 the curve through the five knots."
   },
   "fault": {
    "stratum": "make",
-   "doc": "`fault`: the four planted faults; invisibility check.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- FAULT-VARAM the four planted faults: [`plant`], implemented\n- FAULT-INVISIBLE invisibility check: [`is_invisible`], implemented\n\nThe four faults are those of Varam, Aminosharieh Najafi and Atienza (2026), as operations on\nthe weights (NB P2):\n\n| Fault | Operation | Kind |\n| --- | --- | --- |\n| hot unit | one first-layer unit's weights and bias multiplied by [`HOT`] = 20 | visible |\n| output bias | [`SHIFT`] = 3 added to one output bias | visible |\n| swapped outputs | two rows of the last layer, weights and bias, exchanged | invisible |\n| mirrored inputs | two columns of the first layer exchanged | invisible |\n\nPlanting a fault is exact and renames nothing; exchanging the same two rows or columns again\nrestores the network."
+   "doc": "`fault`: the four planted faults; invisibility check.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- FAULT-VARAM the four planted faults: [`plant`], [`Fault`], [`Kind`], [`HOT`], [`SHIFT`], implemented\n- FAULT-INVISIBLE invisibility check: [`is_invisible`], [`Kind::invisible`], implemented\n\nThe four faults are those of Varam, Aminosharieh Najafi and Atienza (2026), as operations on\nthe weights (NB P2):\n\n| Fault | Operation | Kind |\n| --- | --- | --- |\n| hot unit | one first-layer unit's weights and bias multiplied by [`HOT`] = 20 | visible |\n| output bias | [`SHIFT`] = 3 added to one output bias | visible |\n| swapped outputs | two rows of the last layer, weights and bias, exchanged | invisible |\n| mirrored inputs | two columns of the first layer exchanged | invisible |\n\nPlanting a fault is exact and renames nothing; exchanging the same two rows or columns again\nrestores the network."
   },
   "bound": {
    "stratum": "know",
-   "doc": "`bound`: interval propagation; linear relaxation, back-substituted; complete bound by branch and bound; decision safety under rounding; unit status: dead, active, unstable.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- BOUND-INTERVAL interval propagation: [`interval`], [`interval_layers`], implemented\n- BOUND-LINEAR-RELAXATION linear relaxation, back-substituted: [`linear`], [`linear_layers`], implemented\n- BOUND-BRANCH-AND-BOUND complete bound by branch and bound: [`complete`], [`query`], [`verify`], [`Certificate`], implemented\n- BOUND-SAFE-DECISION decision safety under rounding: [`decision_safe`], implemented\n- BOUND-UNIT-STATUS unit status: dead, active, unstable: [`unit_status`], [`Status`], implemented\n\nBounds on a box: one `(lo, hi)` for each input, `lo ≤ hi`. The propagation is in exact\nrationals, so it rounds nothing and is sound by construction: a unit's bounds are its bias\nplus, for each input, the weight times the end of that input's range its sign picks. relu maps\nthe ends exactly. tanh, which exact arithmetic refuses, is refused."
+   "doc": "`bound`: interval propagation; linear relaxation, back-substituted; complete bound by branch and bound; decision safety under rounding; unit status: dead, active, unstable.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- BOUND-INTERVAL interval propagation: [`interval`], [`interval_layers`], [`Range`], implemented\n- BOUND-LINEAR-RELAXATION linear relaxation, back-substituted: [`linear`], [`linear_layers`], implemented\n- BOUND-BRANCH-AND-BOUND complete bound by branch and bound: [`complete`], [`query`], [`verify`], [`Certificate`], [`Objective`], [`Node`], [`Answer`], implemented\n- BOUND-SAFE-DECISION decision safety under rounding: [`decision_safe`], implemented\n- BOUND-UNIT-STATUS unit status: dead, active, unstable: [`unit_status`], [`Status`], implemented\n\nBounds on a box: one `(lo, hi)` for each input, `lo ≤ hi`. The propagation is in exact\nrationals, so it rounds nothing and is sound by construction: a unit's bounds are its bias\nplus, for each input, the weight times the end of that input's range its sign picks. relu maps\nthe ends exactly. tanh, which exact arithmetic refuses, is refused."
   },
   "read": {
    "stratum": "know",
-   "doc": "`read`: the form of a reading; grader: agreement and size; structure reader; position reader (the control); general reader.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- READ-DECISION-LIST the form of a reading: [`RuleList`], implemented\n- READ-GRADE grader: agreement and size: [`grade`], implemented\n- READ-STRUCTURE structure reader: [`by_structure`], implemented\n- READ-POSITION position reader (the control): [`by_position`], implemented\n- READ-GENERAL general reader: [`general`], [`GENERAL_CAP`], implemented\n\nA reading is a first-match rule list (NB §13.2), written as text:\n\n```text\nif x0 < 2: 1\nelif x1 >= 1 and x0 - x2 >= 1: 2\nelif x1 >= 1: 1\nelse: 0\n```\n\nA reading is data that the grader interprets. It is never run as code."
+   "doc": "`read`: the form of a reading; grader: agreement and size; structure reader; position reader (the control); general reader.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- READ-DECISION-LIST the form of a reading: [`RuleList`], implemented\n- READ-GRADE grader: agreement and size: [`grade`], implemented\n- READ-STRUCTURE structure reader: [`by_structure`], [`MATCHINGS`], implemented\n- READ-POSITION position reader (the control): [`by_position`], implemented\n- READ-GENERAL general reader: [`general`], [`GENERAL_CAP`], [`Smallest`], [`DIRECTIONS`], implemented\n\nA reading is a first-match rule list (NB §13.2), written as text:\n\n```text\nif x0 < 2: 1\nelif x1 >= 1 and x0 - x2 >= 1: 2\nelif x1 >= 1: 1\nelse: 0\n```\n\nA reading is data that the grader interprets. It is never run as code."
   },
   "shrink": {
    "stratum": "know",
@@ -250,23 +271,27 @@
   },
   "oracle": {
    "stratum": "measure",
-   "doc": "`oracle`: budget; free gates; evaluate, keeps, report; fresh batches with replacement; two modes, exact re-score.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- ORACLE-BUDGET budget: [`Budget`], implemented\n- ORACLE-FREE-GATES free gates: [`Aim::evaluate`] (refusals), implemented\n- ORACLE-HOST evaluate, keeps, report: [`Aim::evaluate`], [`Host::offer`], [`Host::score`], [`Ticket`], [`Host::keeps`], [`Host::report`], [`Host::record`], implemented\n- ORACLE-BATCH fresh batches with replacement: [`Batch`], implemented\n- ORACLE-RESCORE two modes, exact re-score: [`rescore_exact`], implemented\n- ORACLE-RUN-BYTES an arm's run as ledger fields: [`Run::bytes`], [`Run::read`], implemented\n\nThe host holds a table's three parts (NB §1.5, §11). The programmer holds only an [`Aim`],\nwhich borrows the host: through it a candidate is scored on the aim part, at most `B` times.\nThe host alone reads the select part, to keep a candidate or not, and the report part is read\nonce. **The separations are kept by the types**: nothing reachable from an [`Aim`] reads the\nselect or the report part.\n\n[`Aim::evaluate`] works in this order:\n1. **Gates.** The four validity gates run first, with the table's inputs, the reference's\n   outputs and, unless the host was given another limit, the reference's parameter count as\n   the size limit. A candidate that fails them is answered with the gates it fails and **costs\n   no call** (NB §7.3, §11.1).\n2. **Budget.** The call after the `B`th is refused with `BudgetSpent`.\n3. **Score.** On the whole aim part, or on a fresh batch of `n` points drawn **with\n   replacement** from it, each `below(|aim|)` on the stream `oracle.batch`, one counter running\n   through the host's calls. A refused call draws nothing. A batch score counts repeats. A call\n   past the gates and the budget is counted, even when its score cannot be computed.\n\n[`Aim::evaluate`] is [`Host::offer`], which decides steps 1 and 2, counts the call and draws its\nbatch, then [`Host::score`], which takes step 3 and changes nothing. Offered calls may be scored\nin any order, or at once, and answer as the same calls made one by one."
+   "doc": "`oracle`: budget; free gates; evaluate, keeps, report; fresh batches with replacement; two modes, exact re-score.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- ORACLE-BUDGET budget: [`Budget`], implemented\n- ORACLE-FREE-GATES free gates: [`Aim::evaluate`] (refusals), implemented\n- ORACLE-HOST evaluate, keeps, report: [`Aim::evaluate`], [`Host::offer`], [`Host::score`], [`Ticket`], [`Host::keeps`], [`Host::report`], [`Host::record`], [`Host`], [`Aim`], [`Run`], implemented\n- ORACLE-BATCH fresh batches with replacement: [`Batch`], [`Batch::draw`], implemented\n- ORACLE-RESCORE two modes, exact re-score: [`rescore_exact`], implemented\n- ORACLE-RUN-BYTES an arm's run as ledger fields: [`Run::bytes`], [`Run::read`], [`Run::digest`], implemented\n\nThe host holds a table's three parts (NB §1.5, §11). The programmer holds only an [`Aim`],\nwhich borrows the host: through it a candidate is scored on the aim part, at most `B` times.\nThe host alone reads the select part, to keep a candidate or not, and the report part is read\nonce. **The separations are kept by the types**: nothing reachable from an [`Aim`] reads the\nselect or the report part.\n\n[`Aim::evaluate`] works in this order:\n1. **Gates.** The four validity gates run first, with the table's inputs, the reference's\n   outputs and, unless the host was given another limit, the reference's parameter count as\n   the size limit. A candidate that fails them is answered with the gates it fails and **costs\n   no call** (NB §7.3, §11.1).\n2. **Budget.** The call after the `B`th is refused with `BudgetSpent`.\n3. **Score.** On the whole aim part, or on a fresh batch of `n` points drawn **with\n   replacement** from it, each `below(|aim|)` on the stream `oracle.batch`, one counter running\n   through the host's calls. A refused call draws nothing. A batch score counts repeats. A call\n   past the gates and the budget is counted, even when its score cannot be computed.\n\n[`Aim::evaluate`] is [`Host::offer`], which decides steps 1 and 2, counts the call and draws its\nbatch, then [`Host::score`], which takes step 3 and changes nothing. Offered calls may be scored\nin any order, or at once, and answer as the same calls made one by one."
   },
   "stat": {
    "stratum": "measure",
-   "doc": "`stat`: standard error and paired SE; false gain from choosing; offer and choice; width against depth; four gains; success rules fixed before a run; coverage and risk of a classifier that may abstain; the lean of a classifier that may abstain, and answers that never came.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- STAT-STANDARD-ERROR standard error and paired SE: [`se`], [`se_paired`], [`se_variance`], [`se_paired_variance`], implemented\n- STAT-OPTIMIZERS-CURSE false gain from choosing: [`selection_gain`], implemented\n- STAT-OFFER offer and choice: [`offer`], [`random_pick`], [`random_pick_cases`], implemented\n- STAT-WIDTH-DEPTH width against depth: [`width`], [`depth`], implemented\n- STAT-GAINS four gains: [`gains`], [`Gains`], implemented\n- STAT-PREREGISTERED success rules fixed before a run: [`SuccessRule`], [`judge`], [`Evidence`], [`Verdict`], [`above`], implemented\n- STAT-SELECTIVE coverage and risk of a classifier that may abstain: [`selective`], [`Selective`], [`SelectiveFold`], [`selective_paired`], [`SelectivePairedFold`], implemented\n- STAT-SELECTIVE-LEAN the lean of a classifier that may abstain, and answers that never came: [`selective_lean`], [`SelectiveLean`], [`SelectiveLeanFold`], [`selective_lean_paired`], [`SelectiveLeanPaired`], [`PairOrder`], [`Reply`], [`reply`], implemented\n\nThe laws of NB §8, in exact arithmetic wherever the law is rational. The probabilities of\noffer, choice, width and depth are exact, and so are the squares of the standard errors; a\nstandard error itself is a square root, and is a float. The false gain from choosing is\nmeasured by simulation on the stream `stat.selection`, and the gain it measures is exact. The\nfour gains of a run are read from the host's record of it, and are exact."
+   "doc": "`stat`: standard error and paired SE; false gain from choosing; offer and choice; width against depth; four gains; success rules fixed before a run; coverage and risk of a classifier that may abstain; the lean of a classifier that may abstain, and answers that never came; the two-way analysis of variance; the permutation test.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- STAT-STANDARD-ERROR standard error and paired SE: [`se`], [`se_paired`], [`se_variance`], [`se_paired_variance`], implemented\n- STAT-OPTIMIZERS-CURSE false gain from choosing: [`selection_gain`], implemented\n- STAT-OFFER offer and choice: [`offer`], [`random_pick`], [`random_pick_cases`], implemented\n- STAT-WIDTH-DEPTH width against depth: [`width`], [`depth`], implemented\n- STAT-GAINS four gains: [`gains`], [`Gains`], implemented\n- STAT-PREREGISTERED success rules fixed before a run: [`SuccessRule`], [`judge`], [`Evidence`], [`Verdict`], [`above`], [`Bits`], [`TAGS`], [`CONDITIONS`], implemented\n- STAT-SELECTIVE coverage and risk of a classifier that may abstain: [`selective`], [`Selective`], [`SelectiveFold`], [`selective_paired`], [`SelectivePairedFold`], implemented\n- STAT-SELECTIVE-LEAN the lean of a classifier that may abstain, and answers that never came: [`selective_lean`], [`SelectiveLean`], [`SelectiveLeanFold`], [`selective_lean_paired`], [`SelectiveLeanPaired`], [`PairOrder`], [`Reply`], [`reply`], implemented\n- STAT-TWO-WAY-ANOVA the two-way analysis of variance, one value a cell: [`two_way`], [`TwoWay`], [`TwoWayFold`], implemented\n- STAT-PERMUTATION-TEST the permutation test within blocks, dealt and judged without a call: [`Permutations`], [`PValue`], implemented\n\nThe laws of NB §8, in exact arithmetic wherever the law is rational. The probabilities of\noffer, choice, width and depth are exact, and so are the squares of the standard errors; a\nstandard error itself is a square root, and is a float. The false gain from choosing is\nmeasured by simulation on the stream `stat.selection`, and the gain it measures is exact. The\nfour gains of a run are read from the host's record of it, and are exact.\n\nTwo more measure how a score depends on what was varied. Fisher's (1925) two-way analysis of\nvariance splits a table's variation, rows such as seeds by columns such as arms, into the part\nthat follows the rows, the part that follows the columns and the remainder, exactly. A\npermutation test within blocks judges whether a statistic is larger than its arrangements\ngive by chance, with Phipson and Smyth's (2010) p-value: the crate deals the arrangements and\njudges, and the caller, who computes the statistic, is never called."
+  },
+  "rank": {
+   "stratum": "measure",
+   "doc": "`rank`: documents scored against a query by BM25, from the counts of a collection.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- RANK-BM25 BM25 relevance in fixed point, from a collection folded by its counts: [`Collection`], implemented\n\n**Documents arrive as term indices.** A document is the indices of its terms, in any order,\neach once for each time it occurs. Which words are terms, which are stop words left out, and\nhow a word finds its index (a place in a `Vocabulary`, a hashed slot, a stem) is the caller's\n(`ground::lex`); nothing language-specific is here.\n\n**The collection is a fold.** [`Collection`] keeps what BM25 reads of a collection and nothing\nelse: the number of documents `N`, their summed length `L` (so the average length is `L / N`),\nand for each term the number of documents `n` that contain it. Its memory is in the distinct\nterms. Folds add and merge: the empty collection is merge's identity, merging commutes and\nassociates, and adding a document is merging a collection of that one document, so any order\nof the same documents gives the same collection.\n\n**The score** is BM25 as Robertson & Zaragoza (2009) give it, their equation 3.15 with the\nweight of equation 3.3, summed over the query's terms: for a term of `tf` occurrences in a\ndocument of length `dl`,\n\n```text\nw = log((N − n + 0.5) / (n + 0.5)) · tf / (k1·((1 − b) + b·dl/avdl) + tf),   avdl = L / N\n```\n\nA term repeated in the query counts again (their §3.5.1). The logarithm is in base 2, and each\nterm's weight is taken at `2^f` and floored, so a score is a whole number: see\n[`Collection::bm25`] for what that floor keeps."
   },
   "ledger": {
    "stratum": "measure",
-   "doc": "`ledger`: append-only chained record; replay to identical bytes.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LEDGER-HASH-CHAIN append-only chained record: [`Ledger::append`], [`Chain`], [`Record`], [`sha256`], [`first_break`], implemented\n- LEDGER-REPLAY replay to identical bytes: [`replay`], [`Session`], [`Session::offer`], [`Session::commit`], implemented\n\n**Bytes.** A record is its fields in a fixed order, each written `<name> SP <byte length> LF\n<value> LF`, so a value may hold any bytes, newlines included. The order is `kind`, `prev`,\n`streams`, then the kind's `in.*` and `out.*` fields in the order the kind declares them.\n`prev` is the lowercase hex [`sha256`] of the record before, and 64 zeros for the first; the\nhead is the hash of the last record. A ledger ends with a record of kind `end` whose\n`out.records` counts the records before it, so a cut ledger is not a valid one.\n\n**Values.** A whole number in decimal; a fraction `p/q` in lowest terms, the sign on `p`; a\nnetwork as its grammar text; gate names joined by commas; an absent value or an empty list\nas `-`; an answer verbatim; streams as `name@before..after` for each stream drawn, joined by\ncommas, or `-`.\n\n**A session** records an oracle session (NB §11) and [`replay`] recomputes it from the\nheader's seed and settings and the recorded answers: every byte but the answers is derived\nagain, and the first field that differs is reported. A session may be driven by offers whose\nanswers are committed in any order: its records are chained in offer order, so its ledger is\nthe one the same answers give one by one."
+   "doc": "`ledger`: append-only chained record; replay to identical bytes.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LEDGER-HASH-CHAIN append-only chained record: [`Ledger::append`], [`Chain`], [`Record`], [`sha256`], [`first_break`], [`Ledger`], [`field`], [`fields`], [`hex`], [`ZERO`], implemented\n- LEDGER-REPLAY replay to identical bytes: [`replay`], [`Session`], [`Session::offer`], [`Session::commit`], [`Evaluated`], [`Declared`], [`Divergence`], implemented\n\n**Bytes.** A record is its fields in a fixed order, each written `<name> SP <byte length> LF\n<value> LF`, so a value may hold any bytes, newlines included. The order is `kind`, `prev`,\n`streams`, then the kind's `in.*` and `out.*` fields in the order the kind declares them.\n`prev` is the lowercase hex [`sha256`] of the record before, and 64 zeros for the first; the\nhead is the hash of the last record. A ledger ends with a record of kind `end` whose\n`out.records` counts the records before it, so a cut ledger is not a valid one.\n\n**Values.** A whole number in decimal; a fraction `p/q` in lowest terms, the sign on `p`; a\nnetwork as its grammar text; gate names joined by commas; an absent value or an empty list\nas `-`; an answer verbatim; streams as `name@before..after` for each stream drawn, joined by\ncommas, or `-`.\n\n**A session** records an oracle session (NB §11) and [`replay`] recomputes it from the\nheader's seed and settings and the recorded answers: every byte but the answers is derived\nagain, and the first field that differs is reported. A session may be driven by offers whose\nanswers are committed in any order: its records are chained in offer order, so its ledger is\nthe one the same answers give one by one."
   },
   "arm": {
    "stratum": "search",
-   "doc": "`arm`: no edit; reference repair; placebo; random search under a budget; majority floor; trained arm (optional).\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- ARM-NO-EDIT no edit: [`no_edit`], implemented\n- ARM-REFERENCE reference repair: [`reference`], implemented\n- ARM-PLACEBO placebo: [`placebo`], implemented\n- ARM-RANDOM-SEARCH random search under a budget: [`random_search`], implemented\n- ARM-MAJORITY majority floor: [`majority`], implemented\n- ARM-TRAINED trained arm (optional): `trained`, behind the feature `trained`, implemented\n\nThe arms of NB §12 need no model. Each takes the host and the network it starts from, and\nreturns the host's [`Run`] of it: the host's one reading of the report part.\n\n**A random edit of size `k`** picks `k` distinct weights and sets each to another value that\nalready occurs in the network, so it changes exactly `k` weights and uses only the network's\nown numbers. Weight by weight, it draws the position, by a step of Fisher–Yates from the front\nover the weights in the one order, and then the value, uniformly among the network's distinct\nvalues other than the current one, in ascending order."
+   "doc": "`arm`: no edit; reference repair; placebo; random search under a budget; majority floor; trained arm (optional).\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- ARM-NO-EDIT no edit: [`no_edit`], implemented\n- ARM-REFERENCE reference repair: [`reference()`], implemented\n- ARM-PLACEBO placebo: [`placebo`], implemented\n- ARM-RANDOM-SEARCH random search under a budget: [`random_search`], [`MISSES`], implemented\n- ARM-MAJORITY majority floor: [`majority`], implemented\n- ARM-TRAINED trained arm (optional): `trained`, behind the feature `trained`, implemented\n\nThe arms of NB §12 need no model. Each takes the host and the network it starts from, and\nreturns the host's [`Run`] of it: the host's one reading of the report part.\n\n**A random edit of size `k`** picks `k` distinct weights and sets each to another value that\nalready occurs in the network, so it changes exactly `k` weights and uses only the network's\nown numbers. Weight by weight, it draws the position, by a step of Fisher–Yates from the front\nover the weights in the one order, and then the value, uniformly among the network's distinct\nvalues other than the current one, in ascending order."
   },
   "repair": {
    "stratum": "search",
-   "doc": "`repair`: visible faults by structure; invisible faults by class enumeration; repair guided by a reading.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- REPAIR-VISIBLE visible faults by structure: [`visible`], implemented\n- REPAIR-INVISIBLE invisible faults by class enumeration: [`invisible`], [`invisible_candidates`], implemented\n- REPAIR-BY-READING repair guided by a reading: [`from_reading`], implemented\n\nThree repairs that need no model. Each takes the faulty network, the specification as a\n[`RuleList`] and the domain it holds on, and is judged by one rule: **a repair agrees with the\nspecification at every point of the domain**. Each answers:\n- `Some((net, None))` when the network already agrees: it is returned unchanged, with no move;\n- `Some((repaired, Some(move)))` when it repairs, with the [`Move`] it made;\n- `None` when it cannot repair."
+   "doc": "`repair`: visible faults by structure; invisible faults by class enumeration; repair guided by a reading.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- REPAIR-VISIBLE visible faults by structure: [`visible`], [`Repair`], [`Move`], implemented\n- REPAIR-INVISIBLE invisible faults by class enumeration: [`invisible`], [`invisible_candidates`], [`RENAMINGS`], implemented\n- REPAIR-BY-READING repair guided by a reading: [`from_reading`], implemented\n- REPAIR-PERCEPTRON the perceptron, as edits from any one-layer linear network: [`perceptron`], [`averaged_perceptron`], [`Learned`], [`Mistake`], implemented\n- REPAIR-WINNOW Winnow, its weights exact, as a two-output network: [`winnow`], [`Winnow`], implemented\n\nThree repairs that need no model. Each takes the faulty network, the specification as a\n[`RuleList`] and the domain it holds on, and is judged by one rule: **a repair agrees with the\nspecification at every point of the domain**. Each answers:\n- `Some((net, None))` when the network already agrees: it is returned unchanged, with no move;\n- `Some((repaired, Some(move)))` when it repairs, with the [`Move`] it made;\n- `None` when it cannot repair.\n\nTwo repairs learn from labelled points instead, one mistake at a time: the perceptron, as\nCollins (2002) gives it, from any one-layer linear network, such as the one naive Bayes\ncompiles; and Winnow, as Littlestone (1988) gives it, on inputs of 0 and 1. Each gives the\nnetwork it ends with, the edit from where it began, and every mistake it made ([`Learned`])."
   },
   "choose": {
    "stratum": "search",
@@ -274,15 +299,15 @@
   },
   "task": {
    "stratum": "host",
-   "doc": "`task`: problems P1-P6 as typed values.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- TASK-PROBLEMS problems P1-P6 as typed values: [`Task`], implemented\n\nA task holds a table and what the problem gives (NB §5). [`Task::view`] is all the\nprogrammer is shown, and [`Task::score`] judges an answer on the host, exactly. Each of the\nsix kinds has its own view, its own score and the sets of means it allows and forbids."
+   "doc": "`task`: problems P1-P6 as typed values.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- TASK-PROBLEMS problems P1-P6 as typed values: [`Task`], [`Kind`], [`Reply`], [`Verdict`], implemented\n\nA task holds a table and what the problem gives (NB §5). [`Task::view`] is all the\nprogrammer is shown, and [`Task::score`] judges an answer on the host, exactly. Each of the\nsix kinds has its own view, its own score and the sets of means it allows and forbids."
   },
   "protocol": {
    "stratum": "host",
-   "doc": "`protocol`: arms x controls x repeats.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- PROTOCOL-RUN arms x controls x repeats: [`plan`], [`Plan`], [`judge`], [`order`], [`replay`], implemented\n\nA run calls each arm once in every repeat, in a counterbalanced order, and records where\neach call sat. A read task's call is a triple: the network, a symmetric copy of it, and its\nrelabelled twin. A served programmer need not repeat itself: its answer may depend on how many\ncalls its server answered before, which no seed controls. So the order is balanced, each\ncall's position is recorded, and the calls answered before the run are declared. After the\nlast call comes one report pass, where every answer is scored and judged by the success\nrule fixed before the run (`measure::stat::judge`). A run is its [`plan`], each call a\n[`socket::Session`] the caller drives, in any order or at once, then [`judge`]."
+   "doc": "`protocol`: arms x controls x repeats.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- PROTOCOL-RUN arms x controls x repeats: [`plan`], [`Plan`], [`judge`], [`order`], [`replay`], [`Record`], [`Call`], [`Planned`], [`Judgement`], [`Replay`], implemented\n\nA run calls each arm once in every repeat, in a counterbalanced order, and records where\neach call sat. A read task's call is a triple: the network, a symmetric copy of it, and its\nrelabelled twin. A served programmer need not repeat itself: its answer may depend on how many\ncalls its server answered before, which no seed controls. So the order is balanced, each\ncall's position is recorded, and the calls answered before the run are declared. After the\nlast call comes one report pass, where every answer is scored and judged by the success\nrule fixed before the run (`measure::stat::judge`). A run is its [`plan`], each call a\n[`socket::Session`] the caller drives, in any order or at once, then [`judge`]."
   },
   "socket": {
    "stratum": "host",
-   "doc": "`socket`: the programmer interface; zero-feedback programmer (B = 0); budgeted programmer (B > 0); recipe programmer; reader programmer with controls; healthy-network control.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SOCKET-PROGRAMMER the programmer interface: [`Session`], [`Setting`], [`Answer`], [`Outcome`], implemented\n- SOCKET-ZERO-FEEDBACK zero-feedback programmer (B = 0): [`Setting::Once`], implemented\n- SOCKET-BUDGETED budgeted programmer (B > 0): [`Setting::Budgeted`], implemented\n- SOCKET-RECIPE recipe programmer: [`Setting::Recipe`], implemented\n- SOCKET-READER reader programmer with controls: [`Reader`], [`Readings`], implemented\n- SOCKET-HEALTHY healthy-network control: [`Setting::Healthy`], implemented\n\nThe programmer is whoever answers: code, a person, or a model behind a server. fastwsp is the\nhost. A socket fixes the setting, not the programmer: it shows the task's view, takes the\ncandidates the programmer sends at the setting's budget, takes one answer, and scores it on\nthe host.\n\nThe caller drives each socket, and fastwsp never calls out: a [`Session`] in its [`Setting`],\nor a [`Reader`]. The caller shows the view to its programmer, offers the candidates it sends\nand scores them in any order or at once, then submits the answer and gets the outcome."
+   "doc": "`socket`: the programmer interface; zero-feedback programmer (B = 0); budgeted programmer (B > 0); recipe programmer; reader programmer with controls; healthy-network control.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SOCKET-PROGRAMMER the programmer interface: [`Session`], [`Setting`], [`Answer`], [`Outcome`], implemented\n- SOCKET-ZERO-FEEDBACK zero-feedback programmer (B = 0): [`Setting::Once`], implemented\n- SOCKET-BUDGETED budgeted programmer (B > 0): [`Setting::Budgeted`], implemented\n- SOCKET-RECIPE recipe programmer: [`Setting::Recipe`], implemented\n- SOCKET-READER reader programmer with controls: [`Reader`], [`Readings`], [`READER_NETWORKS`], implemented\n- SOCKET-HEALTHY healthy-network control: [`Setting::Healthy`], implemented\n\nThe programmer is whoever answers: code, a person, or a model behind a server. fastwsp is the\nhost. A socket fixes the setting, not the programmer: it shows the task's view, takes the\ncandidates the programmer sends at the setting's budget, takes one answer, and scores it on\nthe host.\n\nThe caller drives each socket, and fastwsp never calls out: a [`Session`] in its [`Setting`],\nor a [`Reader`]. The caller shows the view to its programmer, offers the candidates it sends\nand scores them in any order or at once, then submits the answer and gets the outcome."
   }
  },
  "works": [
@@ -507,6 +532,25 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Dantzig, G. B.",
+   "people": [
+    {
+     "family": "Dantzig",
+     "given": "G. B."
+    }
+   ],
+   "year": 1951,
+   "when": null,
+   "title": "Maximization of a linear function of variables subject to linear inequalities",
+   "link": null,
+   "note": "Chapter XXI of Koopmans (ed.), Activity Analysis of Production and Allocation, Cowles Commission Monograph 13, John Wiley & Sons, 339–347. The simplex method. Credited in `LP-SIMPLEX`, extended: solved on the dual in exact rationals, every answer, optimal, unbounded or infeasible, given with its certificate.",
+   "credited": [
+    "LP-SIMPLEX"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Anderson, R. L.",
    "people": [
     {
@@ -521,6 +565,25 @@
    "note": "Journal of the American Statistical Association, 48(264), 789–798. Credited in `ARM-RANDOM-SEARCH`.",
    "credited": [
     "ARM-RANDOM-SEARCH"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Scott, W. A.",
+   "people": [
+    {
+     "family": "Scott",
+     "given": "W. A."
+    }
+   ],
+   "year": 1955,
+   "when": null,
+   "title": "Reliability of content analysis: The case of nominal scale coding",
+   "link": "https://doi.org/10.1086/266577",
+   "note": "Public Opinion Quarterly, 19(3), 321–325. The index pi: two coders' agreement beyond chance, the agreement expected by chance taken from one distribution of the categories for both coders, their labels pooled. Credited in `STAT-SCOTT-PI`, extended: the index alone, exact, with no standard error or test. Not yet checked against the published paper: credited from Artstein & Poesio's account of it (2008, §2.4), which quotes it (pp. 322–323).",
+   "credited": [
+    "STAT-SCOTT-PI"
    ]
   },
   {
@@ -584,6 +647,25 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Cohen, J.",
+   "people": [
+    {
+     "family": "Cohen",
+     "given": "J."
+    }
+   ],
+   "year": 1960,
+   "when": null,
+   "title": "A coefficient of agreement for nominal scales",
+   "link": "https://doi.org/10.1177/001316446002000104",
+   "note": "Educational and Psychological Measurement, 20(1), 37–46. The coefficient kappa: two coders' agreement beyond chance, the agreement expected by chance taken from each coder's own distribution of the categories. Credited in `STAT-COHEN-KAPPA`, extended: the coefficient alone, exact, with no standard error or test. Not yet checked against the published paper: credited from Artstein & Poesio's account of it (2008, §2.4).",
+   "credited": [
+    "STAT-COHEN-KAPPA"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Land, A. H., & Doig, A. G.",
    "people": [
     {
@@ -607,6 +689,25 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Dantzig, G. B.",
+   "people": [
+    {
+     "family": "Dantzig",
+     "given": "G. B."
+    }
+   ],
+   "year": 1963,
+   "when": null,
+   "title": "Linear Programming and Extensions",
+   "link": "http://www.rand.org/pubs/reports/R366.html",
+   "note": "RAND Corporation, R-366-PR. The simplex method in two phases (§5-2), and a program and its dual, either of which may be infeasible, and both (§6-3). Credited in `LP-SIMPLEX`.",
+   "credited": [
+    "LP-SIMPLEX"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Moore, R. E.",
    "people": [
     {
@@ -622,6 +723,25 @@
    "credited": [
     "NUM-INTERVAL",
     "BOUND-INTERVAL"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Lovins, J. B.",
+   "people": [
+    {
+     "family": "Lovins",
+     "given": "J. B."
+    }
+   ],
+   "year": 1968,
+   "when": null,
+   "title": "Development of a stemming algorithm",
+   "link": "https://aclanthology.org/www.mt-archive.info/MT-1968-Lovins.pdf",
+   "note": "Mechanical Translation and Computational Linguistics, 11(1–2), 22–31. The first stemmer for English published as an algorithm: a list of endings, each removed under a condition, the longest that applies first. Credited in `LEX-PORTER`.",
+   "credited": [
+    "LEX-PORTER"
    ]
   },
   {
@@ -665,6 +785,67 @@
    "credited": [
     "STAT-SELECTIVE",
     "STAT-SELECTIVE-LEAN"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Majithia, J. C., & Levan, D.",
+   "people": [
+    {
+     "family": "Majithia",
+     "given": "J. C."
+    },
+    {
+     "family": "Levan",
+     "given": "D."
+    }
+   ],
+   "year": 1973,
+   "when": null,
+   "title": "A note on base-2 logarithm computations",
+   "link": "https://doi.org/10.1109/PROC.1973.9318",
+   "note": "Proceedings of the IEEE, 61(10), 1519–1520. Compares techniques then proposed for the binary logarithm with an iterative method of a fixed number of iterations. Credited in `NUM-LOG2-FIXED`, extended: each iteration squares a 62-bit fixed-point value and is truncated, so the result is never above the floor and at most one unit below it.",
+   "credited": [
+    "NUM-LOG2-FIXED"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Bland, R. G.",
+   "people": [
+    {
+     "family": "Bland",
+     "given": "R. G."
+    }
+   ],
+   "year": 1977,
+   "when": null,
+   "title": "New finite pivoting rules for the simplex method",
+   "link": "https://doi.org/10.1287/moor.2.2.103",
+   "note": "Mathematics of Operations Research, 2(2), 103–107. Rule I: the entering variable is the first whose reduced cost is negative, and among the rows tied for leaving, the one whose basic variable has the least index; under it the simplex method cannot cycle. Credited in `LP-SIMPLEX`.",
+   "credited": [
+    "LP-SIMPLEX"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Porter, M. F.",
+   "people": [
+    {
+     "family": "Porter",
+     "given": "M. F."
+    }
+   ],
+   "year": 1980,
+   "when": null,
+   "title": "An algorithm for suffix stripping",
+   "link": "https://doi.org/10.1108/eb046814",
+   "note": "Program, 14(3), 130–137. Suffix rules in steps, each written `(condition) S1 -> S2` over the measure m of the stem, the longest matching suffix tried in each step. Credited in `LEX-PORTER`, extended: the rules, their alphabet and the shortest word stemmed are a value the caller hands in, in Porter's notation, and his English rules are one such value.",
+   "credited": [
+    "LEX-PORTER"
    ]
   },
   {
@@ -822,9 +1003,10 @@
    "when": null,
    "title": "The FNV hash",
    "link": "http://www.isthe.com/chongo/tech/comp/fnv/index.html",
-   "note": "Glenn Fowler and Phong Vo sent the idea as reviewer comments to the IEEE POSIX P1003.2 committee in 1991, and Landon Curt Noll improved it. FNV-1a names a stream. Credited in `SEED-STREAMS`.",
+   "note": "Glenn Fowler and Phong Vo sent the idea as reviewer comments to the IEEE POSIX P1003.2 committee in 1991, and Landon Curt Noll improved it. FNV-1a names a stream, and hashes a token to its slot and sign. Credited in `SEED-STREAMS` and `LEX-HASHING`.",
    "credited": [
-    "SEED-STREAMS"
+    "SEED-STREAMS",
+    "LEX-HASHING"
    ]
   },
   {
@@ -901,6 +1083,176 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Hearst, M. A.",
+   "people": [
+    {
+     "family": "Hearst",
+     "given": "M. A."
+    }
+   ],
+   "year": 1997,
+   "when": null,
+   "title": "TextTiling: Segmenting Text into Multi-paragraph Subtopic Passages",
+   "link": "https://aclanthology.org/J97-1003/",
+   "note": "Computational Linguistics, 23(1), 33–64. Block comparison of token-sequences by the cosine of term counts, depth scores of the valleys by climbing to the peaks on each side, average smoothing, and the cutoffs s̄ − σ and s̄ − σ/2. Credited in `LEX-TEXTTILING` and `LEX-TEXTTILING-DEPTH`, each extended: the cosine is exact in fixed point, and the cutoff is decided by comparing squares or given as a fixed depth, on any exact gap scores.",
+   "credited": [
+    "LEX-TEXTTILING",
+    "LEX-TEXTTILING-DEPTH"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Artstein, R., & Poesio, M.",
+   "people": [
+    {
+     "family": "Artstein",
+     "given": "R."
+    },
+    {
+     "family": "Poesio",
+     "given": "M."
+    }
+   ],
+   "year": 2008,
+   "when": null,
+   "title": "Inter-coder agreement for computational linguistics",
+   "link": "https://doi.org/10.1162/coli.07-034-R2",
+   "note": "Computational Linguistics, 34(4), 555–596. The account of Cohen's kappa and Scott's pi that their two credits rest on (§2.4), and its worked example (§2.7, Tables 4 and 5), which the crate, Python and JavaScript give exactly: kappa 121/151 and pi 2393/2993. Credited in `STAT-COHEN-KAPPA` and `STAT-SCOTT-PI`.",
+   "credited": [
+    "STAT-COHEN-KAPPA",
+    "STAT-SCOTT-PI"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Robertson, S., & Zaragoza, H.",
+   "people": [
+    {
+     "family": "Robertson",
+     "given": "S."
+    },
+    {
+     "family": "Zaragoza",
+     "given": "H."
+    }
+   ],
+   "year": 2009,
+   "when": null,
+   "title": "The Probabilistic Relevance Framework: BM25 and Beyond",
+   "link": "https://doi.org/10.1561/1500000019",
+   "note": "Foundations and Trends in Information Retrieval, 3(4), 333–389. BM25: the weight with no relevance information (eq. 3.3) and the saturated, length-normalised term frequency (eq. 3.12–3.15), summed over the query's terms. Credited in `RANK-BM25`, extended: the logarithm is in base 2 and each term's weight floored at 2^f, so a score lies within 3 units a query term below the real one; the collection is a fold.",
+   "credited": [
+    "RANK-BM25"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "McCallum, A., & Nigam, K.",
+   "people": [
+    {
+     "family": "McCallum",
+     "given": "A."
+    },
+    {
+     "family": "Nigam",
+     "given": "K."
+    }
+   ],
+   "year": 1998,
+   "when": null,
+   "title": "A Comparison of Event Models for Naive Bayes Text Classification",
+   "link": "https://www.cs.tufts.edu/~nr/cs257/archive/andrew-mccallum/event-models.pdf",
+   "note": "AAAI-98 Workshop on Learning for Text Categorization, 41–48. The multinomial event model: the class prior (eq. 4), the word estimate with the Laplacean prior (eq. 6), and the class of the largest posterior (eq. 7). Credited in `DATA-NAIVE-BAYES`, extended: labelled documents only, the logarithm in base 2 in fixed point, so a lead of 2(1 + n) decides the real posterior, and the model compiled into a one-layer network; the counts are a fold.",
+   "credited": [
+    "DATA-NAIVE-BAYES"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Collins, M.",
+   "people": [
+    {
+     "family": "Collins",
+     "given": "M."
+    }
+   ],
+   "year": 2002,
+   "when": null,
+   "title": "Discriminative Training Methods for Hidden Markov Models: Theory and Experiments with Perceptron Algorithms",
+   "link": "https://aclanthology.org/W02-1001/",
+   "note": "Proceedings of EMNLP 2002, 1–8. The perceptron of its Figure 2, the mistake bound of its Theorem 1 and the averaged parameters of its section 2.5. Credited in `REPAIR-PERCEPTRON`, extended: one feature block a class with a bias, a tie to the lowest class, and any one-layer network as the start, so the mistakes are an edit; the averaged parameters are an exact mean.",
+   "credited": [
+    "REPAIR-PERCEPTRON"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Littlestone, N.",
+   "people": [
+    {
+     "family": "Littlestone",
+     "given": "N."
+    }
+   ],
+   "year": 1988,
+   "when": null,
+   "title": "Learning Quickly When Irrelevant Attributes Abound: A New Linear-threshold Algorithm",
+   "link": "https://doi.org/10.1007/BF00116827",
+   "note": "Machine Learning, 2, 285–318. WINNOW1 and WINNOW2 and their mistake bounds (Theorems 7 and 9). Credited in `REPAIR-WINNOW`, extended: a sum equal to θ chooses 0, the weights are exact, and the learner is given as a two-output network.",
+   "credited": [
+    "REPAIR-WINNOW"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Fisher, R. A.",
+   "people": [
+    {
+     "family": "Fisher",
+     "given": "R. A."
+    }
+   ],
+   "year": 1925,
+   "when": null,
+   "title": "Statistical Methods for Research Workers",
+   "link": "http://psychclassics.yorku.ca/Fisher/Methods/chap7.htm",
+   "note": "Oliver and Boyd. §42, the analysis of variance into more than two portions, and its Example 40, Shaw's frequency of rain at Richmond by hour and month (Tables 44 and 45). Credited in `STAT-TWO-WAY-ANOVA`, extended: every sum of squares and ratio exact, with no `z` and no significance level; the table is a fold. His Table 44 is a test value in `tests/stat-fisher-1925-table-44.txt`.",
+   "credited": [
+    "STAT-TWO-WAY-ANOVA"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Phipson, B., & Smyth, G. K.",
+   "people": [
+    {
+     "family": "Phipson",
+     "given": "B."
+    },
+    {
+     "family": "Smyth",
+     "given": "G. K."
+    }
+   ],
+   "year": 2010,
+   "when": null,
+   "title": "Permutation P-values Should Never Be Zero: Calculating Exact P-values When Permutations Are Randomly Drawn",
+   "link": "https://doi.org/10.2202/1544-6115.1585",
+   "note": "Statistical Applications in Genetics and Molecular Biology, 9(1), Article 39 ([arXiv:1603.05766](https://arxiv.org/abs/1603.05766)). The p-value (b + 1)/(m + 1), exact over every permutation and valid when they are drawn with replacement. Credited in `STAT-PERMUTATION-TEST`, extended: arrangements within blocks, each drawn one dealt from a seed on its own.",
+   "credited": [
+    "STAT-PERMUTATION-TEST"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Rüger, S. M., & Ossen, A.",
    "people": [
     {
@@ -970,6 +1322,41 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Weinberger, K., Dasgupta, A., Langford, J., Smola, A., & Attenberg, J.",
+   "people": [
+    {
+     "family": "Weinberger",
+     "given": "K."
+    },
+    {
+     "family": "Dasgupta",
+     "given": "A."
+    },
+    {
+     "family": "Langford",
+     "given": "J."
+    },
+    {
+     "family": "Smola",
+     "given": "A."
+    },
+    {
+     "family": "Attenberg",
+     "given": "J."
+    }
+   ],
+   "year": 2009,
+   "when": null,
+   "title": "Feature hashing for large scale multitask learning",
+   "link": "https://doi.org/10.1145/1553374.1553516",
+   "note": "ICML 2009, 1113–1120. Each feature is added, with a sign from a second hash, to the slot one hash gives. Credited in `LEX-HASHING`, extended: one 64-bit FNV-1a hash gives both the slot and the sign.",
+   "credited": [
+    "LEX-HASHING"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "El-Yaniv, R., & Wiener, Y.",
    "people": [
     {
@@ -1008,6 +1395,45 @@
    "note": "Twiddling the Bits (blog). The Mix13 finalizer. Credited in `SEED-STREAMS`.",
    "credited": [
     "SEED-STREAMS"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Agarwal, P. K., Cormode, G., Huang, Z., Phillips, J. M., Wei, Z., & Yi, K.",
+   "people": [
+    {
+     "family": "Agarwal",
+     "given": "P. K."
+    },
+    {
+     "family": "Cormode",
+     "given": "G."
+    },
+    {
+     "family": "Huang",
+     "given": "Z."
+    },
+    {
+     "family": "Phillips",
+     "given": "J. M."
+    },
+    {
+     "family": "Wei",
+     "given": "Z."
+    },
+    {
+     "family": "Yi",
+     "given": "K."
+    }
+   ],
+   "year": 2012,
+   "when": null,
+   "title": "Mergeable summaries",
+   "link": "https://doi.org/10.1145/2213556.2213562",
+   "note": "PODS 2012, 23–34. A summary is mergeable when two summaries merged are a summary of the union, within the same error and size. Theorem 1 (§2) shows that Misra and Gries's summaries are: add the counters, take the (k + 1)-th largest from every one, and remove the ones not left positive. Credited in `TABLE-KEEP`, whose k commonest merge this way.",
+   "credited": [
+    "TABLE-KEEP"
    ]
   },
   {
@@ -1459,6 +1885,96 @@
    ]
   },
   {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Dettmers, T., Lewis, M., Belkada, Y., & Zettlemoyer, L.",
+   "people": [
+    {
+     "family": "Dettmers",
+     "given": "T."
+    },
+    {
+     "family": "Lewis",
+     "given": "M."
+    },
+    {
+     "family": "Belkada",
+     "given": "Y."
+    },
+    {
+     "family": "Zettlemoyer",
+     "given": "L."
+    }
+   ],
+   "year": 2022,
+   "when": null,
+   "title": "LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale",
+   "link": "https://arxiv.org/abs/2208.07339",
+   "note": "NeurIPS 2022. Absmax quantization into [−127, 127], with a scale for each vector. Credited in `VEC-INT8`, extended: the scale is the least 24-bit dyadic number that holds the vector's peak, so the codes, the similarity of two vectors and its bound are exact numbers.",
+   "credited": [
+    "VEC-INT8"
+   ]
+  },
+  {
+   "section": "The methods the index's structure rests on",
+   "label": null,
+   "authors": "Aho, A. V., Garey, M. R., & Ullman, J. D.",
+   "people": [
+    {
+     "family": "Aho",
+     "given": "A. V."
+    },
+    {
+     "family": "Garey",
+     "given": "M. R."
+    },
+    {
+     "family": "Ullman",
+     "given": "J. D."
+    }
+   ],
+   "year": 1972,
+   "when": null,
+   "title": "The Transitive Reduction of a Directed Graph",
+   "link": "https://doi.org/10.1137/0201008",
+   "note": "SIAM Journal on Computing, 1(2), 131–137. For a relation without loops, the graph with the fewest edges and the same paths is unique (Theorem 1). `tools/cds.py` draws the tree of what the capabilities rest on as that reduction.",
+   "credited": []
+  },
+  {
+   "section": "The methods the index's structure rests on",
+   "label": null,
+   "authors": "Tarjan, R.",
+   "people": [
+    {
+     "family": "Tarjan",
+     "given": "R."
+    }
+   ],
+   "year": 1972,
+   "when": null,
+   "title": "Depth-First Search and Linear Graph Algorithms",
+   "link": "https://doi.org/10.1137/0201010",
+   "note": "SIAM Journal on Computing, 1(2), 146–160. The strongly connected components in linear time (§4). `tools/deps.py` finds with it any capabilities that reach, or rest on, one another.",
+   "credited": []
+  },
+  {
+   "section": "The methods the index's structure rests on",
+   "label": null,
+   "authors": "Parnas, D. L.",
+   "people": [
+    {
+     "family": "Parnas",
+     "given": "D. L."
+    }
+   ],
+   "year": 1978,
+   "when": null,
+   "title": "Designing Software for Ease of Extension and Contraction",
+   "link": null,
+   "note": "Proceedings of the 3rd International Conference on Software Engineering, 264–277. The *uses* relation, told apart from invoking (p. 268), and the levels of a uses relation without loops (p. 269). A capability's `rests_on` is its uses, and the index's levels are his.",
+   "credited": []
+  },
+  {
    "section": "Articles & Inspiration",
    "label": null,
    "authors": "Takehi, R., Teoh, J., Zhang, A., & Khattab, O.",
@@ -1767,12 +2283,12 @@
     "word": "independent"
    },
    "c": {
-    "points": 15,
-    "word": "polynomial"
+    "points": 20,
+    "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -1799,7 +2315,7 @@
    "departure": "",
    "status": "implemented",
    "extension": true,
-   "cds": 92,
+   "cds": 87,
    "band": "Proof",
    "g": {
     "points": 32,
@@ -1815,8 +2331,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -1828,8 +2344,8 @@
    ],
    "works": [
     5,
-    10,
-    12
+    12,
+    16
    ]
   },
   {
@@ -1847,6 +2363,50 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
+   "cds": 68,
+   "band": "Bound",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 18,
+    "word": "exhaustive"
+   },
+   "c": {
+    "points": 8,
+    "word": "exponential"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "num::float_error",
+     "doc": "A bound on how far float mode's outputs can lie from the exact ones, over every point of a\ndomain (NUM-FLOAT, NB §9.4, §11.3). The float pass sums each unit's products left to right,\nadds the bias last, and fuses nothing. For a layer with fan-in `n`, with `ĥ` the computed\ninputs and `fl(·)` a weight as a double, the error of unit `i` is at most\n\n$$e_i = \\gamma_{n+1}\\Bigl(\\sum_j \\lvert \\mathrm{fl}(W_{ij})\\rvert \\lvert \\hat h_j\\rvert + \\lvert \\mathrm{fl}(b_i)\\rvert\\Bigr) + \\sum_j \\lvert W_{ij} - \\mathrm{fl}(W_{ij})\\rvert \\lvert \\hat h_j\\rvert + \\lvert b_i - \\mathrm{fl}(b_i)\\rvert + \\sum_j \\lvert W_{ij}\\rvert\\, e_j^{(\\ell-1)}$$\n\nrelu is 1-Lipschitz and exact, so the error passes through it. The bound is computed with\nevery operation rounded up, so it is itself an upper bound. A point where every weight,\ninput, product and partial sum is exactly a double has error 0. A tanh layer is refused: the\ncrate's tanh has no proven error bound yet.",
+     "sig": "pub fn float_error(net: &Network<Rational>, domain: &[Vec<Rational>]) -> Result<f64, Error>",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "NUM-LOG2-FIXED",
+   "name": "binary logarithm in fixed point, by squaring",
+   "stratum": "ground",
+   "module": "num",
+   "entry": [
+    "num::log2_fixed"
+   ],
+   "anchor": "ext 11.3",
+   "credit": "Majithia & Levan 1973",
+   "method": "the binary logarithm by repeated squaring",
+   "relation": "extended",
+   "departure": "a fixed number of squarings of a 62-bit fixed-point value, each truncated, so the result is never above the floor and at most one unit below it",
+   "status": "implemented",
+   "extension": true,
    "cds": 79,
    "band": "Bound",
    "g": {
@@ -1868,9 +2428,55 @@
    },
    "docs": [
     {
-     "entry": "num::float_error",
-     "doc": "A bound on how far float mode's outputs can lie from the exact ones, over every point of a\ndomain (NUM-FLOAT, NB §9.4, §11.3). The float pass sums each unit's products left to right,\nadds the bias last, and fuses nothing. For a layer with fan-in `n`, with `ĥ` the computed\ninputs and `fl(·)` a weight as a double, the error of unit `i` is at most\n\n$$e_i = \\gamma_{n+1}\\Bigl(\\sum_j \\lvert \\mathrm{fl}(W_{ij})\\rvert \\lvert \\hat h_j\\rvert + \\lvert \\mathrm{fl}(b_i)\\rvert\\Bigr) + \\sum_j \\lvert W_{ij} - \\mathrm{fl}(W_{ij})\\rvert \\lvert \\hat h_j\\rvert + \\lvert b_i - \\mathrm{fl}(b_i)\\rvert + \\sum_j \\lvert W_{ij}\\rvert\\, e_j^{(\\ell-1)}$$\n\nrelu is 1-Lipschitz and exact, so the error passes through it. The bound is computed with\nevery operation rounded up, so it is itself an upper bound. A point where every weight,\ninput, product and partial sum is exactly a double has error 0. A tanh layer is refused: the\ncrate's tanh has no proven error bound yet.",
-     "sig": "pub fn float_error(net: &Network<Rational>, domain: &[Vec<Rational>]) -> Result<f64, Error>",
+     "entry": "num::log2_fixed",
+     "doc": "The binary logarithm of a positive rational, in fixed point with `frac_bits` binary places,\nby integers alone (NUM-LOG2-FIXED): `r` with `r ≤ ⌊log₂(x)·2^f⌋ ≤ r + 1`, the same on every\nplatform.\n\nThe whole part `n` comes from bit lengths. Then `y = x / 2^n`, in `[1, 2)`, is held as a\n62-bit fixed-point integer, and each of `f` squarings gives one binary place: the place is 1\nwhen `y² ≥ 2`, and `y²` is then halved. Each squaring is truncated, which only lowers `y`, so\nthe result is never above the floor; the truncations together lower `log₂(x)·2^f` by less\nthan `2^(f − 59)`, so it is the floor itself unless the floor is that close, and then one\nbelow. At a power of two nothing is truncated and the result is exact.\n\nRefused with [`Error::OutsideDomain`] when `x ≤ 0`, or `frac_bits` passes\n[`LOG2_FRAC_BITS`].",
+     "sig": "pub fn log2_fixed(x: &Rational, frac_bits: u32) -> Result<i128, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    20
+   ]
+  },
+  {
+   "code": "NUM-COS-FIXED",
+   "name": "cosine in fixed point, exact",
+   "stratum": "ground",
+   "module": "num",
+   "entry": [
+    "num::cos_fixed"
+   ],
+   "anchor": "ext 11.3",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "num::cos_fixed",
+     "doc": "The cosine of two vectors in fixed point with `frac_bits` binary places, from their dot\nproduct and squared norms, by integers alone (NUM-COS-FIXED): exactly\n`sign(dot) · ⌊|dot| · 2^f / √(norm2_a · norm2_b)⌋`.\n\nIt is the integer square root of `⌊dot² · 2^(2f) / (norm2_a · norm2_b)⌋`, which has the\nsame floor, so a second party checks it with two products: `c² · na · nb ≤ dot² · 2^(2f) <\n(|c| + 1)² · na · nb`. The result lies in `[−2^f, 2^f]`.\n\nRefused with [`Error::OutsideDomain`] when a squared norm is not positive (a zero vector has\nno direction), when `dot² > norm2_a · norm2_b`, which no two vectors give, or when\n`frac_bits` passes [`COS_FRAC_BITS`]; with [`Error::Overflow`] when `dot²` or\n`norm2_a · norm2_b` leaves `u128`.",
+     "sig": "pub fn cos_fixed(dot: i128, norm2_a: i128, norm2_b: i128, frac_bits: u32) -> Result<i128, Error>",
      "python": true
     }
    ],
@@ -1919,9 +2525,9 @@
     }
    ],
    "works": [
-    20,
     28,
-    29
+    45,
+    47
    ]
   },
   {
@@ -2076,8 +2682,8 @@
     }
    ],
    "works": [
-    8,
-    19
+    10,
+    27
    ]
   },
   {
@@ -2130,8 +2736,8 @@
     }
    ],
    "works": [
-    30,
-    32
+    48,
+    50
    ]
   },
   {
@@ -2184,7 +2790,7 @@
     }
    ],
    "works": [
-    43
+    65
    ]
   },
   {
@@ -2230,8 +2836,8 @@
     }
    ],
    "works": [
-    43,
-    44
+    65,
+    66
    ]
   },
   {
@@ -2284,7 +2890,7 @@
     }
    ],
    "works": [
-    43
+    65
    ]
   },
   {
@@ -2346,7 +2952,7 @@
    "departure": "computed exactly as d d^T / (d^T d), so d need not have length 1",
    "status": "implemented",
    "extension": false,
-   "cds": 95,
+   "cds": 100,
    "band": "Law",
    "g": {
     "points": 40,
@@ -2358,8 +2964,8 @@
     "word": "independent"
    },
    "c": {
-    "points": 15,
-    "word": "polynomial"
+    "points": 20,
+    "word": "linear"
    },
    "s": {
     "points": 15,
@@ -2374,7 +2980,7 @@
     }
    ],
    "works": [
-    42
+    64
    ]
   },
   {
@@ -2421,7 +3027,7 @@
    ],
    "works": [
     1,
-    43
+    65
    ]
   },
   {
@@ -2468,6 +3074,430 @@
    ],
    "works": [
     1
+   ]
+  },
+  {
+   "code": "BLOCK-VALUE",
+   "name": "stacked exact numbers in one canonical array",
+   "stratum": "ground",
+   "module": "block",
+   "entry": [
+    "block::Block",
+    "block::Kind"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "block::Block",
+     "doc": "Exact numbers stacked in one array: a shape, row-major, and a whole numerator for each place\nover one positive denominator (BLOCK-VALUE). Always in its canonical form (see the module).",
+     "sig": "pub struct Block",
+     "python": true
+    },
+    {
+     "entry": "block::Kind",
+     "doc": "The integer type of a block's numerators. More may come, so a match needs an arm for the\nrest.",
+     "sig": "pub enum Kind",
+     "python": false
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "LEX-SPLIT",
+   "name": "sentences and words by fixed rules over delivered lists",
+   "stratum": "ground",
+   "module": "lex",
+   "entry": [
+    "lex::Splitter",
+    "lex::Pieces"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "lex::Splitter",
+     "doc": "How a text is cut into paragraphs, sentences and words (LEX-SPLIT): the rules are fixed, the\nlists they use are this value.\n\nThe rules:\n- **Paragraphs.** A line of spaces alone, or no characters, ends a paragraph.\n- **List items.** Inside a paragraph, a line that starts with a list marker followed by a\n  space is a run of its own; the other lines are joined, each trimmed, by one space.\n- **Sentences.** Inside a run, a sentence ends after a run of terminators, then any closers,\n  then at least one space, when the next character is an upper-case letter, a digit or an\n  opener. A single terminator that is the first one listed (the full stop) does not end a\n  sentence when the word before it, with openers taken off both ends and lower-cased, is an\n  abbreviation, or, if initials are on, one letter.\n- **Words.** A word is a run of letters, with an apostrophe inside it between two letters, or\n  a run of digits with a joiner inside it between two digits. Words are lower-cased, and an\n  apostrophe becomes the first one listed.\n\nIts text, one line each, in this order:\n\n```text\nsplitter\nterminators . ! ?\nclosers \" ' ) ]\nopeners \" ' ( [\nabbreviations dr e.g etc i.e mr mrs\ninitials yes\nlist-markers A) 9. 9) - *\napostrophes ' ’\njoiners . ,\n```\n\nA list marker is a pattern: `A` stands for one letter, `9` for one or more digits, and any\nother character for itself. Abbreviations are written lower-cased and without their final\nfull stop (the first terminator). Every list but the terminators may be empty; nothing may be\nlisted twice; the terminators, closers, openers, apostrophes and joiners are neither letters\nnor digits; and no character may be both a terminator and a closer, or both an apostrophe and\na joiner.",
+     "sig": "pub struct Splitter",
+     "python": true
+    },
+    {
+     "entry": "lex::Pieces",
+     "doc": "A text already cut into paragraphs of sentences (LEX-SPLIT): what [`Splitter::split`] gives,\nor what a splitter outside fastwsp gave, handed in.\n\nEvery paragraph has at least one sentence; a sentence is not empty, has no line break and no\nspace at either end. Its text is the line `pieces`, then each sentence on a line, with an\nempty line between paragraphs.",
+     "sig": "pub struct Pieces",
+     "python": true
+    }
+   ],
+   "works": []
+  },
+  {
+   "code": "LEX-PORTER",
+   "name": "suffix stripping by rules in Porter's notation",
+   "stratum": "ground",
+   "module": "lex",
+   "entry": [
+    "lex::SuffixRules",
+    "lex::TermMap"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Lovins 1968; Porter 1980",
+   "method": "the Porter stemmer",
+   "relation": "extended",
+   "departure": "the suffix rules, their alphabet and the shortest word stemmed are a value the caller hands in, in Porter's notation; his English rules of 1980 are one such value",
+   "status": "implemented",
+   "extension": true,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "lex::SuffixRules",
+     "doc": "Suffix rules in Porter's notation, and the alphabet they read (LEX-PORTER).\n\nThe crate interprets the rules; the rules are this value. A word is seen as consonants and\nvowels: a vowel is a letter listed as one, a semivowel is a vowel after a consonant and a\nconsonant elsewhere, and every other letter is a consonant. Its **measure** m counts the\nchanges from a vowel to a consonant, as in Porter's `[C](VC)^m[V]`. The steps run in order.\nIn a step, the rules whose suffix is the longest one the word ends with are tried in order,\nand the first whose condition holds on the stem (the word without that suffix) replaces the\nsuffix; if none holds, the step does nothing. A rule may then run a follow-up step, which\nruns only so.\n\nA word is lower-cased first. A word shorter than `shortest`, or with a character that is not\none of the letters, comes back lower-cased and otherwise unchanged.\n\nIts text, with Porter's English rules as the example (the tests carry his table of 1980):\n\n```text\nsuffix-rules\nletters a b c d e f g h i j k l m n o p q r s t u v w x y z\nvowels a e i o u\nsemivowels y\ncvc-not w x y\nshortest 3\nstep 1a\nSSES -> SS\nS ->\nstep 1b\n(m>0) EED -> EE\n(*v*) ED -> then 1b+\nstep 1b+ follow-up\nAT -> ATE\n(*d and not (*L or *S or *Z)) -> single letter\n(m=1 and *o) -> E\n```\n\nA rule is `(condition) S1 -> S2`, the condition optional, S1 or S2 possibly empty, `single\nletter` in place of S2 to drop the last letter of the stem, and `then <step>` after it to run\na follow-up step. Conditions are Porter's: `m>n`, `m=n` and `m<n`; `*v*` (the stem has a\nvowel); `*d` (it ends with a double consonant); `*o` (it ends consonant, vowel, consonant,\nthe last not one of `cvc-not`); `*X` (it ends with the letter X, written in upper case);\njoined by `and`, `or`, `not` and parentheses. Suffixes are written in upper case, as Porter\nwrites them, and match the lower-cased word.",
+     "sig": "pub struct SuffixRules",
+     "python": true
+    },
+    {
+     "entry": "lex::TermMap",
+     "doc": "A finite map from term to term (LEX-PORTER): a stemmer's, a lemmatiser's or any normaliser's\noutput over a vocabulary, run once outside fastwsp and handed in.\n\nIts text is the line `term-map`, then one line a term: the term, a tab, what it maps to. A\nterm is listed once; neither side is empty, has a tab, or a space at either end.",
+     "sig": "pub struct TermMap",
+     "python": true
+    }
+   ],
+   "works": [
+    17,
+    22
+   ]
+  },
+  {
+   "code": "LEX-HASHING",
+   "name": "the hashing trick, on FNV-1a",
+   "stratum": "ground",
+   "module": "lex",
+   "entry": [
+    "lex::hashed_counts",
+    "lex::fnv1a64",
+    "lex::Vocabulary"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Fowler, Noll & Vo 1991; Weinberger et al. 2009",
+   "method": "feature hashing",
+   "relation": "extended",
+   "departure": "one 64-bit FNV-1a hash gives both the slot and the sign, where Weinberger and others use two",
+   "status": "implemented",
+   "extension": true,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "lex::hashed_counts",
+     "doc": "The hashing trick (LEX-HASHING): each token adds its sign to slot `h mod slots`, where `h` is\nthe 64-bit FNV-1a hash of its UTF-8 bytes and the sign is −1 when `h`'s top bit is set (+1\nwhen `signed` is false). One hash gives both the slot and the sign, where Weinberger and\nothers use two. No vocabulary is kept.\n\nThe slots that are not 0, in increasing order, each with its count. Refused when `slots` is\n0.",
+     "sig": "pub fn hashed_counts<S: AsRef<str>>(tokens: &[S], slots: u64, signed: bool) -> Result<Vec<(u64, i64)>, Error>",
+     "python": true
+    },
+    {
+     "entry": "lex::fnv1a64",
+     "doc": "The 64-bit FNV-1a hash of some bytes (Fowler, Noll and Vo): the one [`crate::ground::seed`] keys its\nstreams with.",
+     "sig": "pub fn fnv1a64(bytes: &[u8]) -> u64",
+     "python": true
+    },
+    {
+     "entry": "lex::Vocabulary",
+     "doc": "An ordered list of distinct terms (LEX-HASHING's other path): a term's index is its place.\n\nIts text is the line `vocabulary`, then one term a line; a term is not empty, has no tab and\nno space at either end, and is listed once. A vocabulary has at least one term.",
+     "sig": "pub struct Vocabulary",
+     "python": true
+    }
+   ],
+   "works": [
+    28,
+    43
+   ]
+  },
+  {
+   "code": "LEX-TEXTTILING",
+   "name": "TextTiling's block comparison: gap scores in fixed point",
+   "stratum": "ground",
+   "module": "lex",
+   "entry": [
+    "lex::block_scores"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Hearst 1997",
+   "method": "TextTiling's lexical score by block comparison",
+   "relation": "extended",
+   "departure": "the cosine of the blocks' counts is exact in fixed point, by integers alone, and a gap whose block holds no term scores 0; the stop words and the terms are the caller's, as tokens left out and term indices",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "lex::block_scores",
+     "doc": "The scores of TextTiling's block comparison (LEX-TEXTTILING, Hearst 1997 §5.2.1), one a gap\nbetween token-sequences, each the cosine of the two blocks' term counts in fixed point with\n`frac_bits` binary places: exactly `⌊cos · 2^f⌋`, by [`crate::ground::num::cos_fixed`].\n\nThe tokens are the text's, in order, each the index of its term or `None`. A `None` is a\ntoken that counts towards the size of its token-sequence and not towards the similarity:\nHearst's stop words, or any token the caller leaves out. Which words are stop words, and how a\nword becomes a term (lower case, a [`SuffixRules`] stem, a [`Vocabulary`] place, a hashed\nslot), is the caller's, so the same counting serves every language.\n\nThe tokens are cut into token-sequences of `w` tokens, the last holding what is left. Gap `i`\nlies between sequences `i` and `i + 1`, after token `(i + 1) · w`. Its two blocks are the `k`\nsequences that end at sequence `i` and the `k` that start at sequence `i + 1`, as the paper's\nprose has them, each cut short at the text's start or end. A block's weight for a term is its\ncount there, as in the paper. A gap where either block holds no term, so has no direction,\nscores 0: the blocks share nothing. The distinct terms are numbered by their order, and then\neach token enters and leaves each block once, finding its number by a search, so the scores\ntake time linear in the tokens but for that order, and memory in the distinct terms and the\ngaps. A `k` past the text's sequences is the whole text on each side.\n\nRefused with [`Error::OutsideDomain`] when `w` or `k` is 0, or `frac_bits` passes\n[`crate::ground::num::COS_FRAC_BITS`], and with [`Error::Overflow`] when the product of a\ngap's two squared norms passes 128 bits (blocks of about 2^32 tokens of one term). A text of\none token-sequence has no gap: no scores.",
+     "sig": "pub fn block_scores(tokens: &[Option<usize>], w: usize, k: usize, frac_bits: u32) -> Result<Vec<i128>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    32
+   ]
+  },
+  {
+   "code": "LEX-TEXTTILING-DEPTH",
+   "name": "TextTiling's depths and boundaries, on any exact gap scores",
+   "stratum": "ground",
+   "module": "lex",
+   "entry": [
+    "lex::tile",
+    "lex::Tiling",
+    "lex::Cutoff"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Hearst 1997",
+   "method": "TextTiling's smoothing, depth scores and cutoff",
+   "relation": "extended",
+   "departure": "on any exact gap scores, every step exact: a boundary is a gap the scores climb from on both sides (on its one side at an end), the cutoff s̄ − σ or s̄ − σ/2 is decided by comparing squares or is a fixed depth, and the spacing takes the deepest first, the earlier among equals",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "lex::tile",
+     "doc": "TextTiling's depth stage (LEX-TEXTTILING-DEPTH, Hearst 1997 §5.3–5.5), on any gap scores:\n[`block_scores`]'s, or any other exact score of the gaps between units (sentences, a cosine of\ntwo block sums), so every kind of unit tiles through the same stage. Every step is exact.\n\n1. **Smoothing** (§5.4): `rounds` times, each score becomes the mean of the scores of the\n   `width / 2` gaps on each side of it and its own, taken from the round before; at the ends,\n   of the gaps there are. A `width` of 0 or no rounds leave the scores as they are.\n2. **Depth** (§5.3): from each gap the scores are climbed to the left while the next is not\n   smaller, and to the right the same way, and the depth is the two climbs' heights summed:\n   `(s_l − s_i) + (s_r − s_i)`. A gap on a slope climbs on one side only, and its depth is that\n   climb's height, but no valley lies there; nor at a step of equal scores on a slope. It is 0\n   at a peak, where the scores climb no higher on either side. Every gap of a flat floor\n   between two higher scores has the same depth, and each lies in the valley.\n3. **The cutoff** (§5.5): a gap is a boundary candidate where a valley occurs — the scores climb\n   on both sides of it, or on its one side at the first or the last gap, which is half a\n   valley — and its depth exceeds the cutoff: `s̄ − σ` ([`Cutoff::Liberal`]),\n   `s̄ − σ/2` ([`Cutoff::Conservative`]), `s̄` and `σ` the mean and the population standard\n   deviation of all the gaps' depths, or a fixed depth ([`Cutoff::Above`]). `σ` is irrational\n   in general, so Hearst's two are decided by squares: with `n` gaps, `S = Σd` and\n   `V = nΣd² − S²`, a depth `d` exceeds `s̄ − cσ` exactly when `S − nd < 0` or\n   `(S − nd)² < c²V`.\n4. **Spacing** (§5.3): the candidates are taken deepest first, the earlier gap first among\n   equal depths, each only if it lies at least `min_apart` gaps from every boundary taken.\n   Hearst requires at least three intervening token-sequences: `min_apart` 3.\n\nRefused with [`Error::OutsideDomain`] when `width` is odd or `min_apart` is 0, and with\n[`Error::Overflow`] where a sum, a mean or a square leaves the rationals of `i128`. Block\nscores of 16 binary places stay far inside them; of 62, the squares of their depths do not,\nthough a fixed cutoff forms no square, and each round of smoothing can multiply the\ndenominators by up to `width + 1`.",
+     "sig": "pub fn tile(scores: &[Rational], width: usize, rounds: usize, cutoff: Cutoff, min_apart: usize) -> Result<Tiling, Error>",
+     "python": true
+    },
+    {
+     "entry": "lex::Tiling",
+     "doc": "TextTiling's boundaries from gap scores: the smoothed scores, each gap's depth, and the gaps\nthat are boundaries, in order.",
+     "sig": "pub struct Tiling",
+     "python": true
+    },
+    {
+     "entry": "lex::Cutoff",
+     "doc": "The cutoff a depth must exceed to mark a boundary (Hearst 1997 §5.5): with `s̄` and `σ` the\nmean and the standard deviation of the depths, `Liberal` is `s̄ − σ` and `Conservative`\n`s̄ − σ/2`; `Above` is a fixed exact depth, for scores whose `s̄` and `σ` are not yet known,\nsuch as a text still being read.",
+     "sig": "pub enum Cutoff",
+     "python": false
+    }
+   ],
+   "works": [
+    32
+   ]
+  },
+  {
+   "code": "VEC-INT8",
+   "name": "int8 codes of vectors, with an exact similarity and a certified bound",
+   "stratum": "ground",
+   "module": "vec",
+   "entry": [
+    "vec::Int8Vectors"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Dettmers et al. 2022",
+   "method": "absmax quantization into [-127, 127], a scale a vector",
+   "relation": "extended",
+   "departure": "the scale is the least 24-bit dyadic number that holds the peak, so the codes, the similarity and its bound are exact numbers, the same on every platform",
+   "status": "implemented",
+   "extension": true,
+   "cds": 87,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "vec::Int8Vectors",
+     "doc": "Vectors of one dimension as int8 codes, each with one dyadic scale (VEC-INT8). Always in\nits canonical form (see the module): equal vectors give equal codes, scales and bytes.",
+     "sig": "pub struct Int8Vectors",
+     "python": true
+    }
+   ],
+   "works": [
+    60
+   ]
+  },
+  {
+   "code": "LP-SIMPLEX",
+   "name": "linear programs, exact and certified",
+   "stratum": "ground",
+   "module": "lp",
+   "entry": [
+    "lp::maximize",
+    "lp::verify"
+   ],
+   "anchor": "ext 9.4",
+   "credit": "Dantzig 1951; Dantzig 1963; Bland 1977",
+   "method": "the simplex method",
+   "relation": "extended",
+   "departure": "two phases as Dantzig 1963 sets them out and the pivot by Bland's Rule I, solved on the dual in exact rationals, every answer, optimal, unbounded or infeasible, given with its certificate",
+   "status": "implemented",
+   "extension": true,
+   "cds": 88,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 8,
+    "word": "exponential"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "lp::maximize",
+     "doc": "`max g · x` subject to `a_r · x ≤ β_r` for each row, `x` free: optimal, unbounded or\ninfeasible, each with its certificate (see the module's documentation).\n\nRefused with `OutsideDomain` when a row's width is not `g`'s, and with `Overflow` when a\nnumber of the solution, or of a step to it, needs more than 128 bits.",
+     "sig": "pub fn maximize(rows: &[Row], g: &[Rational]) -> Result<Solution, Error>",
+     "python": true
+    },
+    {
+     "entry": "lp::verify",
+     "doc": "The reasons `solution`'s certificate does not hold for `max g · x` subject to `rows`, checked\nexactly against the rows alone; empty when it holds. A vector of the wrong length is a reason.\n\nRefused as [`maximize`] refuses a program, and with `Overflow` when a sum needs more than 128\nbits.",
+     "sig": "pub fn verify(rows: &[Row], g: &[Rational], solution: &Solution) -> Result<Vec<String>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    7,
+    15,
+    21
    ]
   },
   {
@@ -2580,8 +3610,8 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
-   "band": "Law",
+   "cds": 90,
+   "band": "Proof",
    "g": {
     "points": 40,
     "word": "exact",
@@ -2596,8 +3626,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 5,
+    "word": "family"
    },
    "docs": [
     {
@@ -2742,8 +3772,8 @@
     }
    ],
    "works": [
-    18,
-    23
+    26,
+    31
    ]
   },
   {
@@ -2789,8 +3819,8 @@
     }
    ],
    "works": [
-    30,
-    31
+    48,
+    49
    ]
   },
   {
@@ -2836,8 +3866,8 @@
     }
    ],
    "works": [
-    22,
-    23
+    30,
+    31
    ]
   },
   {
@@ -2867,24 +3897,24 @@
     "word": "independent"
    },
    "c": {
-    "points": 15,
-    "word": "polynomial"
+    "points": 20,
+    "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
      "entry": "sym::canonical",
-     "doc": "The canonical form of a network under the symmetries its activations admit (NB §2, §13.4).\n\nFor each hidden layer, front to back:\n1. **Normalize each unit** whose incoming row `(w_i, b_i)` is not zero, by the activation:\n   - relu: scale by `c > 0` so the row is whole numbers with no common factor;\n   - tanh: negate the unit when the first non-zero entry of its row is negative;\n   - linear: both, so the row is coprime whole numbers whose first non-zero entry is positive.\n\n   The inverse factor goes into the unit's outgoing column.\n2. **Order the units** by their row, then by their outgoing column, both compared\n   lexicographically as exact rationals, and move the next layer's columns with them.\n\n`canonical(g·θ) = canonical(θ)` for every move `g` that [`permute`], [`rescale`] and [`flip`]\nallow, and `canonical(θ)` computes the same function as θ. Two networks with the same function\nneed not have the same canonical form: a split or a dead unit is another writing of it.",
+     "doc": "The canonical form of a network under the symmetries its activations admit (NB §2, §13.4).\n\nFor each hidden layer, front to back:\n1. **Normalize each unit** by its incoming row `(w_i, b_i)` and the activation:\n   - relu: scale by `c > 0` so the row is whole numbers with no common factor;\n   - tanh: negate the unit when the first non-zero entry of its row is negative;\n   - linear: both, so the row is coprime whole numbers whose first non-zero entry is positive.\n\n   The inverse factor goes into the unit's outgoing column.\n2. **Order the units** by their row, compared lexicographically as exact rationals, and move\n   the next layer's columns with them.\n\n`canonical(g·θ) = canonical(θ)` for every move `g` that [`permute`], [`rescale`] and [`flip`]\nallow, and `canonical(θ)` computes the same function as θ. Two networks with the same function\nneed not have the same canonical form: a split or a dead unit is another writing of it.\n\nRefused with [`Error::OutsideDomain`], as no unit of either kind has a place of its own: a\nhidden unit whose row is zero, which outputs 0 at every scale, and two units of one layer with\none row once normalized, which only the next layer's order could tell apart. Merging the\nsecond (`merge_duplicates`) leaves the network's function and gives it a canonical form.\nRefused with [`Error::Overflow`] when a row's normalizing factor is beyond 128 bits: the gcd of\nits numerators is 2^127 when every one is 0 or `i128::MIN`.",
      "sig": "pub fn canonical(net: &Network<Rational>) -> Result<Network<Rational>, Error>",
      "python": true
     }
    ],
    "works": [
-    23,
-    24
+    31,
+    40
    ]
   },
   {
@@ -2902,7 +3932,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
+   "cds": 95,
    "band": "Law",
    "g": {
     "points": 40,
@@ -2914,8 +3944,8 @@
     "word": "independent"
    },
    "c": {
-    "points": 20,
-    "word": "linear"
+    "points": 15,
+    "word": "polynomial"
    },
    "s": {
     "points": 15,
@@ -2990,16 +4020,16 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 83,
-   "band": "Proof",
+   "cds": 76,
+   "band": "Bound",
    "g": {
     "points": 40,
     "word": "exact",
     "letter": "E"
    },
    "k": {
-    "points": 25,
-    "word": "independent"
+    "points": 18,
+    "word": "exhaustive"
    },
    "c": {
     "points": 8,
@@ -3037,8 +4067,8 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 83,
-   "band": "Proof",
+   "cds": 95,
+   "band": "Law",
    "g": {
     "points": 40,
     "word": "exact",
@@ -3049,8 +4079,8 @@
     "word": "independent"
    },
    "c": {
-    "points": 8,
-    "word": "exponential"
+    "points": 20,
+    "word": "linear"
    },
    "s": {
     "points": 10,
@@ -3148,7 +4178,7 @@
     "table::Outcome"
    ],
    "anchor": "ext 4.3",
-   "credit": "Misra & Gries 1982",
+   "credit": "Misra & Gries 1982; Agarwal et al. 2012",
    "method": "the k-reduced bag, Misra and Gries's algorithm (3)",
    "relation": "extended",
    "departure": "k + 1 for their k, as one policy a fold may declare",
@@ -3206,7 +4236,8 @@
     }
    ],
    "works": [
-    15
+    23,
+    46
    ]
   },
   {
@@ -3224,7 +4255,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
+   "cds": 95,
    "band": "Law",
    "g": {
     "points": 40,
@@ -3240,8 +4271,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -3273,7 +4304,7 @@
    "departure": "written with ReLU; NOT as a negative weight and a bias, the later relative form of their absolute inhibition",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
+   "cds": 95,
    "band": "Law",
    "g": {
     "points": 40,
@@ -3289,8 +4320,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -3320,7 +4351,7 @@
    ],
    "works": [
     6,
-    13
+    18
    ]
   },
   {
@@ -3338,7 +4369,7 @@
    "departure": "written down exactly, where theirs was found by learning",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
+   "cds": 95,
    "band": "Law",
    "g": {
     "points": 40,
@@ -3354,8 +4385,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -3366,7 +4397,7 @@
     }
    ],
    "works": [
-    16
+    24
    ]
   },
   {
@@ -3385,7 +4416,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
+   "cds": 95,
    "band": "Law",
    "g": {
     "points": 40,
@@ -3401,8 +4432,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -3435,8 +4466,8 @@
    "departure": "its tests are conjunctions of comparisons of integer features, not of Boolean literals, and it is compiled into a network",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
-   "band": "Law",
+   "cds": 90,
+   "band": "Proof",
    "g": {
     "points": 40,
     "word": "exact",
@@ -3447,23 +4478,23 @@
     "word": "independent"
    },
    "c": {
-    "points": 20,
-    "word": "linear"
+    "points": 15,
+    "word": "polynomial"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
      "entry": "build::compile_rules",
-     "doc": "Compiles a rule list into a network (NB §3.5): the first rule whose comparisons all hold\ngives the answer, and `default` answers when none does. The network decides as the list does\nat every point of `domain`, one list of whole numbers for each input.\n\n1. **Normalize** each comparison to `a · x ≥ c`, negated or not: `>=` is `(a, c)`; `<` is\n   not `(a, c)`; `>` is `(a, c + 1)`; `<=` is not `(a, c + 1)`; `==` is `(a, c)` and not\n   `(a, c + 1)`. Comparisons are the same only when their exact `(a, c)` are; nothing is\n   divided out.\n2. **Layer 1.** The distinct comparisons in the order first seen, rule by rule and left to\n   right. Comparison `k` gives units `2k` and `2k + 1`, the two halves of its step, with rows\n   `a` and `a` and biases `1 − c` and `−c`.\n3. **Layer 2.** One AND unit for each rule, over its distinct literals; a literal written\n   twice counts once. A literal adds `+1` at unit `2k` and `−1` at `2k + 1`, the signs\n   swapped when it is negated. The bias is the number negated minus `(m − 1)`, for `m`\n   literals.\n4. **Output.** [`Layout::Weighted`]: row `j` weighs rule `i`, counted from 1, by\n   `2^(r−i+1)` when its action is `j`, and the default's bias is 1. Activations\n   relu, relu, linear. [`Layout::Layered`]: the [`priority_layer`] of the rules, then row `j`\n   weighs rule `i` by `[action_i = j] − [j = default]`, and the default's bias is 1.\n   Activations relu, relu, relu, linear.\n\nA tie between outputs goes to the lower index (NB §3.4).\n\nRefused with `OutsideDomain`: no rules; a rule with no comparison (the rule with none is the\ndefault); an action or a default that is not one of `0..actions`; a coefficient count that is\nnot the number of inputs; a coefficient or right-hand side that is not whole; a domain with no\ninputs, an input with no values, or a value that is not whole. `Weighted` with more than 126\nrules is refused with `Overflow`: its first weight `2^r` leaves the 128-bit range.\n\nThe compiler does not apply the gate's bound. A weighted list of 20 rules or more is built and\nis right, and its first weight `2^20` is past the bound `10^6`, so the gate refuses it\n(NB §7.2). [`Layout::Layered`] keeps every weight after the first layer in {−1, 0, 1}.",
+     "doc": "Compiles a rule list into a network (NB §3.5): the first rule whose comparisons all hold\ngives the answer, and `default` answers when none does. The network decides as the list does\nat every point of `domain`, one list of whole numbers for each input.\n\n1. **Normalize** each comparison to `a · x ≥ c`, negated or not: `>=` is `(a, c)`; `<` is\n   not `(a, c)`; `>` is `(a, c + 1)`; `<=` is not `(a, c + 1)`; `==` is `(a, c)` and not\n   `(a, c + 1)`. Comparisons are the same only when their exact `(a, c)` are; nothing is\n   divided out.\n2. **Layer 1.** The distinct comparisons in the order first seen, rule by rule and left to\n   right. Comparison `k` gives units `2k` and `2k + 1`, the two halves of its step, with rows\n   `a` and `a` and biases `1 − c` and `−c`.\n3. **Layer 2.** One AND unit for each rule, over its distinct literals; a literal written\n   twice counts once. A literal adds `+1` at unit `2k` and `−1` at `2k + 1`, the signs\n   swapped when it is negated. The bias is the number negated minus `(m − 1)`, for `m`\n   literals.\n4. **Output.** [`Layout::Weighted`]: row `j` weighs rule `i`, counted from 1, by\n   `2^(r−i+1)` when its action is `j`, and the default's bias is 1. Activations\n   relu, relu, linear. [`Layout::Layered`]: the [`priority_layer`] of the rules, then row `j`\n   weighs rule `i` by `[action_i = j] − [j = default]`, and the default's bias is 1.\n   Activations relu, relu, relu, linear.\n\nA tie between outputs goes to the lower index (NB §3.4).\n\nRefused with `OutsideDomain`: no rules; a rule with no comparison (the rule with none is the\ndefault); an action or a default that is not one of `0..actions`; a coefficient count that is\nnot the number of inputs; a coefficient or right-hand side that is not whole; a domain with no\ninputs, an input with no values, or a value that is not whole. `Weighted` with more than 126\nrules is refused with `Overflow`: its first weight `2^r` leaves the 128-bit range.\n\nThe compiler does not apply the gate's bound. A weighted list of 20 rules or more is built and\nis right, and its first weight `2^20` is past the bound `10^6`, so the gate refuses it\n(NB §7.2). [`Layout::Layered`] keeps every weight after the first layer in {−1, 0, 1}.\n\nThe layers after the first are held as a byte a weight naming one of the few values they use,\nnot a whole exact number, so the `r × r` priority layer of [`Layout::Layered`] takes `r²`\nbytes. The network is the same either way; [`Layer::w_all`] makes the whole list on its first\ncall.",
      "sig": "pub fn compile_rules(rules: &[Rule], default: usize, actions: usize, domain: &[Vec<Rational>], layout: Layout) -> Result<Network<Rational>, Error>",
      "python": true
     }
    ],
    "works": [
-    17
+    25
    ]
   },
   {
@@ -3481,7 +4512,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
+   "cds": 95,
    "band": "Law",
    "g": {
     "points": 40,
@@ -3497,8 +4528,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -3509,8 +4540,8 @@
     }
    ],
    "works": [
-    25,
-    34
+    41,
+    52
    ]
   },
   {
@@ -3528,7 +4559,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 72,
+   "cds": 79,
    "band": "Bound",
    "g": {
     "points": 24,
@@ -3536,8 +4567,8 @@
     "letter": "B"
    },
    "k": {
-    "points": 18,
-    "word": "exhaustive"
+    "points": 25,
+    "word": "independent"
    },
    "c": {
     "points": 20,
@@ -3616,7 +4647,7 @@
    "departure": "",
    "status": "implemented",
    "extension": true,
-   "cds": 81,
+   "cds": 83,
    "band": "Proof",
    "g": {
     "points": 40,
@@ -3624,16 +4655,16 @@
     "letter": "E"
    },
    "k": {
-    "points": 18,
-    "word": "exhaustive"
+    "points": 25,
+    "word": "independent"
    },
    "c": {
     "points": 8,
     "word": "exponential"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -3661,8 +4692,8 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
-   "band": "Law",
+   "cds": 90,
+   "band": "Proof",
    "g": {
     "points": 40,
     "word": "exact",
@@ -3673,12 +4704,12 @@
     "word": "independent"
    },
    "c": {
-    "points": 20,
-    "word": "linear"
+    "points": 15,
+    "word": "polynomial"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -3695,7 +4726,7 @@
     }
    ],
    "works": [
-    42
+    64
    ]
   },
   {
@@ -3849,16 +4880,16 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 77,
-   "band": "Bound",
+   "cds": 84,
+   "band": "Proof",
    "g": {
     "points": 24,
     "word": "bounded",
     "letter": "B"
    },
    "k": {
-    "points": 18,
-    "word": "exhaustive"
+    "points": 25,
+    "word": "independent"
    },
    "c": {
     "points": 20,
@@ -3938,7 +4969,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 90,
+   "cds": 83,
    "band": "Proof",
    "g": {
     "points": 40,
@@ -3950,8 +4981,8 @@
     "word": "independent"
    },
    "c": {
-    "points": 15,
-    "word": "polynomial"
+    "points": 8,
+    "word": "exponential"
    },
    "s": {
     "points": 10,
@@ -4013,7 +5044,7 @@
    "docs": [
     {
      "entry": "data::from_points",
-     "doc": "The table of observed, labelled points: each point an input on `domain` with the index of\nits class among `classes`. The features are named `x0, x1, …`.\n\n- **The reference is the majority lookup.** One rule for each input seen, in increasing order:\n  when every input equals its value there, the answer is the input's commonest class, the\n  lowest on a tie. An input never seen gets the commonest class of all the points, the lowest\n  on a tie. The rule compiler builds it exactly, [`Layout::Layered`], so its weights after the\n  first layer stay in {−1, 0, 1} however many inputs are seen.\n- **Law.** The reference's agreement on the points is the ceiling, and the ceiling is 1\n  exactly when no input is seen in two classes. The order of the points changes nothing but\n  the order the table keeps them in.\n\nConflicts are allowed, and counted. Refused: no points; no classes; a domain that lists a\nvalue twice for one input; a point with the wrong number of values, a value its input does\nnot list, or a class out of range; and what the rule compiler refuses, as a value that is\nnot whole.\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::make::data::from_points;\nlet i = |n| vec![Rational::integer(n)];\nlet classes = [\"no\".to_string(), \"yes\".to_string()];\nlet points = [(i(0), 0), (i(0), 1), (i(0), 0), (i(1), 1)];\nlet o = from_points(&[vec![Rational::integer(0), Rational::integer(1)]], &classes, &points)?;\nassert_eq!(o.ceiling, Rational::new(3, 4)?);\nassert_eq!(o.conflicts, [i(0)]);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "doc": "The table of observed, labelled points: each point an input on `domain` with the index of\nits class among `classes`. The features are named `x0, x1, …`.\n\n- **The reference is the majority lookup.** One rule for each input seen, in increasing order:\n  when every input equals its value there, the answer is the input's commonest class, the\n  lowest on a tie. An input never seen gets the commonest class of all the points, the lowest\n  on a tie. The rules never overlap, since each fixes every input to a different point, so\n  the rule compiler builds it exactly as [`Layout::Layered`] would but with no priority layer:\n  three layers, relu, relu, linear. Its weights after the first layer stay in {−1, 0, 1}\n  however many inputs are seen, each held as a byte, and it grows with the inputs seen, never\n  with their square (from 0.8.0; until then the priority layer took about r² bytes).\n- **Law.** The reference's agreement on the points is the ceiling, and the ceiling is 1\n  exactly when no input is seen in two classes. The order of the points changes nothing but\n  the order the table keeps them in.\n\nConflicts are allowed, and counted. Refused: no points; no classes; a domain that lists a\nvalue twice for one input; a point with the wrong number of values, a value its input does\nnot list, or a class out of range; and what the rule compiler refuses, as a value that is\nnot whole.\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::make::data::from_points;\nlet i = |n| vec![Rational::integer(n)];\nlet classes = [\"no\".to_string(), \"yes\".to_string()];\nlet points = [(i(0), 0), (i(0), 1), (i(0), 0), (i(1), 1)];\nlet o = from_points(&[vec![Rational::integer(0), Rational::integer(1)]], &classes, &points)?;\nassert_eq!(o.ceiling, Rational::new(3, 4)?);\nassert_eq!(o.conflicts, [i(0)]);\n# Ok::<(), fastwsp::Error>(())\n```",
      "sig": "pub fn from_points(domain: &[Vec<Rational>], classes: &[String], points: &[Point]) -> Result<Observed, Error>",
      "python": true
     },
@@ -4104,24 +5135,24 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 83,
-   "band": "Proof",
+   "cds": 71,
+   "band": "Bound",
    "g": {
     "points": 40,
     "word": "exact",
     "letter": "E"
    },
    "k": {
-    "points": 25,
-    "word": "independent"
+    "points": 18,
+    "word": "exhaustive"
    },
    "c": {
     "points": 8,
     "word": "exponential"
    },
    "s": {
-    "points": 10,
-    "word": "subclass"
+    "points": 5,
+    "word": "family"
    },
    "docs": [
     {
@@ -4149,7 +5180,7 @@
    "departure": "a feature twin added, which exchanges two input columns",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
+   "cds": 95,
    "band": "Law",
    "g": {
     "points": 40,
@@ -4165,8 +5196,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -4201,7 +5232,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
+   "cds": 95,
    "band": "Law",
    "g": {
     "points": 40,
@@ -4217,8 +5248,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -4252,8 +5283,8 @@
    "departure": "",
    "status": "implemented",
    "extension": true,
-   "cds": 100,
-   "band": "Law",
+   "cds": 90,
+   "band": "Proof",
    "g": {
     "points": 40,
     "word": "exact",
@@ -4264,12 +5295,12 @@
     "word": "independent"
    },
    "c": {
-    "points": 20,
-    "word": "linear"
+    "points": 15,
+    "word": "polynomial"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -4322,6 +5353,52 @@
     }
    ],
    "works": []
+  },
+  {
+   "code": "DATA-NAIVE-BAYES",
+   "name": "multinomial naive Bayes, counted, then compiled to a network",
+   "stratum": "make",
+   "module": "data",
+   "entry": [
+    "data::NaiveBayesFold"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "McCallum & Nigam 1998",
+   "method": "the multinomial event model with the Laplacean prior",
+   "relation": "extended",
+   "departure": "labelled documents only, so each P(c|d) is 0 or 1; the logarithm in base 2 by log2_fixed at 2^f, so a class's score lies within 2(1 + n) units below the real one for a document of n tokens in the vocabulary, and the choice by the scores, a tie to the lowest class, is the exact posterior's largest where it leads by 2(1 + n), in any base; compiled into a one-layer linear network read by decide; a token outside the vocabulary is counted aside and adds nothing to a score; a class with no documents is refused, where eq. 7 would never choose it; the counts are a fold",
+   "status": "implemented",
+   "extension": true,
+   "cds": 79,
+   "band": "Bound",
+   "g": {
+    "points": 24,
+    "word": "bounded",
+    "letter": "B"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "data::NaiveBayesFold",
+     "doc": "The counts of multinomial naive Bayes (DATA-NAIVE-BAYES), a fold: labelled documents are added\none at a time, and two folds of the same vocabulary and classes merge into the fold of all\ntheir documents, so any order of the same documents gives the same fold. Its memory is in the\ndistinct pairs of a class and a term seen in it.\n\n[`NaiveBayesFold::scores`] scores a document for every class at `2^f`, and\n[`NaiveBayesFold::network`] compiles the same scores into a one-layer network, read by\n`ground::net::decide`.",
+     "sig": "pub struct NaiveBayesFold",
+     "python": true
+    }
+   ],
+   "works": [
+    35
+   ]
   },
   {
    "code": "FAULT-VARAM",
@@ -4384,7 +5461,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 95,
+   "cds": 100,
    "band": "Law",
    "g": {
     "points": 40,
@@ -4396,8 +5473,8 @@
     "word": "independent"
    },
    "c": {
-    "points": 15,
-    "word": "polynomial"
+    "points": 20,
+    "word": "linear"
    },
    "s": {
     "points": 15,
@@ -4456,8 +5533,8 @@
     }
    ],
    "works": [
-    12,
-    36
+    16,
+    54
    ]
   },
   {
@@ -4503,10 +5580,10 @@
     }
    ],
    "works": [
-    37,
-    38,
-    39,
-    40
+    55,
+    56,
+    57,
+    58
    ]
   },
   {
@@ -4566,8 +5643,8 @@
     }
    ],
    "works": [
-    11,
-    35
+    14,
+    53
    ]
   },
   {
@@ -4659,8 +5736,8 @@
     }
    ],
    "works": [
-    33,
-    41
+    51,
+    59
    ]
   },
   {
@@ -4678,7 +5755,7 @@
    "departure": "its tests are conjunctions of comparisons of integer features, not of Boolean literals",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
+   "cds": 95,
    "band": "Law",
    "g": {
     "points": 40,
@@ -4694,8 +5771,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -4706,7 +5783,7 @@
     }
    ],
    "works": [
-    17
+    25
    ]
   },
   {
@@ -4768,8 +5845,8 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 85,
-   "band": "Proof",
+   "cds": 78,
+   "band": "Bound",
    "g": {
     "points": 40,
     "word": "exact",
@@ -4780,8 +5857,8 @@
     "word": "independent"
    },
    "c": {
-    "points": 15,
-    "word": "polynomial"
+    "points": 8,
+    "word": "exponential"
    },
    "s": {
     "points": 5,
@@ -4857,7 +5934,7 @@
    "departure": "",
    "status": "implemented",
    "extension": true,
-   "cds": 67,
+   "cds": 60,
    "band": "Bound",
    "g": {
     "points": 24,
@@ -4865,8 +5942,8 @@
     "letter": "B"
    },
    "k": {
-    "points": 25,
-    "word": "independent"
+    "points": 18,
+    "word": "exhaustive"
    },
    "c": {
     "points": 8,
@@ -4907,7 +5984,7 @@
    "departure": "",
    "status": "implemented",
    "extension": true,
-   "cds": 82,
+   "cds": 87,
    "band": "Proof",
    "g": {
     "points": 32,
@@ -4919,8 +5996,8 @@
     "word": "independent"
    },
    "c": {
-    "points": 15,
-    "word": "polynomial"
+    "points": 20,
+    "word": "linear"
    },
    "s": {
     "points": 10,
@@ -5226,7 +6303,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
+   "cds": 95,
    "band": "Law",
    "g": {
     "points": 40,
@@ -5242,8 +6319,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -5291,7 +6368,8 @@
    "stratum": "measure",
    "module": "oracle",
    "entry": [
-    "oracle::Batch"
+    "oracle::Batch",
+    "oracle::Batch::draw"
    ],
    "anchor": "11.1, 11.2",
    "credit": "Varam, Aminosharieh Najafi & Atienza 2026",
@@ -5300,16 +6378,16 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
-   "band": "Law",
+   "cds": 57,
+   "band": "Trial",
    "g": {
-    "points": 40,
-    "word": "exact",
-    "letter": "E"
+    "points": 12,
+    "word": "seeded",
+    "letter": "S"
    },
    "k": {
-    "points": 25,
-    "word": "independent"
+    "points": 10,
+    "word": "statistical"
    },
    "c": {
     "points": 20,
@@ -5325,6 +6403,12 @@
      "doc": "Fresh batches of `n` points, drawn with replacement from the aim part (NB §11.2).",
      "sig": "pub struct Batch(usize);",
      "python": true
+    },
+    {
+     "entry": "oracle::Batch::draw",
+     "doc": "One batch: its size in picks from `0..points`, each `below(points)` on `stream`, in\norder, so a point may be picked more than once and the size may exceed `points`. The\nstream moves on past the draws, and the next batch starts where this one stopped. The host\ndraws each call's batch this way from its stream `oracle.batch`, with `points` the size of\nits aim part.\n\nRefused with `OutsideDomain` when `points` is 0, since there is nothing to draw from; the\nstream is then left where it was.",
+     "sig": "pub fn draw(self, stream: &mut Stream, points: usize) -> Result<Vec<usize>, Error>",
+     "python": false
     }
    ],
    "works": [
@@ -5506,7 +6590,7 @@
    "departure": "measured, not corrected: simulated from the seed for k candidates of equal quality, with the bound sqrt(2 ln k) SE",
    "status": "implemented",
    "extension": false,
-   "cds": 57,
+   "cds": 52,
    "band": "Trial",
    "g": {
     "points": 12,
@@ -5518,8 +6602,8 @@
     "word": "statistical"
    },
    "c": {
-    "points": 20,
-    "word": "linear"
+    "points": 15,
+    "word": "polynomial"
    },
    "s": {
     "points": 15,
@@ -5534,7 +6618,7 @@
     }
    ],
    "works": [
-    26
+    42
    ]
   },
   {
@@ -5713,7 +6797,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
+   "cds": 95,
    "band": "Law",
    "g": {
     "points": 40,
@@ -5729,8 +6813,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -5821,8 +6905,8 @@
     }
    ],
    "works": [
-    14,
-    27
+    19,
+    44
    ]
   },
   {
@@ -5846,7 +6930,7 @@
    "departure": "a fourth case, nothing: an answer that never came, which neither source has",
    "status": "implemented",
    "extension": true,
-   "cds": 100,
+   "cds": 95,
    "band": "Law",
    "g": {
     "points": 40,
@@ -5862,8 +6946,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -5910,10 +6994,291 @@
     }
    ],
    "works": [
-    8,
-    14,
+    10,
     19,
-    27
+    27,
+    44
+   ]
+  },
+  {
+   "code": "STAT-TWO-WAY-ANOVA",
+   "name": "the two-way analysis of variance, one value a cell",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": [
+    "stat::two_way",
+    "stat::TwoWay",
+    "stat::TwoWayFold"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Fisher 1925",
+   "method": "the analysis of variance into more than two portions",
+   "relation": "extended",
+   "departure": "the ratio of each mean square to the remainder's given exactly, where Fisher takes z, half its natural logarithm, against his table; no ratio where the remainder is 0; folded a row at a time over running sums, so its memory is in the columns; fewer than two rows or two columns refused",
+   "status": "implemented",
+   "extension": true,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "stat::two_way",
+     "doc": "The two-way analysis of a whole table, its rows in order: `TwoWayFold` over them. Refused for\nno rows, no columns, rows of different lengths, and fewer than two rows or two columns;\n`Overflow` as the fold's.",
+     "sig": "pub fn two_way(table: &[Vec<Rational>]) -> Result<TwoWay, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::TwoWay",
+     "doc": "Fisher's analysis of variance into more than two portions (1925, §42), of a table with one\nvalue a cell: its total sum of squares about the grand mean, split into the part between the\nrows' means, the part between the columns' means, and the remainder, each with its degrees of\nfreedom and its mean square, and the ratio of each mean square to the remainder's.\n\nWith `r` rows, `c` columns, row sums `R_i`, column sums `C_j`, grand sum `G` and `N = rc`:\n`SS_rows = Σ R_i²/c − G²/N` on `r − 1` degrees of freedom, `SS_columns = Σ C_j²/r − G²/N` on\n`c − 1`, `SS_total = Σ y² − G²/N` on `N − 1`, and the remainder `SS_total − SS_rows −\nSS_columns` on `(r − 1)(c − 1)`. Each mean square is its sum of squares over its degrees of\nfreedom. Every number is exact, and the values may be any exact numbers, negative or\nfractional, where Fisher's are counts. Fisher judges each mean square against the\nremainder's by `z`, half the natural logarithm of their ratio, read against his table; here\nthe ratio itself is given, exactly, and no logarithm, `z` or significance level.",
+     "sig": "pub struct TwoWay",
+     "python": true
+    },
+    {
+     "entry": "stat::TwoWayFold",
+     "doc": "The table of a two-way analysis, folded a row at a time: it keeps each column's sum, the sum\nof the squares of the rows' sums, and the sum of the squares of the values, so its memory is\nin its columns, never in its rows. One value a cell is its shape: a row of another length is\nrefused. Rows added and merged in any order and grouping give the same fold, wherever no\nstep overflows; whether one does may depend on the order, as `i128` bounds every step.",
+     "sig": "pub struct TwoWayFold",
+     "python": true
+    }
+   ],
+   "works": [
+    38
+   ]
+  },
+  {
+   "code": "STAT-PERMUTATION-TEST",
+   "name": "the permutation test within blocks, dealt and judged without a call",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": [
+    "stat::Permutations",
+    "stat::PValue"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Phipson & Smyth 2010",
+   "method": "the permutation p-value (b + 1)/(m + 1)",
+   "relation": "extended",
+   "departure": "arrangements within blocks: every one but the identity where they number at most the draws, the p-value then exact, else drawn with replacement, each dealt alone from a named seed stream; the caller computes each statistic and is never called; the larger statistic is the more extreme and a tie counts; arrangements are counted, not distinct values",
+   "status": "implemented",
+   "extension": true,
+   "cds": 52,
+   "band": "Trial",
+   "g": {
+    "points": 12,
+    "word": "seeded",
+    "letter": "S"
+   },
+   "k": {
+    "points": 10,
+    "word": "statistical"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "stat::Permutations",
+     "doc": "The arrangements of a permutation test within blocks, and its p-value, without calling\nanything: the crate deals the arrangements, the caller computes the statistic of each and\nhands the values back, and the crate judges them.\n\nThe units are numbered `0..n`, block by block: block `b` holds the next `blocks[b]` of them,\nand an arrangement moves units only within their blocks. An arrangement is a list `π` of the\n`n` units, `π[i]` the unit put in place `i`. There are `N = Π blocks[b]!` arrangements, the\nidentity among them.\n\n- Where `N − 1 ≤ draws`, the test is **exhaustive**: the arrangements are the `N − 1` that\n  are not the identity, the first block's slowest, each block's in lexicographic order.\n- Otherwise it is **drawn**: `draws` arrangements, each independent of the others and of the\n  data, with replacement, so the identity may be among them. Arrangement `k` is dealt by\n  Fisher–Yates from the top within each block, in order, on the stream `name` of the seed\n  `seed.draw(name, k)`, so any one is dealt without the others.\n\n[`Permutations::p_value`] counts the `b` statistics at least as large as the observed one, a\ntie counted as extreme, and gives `(b + 1)/(m + 1)` for `m` arrangements: Phipson and Smyth's\n(2010) p-value. The observed statistic is the caller's statistic of the data as they are, the\nidentity's; the `+ 1` counts it. Exhaustive, it is the exact permutation p-value (their §5,\ncounting arrangements rather than distinct values). Drawn, it is valid and a little above the\nexact value, as their §6 shows, and never 0. For the lower tail the caller hands back `−t`, for\nboth tails `|t|`. Where every block holds one unit, the identity is the only arrangement: there\nis nothing to judge, the test is exhaustive and `p = 1`.\n\nPhipson and Smyth permute the labels of the whole sample; here the arrangements are those\nwithin the blocks, which form a group with the identity in it, so under the null hypothesis\nthat the units of a block are exchangeable each arrangement is as likely as the data's own,\nand their argument holds as it stands. Their §5 also draws `m < m_t` distinct permutations\nwithout replacement; this test does not: it enumerates every one, or draws with replacement.",
+     "sig": "pub struct Permutations",
+     "python": true
+    },
+    {
+     "entry": "stat::PValue",
+     "doc": "A permutation test's judgement: `extreme`, the arrangements whose statistic is at least the\nobserved one; `arrangements`, their number `m`; `p = (extreme + 1)/(m + 1)`; and `exact`,\nwhether the arrangements were every one but the identity.",
+     "sig": "pub struct PValue",
+     "python": true
+    }
+   ],
+   "works": [
+    39
+   ]
+  },
+  {
+   "code": "STAT-COHEN-KAPPA",
+   "name": "two coders' agreement beyond chance, each coder's own distribution",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": [
+    "stat::inter_coder",
+    "stat::InterCoder",
+    "stat::InterCoderFold"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Cohen 1960; Artstein & Poesio 2008",
+   "method": "the coefficient of agreement kappa",
+   "relation": "extended",
+   "departure": "the coefficient alone, exact, with the shares it rests on, folded an item at a time over each coder's count of each category; no standard error or test; where both coders put every item in one category it is 0/0, and refused",
+   "status": "implemented",
+   "extension": true,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "stat::inter_coder",
+     "doc": "Kappa and pi of two lists of labels, item by item, over `categories` categories:\n`InterCoderFold` over them. Refused as the fold's `add_all` and `result` are.",
+     "sig": "pub fn inter_coder(first: &[usize], second: &[usize], categories: usize) -> Result<InterCoder, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::InterCoder",
+     "doc": "How far two coders agree beyond chance, having each put the same items into one of `k`\ncategories: Cohen's kappa and Scott's pi, with the counts and shares they rest on.\n\nBoth are `(A_o − A_e)/(1 − A_e)`, where `A_o` is the share of items the two put in the same\ncategory. They differ in `A_e`, the agreement expected by chance. Cohen's takes each coder's\nown distribution: `A_e = Σ r_k c_k / N²`, with `r_k` and `c_k` the items the first and the\nsecond coder put in category `k`. Scott's takes one distribution for both, their labels\npooled: `A_e = Σ (r_k + c_k)² / 4N²`. Over whole numbers, with `D` the items agreed on,\n`κ = (N·D − Σ r_k c_k)/(N² − Σ r_k c_k)` and `π = (4N·D − Σ n_k²)/(4N² − Σ n_k²)` with\n`n_k = r_k + c_k`, so each is exact, and `π ≤ κ`, equal where the two coders' counts are.\nAn abstention is no category here: the caller declares it a category of its own or leaves\nthe item out, so none is counted silently.",
+     "sig": "pub struct InterCoder",
+     "python": true
+    },
+    {
+     "entry": "stat::InterCoderFold",
+     "doc": "Two coders' labels, folded an item at a time: it keeps each coder's count of each category\nand the count of items agreed on, so its memory is in its categories, never in its items.\nItems added and merged in any order and grouping give the same fold.",
+     "sig": "pub struct InterCoderFold",
+     "python": true
+    }
+   ],
+   "works": [
+    13,
+    33
+   ]
+  },
+  {
+   "code": "STAT-SCOTT-PI",
+   "name": "two coders' agreement beyond chance, one distribution for both",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": [
+    "stat::inter_coder",
+    "stat::InterCoder",
+    "stat::InterCoderFold"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Scott 1955; Artstein & Poesio 2008",
+   "method": "the index pi",
+   "relation": "extended",
+   "departure": "the coefficient alone, exact, with the shares it rests on, folded an item at a time over each coder's count of each category; no standard error or test; where both coders put every item in one category it is 0/0, and refused",
+   "status": "implemented",
+   "extension": true,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "docs": [
+    {
+     "entry": "stat::inter_coder",
+     "doc": "Kappa and pi of two lists of labels, item by item, over `categories` categories:\n`InterCoderFold` over them. Refused as the fold's `add_all` and `result` are.",
+     "sig": "pub fn inter_coder(first: &[usize], second: &[usize], categories: usize) -> Result<InterCoder, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::InterCoder",
+     "doc": "How far two coders agree beyond chance, having each put the same items into one of `k`\ncategories: Cohen's kappa and Scott's pi, with the counts and shares they rest on.\n\nBoth are `(A_o − A_e)/(1 − A_e)`, where `A_o` is the share of items the two put in the same\ncategory. They differ in `A_e`, the agreement expected by chance. Cohen's takes each coder's\nown distribution: `A_e = Σ r_k c_k / N²`, with `r_k` and `c_k` the items the first and the\nsecond coder put in category `k`. Scott's takes one distribution for both, their labels\npooled: `A_e = Σ (r_k + c_k)² / 4N²`. Over whole numbers, with `D` the items agreed on,\n`κ = (N·D − Σ r_k c_k)/(N² − Σ r_k c_k)` and `π = (4N·D − Σ n_k²)/(4N² − Σ n_k²)` with\n`n_k = r_k + c_k`, so each is exact, and `π ≤ κ`, equal where the two coders' counts are.\nAn abstention is no category here: the caller declares it a category of its own or leaves\nthe item out, so none is counted silently.",
+     "sig": "pub struct InterCoder",
+     "python": true
+    },
+    {
+     "entry": "stat::InterCoderFold",
+     "doc": "Two coders' labels, folded an item at a time: it keeps each coder's count of each category\nand the count of items agreed on, so its memory is in its categories, never in its items.\nItems added and merged in any order and grouping give the same fold.",
+     "sig": "pub struct InterCoderFold",
+     "python": true
+    }
+   ],
+   "works": [
+    9,
+    33
+   ]
+  },
+  {
+   "code": "RANK-BM25",
+   "name": "BM25 relevance in fixed point, from a collection folded by its counts",
+   "stratum": "measure",
+   "module": "rank",
+   "entry": [
+    "rank::Collection"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Robertson & Zaragoza 2009",
+   "method": "BM25 with the weight of no relevance information",
+   "relation": "extended",
+   "departure": "eq. 3.15 as printed, without (k1 + 1), summed over the query's terms, a repeated one again; the logarithm is in base 2 by log2_fixed and each term's weight floored at 2^f, so a score lies within 3 units a query term below the real one and a lead of that much orders the real scores in any base; a term the document lacks adds 0; a collection of no terms is refused where k1·b > 0; the collection is a fold of its counts; rank orders documents by their scores, highest first, a tie to the lower index, and keeps as many as asked",
+   "status": "implemented",
+   "extension": true,
+   "cds": 79,
+   "band": "Bound",
+   "g": {
+    "points": 24,
+    "word": "bounded",
+    "letter": "B"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "rank::Collection",
+     "doc": "What BM25 reads of a collection (RANK-BM25): the number of documents, their summed length, and\nfor each term the number of documents that contain it. A fold: documents are added one at a\ntime, and two collections merge into the collection of all their documents.",
+     "sig": "pub struct Collection",
+     "python": true
+    }
+   ],
+   "works": [
+    34
    ]
   },
   {
@@ -5987,7 +7352,7 @@
     }
    ],
    "works": [
-    21
+    29
    ]
   },
   {
@@ -6006,7 +7371,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
+   "cds": 95,
    "band": "Law",
    "g": {
     "points": 40,
@@ -6022,8 +7387,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -6056,7 +7421,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
+   "cds": 95,
    "band": "Law",
    "g": {
     "points": 40,
@@ -6072,8 +7437,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -6100,7 +7465,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
+   "cds": 95,
    "band": "Law",
    "g": {
     "points": 40,
@@ -6116,8 +7481,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -6144,7 +7509,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 57,
+   "cds": 47,
    "band": "Trial",
    "g": {
     "points": 12,
@@ -6156,12 +7521,12 @@
     "word": "statistical"
    },
    "c": {
-    "points": 20,
-    "word": "linear"
+    "points": 15,
+    "word": "polynomial"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -6190,7 +7555,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 57,
+   "cds": 47,
    "band": "Trial",
    "g": {
     "points": 12,
@@ -6202,12 +7567,12 @@
     "word": "statistical"
    },
    "c": {
-    "points": 20,
-    "word": "linear"
+    "points": 15,
+    "word": "polynomial"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -6218,8 +7583,8 @@
     }
    ],
    "works": [
-    7,
-    9
+    8,
+    11
    ]
   },
   {
@@ -6237,7 +7602,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
+   "cds": 95,
    "band": "Law",
    "g": {
     "points": 40,
@@ -6253,8 +7618,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -6325,20 +7690,20 @@
    "departure": "",
    "status": "implemented",
    "extension": true,
-   "cds": 62,
+   "cds": 63,
    "band": "Bound",
    "g": {
-    "points": 24,
-    "word": "bounded",
-    "letter": "B"
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
    },
    "k": {
     "points": 18,
     "word": "exhaustive"
    },
    "c": {
-    "points": 15,
-    "word": "polynomial"
+    "points": 8,
+    "word": "exponential"
    },
    "s": {
     "points": 5,
@@ -6347,7 +7712,7 @@
    "docs": [
     {
      "entry": "repair::visible",
-     "doc": "The repair of a visible fault by structure. A network that agrees is left as it is. Else it\nmakes two kinds of change, and keeps them only if the result agrees fully:\n- every first-layer unit whose weights and bias are whole, with a common factor `g > 1`, is\n  divided by `g`;\n- every output bias is set to the margin law's value (NB §3.4): 1 on the specification's\n  default, 0 elsewhere.\n\nThe move is the edit program of the changes made.",
+     "doc": "The repair of a visible fault by structure. A network that agrees is left as it is. Else it\nmakes two kinds of change, and keeps them only if the result agrees fully:\n- every first-layer unit whose weights and bias are whole, with a common factor `g > 1`, is\n  divided by `g`;\n- every output bias is set to the margin law's value (NB §3.4): 1 on the specification's\n  default, 0 elsewhere.\n\nThe move is the edit program of the changes made. Refused with `Overflow` when a unit's common\nfactor is beyond 128 bits (2^127, for a row whose every number is 0 or `i128::MIN`), since\n`1/g` cannot be written.",
      "sig": "pub fn visible(net: &Network<Rational>, spec: &RuleList, domain: &[Vec<Rational>]) -> Result<Repair, Error>",
      "python": true
     }
@@ -6370,24 +7735,24 @@
    "departure": "",
    "status": "implemented",
    "extension": true,
-   "cds": 78,
+   "cds": 68,
    "band": "Bound",
    "g": {
-    "points": 40,
-    "word": "exact",
-    "letter": "E"
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
    },
    "k": {
     "points": 18,
     "word": "exhaustive"
    },
    "c": {
-    "points": 15,
-    "word": "polynomial"
+    "points": 8,
+    "word": "exponential"
    },
    "s": {
-    "points": 5,
-    "word": "family"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -6420,20 +7785,20 @@
    "departure": "",
    "status": "implemented",
    "extension": true,
-   "cds": 62,
+   "cds": 63,
    "band": "Bound",
    "g": {
-    "points": 24,
-    "word": "bounded",
-    "letter": "B"
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
    },
    "k": {
     "points": 18,
     "word": "exhaustive"
    },
    "c": {
-    "points": 15,
-    "word": "polynomial"
+    "points": 8,
+    "word": "exponential"
    },
    "s": {
     "points": 5,
@@ -6450,6 +7815,126 @@
    "works": []
   },
   {
+   "code": "REPAIR-PERCEPTRON",
+   "name": "the perceptron, as edits from any one-layer linear network",
+   "stratum": "search",
+   "module": "repair",
+   "entry": [
+    "repair::perceptron",
+    "repair::Learned",
+    "repair::Mistake",
+    "repair::averaged_perceptron"
+   ],
+   "anchor": "ext 12",
+   "credit": "Collins 2002",
+   "method": "the perceptron variant of Figure 2 and the averaged parameters of section 2.5",
+   "relation": "extended",
+   "departure": "on one linear layer, each class's row and bias its features, from any start where the paper starts from 0, so it repairs a network such as naive Bayes's; a tie, which the paper leaves open, goes to the lowest class, as decide's, and counts as a mistake; the weights exact rationals, Overflow past i128; a pass with no mistake ends the run where the paper runs a fixed number; no points or no passes refused; gives the edit from the start and every mistake; the averaged parameters are the exact mean over every point of every pass, a run that ends early holding its last weights through the passes it does not run, Overflow where the points times the passes pass 2^64",
+   "status": "implemented",
+   "extension": true,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "repair::perceptron",
+     "doc": "The perceptron (REPAIR-PERCEPTRON), as Collins (2002, Figure 2) gives it, on a one-layer\nlinear network of `d` inputs and `C` outputs, from `start`, over the labelled `points`.\n\nEach point's features are its `x` and a constant 1 placed in the row of a class, so a class's\nscore is its row of `W` times `x` plus its bias, summed in `ground::net::forward`'s order: the\nproducts, then the bias. The choice is the largest score, a tie to the lowest class, as\n`ground::net::decide` chooses; Collins leaves a tie open, so a tie that misses the point's class\nis a mistake here. The points are taken in order, pass after pass. At a point of class `y` where\nthe choice is `z ≠ y`, a mistake, `x` is added to row `y` and taken from row `z`, and 1 is\nadded to `b[y]` and taken from `b[z]`; nothing changes otherwise. A pass with no mistake ends\nthe run, since the passes after it would change nothing; else it ends after `passes`, where\nCollins runs a fixed number. Every mistake is kept, so a run that does not converge holds up to\n`passes × points` of them.\n\nCollins starts from 0. Starting from another network, such as the one naive Bayes compiles,\nmakes it a repair: the edit says what the mistakes changed. Theorem 1 of the paper bounds the\nmistakes from 0: where some `U` of norm 1 scores every point's class above every other by at\nleast `δ`, and `R` bounds the norm of every feature difference, at most `R²/δ²` mistakes are\nmade, however many passes are run. It is a theorem over the reals; the weights here are exact\nfractions, the same values, so it holds wherever no step overflows.\n\nRefused with [`Error::OutsideDomain`] where `start` is not one linear layer, there are no\npoints or no passes, or a point has the wrong number of values or a class outside the\noutputs; and with [`Error::Overflow`] where any step leaves `i128`: a product, a score, a\nweight or a bias. Where `decide` gives a choice at a point, the perceptron's is the same.",
+     "sig": "pub fn perceptron(start: &Network<Rational>, points: &[Point], passes: usize) -> Result<Learned, Error>",
+     "python": true
+    },
+    {
+     "entry": "repair::Learned",
+     "doc": "What a learning repair gives: the network it ends with, the edit from the network it began\nwith (`edit::apply(start, &edit)` gives `network`, and its length is the number of weights that\nchanged), every mistake in the order made, the passes run, and whether the last of them made\nno mistake, after which further passes would change nothing.",
+     "sig": "pub struct Learned",
+     "python": true
+    },
+    {
+     "entry": "repair::Mistake",
+     "doc": "A mistake a learning repair made: in which pass over the points, at which point, and the\nclass it chose there.",
+     "sig": "pub struct Mistake",
+     "python": false
+    },
+    {
+     "entry": "repair::averaged_perceptron",
+     "doc": "The averaged perceptron (REPAIR-PERCEPTRON): Collins's (2002, §2.5) \"averaged parameters\",\neach weight and bias the mean of its values after each point of each pass,\n\n```text\nγ_s = Σ_{t = 1 … T, i = 1 … n} α_s^{t,i} / nT\n```\n\nwhere `α_s^{t,i}` is the value of parameter `s` after the `i`-th point has been processed in\npass `t`, `T` is `passes` and `n` the number of points. The run is [`perceptron`]'s from the same\narguments, with the same mistakes, passes run and convergence; what it gives as `network` is the\naveraged one, and `edit` goes from `start` to it. A run that converges before `passes` holds its\nlast weights through the passes it does not run, which would change nothing, so its average is\nthe one a run of all `T` passes gives, as Collins runs them.\n\nThe mean is exact: each parameter's sum is a fraction, kept as it changes (its value times the\npoints it held for, so a parameter that does not change costs nothing per point), and divided\nby `nT` at the end, so an averaged weight may carry the denominator `nT`. Collins found the\naveraged parameters significantly better than the final ones on his tagging and chunking\ndevelopment data; the theorem for the final ones (at most `R²/δ²` mistakes on separable data)\nis about the run, which is the same.\n\nRefused as [`perceptron`] refuses, and with [`Error::Overflow`] also where `nT` passes `2^64` or\na sum leaves `i128`: a sum is at most `nT` times the largest value its parameter takes.",
+     "sig": "pub fn averaged_perceptron(start: &Network<Rational>, points: &[Point], passes: usize) -> Result<Learned, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    36
+   ]
+  },
+  {
+   "code": "REPAIR-WINNOW",
+   "name": "Winnow, its weights exact, as a two-output network",
+   "stratum": "search",
+   "module": "repair",
+   "entry": [
+    "repair::winnow",
+    "repair::Winnow"
+   ],
+   "anchor": "ext 12",
+   "credit": "Littlestone 1988",
+   "method": "WINNOW1 and WINNOW2",
+   "relation": "extended",
+   "departure": "the weights exact rationals, Overflow past i128; a sum equal to θ, which the paper leaves open, chooses 0, as its proofs take it; θ any exact number, the bounds holding where their conditions do; the points taken in passes where the paper learns online, a pass with no mistake ending the run; compiled into one linear layer of two outputs [0, s − θ], read by decide; gives the edit from the weights all 1 and every mistake",
+   "status": "implemented",
+   "extension": true,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "docs": [
+    {
+     "entry": "repair::winnow",
+     "doc": "Winnow (REPAIR-WINNOW), as Littlestone (1988, Algorithms 3 and 4) gives it, WINNOW1 and WINNOW2,\nover `points` whose values are 0 or 1 and whose class is 0 or 1.\n\nEvery weight starts at 1. A point's sum is `s = Σ w_i x_i`, and the choice is 1 where\n`s > θ` and 0 otherwise: the paper leaves `s = θ` open (\"not critical for our results\"), and\nits proofs promote only where `s ≤ θ`. On a mistake only the weights of the inputs of 1\nchange: where the class is 1, promotion, each multiplied by `α`; where it is 0, elimination\n(WINNOW1, [`Winnow::Eliminate`]) sets each to 0, for good, or demotion (WINNOW2,\n[`Winnow::Demote`]) divides each by `α`. The weights are exact: powers of `α`, or 0. The paper\nlearns online, from each example as it comes; here the points are taken in order, pass after\npass, and the passes end as the perceptron's do, every mistake kept.\n\nThe network is one linear layer of two outputs, `[0, s − θ]`: row 0 all zero with bias 0, and\nrow 1 the weights with bias `−θ`. Winnow computes `s + (−θ)` as `ground::net::forward` does, so\n`ground::net::decide`, a tie to class 0, makes Winnow's choice at every input where that sum\nstays within `i128`, and refuses with [`Error::Overflow`] elsewhere. The edit runs from the\nnetwork of weights all 1.\n\n`θ` is any exact number, and the paper's mistake bounds hold where their conditions do: for a\ntarget `x_{i1} ∨ … ∨ x_{ik}`, WINNOW1 with `α > 1` and `θ ≥ 1/α` makes at most\n`αk(log_α θ + 1) + n/θ` mistakes (its Theorem 7); for a target with `μ_i ≥ 0` such that\n`Σ μ_i x_i ≥ 1` where it is 1 and `≤ 1 − δ` where it is 0, `0 < δ ≤ 1`, WINNOW2 with\n`α = 1 + δ/2` and `θ ≥ 1` makes at most `(8/δ²)(n/θ) + (5/δ + 14 ln θ / δ²) Σ μ_i` (its\nTheorem 9).\n\nRefused with [`Error::OutsideDomain`] where `α ≤ 1`, there are no points or no passes, the\npoints differ in length or hold none, or a value or a class is not 0 or 1; and with\n[`Error::Overflow`] where `−θ`, a weight or a sum leaves `i128`, which repeated demotions by an\n`α` that is not whole reach soonest.",
+     "sig": "pub fn winnow(points: &[Point], alpha: Rational, theta: Rational, variant: Winnow, passes: usize) -> Result<Learned, Error>",
+     "python": true
+    },
+    {
+     "entry": "repair::Winnow",
+     "doc": "Which Winnow: what a mistake on a point of class 0 does to the weights of its inputs of 1.",
+     "sig": "pub enum Winnow",
+     "python": false
+    }
+   ],
+   "works": [
+    37
+   ]
+  },
+  {
    "code": "CHOOSE-BEST-OF-K",
    "name": "choose among k candidates",
    "stratum": "search",
@@ -6464,24 +7949,24 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 69,
-   "band": "Bound",
+   "cds": 95,
+   "band": "Law",
    "g": {
-    "points": 24,
-    "word": "bounded",
-    "letter": "B"
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
    },
    "k": {
-    "points": 10,
-    "word": "statistical"
+    "points": 25,
+    "word": "independent"
    },
    "c": {
     "points": 20,
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -6508,7 +7993,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 100,
+   "cds": 95,
    "band": "Law",
    "g": {
     "points": 40,
@@ -6524,8 +8009,8 @@
     "word": "linear"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -6553,7 +8038,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 85,
+   "cds": 90,
    "band": "Proof",
    "g": {
     "points": 40,
@@ -6561,16 +8046,16 @@
     "letter": "E"
    },
    "k": {
-    "points": 10,
-    "word": "statistical"
+    "points": 25,
+    "word": "independent"
    },
    "c": {
-    "points": 20,
-    "word": "linear"
+    "points": 15,
+    "word": "polynomial"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -6606,7 +8091,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 25,
+   "cds": 35,
    "band": "Frontier",
    "g": {
     "points": 0,
@@ -6614,16 +8099,16 @@
     "letter": "O"
    },
    "k": {
-    "points": 10,
-    "word": "statistical"
+    "points": 25,
+    "word": "independent"
    },
    "c": {
     "points": 0,
     "word": "open"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -6640,7 +8125,7 @@
     }
    ],
    "works": [
-    42
+    64
    ]
   },
   {
@@ -6658,24 +8143,24 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 53,
-   "band": "Trial",
+   "cds": 35,
+   "band": "Frontier",
    "g": {
     "points": 0,
     "word": "open",
     "letter": "O"
    },
    "k": {
-    "points": 18,
-    "word": "exhaustive"
+    "points": 25,
+    "word": "independent"
    },
    "c": {
-    "points": 20,
-    "word": "linear"
+    "points": 0,
+    "word": "open"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -6686,7 +8171,7 @@
     }
    ],
    "works": [
-    42
+    64
    ]
   },
   {
@@ -6704,7 +8189,7 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 25,
+   "cds": 35,
    "band": "Frontier",
    "g": {
     "points": 0,
@@ -6712,16 +8197,16 @@
     "letter": "O"
    },
    "k": {
-    "points": 10,
-    "word": "statistical"
+    "points": 25,
+    "word": "independent"
    },
    "c": {
     "points": 0,
     "word": "open"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -6748,24 +8233,24 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 53,
-   "band": "Trial",
+   "cds": 30,
+   "band": "Frontier",
    "g": {
     "points": 0,
     "word": "open",
     "letter": "O"
    },
    "k": {
-    "points": 18,
-    "word": "exhaustive"
+    "points": 25,
+    "word": "independent"
    },
    "c": {
-    "points": 20,
-    "word": "linear"
+    "points": 0,
+    "word": "open"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 5,
+    "word": "family"
    },
    "docs": [
     {
@@ -6776,7 +8261,7 @@
     }
    ],
    "works": [
-    42
+    64
    ]
   },
   {
@@ -6794,24 +8279,24 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 41,
-   "band": "Trial",
+   "cds": 35,
+   "band": "Frontier",
    "g": {
     "points": 0,
     "word": "open",
     "letter": "O"
    },
    "k": {
-    "points": 18,
-    "word": "exhaustive"
+    "points": 25,
+    "word": "independent"
    },
    "c": {
-    "points": 8,
-    "word": "exponential"
+    "points": 0,
+    "word": "open"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -6840,24 +8325,24 @@
    "departure": "",
    "status": "implemented",
    "extension": false,
-   "cds": 53,
-   "band": "Trial",
+   "cds": 35,
+   "band": "Frontier",
    "g": {
     "points": 0,
     "word": "open",
     "letter": "O"
    },
    "k": {
-    "points": 18,
-    "word": "exhaustive"
+    "points": 25,
+    "word": "independent"
    },
    "c": {
-    "points": 20,
-    "word": "linear"
+    "points": 0,
+    "word": "open"
    },
    "s": {
-    "points": 15,
-    "word": "core"
+    "points": 10,
+    "word": "subclass"
    },
    "docs": [
     {
@@ -6869,7 +8354,7 @@
    ],
    "works": [
     3,
-    42
+    64
    ]
   }
  ]

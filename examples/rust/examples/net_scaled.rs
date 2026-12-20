@@ -8,7 +8,11 @@ fn words(v: &[Rational]) -> String {
 }
 
 fn said(exact: bool) -> &'static str {
-    if exact { "exact in f64" } else { "not exact in f64" }
+    if exact {
+        "exact in f64"
+    } else {
+        "not exact in f64"
+    }
 }
 
 fn main() -> Result<(), fastwsp::Error> {
@@ -25,22 +29,44 @@ L2.W[:, :] = [2/3, 1/5]",
     ];
 
     let s = scaled(&net, &domain)?;
-    println!("C {} | D {} | bound {} | {}", s.scale(), s.input_scale(), s.bound(), said(s.exact()));
+    println!(
+        "C {} | D {} | bound {} | {}",
+        s.scale(),
+        s.input_scale(),
+        s.bound(),
+        said(s.exact())
+    );
     println!("{}", render(s.network(), Layout::Dense, Digits::Exact));
 
     // the whole network at D x gives C times the outputs, and f64 gives the outputs exactly
-    for x in [[Rational::new(1, 2)?, q(3)], [q(2), q(1)], [Rational::new(3, 2)?, q(0)]] {
+    for x in [
+        [Rational::new(1, 2)?, q(3)],
+        [q(2), q(1)],
+        [Rational::new(3, 2)?, q(0)],
+    ] {
         let y = forward(&net, &x)?;
-        let at = x.iter().map(|v| v.checked_mul(&s.input_scale())).collect::<Result<Vec<_>, _>>()?;
+        let at = x
+            .iter()
+            .map(|v| v.checked_mul(&s.input_scale()))
+            .collect::<Result<Vec<_>, _>>()?;
         let whole = forward(s.network(), &at)?;
         println!(
             "{} -> {} | whole at {} -> {} = {} * {} | f64 -> {}",
-            words(&x), words(&y), words(&at), words(&whole), s.scale(), words(&y), words(&s.forward(&x)?)
+            words(&x),
+            words(&y),
+            words(&at),
+            words(&whole),
+            s.scale(),
+            words(&y),
+            words(&s.forward(&x)?)
         );
     }
 
     // past the bound, the float path is refused
-    let far = scaled(&net, &[vec![q(0), q(10_000_000_000_000_000)], vec![q(0), q(1)]])?;
+    let far = scaled(
+        &net,
+        &[vec![q(0), q(10_000_000_000_000_000)], vec![q(0), q(1)]],
+    )?;
     println!("bound {} | {}", far.bound(), said(far.exact()));
     if let Err(e) = far.forward(&[q(10_000_000_000_000_000), q(1)]) {
         println!("{} {e}", e.name());

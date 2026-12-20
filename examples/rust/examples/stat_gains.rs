@@ -12,7 +12,15 @@ fn main() -> Result<(), fastwsp::Error> {
     let parts = split(&t, seed, MINIMUM)?;
     let hot = plant(&t.reference, Fault::HotUnit { unit: 3 })?;
     let batch = Some(Batch::new(8)?);
-    let mut batched = Host::new(&t, parts.clone(), Budget(20), batch, Mode::Exact, Some(seed), None)?;
+    let mut batched = Host::new(
+        &t,
+        parts.clone(),
+        Budget(20),
+        batch,
+        Mode::Exact,
+        Some(seed),
+        None,
+    )?;
     let search = random_search(&mut batched, &hot, 2, seed)?;
     let mut plain = Host::new(&t, parts, Budget(20), None, Mode::Exact, None, None)?;
     let repair = reference(&mut plain, &hot, &t.reference)?;
@@ -23,6 +31,11 @@ fn main() -> Result<(), fastwsp::Error> {
     let g = gains(&[search, repair])?;
     let (truth, held, place) = (g.r#true, g.held_out, g.in_place);
     println!("mean with the reference repair: true {truth}, held out {held}, in place {place}");
-    println!("  recovery {}, full repairs {} of {}", g.recovery.unwrap(), g.full, g.runs);
+    println!(
+        "  recovery {}, full repairs {} of {}",
+        g.recovery.unwrap(),
+        g.full,
+        g.runs
+    );
     Ok(())
 }

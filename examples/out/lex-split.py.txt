@@ -1,0 +1,9 @@
+the splitter: 245 bytes, digest 85b597c3c1b7c8fc...
+  paragraph 0: Dr. Land met Prof. Doig at the LSE.
+  paragraph 0: "Branch and bound?" she asked.
+  paragraph 0: They wrote it in 1960.
+  paragraph 1: The method:
+  paragraph 1: 1. bound each branch;
+  paragraph 1: 2. drop the ones that cannot win.
+words: the | rules | don't | hold | a | language | they | cut | words | that's | all
+the pieces read back from their text: the same

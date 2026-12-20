@@ -14,9 +14,28 @@ fn main() -> Result<(), fastwsp::Error> {
     println!("{}", show(reading.clone()));
     let copy = symmetric_copy(&t.reference, Seed(20261204))?;
     let same = by_structure(&copy)? == reading;
-    println!("symmetric copy: {}", if same { "the same reading" } else { "another reading" });
+    println!(
+        "symmetric copy: {}",
+        if same {
+            "the same reading"
+        } else {
+            "another reading"
+        }
+    );
     println!("outputs 1 and 2 swapped:");
-    println!("{}", show(by_structure(&plant(&t.reference, Fault::SwappedOutputs { rows: (1, 2) })?)?));
-    println!("hot unit 3: {}", show(by_structure(&plant(&t.reference, Fault::HotUnit { unit: 3 })?)?));
+    println!(
+        "{}",
+        show(by_structure(&plant(
+            &t.reference,
+            Fault::SwappedOutputs { rows: (1, 2) }
+        )?)?)
+    );
+    println!(
+        "hot unit 3: {}",
+        show(by_structure(&plant(
+            &t.reference,
+            Fault::HotUnit { unit: 3 }
+        )?)?)
+    );
     Ok(())
 }

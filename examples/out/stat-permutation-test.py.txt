@@ -1,0 +1,4 @@
+observed 99; 40319 arrangements, exhaustive: yes
+1151 as large or larger: p = 1/35, exact: yes
+999 drawn: 33 as large or larger, p = 17/500, exact: no
+arrangement 0 of the draw: [2, 4, 7, 1, 3, 5, 0, 6]

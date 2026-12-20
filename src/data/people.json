@@ -7,6 +7,12 @@
    "credited": "H. Adam",
    "source": "https://arxiv.org/abs/1712.05877"
   },
+  "agarwal-pk": {
+   "name": "Pankaj K. Agarwal",
+   "slug": "pankaj-k-agarwal",
+   "credited": "P. K. Agarwal",
+   "source": "https://doi.org/10.1145/2213556.2213562"
+  },
   "ahmed-ns": {
    "name": "Nazmus Sakib Ahmed",
    "slug": "nazmus-sakib-ahmed",
@@ -37,6 +43,12 @@
    "credited": "R. Arora",
    "source": "https://arxiv.org/abs/1611.01491"
   },
+  "artstein-r": {
+   "name": "Ron Artstein",
+   "slug": "ron-artstein",
+   "credited": "R. Artstein",
+   "source": "https://doi.org/10.1162/coli.07-034-R2"
+  },
   "atienza-d": {
    "name": "David Atienza",
    "slug": "david-atienza",
@@ -57,6 +69,12 @@
     }
    }
   },
+  "attenberg-j": {
+   "name": "Josh Attenberg",
+   "slug": "josh-attenberg",
+   "credited": "J. Attenberg",
+   "source": "https://doi.org/10.1145/1553374.1553516"
+  },
   "barrett-c": {
    "name": "Clark Barrett",
    "slug": "clark-barrett",
@@ -68,6 +86,12 @@
    "slug": "amitabh-basu",
    "credited": "A. Basu",
    "source": "https://arxiv.org/abs/1611.01491"
+  },
+  "belkada-y": {
+   "name": "Younes Belkada",
+   "slug": "younes-belkada",
+   "credited": "Y. Belkada",
+   "source": "https://arxiv.org/abs/2208.07339"
   },
   "bengio-s": {
    "name": "Samy Bengio",
@@ -108,6 +132,12 @@
      "zoom": 1.7
     }
    }
+  },
+  "bland-rg": {
+   "name": "Robert G. Bland",
+   "slug": "robert-g-bland",
+   "credited": "R. G. Bland",
+   "source": "https://doi.org/10.1287/moor.2.2.103"
   },
   "boning-d": {
    "name": "Duane Boning",
@@ -185,17 +215,53 @@
    "source": "https://doi.org/10.1109/TEC.1957.5222035",
    "bio": "Pattern-recognition researcher known for Chow–Liu trees and the optimal reject rule."
   },
+  "cohen-j": {
+   "name": "Jacob Cohen",
+   "slug": "jacob-cohen",
+   "credited": "J. Cohen",
+   "source": "https://doi.org/10.1177/001316446002000104"
+  },
+  "collins-m": {
+   "name": "Michael Collins",
+   "slug": "michael-collins",
+   "credited": "M. Collins",
+   "source": "https://aclanthology.org/W02-1001/"
+  },
+  "cormode-g": {
+   "name": "Graham Cormode",
+   "slug": "graham-cormode",
+   "credited": "G. Cormode",
+   "source": "https://doi.org/10.1145/2213556.2213562"
+  },
   "daniel-l": {
    "name": "Luca Daniel",
    "slug": "luca-daniel",
    "credited": "L. Daniel",
    "source": "https://proceedings.mlr.press/v80/weng18a.html"
   },
+  "dantzig-gb": {
+   "name": "George Dantzig",
+   "slug": "george-dantzig",
+   "credited": "G. B. Dantzig",
+   "source": "https://en.wikipedia.org/wiki/George_Dantzig"
+  },
+  "dasgupta-a": {
+   "name": "Anirban Dasgupta",
+   "slug": "anirban-dasgupta",
+   "credited": "A. Dasgupta",
+   "source": "https://doi.org/10.1145/1553374.1553516"
+  },
   "denker-js": {
    "name": "John S. Denker",
    "slug": "john-s-denker",
    "credited": "J. S. Denker",
    "source": "https://proceedings.neurips.cc/paper/1989/hash/53c3bce66e43be4f209556518c2fcb54-Abstract.html"
+  },
+  "dettmers-t": {
+   "name": "Tim Dettmers",
+   "slug": "tim-dettmers",
+   "credited": "T. Dettmers",
+   "source": "https://arxiv.org/abs/2208.07339"
   },
   "dhillon-is": {
    "name": "Inderjit S. Dhillon",
@@ -257,6 +323,12 @@
    "slug": "tom-farnschlader",
    "credited": "T. Farnschläder",
    "source": "https://www.datacamp.com/blog/weight-space-programming"
+  },
+  "fisher-ra": {
+   "name": "Ronald Fisher",
+   "slug": "ronald-fisher",
+   "credited": "R. A. Fisher",
+   "source": "https://en.wikipedia.org/wiki/Ronald_Fisher"
   },
   "flood-ch": {
    "name": "Christine H. Flood",
@@ -348,6 +420,12 @@
    "credited": "C. A. Hamm",
    "source": "https://arxiv.org/abs/2611.12066"
   },
+  "hearst-ma": {
+   "name": "Marti A. Hearst",
+   "slug": "marti-a-hearst",
+   "credited": "M. A. Hearst",
+   "source": "https://aclanthology.org/J97-1003/"
+  },
   "hecht-nielsen-r": {
    "name": "Robert Hecht-Nielsen",
    "slug": "robert-hecht-nielsen",
@@ -398,6 +476,12 @@
    "slug": "cho-jui-hsieh",
    "credited": "C.-J. Hsieh",
    "source": "https://proceedings.mlr.press/v80/weng18a.html"
+  },
+  "huang-z": {
+   "name": "Zengfeng Huang",
+   "slug": "zengfeng-huang",
+   "credited": "Z. Huang",
+   "source": "https://doi.org/10.1145/2213556.2213562"
   },
   "hubbard-w": {
    "name": "Wayne Hubbard",
@@ -532,6 +616,12 @@
     }
    }
   },
+  "langford-j": {
+   "name": "John Langford",
+   "slug": "john-langford",
+   "credited": "J. Langford",
+   "source": "https://doi.org/10.1145/1553374.1553516"
+  },
   "lea-d": {
    "name": "Doug Lea",
    "slug": "doug-lea",
@@ -560,11 +650,35 @@
     }
    }
   },
+  "levan-d": {
+   "name": "D. Levan",
+   "slug": "d-levan",
+   "credited": "D. Levan",
+   "source": "https://doi.org/10.1109/PROC.1973.9318"
+  },
+  "lewis-m": {
+   "name": "Mike Lewis",
+   "slug": "mike-lewis",
+   "credited": "M. Lewis",
+   "source": "https://arxiv.org/abs/2208.07339"
+  },
   "lindholz-m": {
    "name": "Maximilian Lindholz",
    "slug": "maximilian-lindholz",
    "credited": "M. Lindholz",
    "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "littlestone-n": {
+   "name": "Nick Littlestone",
+   "slug": "nick-littlestone",
+   "credited": "N. Littlestone",
+   "source": "https://doi.org/10.1007/BF00116827"
+  },
+  "lovins-jb": {
+   "name": "Julie Beth Lovins",
+   "slug": "julie-beth-lovins",
+   "credited": "J. B. Lovins",
+   "source": "https://en.wikipedia.org/wiki/Julie_Beth_Lovins"
   },
   "lu-h": {
    "name": "Haw-minn Lu",
@@ -572,11 +686,23 @@
    "credited": "H. Lu",
    "source": "https://doi.org/10.1162/neco.1993.5.6.910"
   },
+  "majithia-jc": {
+   "name": "J. C. Majithia",
+   "slug": "j-c-majithia",
+   "credited": "J. C. Majithia",
+   "source": "https://doi.org/10.1109/PROC.1973.9318"
+  },
   "mann-t": {
    "name": "Timothy Mann",
    "slug": "timothy-mann",
    "credited": "T. Mann",
    "source": "https://arxiv.org/abs/1810.12715"
+  },
+  "mccallum-a": {
+   "name": "Andrew McCallum",
+   "slug": "andrew-mccallum",
+   "credited": "A. McCallum",
+   "source": "https://en.wikipedia.org/wiki/Andrew_McCallum"
   },
   "mcculloch-ws": {
    "name": "Warren S. McCulloch",
@@ -670,6 +796,12 @@
    "credited": "B. Neyshabur",
    "source": "https://arxiv.org/abs/1506.02617"
   },
+  "nigam-k": {
+   "name": "Kamal Nigam",
+   "slug": "kamal-nigam",
+   "credited": "K. Nigam",
+   "source": "https://www.cs.tufts.edu/~nr/cs257/archive/andrew-mccallum/event-models.pdf"
+  },
   "noll-lc": {
    "name": "Landon Curt Noll",
    "slug": "landon-curt-noll",
@@ -728,6 +860,18 @@
    "credited": "T. Penzkofer",
    "source": "https://arxiv.org/abs/2611.12066"
   },
+  "phillips-jm": {
+   "name": "Jeff M. Phillips",
+   "slug": "jeff-m-phillips",
+   "credited": "J. M. Phillips",
+   "source": "https://doi.org/10.1145/2213556.2213562"
+  },
+  "phipson-b": {
+   "name": "Belinda Phipson",
+   "slug": "belinda-phipson",
+   "credited": "B. Phipson",
+   "source": "https://doi.org/10.2202/1544-6115.1585"
+  },
   "pitts-w": {
    "name": "Walter Pitts",
    "slug": "walter-pitts",
@@ -735,6 +879,18 @@
    "source": "https://doi.org/10.1007/BF02478259",
    "bio": "American logician whose 1943 paper with Warren McCulloch modelled neurons as logical threshold units.",
    "wikipedia": "https://en.wikipedia.org/wiki/Walter_Pitts"
+  },
+  "poesio-m": {
+   "name": "Massimo Poesio",
+   "slug": "massimo-poesio",
+   "credited": "M. Poesio",
+   "source": "https://doi.org/10.1162/coli.07-034-R2"
+  },
+  "porter-mf": {
+   "name": "Martin Porter",
+   "slug": "martin-porter",
+   "credited": "M. F. Porter",
+   "source": "https://en.wikipedia.org/wiki/Martin_Porter"
   },
   "puschel-m": {
    "name": "Markus Püschel",
@@ -773,6 +929,12 @@
      "zoom": 1
     }
    }
+  },
+  "robertson-s": {
+   "name": "Stephen Robertson",
+   "slug": "stephen-robertson",
+   "credited": "S. Robertson",
+   "source": "https://doi.org/10.1561/1500000019"
   },
   "ruger-sm": {
    "name": "Stefan M. Rüger",
@@ -832,6 +994,12 @@
    "credited": "R. Schmidt",
    "source": "https://arxiv.org/abs/2611.12066"
   },
+  "scott-wa": {
+   "name": "William A. Scott",
+   "slug": "william-a-scott",
+   "credited": "W. A. Scott",
+   "source": "https://doi.org/10.1086/266577"
+  },
   "shlens-j": {
    "name": "Jonathon Shlens",
    "slug": "jonathon-shlens",
@@ -849,6 +1017,18 @@
    "slug": "james-e-smith",
    "credited": "J. E. Smith",
    "source": "https://doi.org/10.1287/mnsc.1050.0451"
+  },
+  "smola-a": {
+   "name": "Alex Smola",
+   "slug": "alex-smola",
+   "credited": "A. Smola",
+   "source": "https://doi.org/10.1145/1553374.1553516"
+  },
+  "smyth-gk": {
+   "name": "Gordon K. Smyth",
+   "slug": "gordon-k-smyth",
+   "credited": "G. K. Smyth",
+   "source": "https://doi.org/10.2202/1544-6115.1585"
   },
   "song-z": {
    "name": "Zhao Song",
@@ -1027,6 +1207,18 @@
    "credited": "S. Wang",
    "source": "https://doi.org/10.1109/TIT.2005.859246"
   },
+  "wei-z": {
+   "name": "Zhewei Wei",
+   "slug": "zhewei-wei",
+   "credited": "Z. Wei",
+   "source": "https://doi.org/10.1145/2213556.2213562"
+  },
+  "weinberger-k": {
+   "name": "Kilian Weinberger",
+   "slug": "kilian-weinberger",
+   "credited": "K. Weinberger",
+   "source": "https://doi.org/10.1145/1553374.1553516"
+  },
   "weng-tw": {
    "name": "Tsui-Wei Weng",
    "slug": "tsui-wei-weng",
@@ -1065,6 +1257,12 @@
    "credited": "K. Xiao",
    "source": "https://arxiv.org/abs/1711.07356"
   },
+  "yi-k": {
+   "name": "Ke Yi",
+   "slug": "ke-yi",
+   "credited": "K. Yi",
+   "source": "https://doi.org/10.1145/2213556.2213562"
+  },
   "young-rc": {
    "name": "Rosalind Tanner",
    "slug": "rosalind-tanner",
@@ -1085,6 +1283,18 @@
      "zoom": 5
     }
    }
+  },
+  "zaragoza-h": {
+   "name": "Hugo Zaragoza",
+   "slug": "hugo-zaragoza",
+   "credited": "H. Zaragoza",
+   "source": "https://doi.org/10.1561/1500000019"
+  },
+  "zettlemoyer-l": {
+   "name": "Luke Zettlemoyer",
+   "slug": "luke-zettlemoyer",
+   "credited": "L. Zettlemoyer",
+   "source": "https://arxiv.org/abs/2208.07339"
   },
   "zhang-a": {
    "name": "Alex Zhang",

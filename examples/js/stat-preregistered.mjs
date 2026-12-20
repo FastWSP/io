@@ -2,7 +2,7 @@ import { measure } from "@fastwsp/fastwsp";
 const { SuccessRule, Evidence, judge } = measure.stat;
 
 const rule = new SuccessRule("P1", { "size-limit": 57 });
-const recorded = rule.digest;
+const recorded = rule.digest();
 console.log(rule.text.replace(/\n$/, ""));
 console.log("recorded", recorded);
 for (const [label, evidence] of [["right everywhere, 57 weights", Evidence.write(1, 57)],

@@ -13,7 +13,10 @@ fn main() -> Result<(), fastwsp::Error> {
 
     let s = smallest(&t.reference, &t.domain, 1, 4)?;
     let proved = if s.exact { "proved" } else { "not proved" };
-    println!("D5, smallest with weights in -1..1: size {}, {proved}", s.lower);
+    println!(
+        "D5, smallest with weights in -1..1: size {}, {proved}",
+        s.lower
+    );
     if let Some(best) = s.best {
         println!("{best}");
     }

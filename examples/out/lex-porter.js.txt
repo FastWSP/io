@@ -1,0 +1,11 @@
+the rules: 1240 bytes, digest d607523d3b454ea5...
+  caresses -> caress, measure 3
+  ponies -> poni, measure 2
+  relational -> relat, measure 4
+  conditional -> condit, measure 4
+  hopping -> hop, measure 2
+  generalization -> gener, measure 6
+  agreed -> agre, measure 2
+  sky -> sky, measure 0
+mice ran fast -> mouse run fast (1 not in the map)
+rules that do not read: GrammarError line 4 does not read: suffix rules have the lines letters, vowels, semivowels, cvc-not and shortest, then at least one step with a rule

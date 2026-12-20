@@ -16,6 +16,9 @@ fn main() -> Result<(), fastwsp::Error> {
 
     let big = Recipe::parse("parity(8)")?;
     let text = length(&realize(&big)?, Layout::Dense, Digits::Exact);
-    println!("{big} is {} characters; its network's text is {text}", big.length());
+    println!(
+        "{big} is {} characters; its network's text is {text}",
+        big.length()
+    );
     Ok(())
 }

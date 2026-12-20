@@ -10,7 +10,7 @@ task = Task.repair(t, hot, 2, split(t, 20261204))
 rule = SuccessRule("P2", budget=2)
 answers = {"fix": "L1.W[3, :] *= 1/20\nL1.b[3] *= 1/20", "blank": None}
 
-p = plan(task, rule, rule.digest, list(answers), 4, 20261204)
+p = plan(task, rule, rule.digest(), list(answers), 4, 20261204)
 sessions = [p.start(i) for i in range(len(p.calls))]
 outcomes = [session.submit(answers[call[3]]) for session, call in zip(sessions, p.calls)]
 record = judge(p, outcomes)

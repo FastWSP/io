@@ -1,0 +1,5 @@
+8 documents, 21 tokens, 6 terms; 'goal' in 3
+  document 1 (goal goal team): 25677, about 0.3918
+  document 3 (goal match): 21520, about 0.3284
+  document 4 (bread oven): 21520, about 0.3284
+merged: the same collection

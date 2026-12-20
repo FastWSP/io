@@ -1,0 +1,6 @@
+optimal: 11 at [3, 1], multipliers [2, 0, 1, 0, 0]
+its certificate checks: yes
+u . beta = 11
+a better claim is refused: g · x = 11, not the value 12; Σ u_r β_r = 11, not the value 12
+unbounded: from [4, 0] along [-1, 1]
+infeasible: multipliers [1, 1]

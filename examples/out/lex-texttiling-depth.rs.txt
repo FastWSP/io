@@ -1,0 +1,6 @@
+cutoff liberal: boundaries at gaps [0, 4, 9]
+cutoff conservative: boundaries at gaps [4, 9]
+cutoff 40000: boundaries at gaps [4, 9]
+smoothed: 103139/2 163633/3 163073/3 104456/3 88946/3 105478/3 55324 53741 100729/3 74722/3 79078/3 39539
+depths: 17849/6 0 560/3 59177/3 50571 60494/3 0 1583 65243/3 135145/3 39539/3 0
+so the topics change after tokens 20, 40

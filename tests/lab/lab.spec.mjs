@@ -259,7 +259,9 @@ test('the library and the world: names and people; a block with a place of its o
 	await expect(page.locator('#lib-count')).toHaveText(`${N - LAW} of ${N}`);
 	await page.locator('#lib-bands .chip', { hasText: 'law' }).click();
 	await page.locator('#lib-sort button', { hasText: 'year' }).click();
-	await expect(page.locator('#lib-list .lib-row').first()).toHaveAttribute('data-code', 'NUM-INTERVAL');
+	// by year, the block of the earliest credited year comes first, as the registry dates it (index order breaks a tie)
+	const earliest = REG.capabilities.map((c, i) => [yearOf(c) || 9999, i, c.code]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0][2];
+	await expect(page.locator('#lib-list .lib-row').first()).toHaveAttribute('data-code', earliest);
 	// the history: a mark for each block
 	await panel(page, 'history');
 	expect(await page.locator('#hist i[data-code]').count()).toBe(N);

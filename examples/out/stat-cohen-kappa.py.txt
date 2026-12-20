@@ -1,0 +1,5 @@
+100 items, 88 agreed: observed 22/25
+by chance, as Cohen expects it: 99/250
+kappa = (observed - expected) / (1 - expected) = 121/151, about 0.8013
+from the labels, split and merged: the same
+both coders put every item in one category: OutsideDomain the agreement of two coders beyond chance is not defined here: both coders put every item in category 1, so chance agrees on every item and kappa and pi are 0/0

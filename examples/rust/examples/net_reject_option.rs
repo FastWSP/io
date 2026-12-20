@@ -17,7 +17,13 @@ fn main() -> Result<(), fastwsp::Error> {
             let c = decide_or_abstain(&d5.reference, &x, &margin, Mode::Exact)?;
             said.push(c.map_or("abstains".to_string(), |c| d5.classes[c].clone()));
         }
-        println!("{} -> {} | margin 0: {} | margin 2: {}", words(&x), words(&y), said[0], said[1]);
+        println!(
+            "{} -> {} | margin 0: {} | margin 2: {}",
+            words(&x),
+            words(&y),
+            said[0],
+            said[1]
+        );
     }
 
     // where delivering is not allowed: the decision among the outputs that are
@@ -29,15 +35,28 @@ fn main() -> Result<(), fastwsp::Error> {
             said.push(c.map_or("abstains".to_string(), |c| d5.classes[c].clone()));
         }
         let names: Vec<&str> = legal.iter().map(|&i| d5.classes[i].as_str()).collect();
-        let among = if names.is_empty() { "none".to_string() } else { names.join(" ") };
-        println!("among {among} at {} | margin 0: {} | margin 2: {}", words(&x), said[0], said[1]);
+        let among = if names.is_empty() {
+            "none".to_string()
+        } else {
+            names.join(" ")
+        };
+        println!(
+            "among {among} at {} | margin 0: {} | margin 2: {}",
+            words(&x),
+            said[0],
+            said[1]
+        );
     }
 
     let tie = parse("arch 1-2 linear\nL1.W[:, :] = [1, 1]")?;
     let x = [Rational::integer(3)];
     let c = decide_or_abstain(&tie, &x, &Rational::integer(0), Mode::Exact)?;
     let said = c.map_or("abstains".to_string(), |c| c.to_string());
-    println!("{} -> decide says {} | margin 0: {said}", words(&forward(&tie, &x)?), decide(&tie, &x)?);
+    println!(
+        "{} -> decide says {} | margin 0: {said}",
+        words(&forward(&tie, &x)?),
+        decide(&tie, &x)?
+    );
 
     if let Err(e) = decide_or_abstain(&tie, &x, &Rational::integer(-1), Mode::Exact) {
         println!("{} {e}", e.name());

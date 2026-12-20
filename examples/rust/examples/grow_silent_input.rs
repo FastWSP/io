@@ -11,9 +11,19 @@ fn joined(widths: &[usize]) -> String {
 fn main() -> Result<(), fastwsp::Error> {
     let d5 = from_rule("D5", None)?;
     let grown = add_silent_input(&d5.reference)?;
-    println!("widths {} -> {}", joined(&d5.reference.widths()), joined(&grown.widths()));
-    println!("weights: {} -> {}", d5.reference.weights().len(), grown.weights().len());
-    let Points::Classes(points) = &d5.points else { unreachable!("D5 has classes") };
+    println!(
+        "widths {} -> {}",
+        joined(&d5.reference.widths()),
+        joined(&grown.widths())
+    );
+    println!(
+        "weights: {} -> {}",
+        d5.reference.weights().len(),
+        grown.weights().len()
+    );
+    let Points::Classes(points) = &d5.points else {
+        unreachable!("D5 has classes")
+    };
     for extra in [0, 5, -3] {
         let mut same = 0;
         for (x, _) in points {
@@ -23,7 +33,10 @@ fn main() -> Result<(), fastwsp::Error> {
                 same += 1;
             }
         }
-        println!("the new input at {extra}: {same} of {} decisions the same", points.len());
+        println!(
+            "the new input at {extra}: {same} of {} decisions the same",
+            points.len()
+        );
     }
     Ok(())
 }

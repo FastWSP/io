@@ -1,0 +1,10 @@
+eliminate: 5 mistakes, converged yes after 3 passes
+arch 6-2 linear
+L1.W[:, :] = [0, 0, 0, 0, 0, 0, 4, 2, 4, 0, 0, 0]
+L1.b[:] = [0, -2]
+  'goal sugar' is class 1 | 'bread oven' is class 0 | 'match oven sugar' is class 0
+demote: 3 mistakes, converged yes after 2 passes
+arch 6-2 linear
+L1.W[:, :] = [0, 0, 0, 0, 0, 0, 2, 2, 2, 1/2, 1, 1/2]
+L1.b[:] = [0, -2]
+  'goal sugar' is class 1 | 'bread oven' is class 0 | 'match oven sugar' is class 1
