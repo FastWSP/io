@@ -171,6 +171,18 @@ const capabilities = index.capabilities.map((c) => ({
   docs: docsOf(c),
   works: works.map((w, i) => (w.credited.includes(c.code) ? i : -1)).filter((i) => i >= 0),
 }));
+// how the capabilities stack (the registry since 0.8.2): what each rests on, carries and is checked by, and its level
+// as Parnas defines levels (Proc. 3rd ICSE, 1978): 0 for one that rests on nothing, else one above the highest it
+// rests on; resting on has no loop, which the crate's tests hold, and this refuses one
+const byCodeOut = new Map(capabilities.map((c) => [c.code, c]));
+const levelOf = (c, seen = new Set()) => {
+  if (c.level !== undefined) return c.level;
+  if (seen.has(c.code)) throw new Error(`${c.code} rests on itself`);
+  seen.add(c.code);
+  for (const r of [...c.rests_on, ...c.carries, ...c.checked_by]) if (!byCodeOut.has(r)) throw new Error(`${c.code} names ${r}, which the registry does not hold`);
+  return (c.level = c.rests_on.length ? 1 + Math.max(...c.rests_on.map((r) => levelOf(byCodeOut.get(r), seen))) : 0);
+};
+for (const c of capabilities) levelOf(c);
 for (const c of capabilities) {
   if (c.credit && !c.works.length) throw new Error(`${c.code} credits "${c.credit}" but no work in ATTRIBUTIONS.md names it`);
   if (!c.docs.some((d) => d.doc)) console.warn(`no doc comment found for ${c.code} (${c.entry.join(", ")})`);

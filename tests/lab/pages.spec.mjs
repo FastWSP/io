@@ -95,3 +95,34 @@ test('every work\'s picture stands no taller than its credit\'s words, from a ph
 	}
 	expect(bad, bad.join('\n')).toEqual([]);
 });
+
+// how the algorithms stack: the index ordered by level shows each level's group with its own algorithms, keeps the
+// order in its address, and a link to a level (each algorithm's page has one) opens the index on it
+test('the algorithms ordered by level: each in its level\'s group, the order kept in the address, a level\'s link landing on it', async ({ page }) => {
+	const at = (k) => LIB.capabilities.filter((c) => c.level === k).map((c) => c.code.toLowerCase());
+	const top = Math.max(...LIB.capabilities.map((c) => c.level));
+	await page.goto('/algorithms/');
+	await expect(page.locator('#levels')).toBeHidden();
+	await page.selectOption('#sort', 'level');
+	await expect(page.locator('#levels')).toBeVisible();
+	await expect(page.locator('#groups')).toBeHidden();
+	await expect(page).toHaveURL(/[?&]order=level\b/);
+	for (let k = 0; k <= top; k++) {
+		const hrefs = await page.locator(`#levels .group[data-level="${k}"] .acard a`).evaluateAll((as) => as.map((a) => a.getAttribute('href').split('/')[2]));
+		expect(hrefs, `level ${k}`).toEqual(at(k));
+	}
+	// a find narrows the levels and hides a level left empty
+	await page.fill('#q', 'socket-reader');
+	await expect(page.locator(`#levels .group[data-level="${top}"]`)).toBeVisible();
+	await expect(page.locator('#levels .group[data-level="0"]')).toBeHidden();
+	await page.selectOption('#sort', 'stratum');
+	await expect(page).not.toHaveURL(/order=/);
+	// the link each algorithm's page gives to its level
+	const c = LIB.capabilities.find((x) => x.level === 3);
+	await page.goto(`/algorithms/${c.code.toLowerCase()}/`);
+	await page.locator('#stack .note a', { hasText: 'by level' }).click();
+	await expect(page).toHaveURL(/\/algorithms\/\?order=level#level-3$/);
+	await expect(page.locator('#sort')).toHaveValue('level');
+	await expect(page.locator('#level-3')).toBeInViewport();
+	await expect(page.locator(`#levels .group[data-level="3"] .acard a[href="/algorithms/${c.code.toLowerCase()}/"]`)).toBeVisible();
+});

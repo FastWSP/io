@@ -127,6 +127,60 @@ const relationLine = (c) => {
   if (c.relation === "extended") return `It computes ${pub}, with a departure: ${esc(c.departure.replace(/\.$/, ""))}.`;
   return c.works.length ? `It computes no <a href="${METHODS}" rel="noopener">published method</a>: it is fastwsp's own, and its credit names the practice, figure or fact it rests on.` : "";
 };
+// how the algorithms stack, as the library's design gives it (§5.9): what each rests on (its law cites theirs, Parnas's
+// "uses"), carries (holds or passes on their values without relying on their laws) and is checked by, and the level
+// it stands at (tools/library.mjs). The tree is rests-on less every edge a longer path implies, the transitive
+// reduction (Aho, Garey and Ullman, 1972), as the design's table draws it: "rests on" is the tree, "through" the rest
+const STACK = `${SITE.repo}/blob/v${V}/FASTWSP-SPEC-LLD.md#59-how-the-capabilities-rest-on-one-another`;
+const STACK_WORKS = "/people/#the-methods-the-index-s-structure-rests-on";
+const LEVELS = 1 + Math.max(...caps.map((c) => c.level));
+const reachMemo = new Map();
+const reachOf = (code) => {
+  if (!reachMemo.has(code)) reachMemo.set(code, new Set(byCode[code].rests_on.flatMap((r) => [r, ...reachOf(r)])));
+  return reachMemo.get(code);
+};
+const treeOf = (c) => c.rests_on.filter((b) => !c.rests_on.some((o) => o !== b && reachOf(o).has(b)));
+const stackOf = (c) => {
+  const under = treeOf(c), through = c.rests_on.filter((x) => !under.includes(x));
+  const over = caps.filter((x) => treeOf(x).includes(c.code)).map((x) => x.code);
+  return { under, through, over, by: caps.filter((x) => x.rests_on.includes(c.code)).map((x) => x.code), checks: caps.filter((x) => x.checked_by.includes(c.code)).map((x) => x.code) };
+};
+const levelLine = (k) => (k ? `rests on level ${k - 1} and nothing higher` : "rests on nothing");
+const levelCount = (k) => { const n = caps.filter((c) => c.level === k).length; return `${cap(words(n))} algorithm${n === 1 ? "" : "s"}, ${n === 1 ? "resting" : "each resting"} ${k ? `on level ${k - 1} and nothing higher` : "on nothing"}`; };
+const ST_SAYS = { under: "it rests on this directly", through: "through another", over: "rests on it directly" };
+const stChip = (code, kind) => `<a class="st ${kind}" href="/algorithms/${slug(code)}/#stack"${ST_SAYS[kind] ? ` title="${ST_SAYS[kind]}"` : ""}>${esc(name(byCode[code]))}</a>`;
+const stChips = (codes, kind) => codes.map((x) => stChip(x, kind)).join("");
+const stackSection = (c) => {
+  const s = stackOf(c), here = { [c.code]: "self" };
+  for (const x of s.through) here[x] = "through";
+  for (const x of s.under) here[x] = "under";
+  for (const x of s.over) here[x] = "over";
+  const at = Object.keys(here).map((x) => byCode[x].level), lo = Math.min(...at), hi = Math.max(...at);
+  const rows = [];
+  for (let k = hi; k >= lo; k--) {
+    const mine = Object.keys(here).filter((x) => byCode[x].level === k).sort((a, b) => caps.indexOf(byCode[a]) - caps.indexOf(byCode[b]));
+    rows.push(`<li class="st-row${k === c.level ? " here" : ""}"><a class="st-l" href="/algorithms/?order=level#level-${k}" title="Level ${k}: ${levelLine(k)}">${k}</a><span class="st-chips">${mine.map((x) => (x === c.code ? `<span class="st self" aria-current="page">${esc(name(c))}</span>` : stChip(x, here[x]))).join("") || `<span class="st-none">none</span>`}</span></li>`);
+  }
+  const n = c.rests_on.length, alone = !n && !s.by.length;
+  const lede = alone
+    ? `Its law cites no other algorithm's, and no other's law cites its own: it stands alone, at level 0.`
+    : `${n ? `Its law cites the law${n === 1 ? "" : "s"} of ${n === 1 ? "one other algorithm" : `${words(n)} others`}, so a wrong one could make it wrong. That puts it at level ${c.level}, one above the highest it rests on.` : "It rests on no other algorithm, so it stands at level 0."} ${s.by.length ? `${s.by.length === 1 ? "One algorithm rests" : `${cap(words(s.by.length))} algorithms rest`} on it in turn${s.over.length < s.by.length ? `, ${words(s.over.length)} of them directly` : ""}.` : "No algorithm rests on it."}`;
+  const rel = [
+    s.under.length && ["Rests on", `${stChips(s.under, "under")}${s.through.length ? `<span class="st-and">and through ${s.under.length === 1 ? "it" : "them"}</span>${stChips(s.through, "through")}` : ""}`],
+    c.carries.length && ["Carries", `${stChips(c.carries, "plain")}<span class="st-why">holds or passes on their values, without relying on their laws</span>`],
+    c.checked_by.length && ["Checked by", `${stChips(c.checked_by, "plain")}<span class="st-why">a second party confirms its output by running ${c.checked_by.length === 1 ? "it" : "them"}</span>`],
+    s.checks.length && ["Checks", stChips(s.checks, "plain")],
+    s.by.length > s.over.length && ["Rested on by", `<details class="st-more"><summary>${s.by.length} algorithms: ${words(s.over.length)} directly, drawn above, and ${words(s.by.length - s.over.length)} through ${s.over.length === 1 ? "it" : "them"}</summary>${stChips(s.over, "over")}${stChips(s.by.filter((x) => !s.over.includes(x)), "through")}</details>`],
+  ].filter(Boolean);
+  return `<section id="stack" class="sec" aria-labelledby="stack-h">
+    <h2 id="stack-h">How it stacks <span class="sub">level ${c.level} of ${LEVELS}, 0 to ${LEVELS - 1}</span></h2>
+    <p>${lede}</p>
+    ${alone ? "" : `<ol class="stack" aria-label="The levels around it, the highest first">${rows.join("")}</ol>
+    <p class="st-key" aria-hidden="true">${s.over.length ? `<span class="st over">rests on it</span>` : ""}<span class="st self">this one</span>${s.under.length ? `<span class="st under">it rests on</span>` : ""}${s.through.length ? `<span class="st through">and through them</span>` : ""}</p>`}
+    ${rel.length ? `<dl class="stack-rel">${rel.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>` : ""}
+    <p class="note">The library declares what each algorithm rests on, carries and is checked by, and keeps the three apart, each held by a test: <a href="${STACK}" rel="noopener">§5.9 of its design</a>. The levels, and the tree drawn here, which leaves out each edge a longer path implies, come from <a href="${STACK_WORKS}">the methods its structure rests on</a>. <a href="/algorithms/?order=level#level-${c.level}">All ${caps.length} algorithms by level</a>.</p>
+  </section>`;
+};
 // its playground: a place of its own in the lab, a scene that shows it, or a tool on the lab's bench
 const playOf = (c) => {
   const p = PG.places.find((x) => x.codes.includes(c.code));
@@ -264,7 +318,7 @@ function algorithmPage(c, i) {
   const siblings = caps.filter((x) => x.module === c.module && x !== c);
   const chapter = chapterOf(c.anchor), group = L.notebook.groups.find((g) => g.chapter === chapter);
   const moduleDoc = (L.modules[c.module]?.doc || "").split(/\n\s*\n/).filter((p) => !/^Capabilities, indexed/.test(p) && !/^- [A-Z]+-/.test(p) && !/^`[a-z]+`:/.test(p)).join("\n\n");
-  const tabs = [play && ["playground", "Playground"], ["how", "How it works"], ["score", "Its score"], ["people", c.works.length ? "The people" : "Its origin"], ["code", "Code"], ["notebook", "Notebook"]].filter(Boolean);
+  const tabs = [play && ["playground", "Playground"], ["how", "How it works"], ["stack", "How it stacks"], ["score", "Its score"], ["people", c.works.length ? "The people" : "Its origin"], ["code", "Code"], ["notebook", "Notebook"]].filter(Boolean);
   const ld = [{
     "@context": "https://schema.org", "@type": "TechArticle", headline: `${name(c)} (${c.code})`, description: describe(c), url: SITE.url + path,
     about: { "@type": "DefinedTerm", name: name(c), termCode: c.code, inDefinedTermSet: SITE.url + "/algorithms/" },
@@ -302,6 +356,7 @@ ${switcher(c)}
     ${docs}
     ${moduleDoc ? `<details class="context"><summary>Its module, <code>${esc(c.stratum)}::${esc(c.module)}</code></summary>${md(moduleDoc)}</details>` : ""}
   </section>
+  ${stackSection(c)}
   <section id="score" class="sec" aria-labelledby="score-h">
     <h2 id="score-h">Its score <span class="sub">WSPDS ${c.cds} of 100 · ${esc(c.band)}</span></h2>
     <p>The <a href="/wspds/">Weight-Space Programming Determinism Score</a> measures ${esc((W.method.question || "how much of its result is fixed by mathematics inside the library, and how much is decided by something outside it?").replace(/\?$/, "."))} It is the sum of four parts.</p>
@@ -345,7 +400,7 @@ ${switcher(c)}
 // a card in a list of algorithms
 function acard(c) {
   const play = playOf(c);
-  return `<li class="acard" data-band="${c.band}" data-stratum="${c.stratum}" data-year="${yearOf(c) || 9999}" data-cds="${c.cds}" data-play="${play ? 1 : 0}" data-find="${esc(`${c.name} ${c.code} ${c.credit} ${c.method} ${c.module}`.toLowerCase())}">
+  return `<li class="acard" data-band="${c.band}" data-stratum="${c.stratum}" data-year="${yearOf(c) || 9999}" data-cds="${c.cds}" data-level="${c.level}" data-play="${play ? 1 : 0}" data-find="${esc(`${c.name} ${c.code} ${c.credit} ${c.method} ${c.module}`.toLowerCase())}">
     <a href="/algorithms/${slug(c.code)}/">
       <span class="acard-name">${esc(name(c))}</span>
       <span class="acard-who">${c.works.length ? esc(c.credit) : "written for fastwsp"}</span>
@@ -366,7 +421,7 @@ function indexPage() {
     <input type="search" id="q" placeholder="Find: a name, a method, a person, a year, a code" aria-label="Find an algorithm" autocomplete="off" spellcheck="false">
     <div class="chips" role="group" aria-label="Band">${L.bands.map((b) => `<button type="button" class="chip" data-band="${b.name}" aria-pressed="false" title="${esc(MEANS[b.name])}">${b.name}</button>`).join("")}</div>
     <div class="chips" role="group" aria-label="Show"><button type="button" class="chip" id="only-play" aria-pressed="false">with a playground</button><button type="button" class="chip" id="only-people" aria-pressed="false">with their people</button></div>
-    <label class="sort">Order <select id="sort"><option value="stratum">by stratum</option><option value="year">by year</option><option value="cds">by WSPDS</option><option value="name">by name</option></select></label>
+    <label class="sort">Order <select id="sort"><option value="stratum">by stratum</option><option value="year">by year</option><option value="level">by level</option><option value="cds">by WSPDS</option><option value="name">by name</option></select></label>
     <p class="count" id="count" aria-live="polite"></p>
   </div>
 </header>
@@ -374,6 +429,13 @@ function indexPage() {
 ${L.strata.map((t) => `<section class="group" data-stratum="${t.name}" aria-labelledby="g-${t.name}">
   <h2 id="g-${t.name}"><a href="/algorithms/${t.name}/">${t.name}</a> <span class="q">${esc(t.question)}</span></h2>
   <ul class="cards">${caps.filter((c) => c.stratum === t.name).map(acard).join("")}</ul>
+</section>`).join("\n")}
+</div>
+<div id="levels" hidden>
+<p class="levels-lede">Each algorithm stands at a level: level 0 rests on nothing, and each level above rests on the one below it and nothing higher. To rest on another is for its law to cite the other's, so that a wrong one could make it wrong. The library declares it for every algorithm (<a href="${STACK}" rel="noopener">§5.9 of its design</a>) and takes its levels from <a href="${STACK_WORKS}">the methods its structure rests on</a>.</p>
+${Array.from({ length: LEVELS }, (_, k) => `<section class="group" data-level="${k}" aria-labelledby="level-${k}">
+  <h2 id="level-${k}">Level ${k} <span class="q">${levelCount(k)}</span></h2>
+  <ul class="cards"></ul>
 </section>`).join("\n")}
 </div>
 <ul class="cards" id="flat" hidden></ul>`;

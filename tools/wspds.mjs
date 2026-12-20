@@ -44,7 +44,8 @@ const scoresOf = (csv) => {
   const H = fields(head);
   for (const need of ["code", "class", "G", "K", "C", "S", "CDS", "band"]) if (!H.includes(need)) throw new Error(`the score index has no column ${need}`);
   return rows.map((r) => { const v = fields(r), o = Object.fromEntries(H.map((h, i) => [h, v[i]]));
-    return { code: o.code, name: o.name, stratum: o.stratum, module: o.module, class: o.class, g: +o.G, k: +o.K, c: +o.C, s: +o.S, score: +o.CDS, band: o.band }; });
+    // the level each capability stands at, where the index has the column (from 0.8.2)
+    return { code: o.code, name: o.name, stratum: o.stratum, module: o.module, class: o.class, g: +o.G, k: +o.K, c: +o.C, s: +o.S, score: +o.CDS, band: o.band, ...(o.level !== undefined ? { level: +o.level } : {}) }; });
 };
 
 // §4 of the design: its markdown tables, read as rows of cells
@@ -130,7 +131,7 @@ const out = {
   methods: releases.reduce((a, r) => (a.length && a[a.length - 1].fingerprint === r.method.fingerprint ? a : [...a, { n: a.length + 1, fingerprint: r.method.fingerprint, since: r.version }]), []),
   // each release's rows as its index has them, so that its data is published as it was (tools/pages.mjs writes a CSV
   // for every release)
-  releases: releases.map(({ method: m, scores, ...r }) => ({ ...r, fingerprint: m.fingerprint, scores: scores.map(({ code, name, stratum, module, class: cls, g, k, c, s, score, band }) => ({ code, name, stratum, module, class: cls, g, k, c, s, score, band })) })),
+  releases: releases.map(({ method: m, scores, ...r }) => ({ ...r, fingerprint: m.fingerprint, scores: scores.map(({ code, name, stratum, module, class: cls, g, k, c, s, score, band, level }) => ({ code, name, stratum, module, class: cls, g, k, c, s, score, band, ...(level !== undefined ? { level } : {}) })) })),
 };
 mkdirSync(join(root, "src", "data"), { recursive: true });
 writeFileSync(join(root, "src", "data", "wspds.json"), JSON.stringify(out, null, 1) + "\n");

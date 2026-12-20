@@ -400,6 +400,61 @@ test("each algorithm's page says the published method it computes and how, in th
   assert.ok(html["/algorithms/"].includes(`${caps.filter((c) => c.works.length).length} rest on the credit of people named with them, and ${n("as published") + n("extended")} of those compute a published method, ${n("as published")} as published and ${n("extended")} with a departure;`), "the index counts the published methods wrongly");
 });
 
+test("how the algorithms stack is the library's: each level is the one its index publishes, and each page draws every edge it declares", () => {
+  // since 0.8.2 the registry declares what each capability rests on, carries and is checked by (§5.9 of the design),
+  // and the index's CSV gives its level; tools/library.mjs computes the level from the declarations, and this holds
+  // that the two agree, that the level is Parnas's, and what each page and the index then show
+  const at = W.releases.find((r) => r.version === pin);
+  assert.ok(at, `src/data/wspds.json has no release ${pin}`);
+  const byCode = Object.fromEntries(caps.map((c) => [c.code, c]));
+  const levels = 1 + Math.max(...caps.map((c) => c.level));
+  for (const c of caps) {
+    const published = at.scores.find((s) => s.code === c.code);
+    assert.equal(c.level, published?.level, `${c.code} stands at level ${c.level}, and the index at fastwsp ${pin} says ${published?.level}`);
+    // Parnas (1978, p. 269): level 0 rests on nothing, level i on something of level i - 1 and nothing higher
+    assert.equal(c.level, c.rests_on.length ? 1 + Math.max(...c.rests_on.map((r) => byCode[r].level)) : 0, `${c.code}: not Parnas's level`);
+    for (const r of [...c.rests_on, ...c.carries, ...c.checked_by]) assert.ok(byCode[r], `${c.code} names ${r}, which the registry does not hold`);
+  }
+  // the counts the design gives at 0.8.5: 296 edges rested on, 171 of them in the tree, 113 carried, 48 checks
+  const reach = (code, seen = new Set()) => { for (const r of byCode[code].rests_on) if (!seen.has(r)) { seen.add(r); reach(r, seen); } return seen; };
+  const tree = (c) => c.rests_on.filter((b) => !c.rests_on.some((o) => o !== b && reach(o).has(b)));
+  if (pin === "0.8.5") assert.deepEqual([caps.reduce((a, c) => a + c.rests_on.length, 0), caps.reduce((a, c) => a + tree(c).length, 0), caps.reduce((a, c) => a + c.carries.length, 0), caps.reduce((a, c) => a + c.checked_by.length, 0)], [296, 171, 113, 48]);
+  const chips = (h, kind) => [...h.matchAll(new RegExp(`<a class="st ${kind}" href="/algorithms/([a-z0-9-]+)/#stack"`, "g"))].map((m) => m[1].toUpperCase());
+  for (const c of caps) {
+    const h = html[`/algorithms/${slug(c)}/`], sec = h.match(/<section id="stack"[\s\S]*?<\/section>/)?.[0];
+    assert.ok(sec, `${c.code}'s page has no section on how it stacks`);
+    assert.ok(h.includes(`<a href="#stack">How it stacks</a>`), `${c.code}'s tabs do not lead to how it stacks`);
+    assert.ok(sec.includes(`level ${c.level} of ${levels}, 0 to ${levels - 1}`), `${c.code}'s page does not say its level`);
+    const rel = sec.match(/<dl class="stack-rel">[\s\S]*?<\/dl>/)?.[0] || "", row = (dt) => rel.match(new RegExp(`<dt>${dt}</dt><dd>([\\s\\S]*?)</dd>`))?.[1] || "";
+    // what it rests on: the tree, then the rest through it; what it carries; what checks it
+    assert.deepEqual(chips(row("Rests on"), "under"), tree(c), `${c.code}: the tree it rests on`);
+    assert.deepEqual(chips(row("Rests on"), "through"), c.rests_on.filter((x) => !tree(c).includes(x)), `${c.code}: what it rests on through others`);
+    assert.deepEqual(chips(row("Carries"), "plain"), c.carries, `${c.code}: what it carries`);
+    assert.deepEqual(chips(row("Checked by"), "plain"), c.checked_by, `${c.code}: what checks it`);
+    assert.deepEqual(chips(row("Checks"), "plain"), caps.filter((x) => x.checked_by.includes(c.code)).map((x) => x.code), `${c.code}: what it checks`);
+    // the stack draws each at its own level, the highest first, with this one marked where it stands
+    const drawn = [...sec.matchAll(/<li class="st-row( here)?"><a class="st-l" href="\/algorithms\/\?order=level#level-(\d)"[^>]*>(\d)<\/a><span class="st-chips">([\s\S]*?)<\/span><\/li>/g)];
+    const over = caps.filter((x) => tree(x).includes(c.code)).map((x) => x.code);
+    if (!c.rests_on.length && !caps.some((x) => x.rests_on.includes(c.code))) { assert.equal(drawn.length, 0, `${c.code} stands alone, and its page draws a stack`); continue; }
+    assert.deepEqual(drawn.map((m) => +m[3]), drawn.map((m) => +m[2]), `${c.code}: a level linked to another`);
+    for (let i = 1; i < drawn.length; i++) assert.equal(+drawn[i][2], +drawn[i - 1][2] - 1, `${c.code}: the stack skips or repeats a level`);
+    for (const m of drawn) {
+      const k = +m[2], want = [...tree(c), ...c.rests_on.filter((x) => !tree(c).includes(x)), ...over].filter((x) => byCode[x].level === k);
+      assert.equal(!!m[1], k === c.level, `${c.code}: level ${k} marked as its own`);
+      assert.deepEqual([...chips(m[4], "under"), ...chips(m[4], "through"), ...chips(m[4], "over")].sort(), want.sort(), `${c.code}: level ${k} of its stack`);
+      if (k === c.level) assert.ok(m[4].includes(`<span class="st self" aria-current="page">`), `${c.code}: its own place in the stack is not marked`);
+    }
+  }
+  // the index orders them by level: each card says its level, and each level has its group, with its count
+  const idx = html["/algorithms/"];
+  for (const c of caps) assert.ok(idx.includes(`data-cds="${c.cds}" data-level="${c.level}" data-play=`) && new RegExp(`data-level="${c.level}"[^>]*>\\s*<a href="/algorithms/${slug(c)}/">`).test(idx), `the index does not give ${c.code}'s level`);
+  for (let k = 0; k < levels; k++) {
+    const n = caps.filter((c) => c.level === k).length;
+    assert.match(idx, new RegExp(`<section class="group" data-level="${k}" aria-labelledby="level-${k}">\\s*<h2 id="level-${k}">Level ${k} <span class="q">[^<]*\\b(${n}|${["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][n]})\\b algorithms?, `, "i"), `the index has no group for level ${k} of ${n}`);
+  }
+  assert.ok(idx.includes(`<option value="level">by level</option>`), "the index cannot be ordered by level");
+});
+
 test("no count of the library is typed into the source: each is read from the library's data as it is built", () => {
   // a count typed by hand is right for one release and wrong from the next; the pages, the lab and the README
   // say their counts from library.json, wspds.json and the registry, or not at all

@@ -2290,6 +2290,9 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "num::Rational",
@@ -2298,7 +2301,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 0
   },
   {
    "code": "NUM-INTERVAL",
@@ -2334,6 +2338,11 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "num::Interval",
@@ -2346,7 +2355,8 @@
     5,
     12,
     16
-   ]
+   ],
+   "level": 1
   },
   {
    "code": "NUM-FLOAT",
@@ -2382,6 +2392,15 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "NET-FORWARD"
+   ],
+   "carries": [],
+   "checked_by": [
+    "NET-FORWARD"
+   ],
    "docs": [
     {
      "entry": "num::float_error",
@@ -2390,7 +2409,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 3
   },
   {
    "code": "NUM-LOG2-FIXED",
@@ -2426,6 +2446,11 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [],
+   "carries": [
+    "NUM-RATIONAL"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "num::log2_fixed",
@@ -2436,7 +2461,8 @@
    ],
    "works": [
     20
-   ]
+   ],
+   "level": 0
   },
   {
    "code": "NUM-COS-FIXED",
@@ -2472,6 +2498,9 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "num::cos_fixed",
@@ -2480,7 +2509,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 0
   },
   {
    "code": "SEED-STREAMS",
@@ -2516,6 +2546,9 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "seed::Seed::stream",
@@ -2528,7 +2561,8 @@
     28,
     45,
     47
-   ]
+   ],
+   "level": 0
   },
   {
    "code": "NET-VALUE",
@@ -2565,6 +2599,14 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "SEED-STREAMS"
+   ],
+   "carries": [
+    "NUM-FLOAT"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "net::Network",
@@ -2579,7 +2621,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 1
   },
   {
    "code": "NET-FORWARD",
@@ -2616,6 +2659,15 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [
+    "NUM-INTERVAL",
+    "NUM-FLOAT"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "net::forward",
@@ -2630,7 +2682,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 2
   },
   {
    "code": "NET-REJECT-OPTION",
@@ -2667,6 +2720,16 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "NET-FORWARD"
+   ],
+   "carries": [
+    "NUM-INTERVAL",
+    "NUM-FLOAT"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "net::decide_or_abstain",
@@ -2684,7 +2747,8 @@
    "works": [
     10,
     27
-   ]
+   ],
+   "level": 3
   },
   {
    "code": "NET-SCALED",
@@ -2721,6 +2785,15 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "NET-FORWARD"
+   ],
+   "carries": [
+    "NUM-FLOAT"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "net::scaled",
@@ -2738,7 +2811,8 @@
    "works": [
     48,
     50
-   ]
+   ],
+   "level": 3
   },
   {
    "code": "TEXT-GRAMMAR",
@@ -2775,6 +2849,12 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "text::parse",
@@ -2791,7 +2871,8 @@
    ],
    "works": [
     65
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "TEXT-LENGTH",
@@ -2827,6 +2908,16 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "TEXT-GRAMMAR"
+   ],
+   "carries": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "checked_by": [
+    "TEXT-GRAMMAR"
+   ],
    "docs": [
     {
      "entry": "text::length",
@@ -2838,7 +2929,8 @@
    "works": [
     65,
     66
-   ]
+   ],
+   "level": 3
   },
   {
    "code": "EDIT-PROGRAM",
@@ -2875,6 +2967,14 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NET-VALUE",
+    "TEXT-GRAMMAR"
+   ],
+   "carries": [
+    "NUM-RATIONAL"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "edit::Edit",
@@ -2891,7 +2991,8 @@
    ],
    "works": [
     65
-   ]
+   ],
+   "level": 3
   },
   {
    "code": "EDIT-DIFF",
@@ -2927,6 +3028,17 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NET-VALUE",
+    "TEXT-GRAMMAR",
+    "EDIT-PROGRAM"
+   ],
+   "carries": [
+    "NUM-RATIONAL"
+   ],
+   "checked_by": [
+    "EDIT-PROGRAM"
+   ],
    "docs": [
     {
      "entry": "edit::diff",
@@ -2935,7 +3047,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 4
   },
   {
    "code": "EDIT-PROJECT",
@@ -2971,6 +3084,17 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "EDIT-PROGRAM"
+   ],
+   "carries": [
+    "TEXT-GRAMMAR"
+   ],
+   "checked_by": [
+    "EDIT-PROGRAM"
+   ],
    "docs": [
     {
      "entry": "edit::project_out",
@@ -2981,7 +3105,8 @@
    ],
    "works": [
     64
-   ]
+   ],
+   "level": 4
   },
   {
    "code": "GATE-VALIDITY",
@@ -3017,6 +3142,13 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "TEXT-GRAMMAR"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "gate::check",
@@ -3028,7 +3160,8 @@
    "works": [
     1,
     65
-   ]
+   ],
+   "level": 3
   },
   {
    "code": "GATE-SPOT-CHECK",
@@ -3064,6 +3197,14 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NET-VALUE",
+    "NET-FORWARD"
+   ],
+   "carries": [
+    "NUM-RATIONAL"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "gate::spot_check",
@@ -3074,7 +3215,8 @@
    ],
    "works": [
     1
-   ]
+   ],
+   "level": 3
   },
   {
    "code": "BLOCK-VALUE",
@@ -3111,6 +3253,11 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "block::Block",
@@ -3125,7 +3272,8 @@
      "python": false
     }
    ],
-   "works": []
+   "works": [],
+   "level": 1
   },
   {
    "code": "LEX-SPLIT",
@@ -3162,6 +3310,9 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "lex::Splitter",
@@ -3176,7 +3327,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 0
   },
   {
    "code": "LEX-PORTER",
@@ -3213,6 +3365,9 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "lex::SuffixRules",
@@ -3230,7 +3385,8 @@
    "works": [
     17,
     22
-   ]
+   ],
+   "level": 0
   },
   {
    "code": "LEX-HASHING",
@@ -3268,6 +3424,9 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "lex::hashed_counts",
@@ -3291,7 +3450,8 @@
    "works": [
     28,
     43
-   ]
+   ],
+   "level": 0
   },
   {
    "code": "LEX-TEXTTILING",
@@ -3327,6 +3487,11 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-COS-FIXED"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "lex::block_scores",
@@ -3337,7 +3502,8 @@
    ],
    "works": [
     32
-   ]
+   ],
+   "level": 1
   },
   {
    "code": "LEX-TEXTTILING-DEPTH",
@@ -3375,6 +3541,11 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "lex::tile",
@@ -3397,7 +3568,8 @@
    ],
    "works": [
     32
-   ]
+   ],
+   "level": 1
   },
   {
    "code": "VEC-INT8",
@@ -3433,6 +3605,12 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-COS-FIXED"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "vec::Int8Vectors",
@@ -3443,7 +3621,8 @@
    ],
    "works": [
     60
-   ]
+   ],
+   "level": 1
   },
   {
    "code": "LP-SIMPLEX",
@@ -3480,6 +3659,11 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "lp::maximize",
@@ -3498,7 +3682,8 @@
     7,
     15,
     21
-   ]
+   ],
+   "level": 1
   },
   {
    "code": "COUNT-PARAMS",
@@ -3534,6 +3719,9 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "count::params",
@@ -3542,7 +3730,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 0
   },
   {
    "code": "COUNT-EDIT",
@@ -3579,6 +3768,12 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "count::edit_size",
@@ -3593,7 +3788,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 2
   },
   {
    "code": "COUNT-COMPILED",
@@ -3629,6 +3825,11 @@
     "points": 5,
     "word": "family"
    },
+   "rests_on": [
+    "COUNT-PARAMS"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "count::compiled_size",
@@ -3637,7 +3838,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 1
   },
   {
    "code": "COUNT-SIGNATURE",
@@ -3673,6 +3875,12 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "count::signature",
@@ -3683,7 +3891,8 @@
    ],
    "works": [
     2
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "COUNT-ROUNDING",
@@ -3719,6 +3928,11 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "count::rounding_shift",
@@ -3727,7 +3941,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 1
   },
   {
    "code": "SYM-PERMUTE",
@@ -3763,6 +3978,15 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NET-VALUE"
+   ],
+   "carries": [
+    "NUM-RATIONAL"
+   ],
+   "checked_by": [
+    "TABLE-SAME-FUNCTION"
+   ],
    "docs": [
     {
      "entry": "sym::permute",
@@ -3774,7 +3998,8 @@
    "works": [
     26,
     31
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "SYM-RESCALE",
@@ -3810,6 +4035,14 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [
+    "TABLE-SAME-FUNCTION"
+   ],
    "docs": [
     {
      "entry": "sym::rescale",
@@ -3821,7 +4054,8 @@
    "works": [
     48,
     49
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "SYM-SIGN-FLIP",
@@ -3857,6 +4091,14 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [
+    "TABLE-SAME-FUNCTION"
+   ],
    "docs": [
     {
      "entry": "sym::flip",
@@ -3868,7 +4110,8 @@
    "works": [
     30,
     31
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "SYM-CANONICAL",
@@ -3904,6 +4147,16 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [
+    "SYM-PERMUTE",
+    "SYM-RESCALE",
+    "SYM-SIGN-FLIP"
+   ],
    "docs": [
     {
      "entry": "sym::canonical",
@@ -3915,7 +4168,8 @@
    "works": [
     31,
     40
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "SYM-COPY",
@@ -3951,6 +4205,18 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "SEED-STREAMS",
+    "NET-VALUE",
+    "SYM-PERMUTE",
+    "SYM-RESCALE",
+    "SYM-SIGN-FLIP"
+   ],
+   "carries": [],
+   "checked_by": [
+    "TABLE-SAME-FUNCTION"
+   ],
    "docs": [
     {
      "entry": "sym::symmetric_copy",
@@ -3959,7 +4225,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 3
   },
   {
    "code": "TABLE-EXHAUSTIVE",
@@ -3995,6 +4262,14 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NET-VALUE",
+    "NET-FORWARD"
+   ],
+   "carries": [
+    "NUM-RATIONAL"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "table::tabulate",
@@ -4003,7 +4278,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 3
   },
   {
    "code": "TABLE-SAME-FUNCTION",
@@ -4039,6 +4315,16 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NET-VALUE",
+    "NET-FORWARD"
+   ],
+   "carries": [
+    "NUM-RATIONAL"
+   ],
+   "checked_by": [
+    "TABLE-EXHAUSTIVE"
+   ],
    "docs": [
     {
      "entry": "table::same_function",
@@ -4047,7 +4333,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 3
   },
   {
    "code": "TABLE-AGREEMENT",
@@ -4086,6 +4373,19 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "NET-FORWARD",
+    "TEXT-GRAMMAR",
+    "BLOCK-VALUE",
+    "TABLE-KEEP"
+   ],
+   "carries": [
+    "NUM-FLOAT",
+    "TABLE-EXHAUSTIVE"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "table::agreement",
@@ -4112,7 +4412,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 3
   },
   {
    "code": "TABLE-SUPPORT",
@@ -4149,6 +4450,15 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "NET-FORWARD",
+    "TEXT-GRAMMAR",
+    "TABLE-KEEP"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "table::support",
@@ -4163,7 +4473,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 3
   },
   {
    "code": "TABLE-KEEP",
@@ -4203,6 +4514,9 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "table::Keep",
@@ -4238,7 +4552,8 @@
    "works": [
     23,
     46
-   ]
+   ],
+   "level": 0
   },
   {
    "code": "BUILD-STEP",
@@ -4274,6 +4589,14 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [
+    "NET-FORWARD"
+   ],
    "docs": [
     {
      "entry": "build::step",
@@ -4284,7 +4607,8 @@
    ],
    "works": [
     1
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "BUILD-MCCULLOCH-PITTS",
@@ -4323,6 +4647,14 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [
+    "TABLE-EXHAUSTIVE"
+   ],
    "docs": [
     {
      "entry": "build::conj",
@@ -4352,7 +4684,8 @@
    "works": [
     6,
     18
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "BUILD-PARITY",
@@ -4388,6 +4721,14 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [
+    "TABLE-EXHAUSTIVE"
+   ],
    "docs": [
     {
      "entry": "build::parity",
@@ -4398,7 +4739,8 @@
    ],
    "works": [
     24
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "BUILD-PRIORITY",
@@ -4435,6 +4777,12 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "build::priority",
@@ -4449,7 +4797,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 2
   },
   {
    "code": "BUILD-DECISION-LIST",
@@ -4485,6 +4834,17 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "BUILD-PRIORITY"
+   ],
+   "carries": [
+    "COUNT-COMPILED"
+   ],
+   "checked_by": [
+    "TABLE-EXHAUSTIVE"
+   ],
    "docs": [
     {
      "entry": "build::compile_rules",
@@ -4495,7 +4855,8 @@
    ],
    "works": [
     25
-   ]
+   ],
+   "level": 3
   },
   {
    "code": "BUILD-PIECEWISE",
@@ -4531,6 +4892,14 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [
+    "NET-FORWARD"
+   ],
    "docs": [
     {
      "entry": "build::curve",
@@ -4542,7 +4911,8 @@
    "works": [
     41,
     52
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "BUILD-SOFT-STEP",
@@ -4578,6 +4948,12 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "build::soft_step",
@@ -4586,7 +4962,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 2
   },
   {
    "code": "BUILD-SYMMETRIC",
@@ -4622,6 +4999,14 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [
+    "TABLE-EXHAUSTIVE"
+   ],
    "docs": [
     {
      "entry": "build::compile_symmetric",
@@ -4630,7 +5015,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 2
   },
   {
    "code": "BUILD-TRUTH-TABLE",
@@ -4666,6 +5052,17 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "BUILD-DECISION-LIST"
+   ],
+   "carries": [
+    "COUNT-COMPILED"
+   ],
+   "checked_by": [
+    "TABLE-EXHAUSTIVE"
+   ],
    "docs": [
     {
      "entry": "build::compile_truth_table",
@@ -4674,7 +5071,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 4
   },
   {
    "code": "BUILD-RECIPE",
@@ -4711,6 +5109,21 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "BUILD-STEP",
+    "BUILD-MCCULLOCH-PITTS",
+    "BUILD-PARITY",
+    "BUILD-DECISION-LIST",
+    "BUILD-PIECEWISE",
+    "BUILD-SYMMETRIC",
+    "BUILD-TRUTH-TABLE"
+   ],
+   "carries": [
+    "COUNT-COMPILED"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "build::Recipe",
@@ -4727,7 +5140,8 @@
    ],
    "works": [
     64
-   ]
+   ],
+   "level": 5
   },
   {
    "code": "GROW-SILENT-UNIT",
@@ -4763,6 +5177,15 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NET-VALUE"
+   ],
+   "carries": [
+    "NUM-RATIONAL"
+   ],
+   "checked_by": [
+    "TABLE-SAME-FUNCTION"
+   ],
    "docs": [
     {
      "entry": "grow::add_silent_unit",
@@ -4771,7 +5194,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 2
   },
   {
    "code": "GROW-NET2WIDER",
@@ -4807,6 +5231,14 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [
+    "TABLE-SAME-FUNCTION"
+   ],
    "docs": [
     {
      "entry": "grow::split_unit",
@@ -4817,7 +5249,8 @@
    ],
    "works": [
     4
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "GROW-NET2DEEPER",
@@ -4853,6 +5286,14 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [
+    "TABLE-SAME-FUNCTION"
+   ],
    "docs": [
     {
      "entry": "grow::add_identity_layer",
@@ -4863,7 +5304,8 @@
    ],
    "works": [
     4
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "GROW-DEEPER-TANH",
@@ -4899,6 +5341,12 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "grow::add_near_identity_layer",
@@ -4907,7 +5355,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 2
   },
   {
    "code": "GROW-SILENT-INPUT",
@@ -4943,6 +5392,15 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NET-VALUE"
+   ],
+   "carries": [
+    "NUM-RATIONAL"
+   ],
+   "checked_by": [
+    "TABLE-SAME-FUNCTION"
+   ],
    "docs": [
     {
      "entry": "grow::add_silent_input",
@@ -4951,7 +5409,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 2
   },
   {
    "code": "DATA-RULE-TABLE",
@@ -4988,6 +5447,21 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "SEED-STREAMS",
+    "NET-VALUE",
+    "NET-FORWARD",
+    "BUILD-PARITY",
+    "BUILD-DECISION-LIST",
+    "BUILD-PIECEWISE"
+   ],
+   "carries": [
+    "COUNT-COMPILED"
+   ],
+   "checked_by": [
+    "TABLE-AGREEMENT"
+   ],
    "docs": [
     {
      "entry": "data::from_rule",
@@ -5002,7 +5476,8 @@
      "python": false
     }
    ],
-   "works": []
+   "works": [],
+   "level": 4
   },
   {
    "code": "DATA-OBSERVED-TABLE",
@@ -5041,6 +5516,20 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "SEED-STREAMS",
+    "NET-VALUE"
+   ],
+   "carries": [
+    "TABLE-AGREEMENT",
+    "BUILD-DECISION-LIST",
+    "DATA-RULE-TABLE",
+    "DATA-SPLIT"
+   ],
+   "checked_by": [
+    "TABLE-AGREEMENT"
+   ],
    "docs": [
     {
      "entry": "data::from_points",
@@ -5067,7 +5556,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 2
   },
   {
    "code": "DATA-COUNT-THEN-COMPILE",
@@ -5104,6 +5594,17 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "BLOCK-VALUE",
+    "TABLE-KEEP"
+   ],
+   "carries": [
+    "TABLE-AGREEMENT",
+    "BUILD-DECISION-LIST"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "data::ObservedFold",
@@ -5118,7 +5619,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 2
   },
   {
    "code": "DATA-EVERY-DRAW",
@@ -5154,6 +5656,17 @@
     "points": 5,
     "word": "family"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-FORWARD",
+    "TABLE-AGREEMENT",
+    "BUILD-DECISION-LIST"
+   ],
+   "carries": [
+    "COUNT-COMPILED",
+    "DATA-RULE-TABLE"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "data::check_every_draw",
@@ -5162,7 +5675,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 4
   },
   {
    "code": "DATA-TWINS",
@@ -5199,6 +5713,16 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NET-VALUE",
+    "NET-FORWARD",
+    "DATA-RULE-TABLE"
+   ],
+   "carries": [
+    "NUM-RATIONAL",
+    "BUILD-DECISION-LIST"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "data::relabel_twin",
@@ -5215,7 +5739,8 @@
    ],
    "works": [
     0
-   ]
+   ],
+   "level": 5
   },
   {
    "code": "DATA-SPLIT",
@@ -5251,6 +5776,14 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "SEED-STREAMS"
+   ],
+   "carries": [
+    "NUM-RATIONAL",
+    "DATA-RULE-TABLE"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "data::split",
@@ -5259,7 +5792,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 1
   },
   {
    "code": "DATA-TABLE-BYTES",
@@ -5302,6 +5836,19 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "TEXT-GRAMMAR",
+    "DATA-OBSERVED-TABLE"
+   ],
+   "carries": [
+    "NET-VALUE",
+    "TABLE-AGREEMENT",
+    "BUILD-DECISION-LIST",
+    "DATA-RULE-TABLE",
+    "DATA-SPLIT"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "data::Table::bytes",
@@ -5352,7 +5899,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 3
   },
   {
    "code": "DATA-NAIVE-BAYES",
@@ -5388,6 +5936,13 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-LOG2-FIXED",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "data::NaiveBayesFold",
@@ -5398,7 +5953,8 @@
    ],
    "works": [
     35
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "FAULT-VARAM",
@@ -5434,6 +5990,12 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "fault::plant",
@@ -5444,7 +6006,8 @@
    ],
    "works": [
     3
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "FAULT-INVISIBLE",
@@ -5480,6 +6043,14 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NET-VALUE"
+   ],
+   "carries": [
+    "NUM-RATIONAL",
+    "FAULT-VARAM"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "fault::is_invisible",
@@ -5488,7 +6059,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 2
   },
   {
    "code": "BOUND-INTERVAL",
@@ -5524,6 +6096,13 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-INTERVAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "bound::interval",
@@ -5535,7 +6114,8 @@
    "works": [
     16,
     54
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "BOUND-LINEAR-RELAXATION",
@@ -5571,6 +6151,15 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-INTERVAL",
+    "NET-VALUE"
+   ],
+   "carries": [
+    "BOUND-INTERVAL"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "bound::linear",
@@ -5584,7 +6173,8 @@
     56,
     57,
     58
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "BOUND-BRANCH-AND-BOUND",
@@ -5622,6 +6212,16 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "NET-FORWARD",
+    "LP-SIMPLEX"
+   ],
+   "carries": [
+    "BOUND-INTERVAL"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "bound::complete",
@@ -5645,7 +6245,8 @@
    "works": [
     14,
     53
-   ]
+   ],
+   "level": 3
   },
   {
    "code": "BOUND-SAFE-DECISION",
@@ -5681,6 +6282,16 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-INTERVAL",
+    "NET-VALUE",
+    "NET-FORWARD"
+   ],
+   "carries": [
+    "BOUND-INTERVAL"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "bound::decision_safe",
@@ -5691,7 +6302,8 @@
    ],
    "works": [
     0
-   ]
+   ],
+   "level": 3
   },
   {
    "code": "BOUND-UNIT-STATUS",
@@ -5727,6 +6339,14 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NET-VALUE",
+    "BOUND-INTERVAL"
+   ],
+   "carries": [
+    "NUM-RATIONAL"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "bound::unit_status",
@@ -5738,7 +6358,8 @@
    "works": [
     51,
     59
-   ]
+   ],
+   "level": 3
   },
   {
    "code": "READ-DECISION-LIST",
@@ -5774,6 +6395,14 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [
+    "TABLE-AGREEMENT",
+    "BUILD-DECISION-LIST"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "read::RuleList",
@@ -5784,7 +6413,8 @@
    ],
    "works": [
     25
-   ]
+   ],
+   "level": 1
   },
   {
    "code": "READ-GRADE",
@@ -5820,6 +6450,14 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "NET-FORWARD",
+    "READ-DECISION-LIST"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "read::grade",
@@ -5828,7 +6466,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 3
   },
   {
    "code": "READ-STRUCTURE",
@@ -5864,6 +6503,17 @@
     "points": 5,
     "word": "family"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "READ-DECISION-LIST"
+   ],
+   "carries": [
+    "BUILD-DECISION-LIST"
+   ],
+   "checked_by": [
+    "READ-GRADE"
+   ],
    "docs": [
     {
      "entry": "read::by_structure",
@@ -5872,7 +6522,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 2
   },
   {
    "code": "READ-POSITION",
@@ -5908,6 +6559,17 @@
     "points": 0,
     "word": "convention"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "READ-DECISION-LIST"
+   ],
+   "carries": [
+    "BUILD-DECISION-LIST"
+   ],
+   "checked_by": [
+    "READ-GRADE"
+   ],
    "docs": [
     {
      "entry": "read::by_position",
@@ -5916,7 +6578,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 2
   },
   {
    "code": "READ-GENERAL",
@@ -5953,6 +6616,23 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "NET-FORWARD",
+    "READ-DECISION-LIST",
+    "READ-STRUCTURE",
+    "SHRINK-DEAD",
+    "SHRINK-MERGE",
+    "SHRINK-SILENT",
+    "SHRINK-IDENTITY"
+   ],
+   "carries": [
+    "BUILD-DECISION-LIST"
+   ],
+   "checked_by": [
+    "READ-GRADE"
+   ],
    "docs": [
     {
      "entry": "read::general",
@@ -5967,7 +6647,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 5
   },
   {
    "code": "SHRINK-DEAD",
@@ -6003,6 +6684,17 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NET-VALUE",
+    "BOUND-UNIT-STATUS"
+   ],
+   "carries": [
+    "NUM-RATIONAL",
+    "BOUND-INTERVAL"
+   ],
+   "checked_by": [
+    "TABLE-SAME-FUNCTION"
+   ],
    "docs": [
     {
      "entry": "shrink::drop_dead",
@@ -6011,7 +6703,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 4
   },
   {
    "code": "SHRINK-MERGE",
@@ -6047,6 +6740,14 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [
+    "TABLE-SAME-FUNCTION"
+   ],
    "docs": [
     {
      "entry": "shrink::merge_duplicates",
@@ -6057,7 +6758,8 @@
    ],
    "works": [
     4
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "SHRINK-SILENT",
@@ -6093,6 +6795,15 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NET-VALUE"
+   ],
+   "carries": [
+    "NUM-RATIONAL"
+   ],
+   "checked_by": [
+    "TABLE-SAME-FUNCTION"
+   ],
    "docs": [
     {
      "entry": "shrink::drop_unheard",
@@ -6101,7 +6812,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 2
   },
   {
    "code": "SHRINK-IDENTITY",
@@ -6137,6 +6849,14 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "carries": [],
+   "checked_by": [
+    "TABLE-SAME-FUNCTION"
+   ],
    "docs": [
     {
      "entry": "shrink::drop_identity_layers",
@@ -6147,7 +6867,8 @@
    ],
    "works": [
     4
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "SHRINK-UNHEARD-INPUT",
@@ -6183,6 +6904,15 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NET-VALUE"
+   ],
+   "carries": [
+    "NUM-RATIONAL"
+   ],
+   "checked_by": [
+    "TABLE-SAME-FUNCTION"
+   ],
    "docs": [
     {
      "entry": "shrink::drop_unheard_input",
@@ -6191,7 +6921,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 2
   },
   {
    "code": "ORACLE-BUDGET",
@@ -6227,6 +6958,9 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "oracle::Budget",
@@ -6235,7 +6969,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 0
   },
   {
    "code": "ORACLE-FREE-GATES",
@@ -6271,6 +7006,14 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "GATE-VALIDITY"
+   ],
+   "carries": [
+    "NUM-RATIONAL",
+    "ORACLE-HOST"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "oracle::Aim::evaluate",
@@ -6281,7 +7024,8 @@
    ],
    "works": [
     1
-   ]
+   ],
+   "level": 4
   },
   {
    "code": "ORACLE-HOST",
@@ -6322,6 +7066,23 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "SEED-STREAMS",
+    "NET-VALUE",
+    "GATE-VALIDITY",
+    "COUNT-PARAMS",
+    "TABLE-AGREEMENT",
+    "ORACLE-BATCH"
+   ],
+   "carries": [
+    "NUM-RATIONAL",
+    "NET-FORWARD",
+    "TABLE-EXHAUSTIVE",
+    "DATA-RULE-TABLE",
+    "DATA-SPLIT",
+    "ORACLE-BUDGET"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "oracle::Aim::evaluate",
@@ -6360,7 +7121,8 @@
      "python": false
     }
    ],
-   "works": []
+   "works": [],
+   "level": 4
   },
   {
    "code": "ORACLE-BATCH",
@@ -6397,6 +7159,13 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "SEED-STREAMS"
+   ],
+   "carries": [],
+   "checked_by": [
+    "STAT-STANDARD-ERROR"
+   ],
    "docs": [
     {
      "entry": "oracle::Batch",
@@ -6413,7 +7182,8 @@
    ],
    "works": [
     3
-   ]
+   ],
+   "level": 1
   },
   {
    "code": "ORACLE-RESCORE",
@@ -6449,6 +7219,15 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "TABLE-AGREEMENT"
+   ],
+   "carries": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "NET-FORWARD"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "oracle::rescore_exact",
@@ -6457,7 +7236,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 4
   },
   {
    "code": "ORACLE-RUN-BYTES",
@@ -6494,6 +7274,15 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "TEXT-GRAMMAR"
+   ],
+   "carries": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "ORACLE-HOST"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "oracle::Run::bytes",
@@ -6508,7 +7297,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 3
   },
   {
    "code": "STAT-STANDARD-ERROR",
@@ -6547,6 +7337,11 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "stat::se",
@@ -6573,7 +7368,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 1
   },
   {
    "code": "STAT-OPTIMIZERS-CURSE",
@@ -6609,6 +7405,15 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "SEED-STREAMS",
+    "STAT-STANDARD-ERROR"
+   ],
+   "carries": [],
+   "checked_by": [
+    "STAT-STANDARD-ERROR"
+   ],
    "docs": [
     {
      "entry": "stat::selection_gain",
@@ -6619,7 +7424,8 @@
    ],
    "works": [
     42
-   ]
+   ],
+   "level": 2
   },
   {
    "code": "STAT-OFFER",
@@ -6657,6 +7463,11 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "stat::offer",
@@ -6677,7 +7488,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 1
   },
   {
    "code": "STAT-WIDTH-DEPTH",
@@ -6714,6 +7526,12 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "STAT-OFFER"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "stat::width",
@@ -6728,7 +7546,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 2
   },
   {
    "code": "STAT-GAINS",
@@ -6765,6 +7584,13 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [
+    "ORACLE-HOST"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "stat::gains",
@@ -6779,7 +7605,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 1
   },
   {
    "code": "STAT-PREREGISTERED",
@@ -6816,6 +7643,12 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "LEDGER-HASH-CHAIN"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "stat::SuccessRule",
@@ -6832,7 +7665,8 @@
    ],
    "works": [
     3
-   ]
+   ],
+   "level": 1
   },
   {
    "code": "STAT-SELECTIVE",
@@ -6872,6 +7706,12 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "TABLE-KEEP"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "stat::selective",
@@ -6907,7 +7747,8 @@
    "works": [
     19,
     44
-   ]
+   ],
+   "level": 1
   },
   {
    "code": "STAT-SELECTIVE-LEAN",
@@ -6949,6 +7790,16 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-FORWARD",
+    "NET-REJECT-OPTION",
+    "TABLE-KEEP"
+   ],
+   "carries": [
+    "NET-VALUE"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "stat::selective_lean",
@@ -6998,7 +7849,8 @@
     19,
     27,
     44
-   ]
+   ],
+   "level": 4
   },
   {
    "code": "STAT-TWO-WAY-ANOVA",
@@ -7036,6 +7888,11 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "stat::two_way",
@@ -7058,7 +7915,8 @@
    ],
    "works": [
     38
-   ]
+   ],
+   "level": 1
   },
   {
    "code": "STAT-PERMUTATION-TEST",
@@ -7095,6 +7953,14 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "SEED-STREAMS"
+   ],
+   "carries": [],
+   "checked_by": [
+    "STAT-STANDARD-ERROR"
+   ],
    "docs": [
     {
      "entry": "stat::Permutations",
@@ -7111,7 +7977,8 @@
    ],
    "works": [
     39
-   ]
+   ],
+   "level": 1
   },
   {
    "code": "STAT-COHEN-KAPPA",
@@ -7149,6 +8016,11 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "stat::inter_coder",
@@ -7172,7 +8044,8 @@
    "works": [
     13,
     33
-   ]
+   ],
+   "level": 1
   },
   {
    "code": "STAT-SCOTT-PI",
@@ -7210,6 +8083,11 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "stat::inter_coder",
@@ -7233,7 +8111,8 @@
    "works": [
     9,
     33
-   ]
+   ],
+   "level": 1
   },
   {
    "code": "RANK-BM25",
@@ -7269,6 +8148,12 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-LOG2-FIXED"
+   ],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "rank::Collection",
@@ -7279,7 +8164,8 @@
    ],
    "works": [
     34
-   ]
+   ],
+   "level": 1
   },
   {
    "code": "LEDGER-HASH-CHAIN",
@@ -7319,6 +8205,9 @@
     "points": 15,
     "word": "core"
    },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
    "docs": [
     {
      "entry": "ledger::Ledger::append",
@@ -7353,7 +8242,8 @@
    ],
    "works": [
     29
-   ]
+   ],
+   "level": 0
   },
   {
    "code": "LEDGER-REPLAY",
@@ -7390,6 +8280,22 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "GATE-VALIDITY",
+    "DATA-RULE-TABLE",
+    "DATA-SPLIT",
+    "ORACLE-HOST",
+    "ORACLE-BATCH",
+    "STAT-PREREGISTERED",
+    "LEDGER-HASH-CHAIN"
+   ],
+   "carries": [
+    "NUM-RATIONAL",
+    "SEED-STREAMS",
+    "NET-FORWARD",
+    "ORACLE-BUDGET"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "ledger::replay",
@@ -7404,7 +8310,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 5
   },
   {
    "code": "ARM-NO-EDIT",
@@ -7440,6 +8347,14 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "ORACLE-HOST"
+   ],
+   "carries": [
+    "NUM-RATIONAL",
+    "NET-VALUE"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "arm::no_edit",
@@ -7448,7 +8363,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 5
   },
   {
    "code": "ARM-REFERENCE",
@@ -7484,6 +8400,14 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NET-VALUE",
+    "ORACLE-HOST"
+   ],
+   "carries": [
+    "NUM-RATIONAL"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "arm::reference",
@@ -7492,7 +8416,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 5
   },
   {
    "code": "ARM-PLACEBO",
@@ -7528,6 +8453,17 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "SEED-STREAMS",
+    "NET-VALUE",
+    "ORACLE-HOST"
+   ],
+   "carries": [
+    "NUM-RATIONAL"
+   ],
+   "checked_by": [
+    "STAT-STANDARD-ERROR"
+   ],
    "docs": [
     {
      "entry": "arm::placebo",
@@ -7538,7 +8474,8 @@
    ],
    "works": [
     3
-   ]
+   ],
+   "level": 5
   },
   {
    "code": "ARM-RANDOM-SEARCH",
@@ -7574,6 +8511,18 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "SEED-STREAMS",
+    "NET-VALUE",
+    "GATE-VALIDITY",
+    "ORACLE-HOST"
+   ],
+   "carries": [
+    "NUM-RATIONAL"
+   ],
+   "checked_by": [
+    "STAT-STANDARD-ERROR"
+   ],
    "docs": [
     {
      "entry": "arm::random_search",
@@ -7585,7 +8534,8 @@
    "works": [
     8,
     11
-   ]
+   ],
+   "level": 5
   },
   {
    "code": "ARM-MAJORITY",
@@ -7621,6 +8571,14 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NET-VALUE",
+    "ORACLE-HOST"
+   ],
+   "carries": [
+    "NUM-RATIONAL"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "arm::majority",
@@ -7629,7 +8587,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 5
   },
   {
    "code": "ARM-TRAINED",
@@ -7665,6 +8624,19 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-FLOAT",
+    "SEED-STREAMS",
+    "NET-VALUE",
+    "ORACLE-HOST"
+   ],
+   "carries": [
+    "DATA-RULE-TABLE"
+   ],
+   "checked_by": [
+    "STAT-STANDARD-ERROR"
+   ],
    "docs": [
     {
      "entry": "arm::trained",
@@ -7673,7 +8645,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 5
   },
   {
    "code": "REPAIR-VISIBLE",
@@ -7709,6 +8682,17 @@
     "points": 5,
     "word": "family"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "READ-GRADE"
+   ],
+   "carries": [
+    "READ-DECISION-LIST"
+   ],
+   "checked_by": [
+    "TABLE-EXHAUSTIVE"
+   ],
    "docs": [
     {
      "entry": "repair::visible",
@@ -7717,7 +8701,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 4
   },
   {
    "code": "REPAIR-INVISIBLE",
@@ -7754,6 +8739,18 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NET-VALUE",
+    "READ-GRADE"
+   ],
+   "carries": [
+    "NUM-RATIONAL",
+    "READ-DECISION-LIST",
+    "REPAIR-VISIBLE"
+   ],
+   "checked_by": [
+    "TABLE-EXHAUSTIVE"
+   ],
    "docs": [
     {
      "entry": "repair::invisible",
@@ -7768,7 +8765,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 4
   },
   {
    "code": "REPAIR-BY-READING",
@@ -7804,6 +8802,21 @@
     "points": 5,
     "word": "family"
    },
+   "rests_on": [
+    "NET-VALUE",
+    "READ-DECISION-LIST",
+    "READ-GRADE",
+    "READ-STRUCTURE",
+    "REPAIR-INVISIBLE"
+   ],
+   "carries": [
+    "NUM-RATIONAL",
+    "BUILD-DECISION-LIST",
+    "REPAIR-VISIBLE"
+   ],
+   "checked_by": [
+    "TABLE-EXHAUSTIVE"
+   ],
    "docs": [
     {
      "entry": "repair::from_reading",
@@ -7812,7 +8825,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 5
   },
   {
    "code": "REPAIR-PERCEPTRON",
@@ -7851,6 +8865,15 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "EDIT-DIFF"
+   ],
+   "carries": [
+    "TABLE-AGREEMENT"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "repair::perceptron",
@@ -7879,7 +8902,8 @@
    ],
    "works": [
     36
-   ]
+   ],
+   "level": 5
   },
   {
    "code": "REPAIR-WINNOW",
@@ -7916,6 +8940,16 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "EDIT-DIFF"
+   ],
+   "carries": [
+    "TABLE-AGREEMENT",
+    "REPAIR-PERCEPTRON"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "repair::winnow",
@@ -7932,7 +8966,8 @@
    ],
    "works": [
     37
-   ]
+   ],
+   "level": 5
   },
   {
    "code": "CHOOSE-BEST-OF-K",
@@ -7968,6 +9003,14 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "ORACLE-HOST"
+   ],
+   "carries": [
+    "NUM-RATIONAL",
+    "GATE-VALIDITY"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "choose::pick",
@@ -7976,7 +9019,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 5
   },
   {
    "code": "TASK-PROBLEMS",
@@ -8012,6 +9056,25 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "TEXT-GRAMMAR",
+    "EDIT-PROGRAM",
+    "COUNT-PARAMS",
+    "COUNT-EDIT",
+    "TABLE-SAME-FUNCTION",
+    "TABLE-AGREEMENT",
+    "READ-DECISION-LIST",
+    "READ-GRADE",
+    "LEDGER-HASH-CHAIN"
+   ],
+   "carries": [
+    "NET-FORWARD",
+    "DATA-RULE-TABLE",
+    "DATA-SPLIT"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "task::Task",
@@ -8020,7 +9083,8 @@
      "python": true
     }
    ],
-   "works": []
+   "works": [],
+   "level": 4
   },
   {
    "code": "PROTOCOL-RUN",
@@ -8057,6 +9121,35 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "SEED-STREAMS",
+    "NET-VALUE",
+    "NET-FORWARD",
+    "TEXT-GRAMMAR",
+    "EDIT-PROGRAM",
+    "COUNT-PARAMS",
+    "COUNT-EDIT",
+    "SYM-COPY",
+    "TABLE-EXHAUSTIVE",
+    "DATA-TWINS",
+    "DATA-SPLIT",
+    "READ-DECISION-LIST",
+    "ORACLE-HOST",
+    "STAT-PREREGISTERED",
+    "LEDGER-HASH-CHAIN",
+    "TASK-PROBLEMS"
+   ],
+   "carries": [
+    "TABLE-AGREEMENT",
+    "BUILD-DECISION-LIST",
+    "DATA-RULE-TABLE",
+    "ORACLE-BUDGET",
+    "ARM-PLACEBO",
+    "ARM-RANDOM-SEARCH",
+    "SOCKET-PROGRAMMER"
+   ],
+   "checked_by": [],
    "docs": [
     {
      "entry": "protocol::plan",
@@ -8073,7 +9166,8 @@
    ],
    "works": [
     1
-   ]
+   ],
+   "level": 6
   },
   {
    "code": "SOCKET-PROGRAMMER",
@@ -8110,6 +9204,24 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "TEXT-GRAMMAR",
+    "BUILD-RECIPE",
+    "ORACLE-HOST",
+    "TASK-PROBLEMS"
+   ],
+   "carries": [
+    "NUM-RATIONAL",
+    "NET-VALUE",
+    "GATE-VALIDITY",
+    "SOCKET-ZERO-FEEDBACK",
+    "SOCKET-BUDGETED",
+    "SOCKET-RECIPE",
+    "SOCKET-HEALTHY"
+   ],
+   "checked_by": [
+    "TASK-PROBLEMS"
+   ],
    "docs": [
     {
      "entry": "socket::Session",
@@ -8126,7 +9238,8 @@
    ],
    "works": [
     64
-   ]
+   ],
+   "level": 6
   },
   {
    "code": "SOCKET-ZERO-FEEDBACK",
@@ -8162,6 +9275,11 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [
+    "TASK-PROBLEMS"
+   ],
    "docs": [
     {
      "entry": "socket::Setting::Once",
@@ -8172,7 +9290,8 @@
    ],
    "works": [
     64
-   ]
+   ],
+   "level": 0
   },
   {
    "code": "SOCKET-BUDGETED",
@@ -8208,6 +9327,11 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [
+    "TASK-PROBLEMS"
+   ],
    "docs": [
     {
      "entry": "socket::Setting::Budgeted",
@@ -8216,7 +9340,8 @@
      "python": false
     }
    ],
-   "works": []
+   "works": [],
+   "level": 0
   },
   {
    "code": "SOCKET-RECIPE",
@@ -8252,6 +9377,11 @@
     "points": 5,
     "word": "family"
    },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [
+    "TASK-PROBLEMS"
+   ],
    "docs": [
     {
      "entry": "socket::Setting::Recipe",
@@ -8262,7 +9392,8 @@
    ],
    "works": [
     64
-   ]
+   ],
+   "level": 0
   },
   {
    "code": "SOCKET-READER",
@@ -8298,6 +9429,22 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [
+    "SEED-STREAMS",
+    "NET-VALUE",
+    "SYM-COPY",
+    "DATA-TWINS",
+    "READ-DECISION-LIST",
+    "READ-GENERAL",
+    "TASK-PROBLEMS",
+    "SOCKET-PROGRAMMER"
+   ],
+   "carries": [
+    "NUM-RATIONAL"
+   ],
+   "checked_by": [
+    "TASK-PROBLEMS"
+   ],
    "docs": [
     {
      "entry": "socket::Reader",
@@ -8308,7 +9455,8 @@
    ],
    "works": [
     0
-   ]
+   ],
+   "level": 7
   },
   {
    "code": "SOCKET-HEALTHY",
@@ -8344,6 +9492,11 @@
     "points": 10,
     "word": "subclass"
    },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [
+    "TASK-PROBLEMS"
+   ],
    "docs": [
     {
      "entry": "socket::Setting::Healthy",
@@ -8355,7 +9508,8 @@
    "works": [
     3,
     64
-   ]
+   ],
+   "level": 0
   }
  ]
 }

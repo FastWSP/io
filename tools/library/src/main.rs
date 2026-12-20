@@ -22,6 +22,11 @@ fn lower(d: impl std::fmt::Debug) -> String {
     format!("{d:?}").to_lowercase()
 }
 
+// a list of capability codes, as JSON (since 0.8.2: what a capability rests on, carries and is checked by)
+fn codes(list: &[&str]) -> String {
+    format!("[{}]", list.iter().map(|c| s(c)).collect::<Vec<_>>().join(","))
+}
+
 fn main() {
     let strata: Vec<String> = Stratum::ALL
         .iter()
@@ -44,7 +49,7 @@ fn main() {
         .iter()
         .map(|c| {
             format!(
-                "{{\"code\":{},\"name\":{},\"stratum\":{},\"module\":{},\"entry\":{},\"anchor\":{},\"credit\":{},\"method\":{},\"relation\":{},\"departure\":{},\"status\":{},\"extension\":{},\"cds\":{},\"band\":{},\"g\":{{\"points\":{},\"word\":{},\"letter\":{}}},\"k\":{{\"points\":{},\"word\":{}}},\"c\":{{\"points\":{},\"word\":{}}},\"s\":{{\"points\":{},\"word\":{}}}}}",
+                "{{\"code\":{},\"name\":{},\"stratum\":{},\"module\":{},\"entry\":{},\"anchor\":{},\"credit\":{},\"method\":{},\"relation\":{},\"departure\":{},\"status\":{},\"extension\":{},\"cds\":{},\"band\":{},\"g\":{{\"points\":{},\"word\":{},\"letter\":{}}},\"k\":{{\"points\":{},\"word\":{}}},\"c\":{{\"points\":{},\"word\":{}}},\"s\":{{\"points\":{},\"word\":{}}},\"rests_on\":{},\"carries\":{},\"checked_by\":{}}}",
                 s(c.code),
                 s(c.name),
                 s(c.stratum.name()),
@@ -68,6 +73,9 @@ fn main() {
                 s(&lower(c.cost)),
                 c.scope.points(),
                 s(&lower(c.scope)),
+                codes(c.rests_on),
+                codes(c.carries),
+                codes(c.checked_by),
             )
         })
         .collect();
