@@ -996,3 +996,9 @@ test("the second notebook's laws, written again in JavaScript, print through the
   }
   assert.deepEqual(seen, SC.cells.flatMap((c, i) => (c.type === "code" ? [i] : [])), "a code cell is not run again");
 });
+
+test("the home page's claim that it stacks links the second notebook's laws, counted from the notebook, and the notebook page links the library's live example at the tag", () => {
+  assert.ok(html["/"].includes(`<a href="/notebook/scaffold/">${SC.laws.length} laws your browser can run again</a>`), "the home page does not link the laws by their count");
+  assert.ok(html["/notebook/scaffold/"].includes('id="run-laws"'), "the laws the home page promises cannot be run again");
+  assert.ok(html["/notebook/"].includes(`<a href="${SITE.repo}/tree/v${pin}/examples/live" rel="noopener">its live example</a>`), "the notebook page does not link the library's live example at the tag");
+});

@@ -8,6 +8,7 @@ import { LIVE } from "./live.mjs";
 import { BOX, layout, reacher, direct } from "../src/site/stack-layout.js";
 import { digests } from "./run.mjs";
 import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 
 export const SITE = {
   name: "FastWSP",
@@ -213,6 +214,9 @@ const home = {
   agreeCode: () => editor(agree.programs(), "Two coders' agreement through fastwsp, in three languages", "ag"),
   Questions: (L) => cap(words(L.strata.length)),
   version: (L) => esc(L.version),
+  // the laws of the library's second notebook (src/data/scaffold.json, read at the pinned tag), and its live example
+  laws: () => String(JSON.parse(readFileSync(fileURLToPath(new URL("../src/data/scaffold.json", import.meta.url)), "utf8")).laws.length),
+  liveExample: (L) => `<a href="${SITE.repo}/tree/v${esc(L.version)}/examples/live" rel="noopener">its live example</a>`,
   // the two notebooks: the library's first, at the pinned tag, whose checks the notebook page runs, and its second,
   // shown here as it was stored
   notebooks: (L) => `<p class="to-lab to-notebooks">fastwsp has two notebooks. <a href="${SITE.repo}/blob/v${esc(L.version)}/FASTWSP-NOTEBOOK.ipynb" rel="noopener">The first</a> states what each algorithm does and checks it: its checks run below. <a href="/notebook/scaffold/">The second, How fastwsp's mathematics rests on itself →</a> states how the algorithms rest on one another, each law with the test that holds it in the library's gate.</p>`,
