@@ -4,7 +4,7 @@
 // upright names, Greek, accents, delimiters and spacing. Anything else is written as it stands, so a new command shows
 // rather than vanishes.
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const GREEK = { alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ε", eta: "η", theta: "θ", lambda: "λ", mu: "μ", rho: "ρ", sigma: "σ", tau: "τ", phi: "φ", chi: "χ", omega: "ω", Delta: "Δ", Gamma: "Γ", Theta: "Θ", Lambda: "Λ", Sigma: "Σ", Phi: "Φ", Omega: "Ω", ell: "ℓ" };
+const GREEK = { alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ε", eta: "η", kappa: "κ", pi: "π", theta: "θ", lambda: "λ", mu: "μ", rho: "ρ", sigma: "σ", tau: "τ", phi: "φ", chi: "χ", omega: "ω", Delta: "Δ", Gamma: "Γ", Theta: "Θ", Lambda: "Λ", Sigma: "Σ", Phi: "Φ", Omega: "Ω", ell: "ℓ" };
 const OPS = { cdot: "·", in: "∈", neq: "≠", oplus: "⊕", times: "×", le: "≤", leq: "≤", ge: "≥", geq: "≥", to: "→", mapsto: "↦", pm: "±", infty: "∞", approx: "≈", propto: "∝", ast: "∗", subseteq: "⊆", cup: "∪", cap: "∩", forall: "∀", exists: "∃", top: "⊤", bmod: "mod", "#": "#", "{": "{", "}": "}", lvert: "|", rvert: "|", lVert: "‖", rVert: "‖", vert: "|", Vert: "‖", langle: "⟨", rangle: "⟩", cdots: "⋯" };
 // the dots of a list are a symbol of their own, not an operator, so "1, …, r" is spaced by its commas alone
 const DOTS = { ldots: "…", dots: "…" };

@@ -153,6 +153,24 @@ if (!ivBad.length && !symBad.length) console.log(`the npm package's intervals (i
   }
 }
 
+// ---------------------------------------------------------------- the home page's agreement tool: two people's labels
+// src/text/agree.js reads a paste into labels.tsv and counts it; its program, the same for any labels, must print in
+// each language the lines the Worker gives, on the sample and on labels with spaces, quotes, commas and other scripts
+{
+  const ag = await import(pathToFileURL(join(root, "src/text/agree.js")).href);
+  const pastes = [
+    ["sample", ag.SAMPLE, true],
+    ["mixed", 'first coder, second coder\n"yes", yes\nno,maybe\n  maybe ,  no \nyes,yes\nnot sure,not  sure\nja,да\nда,да\n\nno,no\n', true],
+  ];
+  for (const [name, text, named] of pastes) {
+    const read = ag.read(text, { named }), r = ag.run(fw, read);
+    writeFileSync(join(work, `labels-${name}.tsv`), ag.tsv(read));
+    const p = ag.programs();
+    const on = (code) => code.replaceAll("labels.tsv", `labels-${name}.tsv`);
+    cases.push({ id: `home_agree_${name}`, x: [], expect: all(ag.lines(r)), python: on(p.python), javascript: on(p.javascript), rust: on(p.rust) });
+  }
+}
+
 // ---------------------------------------------------------------- every program, in its three languages
 const rs = join(work, "rust");
 writeFileSync(join(rs, "Cargo.toml"), `[package]\nname = "fastwsp-lab-check"\nversion = "0.0.0"\nedition = "2021"\npublish = false\n\n[dependencies]\nfastwsp = "=${pin}"\n`);

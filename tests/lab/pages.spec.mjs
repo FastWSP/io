@@ -201,6 +201,46 @@ test('the home page runs your text through fastwsp in a Worker, and prints what 
 	expect(errors).toEqual([]);
 });
 
+// the home page's agreement tool: two people's labels, counted in a Worker, give the lines Node gives from the same
+// reading (and lab-check holds that Python and Rust print them too); the table drawn is the count, and labels.tsv is
+// what the programs read
+test('the home page counts two people\'s labels in a Worker: kappa and pi exact, as Node, Python and Rust give them', async ({ page }) => {
+	const fw = await import('@fastwsp/fastwsp');
+	const ag = await import('../../src/text/agree.js');
+	const want = (text, named = true) => ag.lines(ag.run(fw, ag.read(text, { named }))).join('\n');
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto('/');
+	// by itself, once the page is idle: the sample
+	await expect(page.locator('#ag-lines')).toHaveText(want(ag.SAMPLE), { timeout: 20000 });
+	const r = ag.run(fw, ag.read(ag.SAMPLE));
+	await expect(page.locator('.ag-facts')).toHaveAttribute('data-kappa', r.kappa);
+	await expect(page.locator('.ag-facts')).toHaveAttribute('data-pi', r.pi);
+	await expect(page.locator('#ag-svg .ag-cell')).toHaveCount(r.names.length ** 2);
+	await expect(page.locator('#ag-svg .ag-same text')).toHaveText(r.names.map((_, i) => String(r.table[i][i])));
+	await expect(page.locator('#ag-cap')).toContainText(`${r.agreed} items of ${r.items}`);
+	// a paste of its own, with commas, quotes, spaces and no line of names
+	const mine = 'yes, yes\n"no" ,maybe\nmaybe,  no\n\nyes,yes\nno, no\nmaybe,maybe\nyes,no\n';
+	await page.fill('#ag-text', mine);
+	await page.uncheck('#ag-named');
+	await page.click('#ag-go');
+	await expect(page.locator('#ag-lines')).toHaveText(want(mine, false), { timeout: 20000 });
+	await expect(page.locator('#ag-cap')).toContainText('a row for each kind first chose');
+	// labels.tsv: what the programs read
+	await page.locator('#ag-code summary').click();
+	const [file] = await Promise.all([page.waitForEvent('download'), page.click('#ag-dl')]);
+	expect(readFileSync(await file.path(), 'utf8')).toBe(ag.tsv(ag.read(mine, { named: false })));
+	// one kind only: refused, with the reason
+	await page.fill('#ag-text', 'a,a\na,a\n');
+	await page.click('#ag-go');
+	await expect(page.locator('#ag-status')).toContainText('Stopped: every item is “a” to both people', { timeout: 20000 });
+	await expect(page.locator('#ag-figure')).toBeHidden();
+	await page.fill('#ag-text', '  ');
+	await page.click('#ag-go');
+	await expect(page.locator('#ag-status')).toHaveText('Paste two columns of labels first.');
+	expect(errors).toEqual([]);
+});
+
 // the notebook's live runs, each in Workers, on the package the site pins: every law each run checks holds, and the
 // sizes its words give are the sizes it ran
 // the home page's second tool: a text of any size, read by a Worker a megabyte at a time, gives what Node gives when it

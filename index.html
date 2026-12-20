@@ -36,7 +36,7 @@
         <li><b>One answer in three languages.</b> Rust, Python and JavaScript give the same bytes for the same call. Every program on this site runs in all three before it is published, and prints the same.</li>
         <li><b>No dependencies.</b> The crate, the Python package and the npm package each depend on nothing. In a browser it is one WebAssembly file, served from this site.</li>
         <li><b>It stacks.</b> Each algorithm names the others its law rests on, so the <!--home:count--> stand in <!--home:levels--> levels, from exact numbers up. <a href="/algorithms/?order=level">See them by level</a>.</li>
-        <li><b>Made for workers.</b> In a browser it runs in a Web Worker, off the page's thread, and keeps its data in the browser's private file system. <a href="#try">Try it on your own text</a>, or on <a href="#big">a file of any size</a>, in memory that stays flat.</li>
+        <li><b>Made for workers.</b> In a browser it runs in a Web Worker, off the page's thread, and keeps its data in the browser's private file system. <a href="#try">Try it on your own text</a>, or on <a href="#big">a file of any size</a>, in memory that stays flat, or on <a href="#agree">two people's labels</a>.</li>
       </ul>
       <p class="cta"><a class="btn" href="/algorithms/">Explore the <!--home:count--> algorithms</a><a class="btn ghost" href="/lab/">Enter the lab</a><a class="btn ghost" href="/notebook/">Run the notebook</a></p>
       <p id="wasm" class="wasm">WebAssembly: loading…</p>
@@ -108,6 +108,37 @@
       <pre class="try-lines" id="big-lines"></pre>
       <p class="try-files" id="big-files" hidden><button type="button" class="chip" id="big-dl">every stem and its count of sentences, as TSV</button></p>
     </div>
+  </section>
+
+  <section class="home-sec try-sec" id="agree" aria-labelledby="agree-h">
+    <h2 id="agree-h">Two people, one set of items: how far do they agree?</h2>
+    <p>Two people sort the same items into kinds: messages into bug, question and request, answers into right and wrong, images into what they show. How much of their agreement is more than chance would give? Paste their two columns of labels, copied from a spreadsheet, an item a line. A Worker counts them, and fastwsp gives Cohen's kappa (1960), which lets each person keep their own habits, and Scott's pi (1955), which holds them to one, as exact fractions. The sample is made up: forty messages, sorted by two people.</p>
+    <!--tex:\kappa = \frac{p_o - p_e}{1 - p_e} \qquad p_e = \sum_k p_{1k}\, p_{2k} \quad \text{(Cohen)} \qquad p_e = \sum_k \frac{(p_{1k} + p_{2k})^2}{4} \quad \text{(Scott)}-->
+    <div class="try agree">
+      <div class="try-in">
+        <label for="ag-text">Two columns of labels</label>
+        <textarea id="ag-text" rows="11" spellcheck="false"><!--home:agreeSample--></textarea>
+        <div class="try-row">
+          <label class="ag-named"><input type="checkbox" id="ag-named" checked> The first line names the two people</label>
+          <button type="button" class="btn" id="ag-go">Count them in a Worker</button>
+        </div>
+      </div>
+      <div class="try-out" id="ag-out">
+        <p class="try-status" id="ag-status" aria-live="polite">Runs when you press the button, or by itself once the page is ready.</p>
+        <figure class="ag-figure" id="ag-figure" hidden>
+          <div class="ag-scroll"><svg class="ag-svg" id="ag-svg" role="img" aria-labelledby="ag-cap"></svg></div>
+          <figcaption id="ag-cap"></figcaption>
+        </figure>
+        <table class="big-facts ag-facts" hidden><tbody id="ag-facts"></tbody></table>
+      </div>
+    </div>
+    <p class="live-uses">It calls <!--uses:STAT-COHEN-KAPPA STAT-SCOTT-PI--></p>
+    <details class="try-code" id="ag-code">
+      <summary>The same in Python, JavaScript and Rust: the same four lines, to the last digit</summary>
+      <p>Each program prints what the Worker printed, below, and each is the same for any labels. Run it beside <button type="button" class="linkish" id="ag-dl">labels.tsv</button>, your labels as the page read them: a first line naming the two people, then an item a line, its two labels split by a tab.</p>
+      <pre class="try-lines" id="ag-lines"></pre>
+      <!--home:agreeCode-->
+    </details>
   </section>
 
   <section class="home-sec" aria-labelledby="places-h">

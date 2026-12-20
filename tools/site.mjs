@@ -3,6 +3,7 @@
 import { tex, texTerms } from "./tex.mjs";
 import { TILE, tileOf } from "./tiles.mjs";
 import { SAMPLE, QUESTION, SLOTS, programs } from "../src/text/text.js";
+import * as agree from "../src/text/agree.js";
 
 export const SITE = {
   name: "FastWSP",
@@ -179,6 +180,14 @@ export const headBare = () => `<meta http-equiv="Content-Security-Policy" conten
 const tile = (id) => `<span class="place-tile">${TILE.themes.map((t) => `<img class="tile-${t}" src="${tileOf(id, t)}" width="${TILE.w / 2}" height="${TILE.h / 2}" alt="" loading="lazy" decoding="async">`).join("")}</span>`;
 
 // the home page's parts, made from the library and the lab's list of playgrounds
+// a program in three languages, as an editor like an algorithm's, its tab ids under `id`
+const editor = (p, label, id) => {
+  const langs = [["python", "Python"], ["javascript", "JavaScript"], ["rust", "Rust"]];
+  return `<div class="editor" data-first="python">
+      <div class="ed-tabs" role="tablist" aria-label="${esc(label)}">${langs.map(([l, text], i) => `<button type="button" role="tab" id="${id}-${l}" aria-controls="${id}-p-${l}" aria-selected="${i === 0}" data-lang="${l}">${text}</button>`).join("")}</div>
+      ${langs.map(([l], i) => `<div class="ed-panel${i === 0 ? " on" : ""}" role="tabpanel" id="${id}-p-${l}" aria-labelledby="${id}-${l}" data-lang="${l}"><pre class="ed-code"><code>${highlight(p[l], l)}</code></pre></div>`).join("\n      ")}
+    </div>`;
+};
 const home = {
   count: (L) => String(L.capabilities.length),
   questions: (L) => words(L.strata.length),
@@ -189,13 +198,10 @@ const home = {
   sample: () => esc(SAMPLE),
   question: () => esc(QUESTION),
   slots: () => SLOTS.map((n) => `<option value="${n}"${n === 256 ? " selected" : ""}>${n}</option>`).join(""),
-  tryCode: () => {
-    const p = programs({ question: QUESTION, slots: 256 }), langs = [["python", "Python"], ["javascript", "JavaScript"], ["rust", "Rust"]];
-    return `<div class="editor" data-first="python">
-      <div class="ed-tabs" role="tablist" aria-label="Your text through fastwsp, in three languages">${langs.map(([id, text], i) => `<button type="button" role="tab" id="ed-${id}" aria-controls="ed-p-${id}" aria-selected="${i === 0}" data-lang="${id}">${text}</button>`).join("")}</div>
-      ${langs.map(([id], i) => `<div class="ed-panel${i === 0 ? " on" : ""}" role="tabpanel" id="ed-p-${id}" aria-labelledby="ed-${id}" data-lang="${id}"><pre class="ed-code"><code>${highlight(p[id], id)}</code></pre></div>`).join("\n      ")}
-    </div>`;
-  },
+  tryCode: () => editor(programs({ question: QUESTION, slots: 256 }), "Your text through fastwsp, in three languages", "ed"),
+  // the agreement tool (src/text/agree.js): its sample, and its program, the same for any labels
+  agreeSample: () => esc(agree.SAMPLE),
+  agreeCode: () => editor(agree.programs(), "Two coders' agreement through fastwsp, in three languages", "ag"),
   Questions: (L) => cap(words(L.strata.length)),
   version: (L) => esc(L.version),
   places: (L, PG) => PG.places.map((p) => {

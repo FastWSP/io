@@ -531,6 +531,19 @@ html:root[data-theme="dark"] .work-fig img { filter: brightness(0.86); }
 .try-ranked li { font-size: 14px; color: var(--body); }
 .try-ranked q { color: var(--fg); }
 .try-score { display: block; font: 12px var(--mono); color: var(--label); margin-top: 1px; }
+/* the agreement tool: who put what where, the diagonal outlined; each cell shaded by its count (its fill-opacity) */
+.ag-named { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+.try-in .ag-named { font-weight: 500; color: var(--body); }
+.ag-figure { margin: 0 0 14px; }
+.ag-scroll { overflow-x: auto; overflow-y: hidden; }
+.ag-svg { display: block; }
+.ag-figure figcaption { font-size: 13px; color: var(--label); margin-top: 4px; max-width: 560px; }
+.ag-who { fill: var(--label); font: 600 12px var(--sans); }
+.ag-name { fill: var(--fg); font: 12.5px var(--sans); }
+.ag-cell rect { fill: var(--accent); stroke: var(--rule2); stroke-width: 1; }
+.ag-cell.ag-same rect { stroke: var(--accent); stroke-width: 2; }
+.ag-cell text { fill: var(--fg); font: 600 12.5px var(--mono); }
+#agree .live-uses { margin-top: 14px; }
 /* a swatch in the array's caption (not .sw, which is the algorithm pages' list) */
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 2px; vertical-align: -1px; }
 .swatch-plus { background: var(--accent); }
