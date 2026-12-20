@@ -242,7 +242,9 @@ if (rules.length) {
       // a long sum comes as several pieces that wrap as words do: they share one size, set by the widest
       const ms = [...box.children];
       for (const m of ms) m.style.fontSize = "";
-      const size = parseFloat(getComputedStyle(ms[0]).fontSize), need = Math.max(...ms.map((m) => m.getBoundingClientRect().width)), have = box.clientWidth;
+      // the room is inside the box's padding, which leaves space for a bar or bracket reaching past a line's start
+      const cs = getComputedStyle(box), have = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const size = parseFloat(getComputedStyle(ms[0]).fontSize), need = Math.max(...ms.map((m) => m.getBoundingClientRect().width));
       if (need > have) for (const m of ms) m.style.fontSize = `${Math.max(0.7 * size, (size * have) / need - 0.5)}px`;
     }
   };

@@ -227,7 +227,8 @@ const mathml = (src) => {
 for (const [code, f] of Object.entries(F)) {
   const c = byCode[code];
   if (!c) throw new Error(`src/data/formulas.json has ${code}, which fastwsp ${V} does not`);
-  const docs = flat(c.docs.map((d) => d.doc || "").join("\n\n"));
+  // the algorithm's own items, and its module's page, which sets out the method they share: both the pinned release's words
+  const docs = flat([...c.docs.map((d) => d.doc || ""), (L.modules[c.module] || {}).doc || ""].join("\n\n"));
   for (const s of f.says) if (!docs.includes(flat(s))) throw new Error(`${code}: the documentation no longer says "${s.slice(0, 60)}"`);
 }
 const formulaOf = (c) => { const f = F[c.code]; return f ? `<figure class="formula-box" aria-labelledby="formula-${slug(c.code)}">

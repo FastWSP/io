@@ -691,7 +691,7 @@ test("each typeset rule is MathML made at build time, beside the documentation's
   for (const [code, f] of Object.entries(F)) {
     const c = caps.find((x) => x.code === code);
     assert.ok(c, `src/data/formulas.json has ${code}, which the pinned release does not`);
-    const docs = flat(c.docs.map((d) => d.doc || "").join("\n\n"));
+    const docs = flat([...c.docs.map((d) => d.doc || ""), (L.modules[c.module] || {}).doc || ""].join("\n\n"));
     for (const x of f.says) assert.ok(docs.includes(flat(x)), `${code}: the documentation of ${pin} does not say "${x.slice(0, 60)}"`);
     const h = html[`/algorithms/${slug(c)}/`];
     const box = (h.match(/<figure class="formula-box"[\s\S]*?<\/figure>/) || [""])[0];

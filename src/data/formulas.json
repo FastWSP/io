@@ -231,6 +231,239 @@
       "says": [
         "Negates one unit's incoming row, bias and outgoing column"
       ]
+    },
+    "STAT-COHEN-KAPPA": {
+      "math": [
+        {
+          "tex": "\\kappa = \\frac{A_o - A_e}{1 - A_e}",
+          "is": "agreement beyond chance, as a share of what chance leaves"
+        },
+        {
+          "tex": "A_e = \\frac{\\sum_k r_k\\, c_k}{N^2}",
+          "is": "chance, each coder by their own counts of each category"
+        },
+        {
+          "tex": "\\kappa = \\frac{N D - \\sum_k r_k c_k}{N^2 - \\sum_k r_k c_k}",
+          "is": "over whole numbers, D the items agreed on of N: exact"
+        }
+      ],
+      "says": [
+        "`(A_o − A_e)/(1 − A_e)`",
+        "Cohen's takes each coder's own distribution: `A_e = Σ r_k c_k / N²`",
+        "`κ = (N·D − Σ r_k c_k)/(N² − Σ r_k c_k)`"
+      ]
+    },
+    "STAT-SCOTT-PI": {
+      "math": [
+        {
+          "tex": "\\pi = \\frac{A_o - A_e}{1 - A_e}",
+          "is": "agreement beyond chance, as a share of what chance leaves"
+        },
+        {
+          "tex": "A_e = \\frac{\\sum_k (r_k + c_k)^2}{4 N^2}",
+          "is": "chance, one distribution for both coders, their labels pooled"
+        },
+        {
+          "tex": "\\pi = \\frac{4 N D - \\sum_k n_k^2}{4 N^2 - \\sum_k n_k^2}, \\quad n_k = r_k + c_k",
+          "is": "over whole numbers: exact, and never above kappa"
+        }
+      ],
+      "says": [
+        "`(A_o − A_e)/(1 − A_e)`",
+        "Scott's takes one distribution for both, their labels pooled: `A_e = Σ (r_k + c_k)² / 4N²`",
+        "`π = (4N·D − Σ n_k²)/(4N² − Σ n_k²)` with `n_k = r_k + c_k`, so each is exact, and `π ≤ κ`"
+      ]
+    },
+    "STAT-PERMUTATION-TEST": {
+      "math": [
+        {
+          "tex": "p = \\frac{b + 1}{m + 1}",
+          "is": "b of the m arrangements at least as large as the observed, a tie counted"
+        },
+        {
+          "tex": "N = \\prod_b n_b!",
+          "is": "the arrangements within the blocks, the identity among them"
+        },
+        {
+          "tex": "m = N - 1 \\quad \\text{when } N - 1 \\le \\text{draws}",
+          "is": "exhaustive: every arrangement but the identity, and p is exact"
+        }
+      ],
+      "says": [
+        "There are `N = Π blocks[b]!` arrangements, the identity among them.",
+        "counts the `b` statistics at least as large as the observed one, a tie counted as extreme, and gives `(b + 1)/(m + 1)` for `m` arrangements"
+      ]
+    },
+    "RANK-BM25": {
+      "math": [
+        {
+          "tex": "w_t = \\operatorname{idf}_t \\cdot \\frac{tf_t}{k_1 \\bigl((1 - b) + b\\, \\frac{dl}{\\operatorname{avdl}}\\bigr) + tf_t}",
+          "is": "a term of the query, as often as it occurs in a document, against that document's length"
+        },
+        {
+          "tex": "\\operatorname{idf}_t = \\log_2 \\frac{N - n_t + 0.5}{n_t + 0.5}",
+          "is": "how rare the term is: n of the N documents hold it"
+        },
+        {
+          "tex": "\\operatorname{avdl} = \\frac{L}{N}",
+          "is": "the average length: L terms in all"
+        },
+        {
+          "tex": "\\operatorname{score} = \\sum_{t \\in q} \\bigl\\lfloor 2^f\\, w_t \\bigr\\rfloor",
+          "is": "each weight taken in fixed point and floored, so a score is a whole number"
+        }
+      ],
+      "says": [
+        "```text\nw = log((N − n + 0.5) / (n + 0.5)) · tf / (k1·((1 − b) + b·dl/avdl) + tf),   avdl = L / N\n```",
+        "The logarithm is in base 2, and each term's weight is taken at `2^f` and floored, so a score is a whole number"
+      ]
+    },
+    "LEDGER-HASH-CHAIN": {
+      "math": [
+        {
+          "tex": "\\operatorname{prev}_i = \\operatorname{SHA256}(\\operatorname{record}_{i-1}), \\quad \\operatorname{prev}_1 = 0\\cdots0",
+          "is": "each record names the hash of the one before it; the first, 64 zeros"
+        },
+        {
+          "tex": "\\operatorname{head} = \\operatorname{SHA256}(\\operatorname{record}_n)",
+          "is": "the ledger's head: the hash of its last record"
+        },
+        {
+          "tex": "\\langle\\text{name}\\rangle\\ \\text{SP}\\ \\langle\\text{length}\\rangle\\ \\text{LF}\\ \\langle\\text{value}\\rangle\\ \\text{LF}",
+          "is": "each field's bytes, so a value may hold any bytes"
+        }
+      ],
+      "says": [
+        "`prev` is the lowercase hex [`sha256`] of the record before, and 64 zeros for the first; the head is the hash of the last record.",
+        "each written `<name> SP <byte length> LF <value> LF`, so a value may hold any bytes, newlines included"
+      ]
+    },
+    "NUM-INTERVAL": {
+      "math": [
+        {
+          "tex": "x \\in X,\\ y \\in Y \\ \\Rightarrow\\ x + y \\in X \\oplus Y, \\quad x\\,y \\in X \\otimes Y",
+          "is": "the true result stays inside, however the doubles round"
+        },
+        {
+          "tex": "[a, b] \\oplus [c, d] = [\\operatorname{down}(a + c),\\ \\operatorname{up}(b + d)]",
+          "is": "each end computed in doubles, then moved outward one unit in the last place"
+        },
+        {
+          "tex": "\\operatorname{relu}[a, b] = [\\operatorname{relu}(a),\\ \\operatorname{relu}(b)]",
+          "is": "ends to ends, exact: relu never widens"
+        }
+      ],
+      "says": [
+        "after every operation that can round (`+`, `×`), its ends move outward by one unit in the last place, so the true result stays inside. `relu` maps ends to ends exactly and never widens"
+      ]
+    },
+    "NUM-LOG2-FIXED": {
+      "math": [
+        {
+          "tex": "r \\le \\bigl\\lfloor \\log_2(x)\\, 2^f \\bigr\\rfloor \\le r + 1",
+          "is": "the result r, by integers alone, the same on every platform"
+        },
+        {
+          "tex": "y_0 = \\frac{x}{2^n} \\in [1, 2)",
+          "is": "n, the whole part, from bit lengths"
+        },
+        {
+          "tex": "b_j = [\\, y_{j-1}^2 \\ge 2 \\,], \\quad y_j = \\frac{y_{j-1}^2}{2^{b_j}}",
+          "is": "each of f squarings gives one binary place"
+        }
+      ],
+      "says": [
+        "`r` with `r ≤ ⌊log₂(x)·2^f⌋ ≤ r + 1`, the same on every platform",
+        "each of `f` squarings gives one binary place: the place is 1 when `y² ≥ 2`, and `y²` is then halved"
+      ]
+    },
+    "NUM-COS-FIXED": {
+      "math": [
+        {
+          "tex": "c = \\operatorname{sign}(d)\\, \\Bigl\\lfloor \\frac{\\lvert d \\rvert\\, 2^f}{\\sqrt{n_a\\, n_b}} \\Bigr\\rfloor",
+          "is": "d the dot product of the two vectors, n the square of each one's length"
+        },
+        {
+          "tex": "c^2\\, n_a n_b \\le d^2\\, 2^{2f} < (\\lvert c \\rvert + 1)^2\\, n_a n_b",
+          "is": "a second party checks it with two products"
+        },
+        {
+          "tex": "c \\in [-2^f,\\ 2^f]",
+          "is": "the cosine, in fixed point with f binary places"
+        }
+      ],
+      "says": [
+        "exactly `sign(dot) · ⌊|dot| · 2^f / √(norm2_a · norm2_b)⌋`",
+        "`c² · na · nb ≤ dot² · 2^(2f) < (|c| + 1)² · na · nb`. The result lies in `[−2^f, 2^f]`."
+      ]
+    },
+    "LEX-HASHING": {
+      "math": [
+        {
+          "tex": "h_t = \\operatorname{FNV1a}_{64}(\\operatorname{utf8}(t))",
+          "is": "one hash a token, its slot and its sign both"
+        },
+        {
+          "tex": "\\sigma_t = -1 \\ \\text{if } h_t \\ge 2^{63}, \\ \\text{else } +1",
+          "is": "the sign: the hash's top bit"
+        },
+        {
+          "tex": "v_j = \\sum_{t \\,:\\, h_t \\bmod s = j} \\sigma_t",
+          "is": "each of the s slots, the signed count of its tokens"
+        }
+      ],
+      "says": [
+        "each token adds its sign to slot `h mod slots`, where `h` is the 64-bit FNV-1a hash of its UTF-8 bytes and the sign is −1 when `h`'s top bit is set",
+        "One hash gives both the slot and the sign, where Weinberger and others use two."
+      ]
+    },
+    "VEC-INT8": {
+      "math": [
+        {
+          "tex": "s = m\\, 2^e, \\quad 2^{23} \\le m < 2^{24}, \\quad 127\\, s \\ge \\max_i \\lvert x_i \\rvert",
+          "is": "one scale a vector, the least that holds its peak"
+        },
+        {
+          "tex": "q_i = \\operatorname{round}\\bigl(x_i / s\\bigr) \\in [-127, 127]",
+          "is": "to the nearest, ties to even: each value within half a scale of its code's"
+        },
+        {
+          "tex": "\\bigl\\lvert\\, x \\cdot y - s_x s_y\\, (q_x \\cdot q_y) \\bigr\\rvert \\le \\varepsilon",
+          "is": "the similarity of the codes, within its bound of the true one"
+        },
+        {
+          "tex": "\\varepsilon = s_x s_y\\, \\frac{2 \\lVert q_x \\rVert_1 + 2 \\lVert q_y \\rVert_1 + d}{4}",
+          "is": "the bound, from the codes alone, for vectors of dimension d"
+        }
+      ],
+      "says": [
+        "A vector's scale is `s = m·2^e`, with `m` a 24-bit whole number (`2^23 ≤ m < 2^24`), the least such number with `127·s ≥ peak`",
+        "the dot product of the codes' values, `s_x·s_y·(q_x · q_y)`, is within `s_x·s_y·(2‖q_x‖₁ + 2‖q_y‖₁ + d)/4` of `x · y`"
+      ]
+    },
+    "LP-SIMPLEX": {
+      "math": [
+        {
+          "tex": "\\max_x \\ g \\cdot x \\quad \\text{where } a_r \\cdot x \\le \\beta_r",
+          "is": "the program, x free"
+        },
+        {
+          "tex": "\\min_u \\ \\sum_r u_r \\beta_r \\quad \\text{where } \\sum_r u_r a_r = g, \\ u \\ge 0",
+          "is": "its dual"
+        },
+        {
+          "tex": "g \\cdot x = \\sum_r u_r \\beta_r",
+          "is": "optimal: by weak duality no point does better"
+        },
+        {
+          "tex": "\\sum_r y_r a_r = 0, \\quad \\sum_r y_r \\beta_r < 0, \\quad y \\ge 0",
+          "is": "infeasible: the rows add up to 0 ≤ a negative number (Farkas)"
+        }
+      ],
+      "says": [
+        "A linear program here is `max g · x` subject to rows `a_r · x ≤ β_r`, with `x` free in Qⁿ. Its dual is `min Σ u_r β_r` subject to `Σ u_r a_r = g`, `u ≥ 0`.",
+        "multipliers `y ≥ 0` with `Σ y_r a_r = 0` and `Σ y_r β_r < 0`, so the rows, added with them, say `0 ≤ Σ y_r β_r < 0` (Farkas)"
+      ]
     }
   }
 }
