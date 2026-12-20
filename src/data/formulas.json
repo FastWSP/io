@@ -872,6 +872,194 @@
       "says": [
         "`layer` gains one unit, last, with these `incoming` weights and `bias`, and every unit of the next layer gives it weight 0. Whatever the new unit computes, the outputs do not change, for every activation. A layer of `m` units reading `n` inputs, followed by `k` units, gains `n + 1 + k` weights."
       ]
+    },
+    "GROW-NET2DEEPER": {
+      "math": [
+        {
+          "tex": "\\operatorname{relu}(I\\,x + 0) = x \\quad \\text{when } x \\ge 0",
+          "is": "plain: exact only after a relu layer, whose outputs are never negative"
+        },
+        {
+          "tex": "x = \\operatorname{relu}(x) - \\operatorname{relu}(-x)",
+          "is": "paired: a relu layer of twice the width, exact after any layer"
+        },
+        {
+          "tex": "V x = V \\operatorname{relu}(x) - V \\operatorname{relu}(-x)",
+          "is": "the layer after it reads both halves, its weights written twice, the second negated"
+        }
+      ],
+      "says": [
+        "It is exact only where its inputs are never negative, so `after` must be a relu layer",
+        "using `x = relu(x) − relu(−x)`, so it is exact after any layer. When a layer follows, its `W` becomes `[W, −W]` with the same bias"
+      ]
+    },
+    "GROW-SILENT-INPUT": {
+      "math": [
+        {
+          "tex": "z_i = \\sum_{j=1}^{n} w_{ij}\\, x_j + 0 \\cdot x_{n+1} + b_i",
+          "is": "every unit of the first layer gives the new input, last, weight 0"
+        },
+        {
+          "tex": "p' = p + m",
+          "is": "a first layer of m units gains m weights"
+        }
+      ],
+      "says": [
+        "the network reads one more input, last, and every unit of the first layer gives it weight 0. On the old inputs, with any value of the new one, the outputs do not change, for every activation. A first layer of `m` units gains `m` weights."
+      ]
+    },
+    "SHRINK-MERGE": {
+      "math": [
+        {
+          "tex": "(w_j, b_j) = c\\,(w_i, b_i), \\quad i < j",
+          "is": "a later unit whose row is c times an earlier one's"
+        },
+        {
+          "tex": "v'_i = v_i + c\\, v_j",
+          "is": "the later unit goes, and the earlier unit's outgoing column gains c times its own"
+        },
+        {
+          "tex": "c > 0 \\ \\text{relu}, \\qquad c = \\pm 1 \\ \\text{tanh}, \\qquad c \\neq 0 \\ \\text{linear}",
+          "is": "the c each activation allows"
+        }
+      ],
+      "says": [
+        "when a hidden unit's row, weights and bias, is `c` times an earlier unit's and the activation allows `c`, the later unit goes and the earlier unit's outgoing column gains `c` times the later one's. With relu that is `c > 0`; with tanh `c = ±1`; with linear any `c ≠ 0`. The function is unchanged everywhere."
+      ]
+    },
+    "SHRINK-DEAD": {
+      "math": [
+        {
+          "tex": "u_i \\le 0 \\;\\Rightarrow\\; \\operatorname{relu}\\bigl(z_i(x)\\bigr) = 0 \\ \\text{on } B",
+          "is": "a unit whose interval upper bound on the box is at most 0 outputs 0 all over it, and goes"
+        }
+      ],
+      "says": [
+        "Removes the hidden relu units that are dead on the box: their interval upper bound is at most 0, so they output 0 everywhere on it. The function is unchanged on the box, and no claim is made off it."
+      ]
+    },
+    "SHRINK-SILENT": {
+      "math": [
+        {
+          "tex": "v_{ki} = 0 \\ \\text{for every } k \\;\\Rightarrow\\; \\text{unit } i \\text{ goes}",
+          "is": "nothing hears it: every unit of the next layer gives it weight 0"
+        }
+      ],
+      "says": [
+        "Removes every hidden unit whose outgoing column is all zero: nothing hears it",
+        "It sweeps from the last hidden layer to the first, so a unit heard only by units it removed goes too. The function is unchanged everywhere."
+      ]
+    },
+    "SHRINK-IDENTITY": {
+      "math": [
+        {
+          "tex": "\\operatorname{relu}(I\\,x + 0) = x \\quad \\text{when } x \\ge 0",
+          "is": "a relu identity directly after a relu layer goes"
+        },
+        {
+          "tex": "V \\operatorname{relu}(x) - V \\operatorname{relu}(-x) = V x",
+          "is": "the pair form, a layer of twice the width and the layer after it, folds to the one layer"
+        }
+      ],
+      "says": [
+        "a relu layer with `W = I` and `b = 0` directly after a relu layer, whose outputs are never negative (after a linear layer it would clip, and is kept);",
+        "A near identity, tanh with a small factor, is not exact, and is kept. The function is unchanged everywhere."
+      ]
+    },
+    "SYM-COPY": {
+      "math": [
+        {
+          "tex": "\\operatorname{relu}(c\\,z) = c \\operatorname{relu}(z), \\quad c > 0",
+          "is": "why a relu unit may be scaled: its outgoing weights, divided by c, undo it"
+        },
+        {
+          "tex": "c \\in \\bigl\\{\\tfrac{1}{3}, \\tfrac{1}{2}, 2, 3\\bigr\\} \\ \\text{relu}",
+          "is": "the scales a relu unit's copy draws from"
+        },
+        {
+          "tex": "c \\in \\bigl\\{-2, -\\tfrac{1}{2}, \\tfrac{1}{2}, 2\\bigr\\} \\ \\text{linear}",
+          "is": "and a linear unit's, one for each unit"
+        },
+        {
+          "tex": "\\tanh(-z) = -\\tanh(z)",
+          "is": "and a tanh unit may flip its sign, on a coin"
+        }
+      ],
+      "says": [
+        "a permutation of the layer's units, by Fisher–Yates from the top",
+        "relu, a scale `[1/3, 1/2, 2, 3][below(4)]`; linear, a scale `[−2, −1/2, 1/2, 2][below(4)]`; tanh, a sign flip when `below(2)` is 1.",
+        "Every move is one of [`permute`], [`rescale`] and [`flip`], so the copy computes the same function and has the same canonical form."
+      ]
+    },
+    "SYM-CANONICAL": {
+      "math": [
+        {
+          "tex": "c\\,(w_i, b_i) \\ \\text{whole}, \\quad \\gcd = 1, \\quad c > 0",
+          "is": "relu: each unit's row scaled to whole numbers with no common factor"
+        },
+        {
+          "tex": "\\operatorname{canonical}(g \\cdot \\theta) = \\operatorname{canonical}(\\theta)",
+          "is": "for every move g that permuting, rescaling and flipping allow"
+        }
+      ],
+      "says": [
+        "relu: scale by `c > 0` so the row is whole numbers with no common factor;",
+        "`canonical(g·θ) = canonical(θ)` for every move `g` that [`permute`], [`rescale`] and [`flip`] allow, and `canonical(θ)` computes the same function as θ."
+      ]
+    },
+    "CHOOSE-BEST-OF-K": {
+      "math": [
+        {
+          "tex": "k^{\\ast} = \\min \\bigl\\{\\, i : s_i = \\max_j s_j \\,\\bigr\\}",
+          "is": "the one kept: the highest score on the select part, a tie going to the lowest index"
+        }
+      ],
+      "says": [
+        "The candidate to keep: the one scoring highest on the host's select part, a tie going to the lowest index. A candidate that does not read, or fails a free gate, is never kept;"
+      ]
+    },
+    "ORACLE-BATCH": {
+      "math": [
+        {
+          "tex": "i_t = \\operatorname{below}(N), \\quad t = 1, \\ldots, n",
+          "is": "n picks among the aim part's N points, one after another on the batch's stream"
+        },
+        {
+          "tex": "\\text{score} = \\frac{1}{n} \\sum_{t=1}^{n} \\bigl[\\operatorname{decide}(x_{i_t}) = y_{i_t}\\bigr]",
+          "is": "a point picked twice counts twice"
+        }
+      ],
+      "says": [
+        "each `below(points)` on `stream`, in order, so a point may be picked more than once",
+        "A batch score counts repeats."
+      ]
+    },
+    "BLOCK-VALUE": {
+      "math": [
+        {
+          "tex": "x_j = \\frac{p_j}{q}, \\quad q > 0",
+          "is": "each place a whole numerator over one denominator for the whole block"
+        },
+        {
+          "tex": "\\gcd(q, p_1, \\ldots, p_m) = 1",
+          "is": "the least denominator, so equal values give equal bytes"
+        }
+      ],
+      "says": [
+        "a whole numerator for each place over one positive denominator",
+        "The denominator is the least one: no whole number above 1 divides it and every numerator, and a block of zeros has denominator 1."
+      ]
+    },
+    "STAT-SELECTIVE-LEAN": {
+      "math": [
+        {
+          "tex": "\\text{right} + \\text{wrong} + \\text{asked} + \\text{nothing} = n",
+          "is": "every item is one of the four, counted exactly"
+        }
+      ],
+      "says": [
+        "Every count is exact; `right + wrong + asked + nothing` is the number of items."
+      ]
     }
   }
 }

@@ -50,6 +50,22 @@ test('every formula, a typeset rule or the docs\' own, fits its place at every w
 	expect(bad, bad.join('\n')).toEqual([]);
 });
 
+// every algorithm's page on a phone: nothing in it, a long name in its docs included, makes the page wider than the
+// window (a strip of tabs or a block of code scrolls inside itself)
+test('every algorithm\'s page is no wider than a phone\'s window', async ({ page }) => {
+	test.setTimeout(240000);
+	const bad = [];
+	for (const c of LIB.capabilities) {
+		await page.goto(`/algorithms/${c.code.toLowerCase()}/`);
+		for (const w of [320, 390]) {
+			await page.setViewportSize({ width: w, height: 900 });
+			const wide = await page.evaluate(async () => { await document.fonts.ready; return document.documentElement.scrollWidth - innerWidth; });
+			if (wide > 0) bad.push(`${c.code} at ${w} px: ${wide} px wider than the window`);
+		}
+	}
+	expect(bad, bad.join('\n')).toEqual([]);
+});
+
 test('the people pages are no wider than the window, from a phone to a laptop', async ({ page }) => {
 	// the index, everyone with a photo, and the person with the most co-authors
 	const paths = ['/people/', ...Object.values(P).filter((q) => q.photo).map((q) => `/people/${q.slug}/`), '/people/maximilian-lindholz/'];

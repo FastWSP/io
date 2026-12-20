@@ -26,7 +26,7 @@ const THIN = '<mspace width="0.1667em"/>';
 const operand = (x) => !/^<mo[\s>]/.test(x) || /form="postfix"|>[)\]]<\/mo>$/.test(x);
 
 export function tex(src, { display = true } = {}) {
-  let i = 0;
+  let i = 0, named = false;   // named: the atom just read was an \operatorname, spaced as a function's name
   const peek = () => src[i];
   const skip = () => { while (i < src.length && /\s/.test(src[i])) i++; };
   const word = () => { const m = /^[A-Za-z]+|^./.exec(src.slice(i)); i += m[0].length; return m[0]; };
@@ -37,6 +37,7 @@ export function tex(src, { display = true } = {}) {
   // whether what comes next, past any limits, opens a bracket: \max(…) and \ln(x) take no space before it
   const opens = () => { let j = i; for (;;) { while (/\s/.test(src[j] || "")) j++; if (src[j] !== "_" && src[j] !== "^") break; j++; while (/\s/.test(src[j] || "")) j++; if (src[j] === "{") { let d = 1; j++; while (j < src.length && d) { if (src[j] === "{") d++; if (src[j] === "}") d--; j++; } } else j++; } return /^(\(|\[|\\left|\\[bB]igl?\b)/.test(src.slice(j)); };
   function atom() {
+    named = false;
     skip();
     const c = peek();
     if (c === undefined) return "";
@@ -47,7 +48,7 @@ export function tex(src, { display = true } = {}) {
       if (w in SIZES) { skip(); const d = src[i] === "\\" ? (i++, word()) : src[i++]; return fence(w, d); }
       if (w === "frac" || w === "tfrac" || w === "dfrac") { const a = arg(), b = arg(); return `<mfrac${w === "tfrac" ? ' displaystyle="false"' : ""}>${a}${b}</mfrac>`; }
       // a space at either end of \text is kept as a no-break space: MathML trims plain spaces there, so "for c" read "forc"
-      if (w === "text" || w === "mathrm" || w === "operatorname") { const t = raw(); return w === "text" ? `<mtext>${esc(t).replace(/^ +| +$/g, (s) => " ".repeat(s.length))}</mtext>` : `<mi mathvariant="normal">${esc(t)}</mi>`; }
+      if (w === "text" || w === "mathrm" || w === "operatorname") { const t = raw(); named = w === "operatorname"; return w === "text" ? `<mtext>${esc(t).replace(/^ +| +$/g, (s) => " ".repeat(s.length))}</mtext>` : `<mi mathvariant="normal">${esc(t)}</mi>`; }
       if (w === "texttt" || w === "mathtt") return `<mi mathvariant="monospace">${esc(raw())}</mi>`;
       if (w === "mathbf") return `<mi mathvariant="bold">${esc(raw())}</mi>`;
       if (w === "hat" || w === "bar" || w === "tilde") return `<mover accent="true">${arg()}<mo>${{ hat: "^", bar: "‾", tilde: "~" }[w]}</mo></mover>`;
@@ -80,6 +81,7 @@ export function tex(src, { display = true } = {}) {
       skip();
       if (src[i] === end) break;
       let base = atom(), sub = null, sup = null, after = null;
+      const wasNamed = named;
       for (;;) {
         skip();
         if (src[i] === "_" && sub === null) { i++; sub = arg(); }
@@ -87,12 +89,12 @@ export function tex(src, { display = true } = {}) {
         else if (src[i] === "'" && sup === null) { i++; sup = "<mo>′</mo>"; }   // W'_ℓ: the prime over the subscript
         else break;
       }
-      // a function's name (ln, exp, …) as TeX sets it: a thin space after an operand before it, and one after it unless
-      // a bracket of its own follows
-      const fn = /^<mi mathvariant="normal">([a-z]+)<\/mi>$/.exec(base);
-      if (fn && FUNCS.has(fn[1])) { if (out.length && operand(out[out.length - 1])) out.push(THIN); if (!opens()) after = THIN; }
-      // + or − after an operator, an opening bracket or at the start is a sign: −z, not − z
-      if ((base === "<mo>−</mo>" || base === "<mo>+</mo>") && !(out.length && operand(out[out.length - 1]))) base = base.replace("<mo>", '<mo form="prefix">');
+      // a function's name (ln, exp, …, or one of its own, \operatorname{relu}) as TeX sets it: a thin space after an
+      // operand before it, and one after it unless a bracket of its own follows
+      const fn = /^<mi mathvariant="normal">([A-Za-z0-9]+)<\/mi>$/.exec(base);
+      if (fn && (FUNCS.has(fn[1]) || wasNamed)) { if (out.length && operand(out[out.length - 1])) out.push(THIN); if (!opens()) after = THIN; }
+      // +, − or ± after an operator, an opening bracket or at the start is a sign: −z, not − z
+      if ((base === "<mo>−</mo>" || base === "<mo>+</mo>" || base === "<mo>±</mo>") && !(out.length && operand(out[out.length - 1]))) base = base.replace("<mo>", '<mo form="prefix">');
       const big = /largeop|movablelimits/.test(base) && display;
       if (sub !== null && sup !== null) base = big ? `<munderover>${base}${sub}${sup}</munderover>` : `<msubsup>${base}${sub}${sup}</msubsup>`;
       else if (sub !== null) base = big ? `<munder>${base}${sub}</munder>` : `<msub>${base}${sub}</msub>`;

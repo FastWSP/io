@@ -732,6 +732,10 @@ test("a formula is spaced as TeX spaces it: signs, the names of functions, a lis
   // a function's name takes a thin space from an operand before it and after it, but none before its own bracket
   assert.match(body("2\\ln k"), /<mn>2<\/mn><mspace width="0.1667em"\/><mi mathvariant="normal">ln<\/mi><mspace width="0.1667em"\/><mi>k<\/mi>/, "2 ln k is set as 2lnk");
   assert.doesNotMatch(body("\\ln(x)"), /mspace/, "ln(x) has a space before its bracket");
+  // a name of one's own, \operatorname{relu}, is spaced as a function's name is: c relu(z), not crelu(z)
+  assert.match(body("c \\operatorname{relu}(z)"), /<mi>c<\/mi><mspace width="0.1667em"\/><mi mathvariant="normal">relu<\/mi><mo/, "c relu(z) is set as crelu(z)");
+  // ± after an operator is a sign, as − is: c = ±1, not c = ± 1
+  assert.match(body("c = \\pm 1"), /<mo form="prefix">±<\/mo>/, "the ± of c = ±1 is set as an operator between two terms");
   // the dots of a list are a symbol, spaced by its commas: 1, …, r
   assert.match(body("1, \\ldots, r"), /<mi>…<\/mi>/, "the dots of a list are set as an operator");
   // max takes no space before its own bracket, and a thin one, not a browser's thick one, otherwise
