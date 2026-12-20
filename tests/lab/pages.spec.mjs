@@ -832,3 +832,24 @@ test('the second notebook shows what it printed as it was stored, no wider than 
 	await expect(target.locator('.nb-held a')).toHaveAttribute('href', new RegExp(`/blob/v${SC.version.replace(/\./g, '\\.')}/${law.path.replace(/\./g, '\\.')}#L${law.line}$`));
 	await expect(target).toContainText(`held by ${law.path}::${law.test}`);
 });
+
+test('the second notebook\'s laws run again here, in a Worker, at a button: every cell prints what it printed when stored', async ({ page }) => {
+	const SC = json('../../src/data/scaffold.json');
+	await page.goto('/notebook/scaffold/');
+	const run = page.locator('#run-laws');
+	await expect(run.locator('.live-status')).toHaveText('Not run yet.');
+	await run.locator('button').click();
+	await expect(run).toHaveAttribute('data-done', 'same', { timeout: 60000 });
+	await expect(run.locator('.live-status')).toContainText(`All ${SC.laws.length} laws green`);
+	const code = SC.cells.flatMap((c, i) => (c.type === 'code' ? [i] : []));
+	await expect(page.locator('.nb-here')).toHaveCount(code.length);
+	for (const i of code) {
+		const cell = page.locator(`.nb-cell[data-cell="${i}"]`);
+		await expect(cell).toHaveAttribute('data-same', 'true');
+		expect(await cell.locator('.nb-here pre').textContent()).toBe(SC.cells[i].output.replace(/\n$/, ''));
+	}
+	// run again: the cells printed here are replaced, not added to
+	await run.locator('button').click();
+	await expect(run).toHaveAttribute('data-done', 'same', { timeout: 60000 });
+	await expect(page.locator('.nb-here')).toHaveCount(code.length);
+});

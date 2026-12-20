@@ -61,6 +61,6 @@ export function notebook(nb, { repo, codes }) {
   return nb.cells.map((c, i) => {
     if (c.type === "markdown") return `<div class="nb-md">${md(c.source, { skipTitle: i === 0 })}</div>`;
     n += 1;
-    return `<div class="nb-cell"><div class="snip" data-lang="python"><div class="snip-bar"><span>Python</span><span class="nb-in">In [${n}]</span></div><pre><code>${highlight(c.source.replace(/\s+$/, ""), "python")}</code></pre>${c.output ? `<div class="ed-out"><p>Printed when it was stored</p><pre class="nb-out">${output(c.output.replace(/\n$/, ""))}</pre></div>` : ""}</div></div>`;
+    return `<div class="nb-cell" data-cell="${i}"><div class="snip" data-lang="python"><div class="snip-bar"><span>Python</span><span class="nb-in">In [${n}]</span></div><pre><code>${highlight(c.source.replace(/\s+$/, ""), "python")}</code></pre>${c.output ? `<div class="ed-out"><p>Printed when it was stored</p><pre class="nb-out">${output(c.output.replace(/\n$/, ""))}</pre></div>` : ""}</div></div>`;
   }).join("\n");
 }

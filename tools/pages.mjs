@@ -752,7 +752,11 @@ function scaffoldPage() {
   <p class="kicker">fastwsp ${esc(V)} · ${esc(SC.file)} · its stored output</p>
   <h1>${esc(SC_TITLE)}</h1>
   <p class="lede">fastwsp's second notebook. <a href="${NB}" rel="noopener">The first</a> states what each algorithm does and checks it; this one states how the algorithms rest on one another, in ${words(SC.laws.length)} laws, and names for each the test that holds the same law in the library's gate.</p>
-  <p class="note nb-stored">This is the notebook as it was stored at v${esc(V)}, with what it printed. Its laws run against fastwsp's Python package, which a browser cannot run, so none of them runs here: <code>tests/test_notebook.py</code> runs them again in the library's gate and holds this stored output to a fresh run. ${cap(words(green))} of the ${words(SC.laws.length)} laws are green.</p>
+  <p class="note nb-stored">This is the notebook as it was stored at v${esc(V)}, with what it printed. Its laws run against fastwsp's Python package, and <code>tests/test_notebook.py</code> runs them again in the library's gate and holds this stored output to a fresh run. ${cap(words(green))} of the ${words(SC.laws.length)} laws are green.</p>
+  <div class="nb-run" id="run-laws">
+    <p>The same laws, written again in JavaScript, run here in your browser through fastwsp's WebAssembly build, in a Web Worker: what each cell prints is set under what it printed when the notebook was stored, and checked against it, character for character.</p>
+    <p class="live-top"><button type="button" class="btn">Run the ${words(SC.laws.length)} laws here</button> <span class="live-status" role="status" aria-live="polite">Not run yet.</span></p>
+  </div>
   <p class="nb-links"><a class="btn ghost" href="${esc(SC.source)}" rel="noopener">Read it on GitHub</a><a class="btn ghost" href="/notebook/">The first notebook's checks, run here</a></p>
 </header>
 <nav class="sec nb-index" aria-labelledby="laws-h">
@@ -762,7 +766,7 @@ function scaffoldPage() {
 <article class="sec nb-doc">
 ${notebookHtml(SC, { repo: SITE.repo, codes: new Set(caps.map((c) => c.code)) })}
 </article>`;
-  write(path, page({ path, title: `${SC_TITLE}: fastwsp's second notebook | ${SITE.name}`, description: `fastwsp's second notebook, as stored at ${V}: ${SC.laws.length} laws of how its algorithms rest on one another (Parnas's levels, the transitive reduction, symmetry, intervals, grow and shrink, threshold logic, folds, composition), each naming the test that holds it in the library's gate.`, type: "article", trail, section: "notebook", body }));
+  write(path, page({ path, title: `${SC_TITLE}: fastwsp's second notebook | ${SITE.name}`, description: `fastwsp's second notebook, as stored at ${V}: ${SC.laws.length} laws of how its algorithms rest on one another (Parnas's levels, the transitive reduction, symmetry, intervals, grow and shrink, threshold logic, folds, composition), each naming the test that holds it in the library's gate.`, type: "article", trail, section: "notebook", body, scripts: ["/src/notebook/scaffold.js"] }));
 }
 
 // ---------------------------------------------------------------- the licences of what this site serves
@@ -859,7 +863,7 @@ Every algorithm has a page: what it does (from the library's own documentation),
 - [WSPDS](${SITE.url}/wspds/): the Weight-Space Programming Determinism Score of every algorithm, its method (WSPDS = G + K + C + S) and its record by release; data as [CSV](${SITE.url}/wspds/wspds-${V}.csv) and [JSON](${SITE.url}/wspds/wspds.json)
 - [The people](${SITE.url}/people/): the works the algorithms rest on, ${Math.min(...L.works.filter((w) => w.credited.length).map((w) => w.year))} to ${Math.max(...L.works.filter((w) => w.credited.length).map((w) => w.year))}, and a page for each of the ${who.size} people they credit
 - [The notebook](${SITE.url}/notebook/): fastwsp measured live in Web Workers (forward passes exact, in floats and scaled; a fold of a million points through the private file system; observed tables growing; int8 vectors, every similarity within its bound; a linear program turned once round its polygon, every answer certified; a permutation test, every arrangement dealt; a text cut where its subject changes, by TextTiling, or a text of the reader's own; a network bounded on a growing box three ways, by intervals, linear relaxation and branch and bound, the three ranges nested and every certificate checked; a network grown three ways and shrunk back, the same function at every step and the same network at the end; a network moved by its symmetries, by hand and at random, the same function at every step and one canonical form at the end; a rule list of the reader's own compiled two ways, both networks held to the list at every point), each law set as maths with a map of how its algorithms stack, then the notebook's checks and repair puzzles, run in the browser
-- [${SC_TITLE}](${SITE.url}/notebook/scaffold/): fastwsp's second notebook, as stored at ${V}: ${SC.laws.length} laws of how its algorithms rest on one another, each naming the test that holds it in the library's gate; shown with its stored output, not run here, as its laws run against the Python package
+- [${SC_TITLE}](${SITE.url}/notebook/scaffold/): fastwsp's second notebook, as stored at ${V}: ${SC.laws.length} laws of how its algorithms rest on one another, each naming the test that holds it in the library's gate; shown with its stored output, and run again in the reader's browser at a button, through fastwsp's WebAssembly build, each cell checked character for character against what Python printed
 - [The lab](${SITE.url}/lab/): a full-screen world with a place for each of several algorithms
 - [Licences](${SITE.url}/licenses/): the licences and notices of what the site serves
 - [Source of the library](${SITE.repo})

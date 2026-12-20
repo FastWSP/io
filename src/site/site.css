@@ -839,3 +839,9 @@ pre.legal { margin: 0.6em 0 0; padding: 14px 16px; max-height: 32em; overflow: a
 .nb-sc-laws li { margin: 0 0 8px; }
 .nb-sc-laws .nb-held code { font-size: inherit; background: none; padding: 0; }
 .nb-sc-h { margin-top: 22px; }
+.nb-run { margin: 18px 0 0; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); }
+.nb-run p { margin: 0 0 10px; }
+.nb-run .live-top { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.nb-run[data-done="same"] .live-status { color: var(--good); }
+.nb-cell[data-same="false"] .nb-here pre { outline: 2px solid var(--accent); }
+

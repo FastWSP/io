@@ -949,7 +949,7 @@ test("the second notebook is shown as it was stored at the pin: every cell, what
   // every cell, in order: prose as prose, code as code, and what each code cell printed, as it printed it
   const md = SC.cells.filter((c) => c.type === "markdown").length, code = SC.cells.filter((c) => c.type === "code");
   assert.equal((h.match(/<div class="nb-md">/g) || []).length, md, "a markdown cell is missing");
-  assert.equal((h.match(/<div class="nb-cell">/g) || []).length, code.length, "a code cell is missing");
+  assert.deepEqual([...h.matchAll(/<div class="nb-cell" data-cell="(\d+)">/g)].map((m) => +m[1]), SC.cells.flatMap((c, i) => (c.type === "code" ? [i] : [])), "a code cell is missing, or not named by its place");
   const outs = [...h.matchAll(/<pre class="nb-out">([\s\S]*?)<\/pre>/g)].map((m) => decode(m[1].replace(/<[^>]+>/g, "")));
   assert.deepEqual(outs, code.filter((c) => c.output).map((c) => c.output.replace(/\n$/, "")), "what a cell printed is not shown as it was stored");
   const codes = [...h.matchAll(/<div class="snip" data-lang="python">[\s\S]*?<pre><code>([\s\S]*?)<\/code><\/pre>/g)].map((m) => decode(m[1].replace(/<[^>]+>/g, "")));
@@ -965,7 +965,8 @@ test("the second notebook is shown as it was stored at the pin: every cell, what
     assert.ok(caps.some((c) => l.codes.includes(c.code)) || !l.codes.length, `law ${l.n} names no algorithm the library holds`);
   }
   // said on the page: stored, not run here, and run again in the library's gate
-  assert.match(h, /none of them runs here/);
+  assert.match(h, /<button type="button" class="btn">Run the 22 laws here<\/button>/);
+  assert.match(h, /<script type="module" crossorigin src="\/assets\/[^"]+\.js"><\/script>/, "the page has no script to run its laws");
   assert.match(h, /<code>tests\/test_notebook\.py<\/code> runs them again in the library's gate/);
   // a link the notebook makes into its own repository goes to the tag, never to main
   for (const page of pages) assert.doesNotMatch(html[page], /github\.com\/FastWSP\/fastwsp\/(?:blob|tree)\/main\//, `${page} links the library's main branch, which moves`);
@@ -982,4 +983,16 @@ test("the second notebook is shown as it was stored at the pin: every cell, what
   assert.ok(footed.length > 250, "the site's footer is on too few pages");
   for (const page of footed) assert.ok(html[page].includes(`href="${at}CHANGELOG.md"`) && html[page].includes(`href="${at}ATTRIBUTIONS.md"`), `${page}'s footer does not link the changes beside the attributions`);
   assert.match(html["/wspds/"], /0\.8\.8<\/a><\/th>[\s\S]*?<td>no score change; adds FASTWSP-SCAFFOLD\.ipynb<\/td>/);
+});
+
+
+test("the second notebook's laws, written again in JavaScript, print through the npm package what each cell printed when stored", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const { cells, sha256 } = await import("../src/notebook/scaffold-laws.js");
+  const seen = [];
+  for await (const { cell, printed } of cells(fw, SC.laws, sha256)) {
+    assert.equal(printed, SC.cells[cell].output.replace(/\n$/, ""), `cell ${cell} prints in JavaScript what it did not print when stored`);
+    seen.push(cell);
+  }
+  assert.deepEqual(seen, SC.cells.flatMap((c, i) => (c.type === "code" ? [i] : [])), "a code cell is not run again");
 });
