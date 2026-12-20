@@ -22,8 +22,8 @@ const fence = (w, d) => {
 };
 
 const THIN = '<mspace width="0.1667em"/>';
-// an operand ends a term: anything but an operator, unless that operator closes a bracket
-const operand = (x) => !x.startsWith("<mo") || /form="postfix"|>[)\]]<\/mo>$/.test(x);
+// an operand ends a term: anything but an operator (an <mo>, not an accent's <mover>), unless it closes a bracket
+const operand = (x) => !/^<mo[\s>]/.test(x) || /form="postfix"|>[)\]]<\/mo>$/.test(x);
 
 export function tex(src, { display = true } = {}) {
   let i = 0;
@@ -61,7 +61,8 @@ export function tex(src, { display = true } = {}) {
       if (w in DOTS) return `<mi>${DOTS[w]}</mi>`;
       // \lvert and \rvert are fences, which take no operator's space inside them: |h|, not | h |
       if (/^[lr][vV]ert$/.test(w)) return `<mo fence="true" form="${w[0] === "l" ? "prefix" : "postfix"}" stretchy="false">${OPS[w]}</mo>`;
-      if (w in OPS) return /^[vV]ert$|^[{}]$/.test(w) ? `<mo stretchy="false">${OPS[w]}</mo>` : `<mo>${esc(OPS[w])}</mo>`;
+      // an arrow keeps its size, as in TeX: MathML would let it stretch, and a stretched arrow's box stands taller than its line
+      if (w in OPS) return /^[vV]ert$|^[{}]$|^(?:to|mapsto|Rightarrow)$/.test(w) ? `<mo stretchy="false">${esc(OPS[w])}</mo>` : `<mo>${esc(OPS[w])}</mo>`;
       return `<mtext>\\${esc(w)}</mtext>`;
     }
     i++;

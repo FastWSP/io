@@ -464,6 +464,292 @@
         "A linear program here is `max g · x` subject to rows `a_r · x ≤ β_r`, with `x` free in Qⁿ. Its dual is `min Σ u_r β_r` subject to `Σ u_r a_r = g`, `u ≥ 0`.",
         "multipliers `y ≥ 0` with `Σ y_r a_r = 0` and `Σ y_r β_r < 0`, so the rows, added with them, say `0 ≤ Σ y_r β_r < 0` (Farkas)"
       ]
+    },
+    "NET-FORWARD": {
+      "math": [
+        {
+          "tex": "h_\\ell = \\operatorname{act}_\\ell\\bigl(W_\\ell\\, h_{\\ell-1} + b_\\ell\\bigr), \\quad h_0 = x",
+          "is": "each layer in turn, from the input"
+        },
+        {
+          "tex": "(W h + b)_i = \\Bigl(\\sum_{j=0}^{n-1} W_{ij}\\, h_j\\Bigr) + b_i",
+          "is": "summed in that order, j from 0, and the bias added last"
+        },
+        {
+          "tex": "\\operatorname{decide}(x) = \\min\\, \\{\\, i : y_i = \\max_k y_k \\,\\}",
+          "is": "the largest output, a tie going to the lowest index"
+        }
+      ],
+      "says": [
+        "each layer computes `act(W h + b)`, summing `W[i, 0] h[0] + … + W[i, n−1] h[n−1]` in that order and then adding `b[i]`.",
+        "the index of the largest output, **a tie going to the lowest index**"
+      ]
+    },
+    "NET-REJECT-OPTION": {
+      "math": [
+        {
+          "tex": "y_{i^\\ast} - y_j > \\mu \\quad \\text{for every } j \\neq i^\\ast",
+          "is": "the answer i*, the largest output, when it leads every other by more than the margin μ"
+        },
+        {
+          "tex": "\\text{abstain} \\quad \\text{otherwise}",
+          "is": "so a tie always abstains"
+        },
+        {
+          "tex": "\\mu \\le \\mu' \\ \\Rightarrow\\ A(\\mu) \\subseteq A(\\mu')",
+          "is": "A the inputs where it abstains: raising the margin never turns an abstention into an answer"
+        }
+      ],
+      "says": [
+        "the index of the largest output when it leads every other output by more than `margin`, and `None` otherwise, so a tie always abstains.",
+        "Raising the margin never turns an abstention into an answer."
+      ]
+    },
+    "NUM-RATIONAL": {
+      "math": [
+        {
+          "tex": "q = \\frac{a}{b}, \\quad b > 0, \\quad \\operatorname{gcd}(a, b) = 1",
+          "is": "reduced, with a positive denominator"
+        },
+        {
+          "tex": "\\frac{a}{b} = \\frac{c}{d} \\ \\Rightarrow\\ a = c,\\ b = d",
+          "is": "one form a number, so equality, hashing and order are exact"
+        },
+        {
+          "tex": "-2^{127} \\le a,\\ b < 2^{127}",
+          "is": "both whole numbers of 128 bits: an operation that would leave them is refused, never wrapped"
+        }
+      ],
+      "says": [
+        "An exact rational number: `numerator / denominator`, reduced, with a positive denominator.",
+        "Two rationals are equal exactly when their reduced forms are, so equality, hashing and ordering are exact.",
+        "Every operation is checked: one that would overflow is refused with [`Error::Overflow`], never wrapped"
+      ]
+    },
+    "LEX-TEXTTILING": {
+      "math": [
+        {
+          "tex": "s_i = \\Bigl\\lfloor 2^f\\, \\frac{L_i \\cdot R_i}{\\lVert L_i \\rVert\\, \\lVert R_i \\rVert} \\Bigr\\rfloor",
+          "is": "gap i: the cosine of the term counts of the k sequences before it and the k after"
+        },
+        {
+          "tex": "\\text{gap } i \\ \\text{lies after token } (i + 1)\\, w",
+          "is": "the tokens cut into sequences of w"
+        },
+        {
+          "tex": "s_i = 0 \\quad \\text{when } L_i = 0 \\ \\text{or } R_i = 0",
+          "is": "a block with no term has no direction: the blocks share nothing"
+        }
+      ],
+      "says": [
+        "each the cosine of the two blocks' term counts in fixed point with `frac_bits` binary places: exactly `⌊cos · 2^f⌋`",
+        "Gap `i` lies between sequences `i` and `i + 1`, after token `(i + 1) · w`.",
+        "A gap where either block holds no term, so has no direction, scores 0: the blocks share nothing."
+      ]
+    },
+    "LEX-TEXTTILING-DEPTH": {
+      "math": [
+        {
+          "tex": "d_i = (s_l - s_i) + (s_r - s_i)",
+          "is": "the climbs to the left and to the right, each while the next score is not smaller"
+        },
+        {
+          "tex": "d > \\bar{s} - c\\,\\sigma, \\quad c = 1 \\ \\text{or } \\tfrac{1}{2}",
+          "is": "a boundary: deeper than the cutoff, liberal or conservative, from the depths' mean and spread"
+        },
+        {
+          "tex": "S - n d < 0 \\ \\text{or } (S - n d)^2 < c^2 V",
+          "is": "the same, decided by squares, since the spread is irrational in general"
+        },
+        {
+          "tex": "S = \\sum d, \\quad V = n \\sum d^2 - S^2",
+          "is": "over the n gaps"
+        }
+      ],
+      "says": [
+        "`(s_l − s_i) + (s_r − s_i)`",
+        "a depth `d` exceeds `s̄ − cσ` exactly when `S − nd < 0` or `(S − nd)² < c²V`."
+      ]
+    },
+    "BOUND-INTERVAL": {
+      "math": [
+        {
+          "tex": "l'_i = b_i + \\sum_j \\bigl(W^+_{ij}\\, l_j + W^-_{ij}\\, u_j\\bigr)",
+          "is": "a unit's low end: each weight times the end of its input's range that its sign picks"
+        },
+        {
+          "tex": "u'_i = b_i + \\sum_j \\bigl(W^+_{ij}\\, u_j + W^-_{ij}\\, l_j\\bigr)",
+          "is": "and its high end, with the weights split by sign"
+        },
+        {
+          "tex": "W^+ = \\max(W, 0), \\quad W^- = \\min(W, 0)",
+          "is": "the weights split by sign"
+        },
+        {
+          "tex": "\\operatorname{relu}[l, u] = [\\operatorname{relu}(l),\\ \\operatorname{relu}(u)]",
+          "is": "relu maps the ends exactly; nothing is rounded"
+        }
+      ],
+      "says": [
+        "a unit's bounds are its bias plus, for each input, the weight times the end of that input's range its sign picks.",
+        "Every exact output at a point of the box lies inside them."
+      ]
+    },
+    "BOUND-UNIT-STATUS": {
+      "math": [
+        {
+          "tex": "u \\le 0",
+          "is": "dead: relu gives 0 everywhere on the box"
+        },
+        {
+          "tex": "l \\ge 0",
+          "is": "active: relu passes its input on unchanged everywhere on the box"
+        },
+        {
+          "tex": "l < 0 < u",
+          "is": "unstable: which, depends on the point"
+        }
+      ],
+      "says": [
+        "dead when `u ≤ 0`, active when `l ≥ 0`, unstable otherwise."
+      ]
+    },
+    "STAT-TWO-WAY-ANOVA": {
+      "math": [
+        {
+          "tex": "\\operatorname{SS}_{\\text{rows}} = \\sum_i \\frac{R_i^2}{c} - \\frac{G^2}{N}",
+          "is": "between the rows' means, on r − 1 degrees of freedom"
+        },
+        {
+          "tex": "\\operatorname{SS}_{\\text{columns}} = \\sum_j \\frac{C_j^2}{r} - \\frac{G^2}{N}",
+          "is": "between the columns' means, on c − 1"
+        },
+        {
+          "tex": "\\operatorname{SS}_{\\text{total}} = \\sum y^2 - \\frac{G^2}{N}, \\quad N = r c",
+          "is": "about the grand mean, on N − 1"
+        },
+        {
+          "tex": "\\operatorname{SS}_{\\text{rest}} = \\operatorname{SS}_{\\text{total}} - \\operatorname{SS}_{\\text{rows}} - \\operatorname{SS}_{\\text{columns}}",
+          "is": "the remainder, on (r − 1)(c − 1)"
+        },
+        {
+          "tex": "\\frac{\\operatorname{MS}}{\\operatorname{MS}_{\\text{rest}}}, \\quad \\operatorname{MS} = \\frac{\\operatorname{SS}}{\\text{df}}",
+          "is": "each mean square against the remainder's, exactly"
+        }
+      ],
+      "says": [
+        "`SS_rows = Σ R_i²/c − G²/N` on `r − 1` degrees of freedom, `SS_columns = Σ C_j²/r − G²/N` on `c − 1`, `SS_total = Σ y² − G²/N` on `N − 1`, and the remainder `SS_total − SS_rows − SS_columns` on `(r − 1)(c − 1)`.",
+        "here the ratio itself is given, exactly, and no logarithm, `z` or significance level."
+      ]
+    },
+    "REPAIR-PERCEPTRON": {
+      "math": [
+        {
+          "tex": "z = \\operatorname{decide}(x) \\neq y",
+          "is": "a mistake: a point of class y where the choice is z"
+        },
+        {
+          "tex": "W'_y = W_y + x, \\quad W'_z = W_z - x",
+          "is": "x added to row y and taken from row z"
+        },
+        {
+          "tex": "b'_y = b_y + 1, \\quad b'_z = b_z - 1",
+          "is": "and the biases alike; nothing changes otherwise"
+        },
+        {
+          "tex": "\\text{mistakes} \\le \\frac{R^2}{\\delta^2}",
+          "is": "from 0, on points some U of length 1 separates by δ (Collins's Theorem 1)"
+        },
+        {
+          "tex": "\\gamma_s = \\frac{1}{n T} \\sum_{t=1}^{T} \\sum_{i=1}^{n} \\alpha_s^{t,i}",
+          "is": "the averaged parameters: each the mean of its values after each point of each pass"
+        }
+      ],
+      "says": [
+        "At a point of class `y` where the choice is `z ≠ y`, a mistake, `x` is added to row `y` and taken from row `z`, and 1 is added to `b[y]` and taken from `b[z]`; nothing changes otherwise.",
+        "at most `R²/δ²` mistakes are made, however many passes are run.",
+        "```text\nγ_s = Σ_{t = 1 … T, i = 1 … n} α_s^{t,i} / nT\n```"
+      ]
+    },
+    "REPAIR-WINNOW": {
+      "math": [
+        {
+          "tex": "s = \\sum_i w_i\\, x_i, \\quad \\text{choice } 1 \\ \\text{when } s > \\theta",
+          "is": "every weight starts at 1, every input is 0 or 1"
+        },
+        {
+          "tex": "w'_i = \\alpha\\, w_i \\quad \\text{where } x_i = 1",
+          "is": "promotion: a mistake on a point of class 1"
+        },
+        {
+          "tex": "w'_i = 0 \\quad \\text{or} \\quad w'_i = \\frac{w_i}{\\alpha} \\quad \\text{where } x_i = 1",
+          "is": "a mistake on a point of class 0: elimination (WINNOW1) or demotion (WINNOW2)"
+        },
+        {
+          "tex": "\\alpha k\\, (\\log_\\alpha \\theta + 1) + \\frac{n}{\\theta}",
+          "is": "WINNOW1's bound on its mistakes, for a target that is an or of k of the n inputs (Littlestone's Theorem 7)"
+        }
+      ],
+      "says": [
+        "A point's sum is `s = Σ w_i x_i`, and the choice is 1 where `s > θ` and 0 otherwise",
+        "elimination (WINNOW1, [`Winnow::Eliminate`]) sets each to 0, for good, or demotion (WINNOW2, [`Winnow::Demote`]) divides each by `α`.",
+        "WINNOW1 with `α > 1` and `θ ≥ 1/α` makes at most `αk(log_α θ + 1) + n/θ` mistakes (its Theorem 7)"
+      ]
+    },
+    "LEX-PORTER": {
+      "math": [
+        {
+          "tex": "[C]\\, (V C)^m\\, [V]",
+          "is": "a word as runs of consonants and vowels: its measure m counts the changes from a vowel to a consonant"
+        },
+        {
+          "tex": "(\\text{condition})\\ S_1 \\to S_2",
+          "is": "a rule: among those with the longest suffix the word ends with, the first whose condition holds on the stem"
+        }
+      ],
+      "says": [
+        "Its **measure** m counts the changes from a vowel to a consonant, as in Porter's `[C](VC)^m[V]`.",
+        "A rule is `(condition) S1 -> S2`, the condition optional, S1 or S2 possibly empty"
+      ]
+    },
+    "SYM-PERMUTE": {
+      "math": [
+        {
+          "tex": "W'_\\ell = P\\, W_\\ell, \\quad b'_\\ell = P\\, b_\\ell, \\quad W'_{\\ell+1} = W_{\\ell+1} P^{\\top}",
+          "is": "the layer's rows reordered, and the next layer's columns with them"
+        },
+        {
+          "tex": "P_{r,\\, \\operatorname{order}[r]} = 1",
+          "is": "P the permutation: new unit r is old unit order[r]"
+        },
+        {
+          "tex": "\\operatorname{net}'(x) = \\operatorname{net}(x)",
+          "is": "the function is unchanged, since an activation acts unit by unit"
+        }
+      ],
+      "says": [
+        "Reorders the units of a hidden layer: new unit `r` is old unit `order[r]`, and the next layer's columns move with them. The function is unchanged (NB §2.1)."
+      ]
+    },
+    "GROW-NET2WIDER": {
+      "math": [
+        {
+          "tex": "W'_n = W_u, \\quad b'_n = b_u",
+          "is": "unit u copied, the copy last: it computes the same value"
+        },
+        {
+          "tex": "V'_{\\cdot u} = V'_{\\cdot n} = \\tfrac{1}{2}\\, V_{\\cdot u}",
+          "is": "V the next layer's weights: the two share u's outgoing weights, each sending half"
+        },
+        {
+          "tex": "V' h' = V h",
+          "is": "so what the next layer receives is unchanged, for every activation"
+        }
+      ],
+      "says": [
+        "`unit` of `layer` is copied, the copy last, and the two share its outgoing weights, each sending half.",
+        "The copy computes the same value as the original, so `W h` is unchanged for every activation"
+      ]
     }
   }
 }

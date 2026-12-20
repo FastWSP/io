@@ -715,6 +715,8 @@ test("a formula is spaced as TeX spaces it: signs, the names of functions, a lis
   // a minus after an operator or an opening bracket is a sign, set close: −z, not − z
   for (const t of ["\\tanh(-z)", "y = -x", "b = [-g]"]) assert.match(body(t), /<mo form="prefix">−<\/mo>/, `${t}: its minus is set as an operator between two terms`);
   assert.doesNotMatch(body("a - b"), /form="prefix"/, "a - b: the minus between two terms is set as a sign");
+  // an accented letter is an operand: the minus after s̄ is between two terms
+  assert.doesNotMatch(body("\\bar{s} - c"), /form="prefix"/, "s̄ − c: the minus after an accented letter is set as a sign");
   // a function's name takes a thin space from an operand before it and after it, but none before its own bracket
   assert.match(body("2\\ln k"), /<mn>2<\/mn><mspace width="0.1667em"\/><mi mathvariant="normal">ln<\/mi><mspace width="0.1667em"\/><mi>k<\/mi>/, "2 ln k is set as 2lnk");
   assert.doesNotMatch(body("\\ln(x)"), /mspace/, "ln(x) has a space before its bracket");
