@@ -127,6 +127,38 @@ test('the algorithms ordered by level: each in its level\'s group, the order kep
 	await expect(page.locator(`#levels .group[data-level="3"] .acard a[href="/algorithms/${c.code.toLowerCase()}/"]`)).toBeVisible();
 });
 
+// the list of every algorithm beside each algorithm's page: a name a line or two at full width (a class of the same
+// name elsewhere once squeezed it to a word a line), and a find by every word typed, in any order
+test('beside each algorithm, the list of all of them reads at its full width and finds by every word typed', async ({ page }) => {
+	const n = LIB.capabilities.length;
+	await page.goto('/algorithms/stat-two-way-anova/');
+	const sw = page.locator('details.sw');
+	if (!(await sw.evaluate((d) => d.open))) await page.locator('details.sw > summary').click();
+	const box = await page.locator('aside.switcher').boundingBox();
+	const widths = await page.locator('.sw li a').evaluateAll((as) => as.map((a) => a.getBoundingClientRect().width));
+	expect(Math.min(...widths), 'a name squeezed').toBeGreaterThan(Math.min(140, box.width * 0.4));
+	const cur = await page.locator('.sw li a[aria-current="page"]').boundingBox();
+	expect(cur.height, 'the open one takes more than three lines').toBeLessThan(64);
+	const q = page.locator('.sw-q');
+	await q.fill('1980 porter');
+	await expect(page.locator('.sw li:not([hidden]) a').first()).toHaveAttribute('href', '/algorithms/lex-porter/');
+	await expect(page.locator('.sw-n')).toContainText(new RegExp(`^\\d+ of ${n}:`));
+	await q.press('ArrowDown');
+	await expect(page.locator('.sw li:not([hidden]) a').first()).toBeFocused();
+	await page.keyboard.press('ArrowUp');
+	await expect(q).toBeFocused();
+	await q.fill('porter zzz');
+	await expect(page.locator('.sw li:not([hidden])')).toHaveCount(0);
+	await expect(page.locator('.sw-n')).toContainText('No algorithm has all those words');
+	await q.press('Escape');
+	await expect(q).toHaveValue('');
+	await expect(page.locator('.sw li:not([hidden])')).toHaveCount(n);
+	await expect(page.locator('.sw-n')).toBeHidden();
+	await q.fill('porter');
+	await q.press('Enter');
+	await expect(page).toHaveURL(/\/algorithms\/lex-porter\/$/);
+});
+
 // the home page's tool: the Worker prints what the same pipeline gives in Node (and lab-check holds that Python and
 // Rust print it too), keeps its vectors in OPFS and reads them back the same, and redraws its programs for the
 // visitor's own question and slots

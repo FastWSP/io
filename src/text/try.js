@@ -45,7 +45,7 @@ function draw(r) {
   }
   ctx.globalAlpha = 1;
   out.cap.replaceChildren(`${rows} sentence${rows === 1 ? "" : "s"} × ${slots} slots: ${r.bytes.length} bytes, digest ${r.digest.slice(0, 16)}…${shown < rows ? ` The first ${shown} rows are drawn.` : ""} Each sentence's largest count is 127. `,
-    el("span", "sw sw-plus"), "a stem counted with the hash's plus sign ", el("span", "sw sw-minus"), "with its minus sign");
+    el("span", "swatch swatch-plus"), "a stem counted with the hash's plus sign ", el("span", "swatch swatch-minus"), "with its minus sign");
   out.figure.hidden = false;
 }
 

@@ -304,8 +304,9 @@ const pie = (p) => {
 const switcher = (current) => `<aside class="switcher" aria-label="All algorithms">
   <details class="sw" open>
     <summary>All ${caps.length} algorithms</summary>
-    <input type="search" class="sw-q" placeholder="Find: a name, a person, a year" aria-label="Find an algorithm" autocomplete="off" spellcheck="false">
-    ${L.strata.map((t) => `<div class="sw-group"><p class="sw-h"><a href="/algorithms/${t.name}/">${t.name}</a></p><ul>${caps.filter((c) => c.stratum === t.name).map((c) => `<li><a href="/algorithms/${slug(c.code)}/" data-find="${esc(`${c.name} ${c.code} ${c.credit}`.toLowerCase())}"${c === current ? ' aria-current="page"' : ""}>${esc(c.name)}<span class="sr">, WSPDS ${c.cds}</span>${pie(c.cds)}</a></li>`).join("")}</ul></div>`).join("\n    ")}
+    <input type="search" class="sw-q" placeholder="Find: a name, a person, a year" aria-label="Find an algorithm" aria-describedby="sw-n" autocomplete="off" spellcheck="false">
+    <p class="sw-n" id="sw-n" aria-live="polite"></p>
+    ${L.strata.map((t) => { const in_ = caps.filter((c) => c.stratum === t.name); return `<div class="sw-group"><p class="sw-h"><a href="/algorithms/${t.name}/">${t.name}</a><span class="sw-k">${in_.length}</span></p><ul>${in_.map((c) => `<li><a href="/algorithms/${slug(c.code)}/" data-find="${esc(`${c.name} ${c.code} ${c.credit} ${c.method || ""} ${t.name}`.toLowerCase())}"${c === current ? ' aria-current="page"' : ""}>${esc(c.name)}<span class="sr">, WSPDS ${c.cds}</span>${pie(c.cds)}</a></li>`).join("")}</ul></div>`; }).join("\n    ")}
   </details>
 </aside>`;
 

@@ -130,7 +130,7 @@ main { max-width: var(--max); margin: 0 auto; padding: 18px clamp(16px, 3vw, 32p
 
 /* ── an algorithm's page: the switcher on the left, the algorithm on the right ── */
 .algo-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 36px; align-items: start; }
-.switcher { position: sticky; top: 74px; max-height: calc(100vh - 90px); overflow: auto; padding-right: 4px; font-size: 13.5px; scrollbar-width: thin; }
+.switcher { position: sticky; top: 74px; max-height: calc(100vh - 90px); overflow: auto; padding: 0 4px 0 8px; margin-left: -8px; font-size: 13.5px; scrollbar-width: thin; }
 .sw summary { font: 600 12px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); cursor: pointer; padding: 4px 0 8px; list-style: none; }
 .sw summary::-webkit-details-marker { display: none; }
 .sw-q { width: 100%; font: 400 14px var(--sans); color: var(--fg); background: var(--card); border: 1px solid var(--rule2); border-radius: 8px; padding: 7px 9px; margin-bottom: 10px; }
@@ -138,6 +138,11 @@ main { max-width: var(--max); margin: 0 auto; padding: 18px clamp(16px, 3vw, 32p
 .sw-h { margin: 0 0 3px; font: 600 11.5px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; }
 .sw-h a { color: var(--dim); text-decoration: none; }
 .sw-h a:hover { color: var(--accent); }
+.sw-h { display: flex; align-items: baseline; gap: 8px; }
+.sw-k { font: 400 11.5px var(--sans); color: var(--dim); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; }
+.sw-n { margin: -4px 0 10px; font-size: 12.5px; color: var(--label); }
+.sw-n:empty { display: none; }
+.sw li a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .sw ul { list-style: none; margin: 0; padding: 0; }
 .sw li a { display: flex; align-items: center; gap: 6px; padding: 3px 8px; margin-left: -8px; border-radius: 6px; color: var(--body); text-decoration: none; line-height: 1.35; }
 .sw li a:hover { background: var(--wash); color: var(--fg); }
@@ -526,9 +531,10 @@ html:root[data-theme="dark"] .work-fig img { filter: brightness(0.86); }
 .try-ranked li { font-size: 14px; color: var(--body); }
 .try-ranked q { color: var(--fg); }
 .try-score { display: block; font: 12px var(--mono); color: var(--label); margin-top: 1px; }
-.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 2px; vertical-align: -1px; }
-.sw-plus { background: var(--accent); }
-.sw-minus { background: var(--good); }
+/* a swatch in the array's caption (not .sw, which is the algorithm pages' list) */
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 2px; vertical-align: -1px; }
+.swatch-plus { background: var(--accent); }
+.swatch-minus { background: var(--good); }
 .try-none { font-size: 13.5px; color: var(--label); margin: 6px 0 0; }
 .try-none:empty { display: none; }
 .try-files { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 0; }
@@ -598,7 +604,7 @@ html:root[data-theme="dark"] .place-tile .tile-dark { display: block; }
 /* ── narrow screens ── */
 @media (max-width: 920px) {
   .algo-layout { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .switcher { position: static; max-height: none; overflow: visible; border: 1px solid var(--rule); border-radius: 12px; padding: 8px 12px; background: var(--card); }
+  .switcher { position: static; max-height: none; overflow: visible; border: 1px solid var(--rule); border-radius: 12px; padding: 8px 12px; margin-left: 0; background: var(--card); }
   .sw summary { padding: 4px 0; }
   .sw[open] summary { padding-bottom: 8px; }
   .sw ul { columns: 2; column-gap: 16px; }

@@ -16,13 +16,29 @@ $("#theme")?.addEventListener("click", () => {
 const sw = $(".sw");
 if (sw) {
   if (matchMedia("(max-width: 920px)").matches) sw.open = false;
-  const q = $(".sw-q", sw);
-  q.addEventListener("input", () => {
-    const t = q.value.trim().toLowerCase();
-    for (const a of $$("li a", sw)) a.parentElement.hidden = !!t && !a.dataset.find.includes(t);
+  const q = $(".sw-q", sw), n = $(".sw-n", sw), links = $$("li a", sw);
+  // every word typed must be found, in any order: "porter 1980", "bm25", "kappa cohen"
+  const find = () => {
+    const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let k = 0;
+    for (const a of links) { const hide = words.some((w) => !a.dataset.find.includes(w)); a.parentElement.hidden = hide; if (!hide) k++; }
     for (const g of $$(".sw-group", sw)) g.hidden = $$("li:not([hidden])", g).length === 0;
+    n.textContent = !words.length ? "" : k ? `${k} of ${links.length}: Enter opens the first, the arrows move through them` : "No algorithm has all those words. Fewer words find more.";
+  };
+  const shown = () => links.filter((a) => !a.parentElement.hidden);
+  q.addEventListener("input", find);
+  q.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { const a = shown()[0]; if (a) location.href = a.href; }
+    else if (e.key === "ArrowDown") { e.preventDefault(); shown()[0]?.focus(); }
+    else if (e.key === "Escape" && q.value) { e.preventDefault(); e.stopPropagation(); q.value = ""; find(); }
   });
-  q.addEventListener("keydown", (e) => { if (e.key === "Enter") { const a = $("li:not([hidden]) a", sw); if (a) location.href = a.href; } });
+  // the arrows move through what the search left; up from the first goes back to the search
+  sw.addEventListener("keydown", (e) => {
+    if (!["ArrowDown", "ArrowUp"].includes(e.key) || !e.target.matches("li a")) return;
+    const s = shown(), i = s.indexOf(e.target);
+    e.preventDefault();
+    if (e.key === "ArrowUp" && i === 0) q.focus(); else s[i + (e.key === "ArrowDown" ? 1 : -1)]?.focus();
+  });
   // the open algorithm in the middle of the switcher's own scroll, never the page's
   const cur = $('[aria-current="page"]', sw), box = sw.closest(".switcher");
   if (cur && box && box.scrollHeight > box.clientHeight) box.scrollTop += cur.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2;
