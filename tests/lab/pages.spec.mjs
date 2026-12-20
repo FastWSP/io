@@ -214,14 +214,14 @@ test('the home page reads a text of any size a megabyte at a time, in flat memor
 	expect(errors).toEqual([]);
 });
 
-test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line, every int8 similarity within its bound', async ({ page }) => {
+test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line, every int8 similarity within its bound, every linear program certified', async ({ page }) => {
 	test.setTimeout(240000);
 	const errors = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.goto('/notebook/');
 	await page.click('#live-all');
-	await page.waitForFunction(() => ['forward', 'stream', 'tables', 'int8'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
-	for (const n of ['forward', 'stream', 'tables', 'int8']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
+	await page.waitForFunction(() => ['forward', 'stream', 'tables', 'int8', 'lp'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
+	for (const n of ['forward', 'stream', 'tables', 'int8', 'lp']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
 	// five kinds of weight, each timed three ways over 1,000 points three times, every scaled sum the exact one
 	await expect(page.locator('#run-forward tbody tr')).toHaveCount(5);
 	await expect(page.locator('#run-forward tbody td:last-child')).toHaveText(Array(5).fill('equal'));
@@ -244,5 +244,29 @@ test('the notebook measures fastwsp live in Workers: every scaled sum exact, a m
 	await expect(page.locator('#run-int8')).toHaveAttribute('data-within', 'true');
 	await expect(page.locator('#run-int8 .live-bars path.ch-bar')).toHaveCount(10);
 	await expect(page.locator('#run-int8 .live-read')).toContainText('All 1,000 pairs lay within the bound');
+	// twelve rows and g turned a degree a step: every certificate held twice, and the corners are the ones the npm
+	// package finds here in Node, from the same rows, to the digit
+	const { ground } = await import('@fastwsp/fastwsp');
+	let s = 2026;
+	const draw = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s; };
+	const rows = Array.from({ length: 12 }, (_, r) => { const t = (2 * Math.PI * (r + (draw() % 40) / 100)) / 12; return [[Math.round(10 * Math.cos(t)), Math.round(10 * Math.sin(t))], 60 + (draw() % 30)]; });
+	const corners = new Set(), priced = new Set();
+	for (let k = 0; k < 360; k++) {
+		const p = (2 * Math.PI * k) / 360, [, , x, u] = ground.lp.maximize(rows, [Math.round(100 * Math.cos(p)), Math.round(100 * Math.sin(p))]);
+		corners.add(`(${x.join(', ')})`); u.forEach((v, r) => v !== '0' && priced.add(r));
+	}
+	await expect(page.locator('#run-lp')).toHaveAttribute('data-checked', '360');
+	const shown = (await page.locator('#run-lp tbody tr th').allTextContents()).map((t) => t.replaceAll('−', '-'));
+	expect(new Set(shown)).toEqual(corners);
+	await expect(page.locator('#run-lp tbody tr td:last-child')).toHaveText(Array(corners.size).fill('all'));
+	const never = rows.map((_, r) => r).filter((r) => !priced.has(r)).map((r) => r + 1);
+	await expect(page.locator('#run-lp .live-read')).toContainText(`Rows ${never.join(' and ')} never carry a price`);
+	await expect(page.locator('#run-lp .pl-region')).toHaveCount(1);
+	// a pointer turns g by hand: the figure shows that direction's answer, its arrow and the rows that price it
+	await page.locator('#run-lp svg.live-plane').scrollIntoViewIfNeeded();
+	const at = await page.locator('#run-lp svg.live-plane').boundingBox();
+	await page.mouse.move(at.x + at.width - 4, at.y + at.height / 2);
+	await expect(page.locator('#run-lp .live-read')).toContainText(/^g = \([−-]?\d+, [−-]?\d+\), \d+°: the best is x = .* both checks hold\.$/);
+	await expect(page.locator('#run-lp .pl-g')).toHaveCount(1);
 	expect(errors).toEqual([]);
 });

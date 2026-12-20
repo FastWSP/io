@@ -39,7 +39,7 @@
 	<section id="live" class="live" aria-labelledby="live-h">
 		<h2 id="live-h">Live: speed and memory, measured as it runs</h2>
 		<p>Each run starts a Web Worker, loads fastwsp's WebAssembly in it and reports while it works: the time spent inside fastwsp, the module's memory, and what goes through the browser's private file system (OPFS). The Worker closes at the end, which gives its memory back. The runs are the library's own, from its live example, on the npm package this site pins; nothing leaves your browser.</p>
-		<p class="live-top"><button type="button" class="btn" id="live-all">Run all four</button></p>
+		<p class="live-top"><button type="button" class="btn" id="live-all">Run all five</button></p>
 
 		<div class="live-run" id="run-forward">
 			<h3>Forward passes: exact, in floats, and scaled to whole weights</h3>
@@ -83,6 +83,16 @@
 			<p class="live-act"><button type="button" class="btn ghost live-go" data-run="int8">Run it</button><span class="live-status" role="status">The error of each pair, as a share of its bound.</span></p>
 			<figure class="live-chart"><svg class="live-svg live-bars" role="img" aria-label="The largest and the mean error, as a share of the bound, for each dimension"></svg><figcaption class="live-read" aria-live="polite"></figcaption></figure>
 			<details class="live-table"><summary>The numbers</summary><table><thead><tr><th scope="col">Dimensions</th><th scope="col">Pairs</th><th scope="col">Within the bound</th><th scope="col">Largest share</th><th scope="col">Mean share</th><th scope="col">A similarity takes</th></tr></thead><tbody></tbody></table></details>
+		</div>
+		<div class="live-run" id="run-lp">
+			<h3>A linear program, turned once round, every answer certified</h3>
+			<!--tex:\max_{x} \; g \cdot x \quad \text{where} \quad a_r \cdot x \le \beta_r \qquad u \ge 0, \quad \sum_r u_r\, a_r = g \qquad g \cdot x^{\ast} = \sum_r u_r\, \beta_r-->
+			<p class="live-law">Twelve rows a<sub>r</sub> · x ≤ β<sub>r</sub> in whole numbers fence a polygon, and the objective g turns once round it, a degree a step. Each of the 360 programs is solved exactly, and fastwsp hands back with its answer x a price u<sub>r</sub> ≥ 0 for each row. The law the run checks, above: the prices add the rows up to g, and price their bounds at the very value g · x reaches, so no point inside does better. The library checks each certificate, and this page checks it again in whole numbers.</p>
+			<p class="live-uses">It calls <!--uses:LP-SIMPLEX--></p>
+			<!--stack:LP-SIMPLEX-->
+			<p class="live-act"><button type="button" class="btn ghost live-go" data-run="lp">Run it</button><span class="live-status" role="status">The best corner for each direction of g.</span></p>
+			<figure class="live-chart"><svg class="live-svg live-plane" role="img" aria-label="The polygon the rows fence, the objective g as an arrow from 0, and the corner each direction of g chose"></svg><figcaption class="live-read" aria-live="polite"></figcaption></figure>
+			<details class="live-table"><summary>The numbers</summary><table><thead><tr><th scope="col">Corner x</th><th scope="col">Rows that meet</th><th scope="col">Directions</th><th scope="col">Certified</th></tr></thead><tbody></tbody></table></details>
 		</div>
 	</section>
 

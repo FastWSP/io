@@ -640,3 +640,13 @@ html:root[data-theme="dark"] .place-tile .tile-dark { display: block; }
 
 /* the licences page: a licence or notice, word for word */
 pre.legal { margin: 0.6em 0 0; padding: 14px 16px; max-height: 32em; overflow: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); color: var(--body); font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+/* the linear-program run's plane: the polygon, its rows, the objective and the rows that price the answer */
+.pl-row { stroke: var(--rule2); stroke-width: 1; }
+.pl-region { fill: var(--accent); fill-opacity: 0.1; stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.pl-priced { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; }
+.pl-level { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.7; }
+.pl-g { stroke: var(--fg); stroke-width: 2; stroke-linecap: round; }
+.pl-head { fill: var(--fg); }
+.pl-seen { fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; }
+.pl-origin { fill: var(--label); }
+.live-plane { cursor: crosshair; }

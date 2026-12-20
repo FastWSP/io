@@ -8,6 +8,7 @@
 //   { type: "ready", version, loadMs, memory }       the package loaded, its module instantiated
 //   { type: "sample", t, memory, items, opfs, spent } while it runs, at most every 25 ms, and after each step
 //   { type: "row", row }                             one result of the run
+//   { type: "rows", rows } then { type: "step", step }  the linear-program run: its polygon, then each answer
 //   { type: "done", t, memory, peak, items, opfs, spent }
 //   { type: "error", message }
 import * as fw from "@fastwsp/fastwsp";
@@ -173,6 +174,46 @@ const RUNS = {
       }
       X.free(); Y.free();
       postMessage({ type: "row", row: { dim, pairs, within, worst, mean: sum / pairs, us: (simMs * 1000) / pairs } });
+    }
+  },
+
+  // The linear-program run: a polygon of `sides` rows a_r · x ≤ β_r, whole numbers drawn from the seed, and the
+  // objective g turned once round it in `turns` steps. Each step is one LP-SIMPLEX answer and its certificate,
+  // checked twice: by the library's own `verify`, and here, in whole numbers, against the rows alone.
+  lp({ sides = 12, turns = 360, seed = 2026 }) {
+    const { maximize, verify } = fw.ground.lp;
+    let s = seed >>> 0;
+    const draw = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s; };
+    const rows = [];
+    for (let r = 0; r < sides; r++) {
+      const t = (2 * Math.PI * (r + (draw() % 40) / 100)) / sides;
+      rows.push([[Math.round(10 * Math.cos(t)), Math.round(10 * Math.sin(t))], 60 + (draw() % 30)]);
+    }
+    postMessage({ type: "rows", rows });
+    // exact fractions as [numerator, denominator], the denominator positive
+    const q = (t) => { const [n, d = "1"] = String(t).split("/"); return [BigInt(n), BigInt(d)]; };
+    const add = ([a, b], [c, d]) => [a * d + c * b, b * d], mul = ([a, b], [c, d]) => [a * c, b * d];
+    const eq = ([a, b], [c, d]) => a * d === c * b, le = ([a, b], [c, d]) => a * d <= c * b;
+    const Z = [0n, 1n], W = (v) => [BigInt(v), 1n];
+    const dot = (a, x) => a.reduce((acc, ai, i) => add(acc, mul(W(ai), x[i])), Z);
+    for (let k = 0; k < turns; k++) {
+      const phi = (2 * Math.PI * k) / turns, g = [Math.round(100 * Math.cos(phi)), Math.round(100 * Math.sin(phi))];
+      const t = performance.now();
+      const answer = core(() => maximize(rows, g)), reasons = core(() => verify(rows, g, answer));
+      const us = (performance.now() - t) * 1e3;
+      const [tag, value, x, u] = answer;
+      let own = tag === "optimal";
+      if (own) {
+        const X = x.map(q), U = u.map(q), V = q(value);
+        own = rows.every(([a, b]) => le(dot(a, X), W(b)))                                  // x meets every row
+          && U.every((ur) => le(Z, ur))                                                     // u ≥ 0
+          && g.every((gi, i) => eq(U.reduce((acc, ur, r) => add(acc, mul(ur, W(rows[r][0][i]))), Z), W(gi)))   // Σ u_r a_r = g
+          && eq(dot(g, X), V)                                                               // g · x is the value
+          && eq(U.reduce((acc, ur, r) => add(acc, mul(ur, W(rows[r][1]))), Z), V);           // and so is Σ u_r β_r
+      }
+      items++;
+      postMessage({ type: "step", step: { k, g, tag, value, x, u, verified: reasons.length === 0, own, us } });
+      sample();
     }
   },
 };

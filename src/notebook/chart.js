@@ -89,3 +89,45 @@ export function readout(svg, out, get) {
   svg.addEventListener("pointermove", (e) => { const s = readers.get(svg)(...at(e)); out.textContent = s || out.dataset.rest || ""; });
   svg.addEventListener("pointerleave", () => { out.textContent = out.dataset.rest || ""; readers.get(svg)(null, null); });
 }
+
+// a plane: the polygon that rows a · x ≤ β bound, each row's line faint, and on it one answer of a linear program,
+// its objective g as an arrow from 0, the line where g · x is the answer's value, the rows that price it, the corner
+// it chose, and the corners chosen so far. Returns the screen point of 0, for the pointer's angle.
+export function plane(svg, { rows, corners, seen = [], step = null, priced = [] }) {
+  const W = Math.max(280, svg.parentElement.clientWidth), H = Math.min(W, 360), M = 18;
+  const xs = [0, ...corners.map((c) => c[0])], ys = [0, ...corners.map((c) => c[1])];
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const pad = 0.14 * Math.max(x1 - x0, y1 - y0), k = Math.min((W - 2 * M) / (x1 - x0 + 2 * pad), (H - 2 * M) / (y1 - y0 + 2 * pad));
+  const cx = W / 2 - k * (x0 + x1) / 2, cy = H / 2 + k * (y0 + y1) / 2;
+  const X = (v) => cx + k * v, Y = (v) => cy - k * v;
+  // the part of the line a · x = b inside the frame, by its two ends
+  const clip = ([a0, a1], b) => {
+    const n = a0 * a0 + a1 * a1, p = [(a0 * b) / n, (a1 * b) / n], d = [-a1, a0];
+    let lo = -Infinity, hi = Infinity;
+    for (const [pi, di, min, max] of [[p[0], d[0], (M - cx) / k, (W - M - cx) / k], [p[1], d[1], (cy - H + M) / k, (cy - M) / k]]) {
+      if (Math.abs(di) < 1e-12) { if (pi < min || pi > max) return null; continue; }
+      const [t0, t1] = [(min - pi) / di, (max - pi) / di].sort((u, v) => u - v);
+      lo = Math.max(lo, t0); hi = Math.min(hi, t1);
+    }
+    return lo < hi ? [X(p[0] + lo * d[0]), Y(p[1] + lo * d[1]), X(p[0] + hi * d[0]), Y(p[1] + hi * d[1])] : null;
+  };
+  const seg = (e, cls) => e && svg.append(node("line", { x1: e[0], y1: e[1], x2: e[2], y2: e[3], class: cls }));
+  svg.replaceChildren();
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("width", W); svg.setAttribute("height", H);
+  for (const [a, b] of rows) seg(clip(a, b), "pl-row");
+  if (corners.length > 2) svg.append(node("path", { class: "pl-region", d: `${corners.map((c, i) => `${i ? "L" : "M"}${X(c[0]).toFixed(1)} ${Y(c[1]).toFixed(1)}`).join("")}Z` }));
+  for (const r of priced) seg(clip(...rows[r]), "pl-priced");
+  for (const c of seen) svg.append(node("circle", { class: "pl-seen", cx: X(c[0]), cy: Y(c[1]), r: 3 }));
+  svg.append(node("circle", { class: "pl-origin", cx: X(0), cy: Y(0), r: 2.5 }));
+  if (step) {
+    seg(clip(step.g, step.v), "pl-level");
+    const len = 0.3 * Math.min(W, H), n = Math.hypot(...step.g), [ux, uy] = [step.g[0] / n, -step.g[1] / n];
+    const [tx, ty] = [X(0) + len * ux, Y(0) + len * uy];
+    svg.append(node("line", { x1: X(0), y1: Y(0), x2: tx, y2: ty, class: "pl-g" }));
+    svg.append(node("path", { class: "pl-head", d: `M${tx + 9 * ux} ${ty + 9 * uy}L${tx - 4 * uy} ${ty + 4 * ux}L${tx + 4 * uy} ${ty - 4 * ux}Z` }));
+    svg.append(node("text", { x: tx + 18 * ux, y: ty + 18 * uy + 4, class: "ch-head", "text-anchor": "middle" }, "g"));
+    svg.append(node("circle", { class: "ch-dot", cx: X(step.x[0]), cy: Y(step.x[1]), r: 5 }));
+  }
+  return [X(0), Y(0)];
+}

@@ -1,6 +1,6 @@
 // The notebook's live runs (src/notebook/live-worker.js), drawn as they happen: each run in a fresh Worker, its samples
 // drawn as they arrive, its rows into its chart and its table, and the Worker closed at the end.
-import { bars, line, readout } from "./chart.js";
+import { bars, line, plane, readout } from "./chart.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const MiB = (b) => b / 1048576;
@@ -136,6 +136,92 @@ const RUNS = {
     status.textContent = `Done in ${ms(end.t)}: ${split(end.spent, end.t)}.`;
     return all;
   },
+
+  async lp(el) {
+    const svg = $(".live-svg", el), read = $(".live-read", el), status = $(".live-status", el), body = $("tbody", el);
+    const TURNS = 360, PER_FRAME = 3;
+    let rows = [], corners = [], shown = -1, at = [0, 0];
+    const steps = [], queue = [], seen = new Map();   // seen: a corner's exact text → its row in the table
+    const fx = (t) => { const [n, d = "1"] = String(t).split("/"); return Number(n) / Number(d); };
+    const show = (t) => String(t).replace("-", "−");
+    const pricedOf = (st) => st.u.flatMap((u, r) => (u === "0" ? [] : [r]));
+    const draw = (st) => {
+      at = plane(svg, { rows, corners, seen: [...seen.values()].map((c) => c.xf), step: st && { g: st.g, v: fx(st.value), x: st.x.map(fx) }, priced: st ? pricedOf(st) : [] });
+    };
+    const say = (st) => {
+      const p = pricedOf(st), xs = `(${st.x.map(show).join(", ")})`, deg = Math.round((st.k * 360) / TURNS);
+      const why = p.length === 1
+        ? `g points the way row ${p[0] + 1} faces, so all of its edge ties for best; the answer is one corner of it, priced by row ${p[0] + 1} alone at ${st.u[p[0]]}`
+        : `where rows ${p.map((r) => r + 1).join(" and ")} meet, priced at ${p.map((r) => st.u[r]).join(" and ")}`;
+      return `g = (${st.g.map(show).join(", ")}), ${deg}°: the best is x = ${xs}, ${why}. So g · x = u · β = ${show(st.value)}${String(st.value).includes("/") ? `, about ${fx(st.value).toFixed(2)}` : ""}, and no point does better; ${st.verified && st.own ? "both checks hold" : "a check FAILED"}.`;
+    };
+    // the pointer's angle round 0 picks a direction, and the figure shows its answer
+    const pick = (e) => {
+      if (steps.length < TURNS) return;
+      const r = svg.getBoundingClientRect(), sx = r.width / svg.viewBox.baseVal.width;
+      const phi = Math.atan2(-(e.clientY - r.top - at[1] * sx), e.clientX - r.left - at[0] * sx);
+      const k = ((Math.round((phi * TURNS) / (2 * Math.PI)) % TURNS) + TURNS) % TURNS;
+      if (k === shown) return;
+      shown = k; draw(steps[k]); read.textContent = say(steps[k]);
+    };
+    const leave = () => { if (steps.length < TURNS) return; shown = -1; draw(null); read.textContent = read.dataset.rest || ""; };
+    // listened for once; each run hands in its own reading
+    if (!svg.lp) for (const [ev, f] of [["pointermove", "pick"], ["pointerdown", "pick"], ["pointerleave", "leave"]]) svg.addEventListener(ev, (e) => svg.lp[f](e));
+    svg.lp = { pick, leave };
+    const take = (st) => {
+      steps[st.k] = st;
+      const key = st.x.join(",");
+      if (!seen.has(key)) {
+        const c = { x: st.x, xf: st.x.map(fx), meet: pricedOf(st), n: 0, ok: 0, tr: document.createElement("tr") };
+        seen.set(key, c); body.append(c.tr);
+      }
+      const c = seen.get(key);
+      c.n++; if (st.verified && st.own) c.ok++;
+      if (pricedOf(st).length > c.meet.length) c.meet = pricedOf(st);
+      c.tr.replaceChildren();
+      [`(${c.x.map(show).join(", ")})`, c.meet.map((r) => r + 1).join(" and "), `${c.n}`, c.ok === c.n ? "all" : `${c.ok} of ${c.n}`].forEach((v, i) => cell(c.tr, v, i === 0));
+    };
+    body.replaceChildren(); read.textContent = ""; delete read.dataset.rest;
+    // the answers come faster than a screen can show them: they wait in a queue, and each frame draws the next few
+    let played, drained = new Promise((r) => { played = r; }), going = false, over = false;
+    const play = () => {
+      for (let i = 0; i < PER_FRAME && queue.length; i++) take(queue.shift());
+      const last = steps.filter(Boolean).at(-1);
+      if (last) { draw(last); read.textContent = say(last); status.textContent = `${num(seen.size)} corners after ${num(steps.filter(Boolean).length)} of ${num(TURNS)} directions…`; }
+      if (queue.length || !over) requestAnimationFrame(play); else played();
+    };
+    const end = await inWorker("lp", { turns: TURNS }, (m) => {
+      if (m.type === "ready") status.textContent = `fastwsp ${m.version} loaded in a Worker in ${ms(m.loadMs)}. Turning g…`;
+      if (m.type === "rows") {
+        rows = m.rows;
+        // the polygon's corners, in floats, for the drawing only: each pair of rows' crossing that meets every row
+        const pts = [];
+        for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++) {
+          const [[a, b], p] = rows[i], [[c, d], q] = rows[j], det = a * d - b * c;
+          if (!det) continue;
+          const pt = [(p * d - b * q) / det, (a * q - p * c) / det];
+          if (rows.every(([[u, v], w]) => u * pt[0] + v * pt[1] <= w + 1e-9) && !pts.some((o) => Math.hypot(o[0] - pt[0], o[1] - pt[1]) < 1e-9)) pts.push(pt);
+        }
+        const mx = pts.reduce((s, p) => s + p[0], 0) / pts.length, my = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+        corners = pts.sort((u, v) => Math.atan2(u[1] - my, u[0] - mx) - Math.atan2(v[1] - my, v[0] - mx));
+        draw(null);
+      }
+      if (m.type === "step") { queue.push(m.step); if (!going) { going = true; requestAnimationFrame(play); } }
+    });
+    over = true;
+    if (!going) played();
+    await drained;
+    const all = steps.length === TURNS && steps.every((st) => st && st.verified && st.own);
+    const priced = new Set(steps.flatMap(pricedOf)), never = rows.map((_, r) => r).filter((r) => !priced.has(r));
+    const us = steps.reduce((a, st) => a + st.us, 0) / steps.length;
+    read.dataset.rest = `Turned once round, g found the polygon's ${num(seen.size)} corners, and ${all ? `each of the ${num(TURNS)} answers came with a certificate that held twice` : "NOT every answer's certificate held"}: by the library's own check, and in whole numbers on this page.${never.length ? ` Row${never.length > 1 ? "s" : ""} ${never.map((r) => r + 1).join(" and ")} never carr${never.length > 1 ? "y" : "ies"} a price: ${never.length > 1 ? "they lie" : "it lies"} outside the polygon the others make.` : ""} Point at the figure, or tap it, to turn g by hand.`;
+    read.textContent = read.dataset.rest;
+    draw(null);
+    el.dataset.checked = steps.filter((st) => st.verified && st.own).length;
+    el.dataset.corners = seen.size;
+    status.textContent = `Done: ${num(TURNS)} linear programs, each solved and checked by the library in ${us.toFixed(0)} µs, in ${ms(end.t)}: ${split(end.spent, end.t)}.`;
+    return all;
+  },
 };
 
 const sec = document.getElementById("live");
@@ -157,7 +243,7 @@ if (sec) {
     }
   };
   for (const b of sec.querySelectorAll(".live-go")) b.addEventListener("click", () => go(b.dataset.run, b));
-  document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8"]) await go(name); e.target.focus(); });
+  document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8", "lp"]) await go(name); e.target.focus(); });
   // the charts' empty frames, sized to their places, until a run fills them
   for (const svg of sec.querySelectorAll(".live-line")) line(svg, [], { xName: svg.dataset.x, yName: svg.dataset.y, xMax: +svg.dataset.xmax });
 }
