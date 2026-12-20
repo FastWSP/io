@@ -503,6 +503,17 @@ a.st:hover { border-color: var(--accent); color: var(--accent); }
 .ed-out { border-top: 1px dashed var(--rule2); padding: 10px 16px 14px; }
 .ed-out p { margin: 0 0 4px; font: 600 11px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
 .ed-out pre { font-size: 13px; line-height: 1.55; color: var(--body); white-space: pre-wrap; word-break: break-word; }
+/* "Run it here": the JavaScript run in this browser, what it printed, and whether each language printed the same */
+.ed-here { padding: 14px 16px 16px; border-top: 1px solid var(--rule); }
+.ed-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0; }
+.ed-said { font-size: 13.5px; color: var(--body); }
+.ed-match { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 10px 0 0; padding: 0; font-size: 13px; }
+.ed-match li { display: inline-flex; gap: 6px; align-items: baseline; padding: 3px 10px; border: 1px solid var(--rule2); border-radius: 999px; color: var(--label); }
+.ed-match li b { color: var(--fg); font-weight: 600; }
+.ed-match li[data-same="same"] { border-color: var(--accent); color: var(--fg); }
+.ed-match li[data-same="same"]::before { content: "✓"; color: var(--accent); font-weight: 700; }
+.ed-match li[data-same="other"]::before { content: "≈"; }
+.ed-live { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); font-size: 13px; line-height: 1.55; color: var(--body); white-space: pre-wrap; word-break: break-word; }
 .ed-none { margin: 0; padding: 16px; color: var(--label); font-size: 15px; }
 .snip { margin: 12px 0; border-radius: 10px; background: var(--card); border: 1px solid var(--rule); overflow: hidden; }
 .snip-bar { display: flex; align-items: center; min-height: 34px; padding: 3px 6px 3px 14px; border-bottom: 1px solid var(--rule); background: var(--bg2); }

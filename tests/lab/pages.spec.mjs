@@ -1,7 +1,7 @@
 // The site's pages in a real browser, where a build-time test cannot see: what is laid out, at every width.
 //   npm run build && npm run test:lab
 import { test, expect } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 
 const json = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 const F = json('../../src/data/formulas.json').formulas;
@@ -64,6 +64,37 @@ test('every algorithm\'s page is no wider than a phone\'s window', async ({ page
 		}
 	}
 	expect(bad, bad.join('\n')).toEqual([]);
+});
+
+// "Run it here" on every algorithm's page whose JavaScript a browser can run: the program run in a Worker prints, byte
+// for byte, what Node printed when the site was built; on a phone, three of them
+test('each algorithm\'s JavaScript example, run here in the browser, prints what Node printed, and says which languages printed the same', async ({ page }, info) => {
+	test.setTimeout(300000);
+	const { runs } = await import('../../tools/run.mjs');
+	const root = new URL('../../', import.meta.url).pathname;
+	let slugs = [...runs(root).keys()].sort();
+	if (info.project.name === 'phone') slugs = ['stat-cohen-kappa', 'lp-simplex', 'seed-streams'];
+	const errors = [], bad = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	for (const s of slugs) {
+		await page.goto(`/algorithms/${s}/`);
+		const box = page.locator('.ed-here');
+		await box.locator('.ed-go').click();
+		await expect(box).toHaveAttribute('data-done', /ok|bad|error/, { timeout: 30000 });
+		const done = await box.getAttribute('data-done');
+		const want = readFileSync(new URL(`../../examples/out/${s}.js.txt`, import.meta.url), 'utf8').replace(/\s+$/, '');
+		const got = await box.locator('.ed-live code').textContent();
+		if (done !== 'ok' || got !== want) { bad.push(`${s}: ${done}, ${await box.locator('.ed-said').textContent()}`); continue; }
+		// each language marked as the outputs on the page compare
+		for (const [lang, file] of [['python', 'py'], ['rust', 'rs']]) {
+			const f = new URL(`../../examples/out/${s}.${file}.txt`, import.meta.url);
+			const theirs = existsSync(f) ? readFileSync(f, 'utf8').replace(/\s+$/, '') : null;
+			const mark = await box.locator(`.ed-match li[data-lang="${lang}"]`).getAttribute('data-same');
+			if (mark !== (theirs === null ? 'none' : theirs === want ? 'same' : 'other')) bad.push(`${s}: ${lang} marked ${mark}`);
+		}
+	}
+	expect(bad, bad.join('\n')).toEqual([]);
+	expect(errors).toEqual([]);
 });
 
 test('the people pages are no wider than the window, from a phone to a laptop', async ({ page }) => {

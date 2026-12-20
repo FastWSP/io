@@ -20,6 +20,7 @@ import { tex, texTerms } from "../tools/tex.mjs";
 import { playgrounds } from "../tools/playgrounds.mjs";
 import { says } from "../tools/og.mjs";
 import { TILE, tileOf, drawnFrom } from "../tools/tiles.mjs";
+import { runs, wrap } from "../tools/run.mjs";
 import { crc32 } from "node:zlib";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -543,6 +544,24 @@ test("each live run is written once and set in the notebook and on the page of e
     assert.doesNotMatch(html[u], /<!--live:/, `a live marker is left on ${u}`);
     const m = u.match(/^\/algorithms\/([a-z0-9-]+)\/$/);
     if (m && byCode[m[1].toUpperCase()] && !about.has(m[1].toUpperCase())) assert.doesNotMatch(html[u], /class="live-run"/, `${u} sets a run that is not about it`);
+  }
+});
+
+// "Run it here": each JavaScript example that imports only the package is served as its page's Worker runs it, with
+// nothing to import, and its page has the button and the script; one that reads a file has neither
+test("each algorithm's JavaScript example a browser can run is served for its page to run, with its button and script", () => {
+  const R = runs(root);
+  assert.ok(R.size > 100, `only ${R.size} examples a browser can run`);
+  for (const c of caps) {
+    const page = html[`/algorithms/${slug(c)}/`], src = R.get(slug(c));
+    if (!src) { assert.doesNotMatch(page, /class="ed-here"/, `${c.code}'s page offers to run an example a browser cannot`); continue; }
+    assert.match(page, new RegExp(`<div class="ed-here" data-slug="${slug(c)}">`), `${c.code}'s page has no button to run its example`);
+    assert.match(page, /<script type="module" crossorigin src="\/assets\/run-here-[\w-]+\.js">/, `${c.code}'s page does not load the script that runs it`);
+    const f = join(dist, "run", `${slug(c)}.mjs`);
+    assert.ok(existsSync(f), `/run/${slug(c)}.mjs is not served`);
+    const served = readFileSync(f, "utf8");
+    assert.equal(served, wrap(slug(c), src), `/run/${slug(c)}.mjs is not its example as a browser runs it`);
+    assert.doesNotMatch(served, /^\s*import\b|\bimport\s*\(/m, `/run/${slug(c)}.mjs imports something`);
   }
 });
 

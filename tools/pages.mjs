@@ -12,6 +12,7 @@ import { playgrounds } from "./playgrounds.mjs";
 import { portraitOf } from "./portraits.mjs";
 import { FIGURE, figureOf } from "./figures.mjs";
 import { LIVE } from "./live.mjs";
+import { runs as runnable } from "./run.mjs";
 import { BOX, layout, stackAround } from "../src/site/stack-layout.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -302,14 +303,22 @@ const exampleOf = (c) => Object.fromEntries(LANGS.map(([id, , file, short]) => {
 }));
 // what the npm package has so far, read from the package itself: a stratum it has whole, else its modules
 const JS_HAS = `the npm package has ${said(L.strata.flatMap((t) => { const o = api[t.name]; if (!o) return []; const m = t.modules.filter((x) => x in o); return m.length === t.modules.length ? [t.name] : m.map((x) => `${t.name}.${x}`); }))} so far`;
+// the examples a browser can run as they are: every one that imports nothing but the package (tools/run.mjs)
+const HERE = runnable(root);
 const editor = (c) => {
   const ex = exampleOf(c), first = LANGS.find(([id]) => ex[id])?.[0] || "python";
+  const here = HERE.has(slug(c.code)) && ex.javascript && ex.javascript.out;
   return `<div class="editor" data-first="${first}">
       <div class="ed-tabs" role="tablist" aria-label="${esc(name(c))} in three languages">${LANGS.map(([id, text]) => `<button type="button" role="tab" id="ed-${id}" aria-controls="ed-p-${id}" aria-selected="${id === first}" data-lang="${id}"${ex[id] ? "" : ' class="none"'}>${text}</button>`).join("")}</div>
       ${LANGS.map(([id, text]) => `<div class="ed-panel${id === first ? " on" : ""}" role="tabpanel" id="ed-p-${id}" aria-labelledby="ed-${id}" data-lang="${id}">
         ${ex[id] ? `<pre class="ed-code"><code>${highlight(ex[id].code, id)}</code></pre>${ex[id].out ? `<div class="ed-out"><p>prints</p><pre><code>${esc(ex[id].out)}</code></pre></div>` : ""}`
           : `<p class="ed-none">${id === "javascript" ? `Not in @fastwsp/fastwsp ${esc(V)} yet: ${JS_HAS}. The Python and Rust programs run it.` : `No ${text} example yet.`}</p>`}
       </div>`).join("\n      ")}
+      ${here ? `<div class="ed-here" data-slug="${slug(c.code)}">
+        <p class="ed-act"><button type="button" class="btn ghost ed-go">Run the JavaScript here</button><span class="ed-said" role="status">In a Web Worker in this browser, against the WebAssembly this site serves.</span></p>
+        <ul class="ed-match" hidden>${LANGS.map(([id, text]) => `<li data-lang="${id}"><b>${id === "javascript" ? "Node" : text}</b> <span></span></li>`).join("")}</ul>
+        <pre class="ed-live" hidden><code></code></pre>
+      </div>` : ""}
     </div>`;
 };
 
@@ -409,7 +418,7 @@ ${switcher(c)}
   <section id="code" class="sec" aria-labelledby="code-h">
     <h2 id="code-h">Code <span class="sub">run against fastwsp ${esc(V)}</span></h2>
     ${editor(c)}
-    <p class="note">Each program ran against fastwsp ${esc(V)}, from PyPI, npm and crates.io; what it printed is under it.</p>
+    <p class="note">Each program ran against fastwsp ${esc(V)}, from PyPI, npm and crates.io; what it printed is under it.${HERE.has(slug(c.code)) ? " The JavaScript one runs here too, at the button, and is checked against what all three printed." : ""}</p>
   </section>
   <section id="notebook" class="sec" aria-labelledby="notebook-h">
     <h2 id="notebook-h">In the notebook <span class="sub">${esc(anchorText(c.anchor))}</span></h2>
@@ -423,7 +432,7 @@ ${switcher(c)}
   </nav>
 </article>
 </div>`;
-  write(path, page({ path, title, description: describe(c), type: "article", ld, trail, section: "algorithms", body, bodyClass: "with-switcher", scripts: [...(c.rests_on.length || SX.up.get(c.code).length ? ["/src/site/stack-explore.js"] : []), ...(runs.length ? ["/src/notebook/live.js"] : [])] }));
+  write(path, page({ path, title, description: describe(c), type: "article", ld, trail, section: "algorithms", body, bodyClass: "with-switcher", scripts: [...(c.rests_on.length || SX.up.get(c.code).length ? ["/src/site/stack-explore.js"] : []), ...(runs.length ? ["/src/notebook/live.js"] : []), ...(HERE.has(slug(c.code)) ? ["/src/site/run-here.js"] : [])] }));
 }
 
 // a card in a list of algorithms
@@ -809,7 +818,7 @@ Every algorithm has a page: what it does (from the library's own documentation),
 
 ## Pages
 - [Home](${SITE.url}/): what fastwsp is good for, and a tool that runs your own text through it in a Web Worker (split, stemmed by Porter's rules, hashed, held as int8 vectors, ranked by BM25), its vectors kept in the browser's private file system, with the same program in Python, JavaScript and Rust; and a second that reads a text file of any size a megabyte at a time, in flat memory, and ranks every sentence; and a third that counts two people's labels for the same items and gives their agreement beyond chance, Cohen's kappa and Scott's pi, as exact fractions, with its program in the three languages; and a fourth that cuts a text where its subject changes, by TextTiling, live in a Web Worker, every score and cut counted again on the page
-- [All algorithms](${SITE.url}/algorithms/): the ${caps.length}, by stratum, or by the ${LEVELS} levels they stack in (${SITE.url}/algorithms/?order=level); on each algorithm's page a map of how it stacks, to move through from one algorithm to the next, and where a notebook run is about it, that run, live in a Web Worker
+- [All algorithms](${SITE.url}/algorithms/): the ${caps.length}, by stratum, or by the ${LEVELS} levels they stack in (${SITE.url}/algorithms/?order=level); on each algorithm's page a map of how it stacks, to move through from one algorithm to the next, and where a notebook run is about it, that run, live in a Web Worker; and its JavaScript example, which the reader can run in the browser at a button, its output compared byte for byte with what Node, Python and Rust printed
 - [WSPDS](${SITE.url}/wspds/): the Weight-Space Programming Determinism Score of every algorithm, its method (WSPDS = G + K + C + S) and its record by release; data as [CSV](${SITE.url}/wspds/wspds-${V}.csv) and [JSON](${SITE.url}/wspds/wspds.json)
 - [The people](${SITE.url}/people/): the works the algorithms rest on, ${Math.min(...L.works.filter((w) => w.credited.length).map((w) => w.year))} to ${Math.max(...L.works.filter((w) => w.credited.length).map((w) => w.year))}, and a page for each of the ${who.size} people they credit
 - [The notebook](${SITE.url}/notebook/): fastwsp measured live in Web Workers (forward passes exact, in floats and scaled; a fold of a million points through the private file system; observed tables growing; int8 vectors, every similarity within its bound; a linear program turned once round its polygon, every answer certified; a permutation test, every arrangement dealt; a text cut where its subject changes, by TextTiling, or a text of the reader's own; a network bounded on a growing box three ways, by intervals, linear relaxation and branch and bound, the three ranges nested and every certificate checked; a network grown three ways and shrunk back, the same function at every step and the same network at the end), each law set as maths with a map of how its algorithms stack, then the notebook's checks and repair puzzles, run in the browser
