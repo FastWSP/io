@@ -1,6 +1,7 @@
 // The notebook's live runs (src/notebook/live-worker.js), drawn as they happen: each run in a fresh Worker, its samples
 // drawn as they arrive, its rows into its chart and its table, and the Worker closed at the end.
-import { bars, hist, line, plane, readout } from "./chart.js";
+import { bars, hist, line, plane, readout, tiles } from "./chart.js";
+import { W as SEQ, F as PLACES, CUTOFFS, blocks, checkScores, depthStage } from "./tiling.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const MiB = (b) => b / 1048576;
@@ -259,29 +260,125 @@ const RUNS = {
     status.textContent = `Done: ${num(setup.m)} arrangements dealt and judged, and ${num(end.items - setup.m)} drawn from seeds, in ${ms(end.t)}: ${split(end.spent, end.t)}.`;
     return el.dataset.same === "true";
   },
+
+  // TextTiling: the gaps scored one by one with the two blocks each compares lit in the text, then the smoothed
+  // scores and the cuts under the cutoff chosen, which the reader may switch; the page counts every score and cut again
+  async tiling(el, { own = false } = {}) {
+    const svg = $(".live-svg", el), read = $(".live-read", el), status = $(".live-status", el), body = $("tbody", el), strip = $(".tl-text", el);
+    const box = $(".tl-own textarea", el), text = own && box ? box.value : "";
+    if (own && !text.trim()) { box?.focus(); throw new Error("there is no text in the box to tile"); }
+    const scale = 2 ** PLACES, pause = (t) => new Promise((res) => setTimeout(res, t));
+    body.replaceChildren(); read.textContent = ""; delete read.dataset.rest; strip.replaceChildren(); el._tl = null;
+    let r = null;
+    const end = await inWorker("tiling", { text }, (m) => {
+      if (m.type === "ready") status.textContent = `fastwsp ${m.version} loaded in a Worker in ${ms(m.loadMs)}. Tiling…`;
+      if (m.type === "row") r = m.row;
+    });
+    const nw = r.words.length, n = r.scores.length, scores = r.scores.map(Number);
+    // the text, one span a token-sequence, a ▲ where a passage of the sample began
+    const began = new Set(r.starts.filter((x) => x > 0)), seqs = [];
+    for (let j = 0; j * SEQ < nw; j++) {
+      const e = document.createElement("span"), w0 = j * SEQ, w1 = Math.min(nw, w0 + SEQ);
+      e.className = "tl-seq";
+      let from = r.at[w0];
+      for (let k = w0; k < w1; k++) if (began.has(k)) {
+        e.append(r.text.slice(from, r.at[k]));
+        const b = document.createElement("span"); b.className = "tl-began"; b.textContent = "▲"; b.title = "a passage began here";
+        e.append(b); from = r.at[k];
+      }
+      e.append(r.text.slice(from, w1 < nw ? r.at[w1] : r.text.length));
+      seqs.push(e);
+    }
+    strip.replaceChildren(...seqs);
+    el.dataset.words = nw;
+    if (!n) {
+      status.textContent = `${num(nw)} words: fewer than two sequences of ${SEQ}, so there is no gap to score. A longer text has seams to find.`;
+      return true;
+    }
+    // the page's own count: each score against its floor, then the depth stage under each cutoff
+    const bad = checkScores(r.tokens, r.scores);
+    const same = r.cuts.every((c) => { const m = depthStage(r.scores, c.id); return JSON.stringify([m.smoothed, m.depths, m.boundaries]) === JSON.stringify([c.smoothed, c.depths, c.boundaries]); });
+    el.dataset.held = String(n - bad.length);
+    el.dataset.same = String(!bad.length && same);
+
+    let at = null, upto = 0, done = false, gx = [];
+    const cutoff = () => r.cuts.find((c) => c.id === ($(".tl-cut input:checked", el)?.value || CUTOFFS[0].id)) || r.cuts[0];
+    const draw = () => { const c = cutoff(); gx = tiles(svg, { words: nw, w: SEQ, scale, scores, upto, smoothed: done ? c.smoothed.map(fx) : null, at, band: at === null ? null : blocks(nw, at), cuts: done ? c.boundaries : [], starts: r.starts }); };
+    const mark = (g) => {
+      for (const e of seqs) e.classList.remove("tl-l", "tl-r");
+      if (g === null) return;
+      const b = blocks(nw, g);
+      for (let j = b.left[0] / SEQ; j < b.left[1] / SEQ; j++) seqs[j].classList.add("tl-l");
+      for (let j = b.right[0] / SEQ; j < Math.ceil(b.right[1] / SEQ); j++) seqs[j].classList.add("tl-r");
+    };
+    // the text scrolled, inside its own box, to the gap's place
+    const follow = (g) => { const e = seqs[g + 1]; if (e && (e.offsetTop < strip.scrollTop || e.offsetTop > strip.scrollTop + strip.clientHeight - 24)) strip.scrollTop = Math.max(0, e.offsetTop - strip.clientHeight / 2); };
+    const cuts = () => {
+      for (const m of strip.querySelectorAll(".tl-cut-mark")) m.remove();
+      for (const g of cutoff().boundaries) { const m = document.createElement("span"); m.className = "tl-cut-mark"; m.title = `cut at gap ${g + 1}`; seqs[g + 1].prepend(m); }
+    };
+    const v = (x) => (fx(x) / scale).toFixed(3);
+    const say = (g) => { const c = cutoff(); return `Gap ${g + 1}, after word ${num((g + 1) * SEQ)}: the blocks either side have a cosine of ${v(r.scores[g])} (${num(scores[g])} of ${num(scale)}), ${v(c.smoothed[g])} smoothed, in a valley ${v(c.depths[g])} deep${c.boundaries.includes(g) ? ": a cut" : ""}.`; };
+    readout(svg, read, (x) => {
+      if (!done) return "";
+      if (x === null) { at = null; mark(null); draw(); return ""; }
+      const g = gx.reduce((b, p, i) => (Math.abs(p - x) < Math.abs(gx[b] - x) ? i : b), 0);
+      if (g !== at) { at = g; mark(g); follow(g); draw(); }
+      return say(g);
+    });
+    const summary = () => {
+      const c = cutoff(), name = CUTOFFS.find((k) => k.id === c.id).name.split(":")[0], after = c.boundaries.map((g) => num((g + 1) * SEQ));
+      const list = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+      let out = c.boundaries.length ? `Under the ${name} cutoff the text is cut after words ${list(after)}: ${c.boundaries.length + 1} pieces.` : `Under the ${name} cutoff no valley is deep enough to cut: one piece.`;
+      if (r.starts.length > 1) {
+        const near = r.starts.slice(1).map((s0) => { const d = Math.min(...c.boundaries.map((g) => Math.abs((g + 1) * SEQ - s0))); return Number.isFinite(d) ? `${num(s0)} (${d ? `${d} words off` : "exactly"})` : `${num(s0)} (none near)`; });
+        out += ` The passages begin at words ${list(near)}: a cut can fall only between sequences of ${SEQ} words.`;
+      }
+      out += ` ${el.dataset.same === "true" ? `This page counted all ${num(n)} scores against their floors, and smoothed, measured and cut them again three ways itself: the same.` : `This page's own count DIFFERS: ${bad.length} scores do not hold.`}`;
+      el.dataset.cuts = JSON.stringify(c.boundaries);
+      read.dataset.rest = out; read.textContent = out;
+      body.replaceChildren();
+      for (let g = 0; g < n; g++) row(body, [`${g + 1}`, num((g + 1) * SEQ), v(r.scores[g]), v(c.smoothed[g]), v(c.depths[g]), c.boundaries.includes(g) ? "cut" : ""]);
+    };
+    // the gaps one by one, about three seconds in all whatever the text's length; at once where motion is reduced
+    const per = matchMedia("(prefers-reduced-motion: reduce)").matches ? n : Math.max(1, Math.ceil(n / 90)), wait = Math.min(100, 3000 / Math.ceil(n / per));
+    for (let g = 0; g < n; g += per) {
+      at = Math.min(n - 1, g + per - 1); upto = at + 1;
+      mark(at); follow(at); draw();
+      status.textContent = `Gap ${num(at + 1)} of ${num(n)}, after word ${num((at + 1) * SEQ)}: the ${num(Math.min(at + 1, 6))} sequences before it against the ${num(Math.min(Math.ceil(nw / SEQ) - at - 1, 6))} after…`;
+      if (per < n) await pause(wait);
+    }
+    at = null; done = true; mark(null); draw(); cuts(); summary();
+    el._tl = { recut: () => { draw(); cuts(); summary(); } };
+    status.textContent = `Done: ${num(nw)} words, ${num(r.terms)} terms, ${num(n)} gaps scored and cut three ways in ${ms(end.t)}: ${split(end.spent, end.t)}.`;
+    return el.dataset.same === "true";
+  },
 };
 
 // any run on the page: the notebook's five, or the one or two on an algorithm's page
 const sec = document.querySelector(".live-run") ? document : null;
 if (sec) {
-  const go = async (name, btn) => {
+  const go = async (name, btn, opts) => {
     const el = document.getElementById(`run-${name}`);
-    for (const b of sec.querySelectorAll(".live-go, #live-all")) b.disabled = true;
+    for (const b of sec.querySelectorAll(".live-go, .tl-go, #live-all")) b.disabled = true;
     el.classList.add("running");
     try {
-      const ok = await RUNS[name](el);
+      const ok = await RUNS[name](el, opts);
       el.dataset.done = ok ? "ok" : "bad";
     } catch (e) {
       $(".live-status", el).textContent = `Stopped: ${e.message}`;
       el.dataset.done = "error";
     } finally {
       el.classList.remove("running");
-      for (const b of sec.querySelectorAll(".live-go, #live-all")) b.disabled = false;
+      for (const b of sec.querySelectorAll(".live-go, .tl-go, #live-all")) b.disabled = false;
       btn?.focus();
     }
   };
   for (const b of sec.querySelectorAll(".live-go")) b.addEventListener("click", () => go(b.dataset.run, b));
-  document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8", "lp", "perm"]) await go(name); e.target.focus(); });
+  // TextTiling's own text, and its cutoff switched after a run without running again
+  for (const b of sec.querySelectorAll(".tl-go")) b.addEventListener("click", () => go("tiling", b, { own: true }));
+  for (const f of sec.querySelectorAll(".tl-cut")) f.addEventListener("change", () => f.closest(".live-run")._tl?.recut());
+  document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8", "lp", "perm", "tiling"]) await go(name); e.target.focus(); });
   // on an algorithm's page, that algorithm ringed in each run's map of how it stacks
   const here = document.querySelector("article.algo")?.dataset.code;
   if (here) for (const n of document.querySelectorAll(`.live-run .sm-node[data-code="${here}"]`)) n.classList.add("here");

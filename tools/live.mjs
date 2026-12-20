@@ -1,6 +1,11 @@
 // The live runs (src/notebook/live.js and live-worker.js), their markup written once: each is set in the notebook by
 // <!--live:NAME--> and on the page of each algorithm it is about (`on`), under "Watch it run". The page's script starts
 // any run it finds, wherever it is set. tools/site.mjs puts the markup in before the laws, chips and maps are set.
+import { CUTOFFS } from "../src/notebook/tiling.js";
+
+// TextTiling's cutoffs, from the list its page and Worker use, the first chosen
+const cutoffs = CUTOFFS.map((c, i) => `<label><input type="radio" name="tl-cut" value="${c.id}"${i ? "" : " checked"}> ${c.name}</label>`).join("");
+
 export const LIVE = {
   forward: {
     on: ["NET-SCALED", "NET-FORWARD", "NUM-FLOAT"],
@@ -67,5 +72,19 @@ export const LIVE = {
 	<p class="live-act"><button type="button" class="btn ghost live-go" data-run="perm">Run it</button><span class="live-status" role="status">The new feed's total, in every arrangement.</span></p>
 	<figure class="live-chart"><svg class="live-svg" role="img" aria-label="A histogram of the new feed's total over every arrangement, the observed total marked"></svg><figcaption class="live-read" aria-live="polite"></figcaption></figure>
 	<details class="live-table"><summary>The numbers</summary><table><tbody></tbody></table></details>`,
+  },
+  tiling: {
+    on: ["LEX-TEXTTILING", "LEX-TEXTTILING-DEPTH"],
+    html: String.raw`	<h3>A text cut where its subject changes</h3>
+	<!--tex:s_i = \Bigl\lfloor 2^{16} \cos(L_i, R_i) \Bigr\rfloor \qquad d_i = (s_l - s_i) + (s_r - s_i) \qquad d_i > \bar{d} - c\,\sigma-->
+	<p class="live-law">Four short passages, on bread, the tide, bees and a dry stone wall, run together with nothing to mark where one ends. TextTiling (Hearst, 1997) cuts the words into sequences of 20, and at each gap between two sequences takes the cosine of the word counts of the six sequences before it and the six after: where the subject changes, the words change, and the cosine falls. fastwsp gives each cosine as a whole number, at 2<sup>16</sup> and floored, then smooths the scores, measures how deep a valley each gap lies in, and cuts the text at the valleys deeper than the cutoff. This page counts each cosine again against its floor, and smooths, measures and cuts again itself, in exact fractions.</p>
+	<p class="live-uses">It calls <!--uses:LEX-TEXTTILING LEX-TEXTTILING-DEPTH NUM-COS-FIXED--></p>
+	<!--stack:LEX-TEXTTILING LEX-TEXTTILING-DEPTH NUM-COS-FIXED-->
+	<p class="live-act"><button type="button" class="btn ghost live-go" data-run="tiling">Run it</button><span class="live-status" role="status">Each gap's score, and where the text is cut.</span></p>
+	<fieldset class="tl-cut"><legend>Cut where a valley is deeper than the cutoff</legend>${cutoffs}</fieldset>
+	<figure class="live-chart"><svg class="live-svg" role="img" aria-label="Each gap's cosine along the text, the smoothed scores as a line, and where the text is cut"></svg><figcaption class="live-read" aria-live="polite"></figcaption></figure>
+	<div class="tl-text" tabindex="0" role="region" aria-label="The text, the blocks being compared lit, and its cuts marked"></div>
+	<details class="tl-own"><summary>Tile a text of your own</summary><label class="tl-own-k" for="tl-own-text">Paste or write a text of a few hundred words or more, on more than one subject</label><textarea id="tl-own-text" rows="6" maxlength="200000" spellcheck="false"></textarea><p class="live-act"><button type="button" class="btn ghost tl-go">Tile it</button><span class="tl-note">Common English words are left out of the counts, and a plural's final s; nothing leaves your browser.</span></p></details>
+	<details class="live-table"><summary>The numbers</summary><table><thead><tr><th scope="col">Gap</th><th scope="col">After word</th><th scope="col">Cosine</th><th scope="col">Smoothed</th><th scope="col">Depth</th><th scope="col">Cut</th></tr></thead><tbody></tbody></table></details>`,
   },
 };

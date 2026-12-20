@@ -335,6 +335,29 @@ a.st:hover { border-color: var(--accent); color: var(--accent); }
 .ch-head { fill: var(--fg); font: 600 13.5px var(--sans); }
 .ch-note, .ch-label, .ch-tick, .ch-name { fill: var(--label); font: 12px var(--sans); font-variant-numeric: tabular-nums; }
 .ch-value { fill: var(--fg); font: 12px var(--mono); }
+/* TextTiling's run: its cutoffs, the two blocks a gap compares (the left in the accent, the right neutral, in the chart
+   and in the text alike), the text with its cuts, and a text of the reader's own */
+.tl-cut { border: 0; padding: 0; margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--body); }
+.tl-cut legend { padding: 0; margin-bottom: 4px; font-size: 13.5px; color: var(--label); }
+.tl-cut label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.tl-cut input { accent-color: var(--accent); margin: 0; }
+.tl-band-l { fill: var(--accent); fill-opacity: 0.12; }
+.tl-band-r { fill: var(--fg); fill-opacity: 0.07; }
+.tl-dot { fill: var(--label); }
+.tl-start { fill: var(--fg); }
+.tl-text { position: relative; max-width: 880px; max-height: 15em; overflow-y: auto; margin: 10px 0 8px; padding: 10px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); font-size: 14.5px; line-height: 1.75; color: var(--body); }
+.tl-text:empty { display: none; }
+.tl-seq { border-radius: 3px; transition: background-color 0.15s; }
+.tl-l { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.tl-r { background: color-mix(in srgb, var(--fg) 9%, transparent); }
+.tl-began { color: var(--fg); font-size: 0.7em; margin-right: 3px; vertical-align: 0.15em; }
+.tl-cut-mark { display: inline-block; width: 3px; height: 1.15em; margin: 0 6px 0 2px; vertical-align: -0.2em; background: var(--accent); border-radius: 2px; }
+.tl-own { max-width: 880px; margin: 4px 0 8px; }
+.tl-own summary { cursor: pointer; font-size: 14px; color: var(--body); }
+.tl-own-k { display: block; margin: 10px 0 6px; font-size: 13.5px; color: var(--label); }
+.tl-own textarea { display: block; width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 10px 12px; font: 14px/1.6 var(--sans); color: var(--fg); background: var(--card); border: 1px solid var(--rule2); border-radius: 8px; resize: vertical; }
+.tl-note { font-size: 13px; color: var(--label); }
+@media (prefers-reduced-motion: reduce) { .tl-seq { transition: none; } }
 
 /* the score's page */
 .stats { list-style: none; margin: 22px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }

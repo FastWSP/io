@@ -163,3 +163,37 @@ export function hist(svg, bins, { observed, xName = "", yName = "", yMax } = {})
   svg.append(node("text", { x: left ? ox - 6 : ox + 6, y: T - 2, class: "ch-value", "text-anchor": left ? "end" : "start" }, `observed ${observed}`));
   return hits;
 }
+
+// TextTiling's gaps along a text: x the words read, y a gap's score as a share of its scale (a cosine, 0 to 1). The
+// scores so far as dots, the smoothed scores as a line once there are any, the two blocks the gap `at` compares as
+// bands, each cut as a dashed line from the top, and where a passage of the sample began as a tick under the axis.
+// Returns the screen x of each gap, for the pointer.
+export function tiles(svg, { words, w, scale, scores, upto = scores.length, smoothed = null, at = null, band = null, cuts = [], starts = [] }) {
+  const W = Math.max(280, svg.parentElement.clientWidth), H = 234, L = 40, R = 14, T = 40, B = starts.length ? 44 : 34;
+  const xt = ticks(words, Math.max(2, Math.floor((W - L - R) / 80)));
+  const X = (v) => L + (v / xt.at(-1)) * (W - L - R), Y = (v) => T + (1 - v) * (H - T - B);
+  const gx = (g) => X((g + 1) * w);
+  svg.replaceChildren();
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("width", W); svg.setAttribute("height", H);
+  if (band) {
+    svg.append(node("rect", { x: X(band.left[0]), y: T, width: Math.max(0, X(band.left[1]) - X(band.left[0])), height: Y(0) - T, class: "tl-band-l" }));
+    svg.append(node("rect", { x: X(band.right[0]), y: T, width: Math.max(0, X(band.right[1]) - X(band.right[0])), height: Y(0) - T, class: "tl-band-r" }));
+  }
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) {
+    svg.append(node("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: v ? "ch-grid" : "ch-axis" }));
+    svg.append(node("text", { x: L - 6, y: Y(v) + 4, class: "ch-tick", "text-anchor": "end" }, String(v)));
+  }
+  for (const v of xt) svg.append(node("text", { x: X(v), y: Y(0) + 16, class: "ch-tick", "text-anchor": "middle" }, fmt(v)));
+  svg.append(node("text", { x: W - R, y: H - 4, class: "ch-name", "text-anchor": "end" }, "words read"));
+  svg.append(node("text", { x: 0, y: 11, class: "ch-name" }, "the cosine of the blocks either side of each gap"));
+  for (const s of starts) if (s > 0) svg.append(node("path", { d: `M${X(s)} ${Y(0) + 20}l-4 7h8z`, class: "tl-start" }));
+  if (starts.length > 1) svg.append(node("text", { x: L, y: H - 4, class: "ch-name" }, "▲ where a passage began"));
+  if (smoothed) svg.append(node("path", { class: "ch-line", d: smoothed.map((s, g) => `${g ? "L" : "M"}${gx(g).toFixed(1)} ${Y(s / scale).toFixed(1)}`).join("") }));
+  for (let g = 0; g < Math.min(upto, scores.length); g++) svg.append(node("circle", { class: g === at ? "ch-dot" : "tl-dot", cx: gx(g), cy: Y(scores[g] / scale), r: g === at ? 4.5 : 3 }));
+  for (const g of cuts) {
+    svg.append(node("line", { x1: gx(g), x2: gx(g), y1: T - 6, y2: Y(0), class: "ch-mark" }));
+    svg.append(node("text", { x: gx(g), y: T - 9, class: "ch-value", "text-anchor": "middle" }, "cut"));
+  }
+  return scores.map((_, g) => gx(g));
+}

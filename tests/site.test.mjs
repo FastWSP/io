@@ -709,6 +709,15 @@ test("each typeset rule is MathML made at build time, beside the documentation's
   for (const u of pages) assert.doesNotMatch(html[u], /<semantics><mrow><mo(?: form="prefix")?>\+<\/mo>/, `${u}: a wrapped term's + is set as a sign, with no space after it`);
 });
 
+// a control character in a page is a parse error in HTML, and once was a TeX command eaten by an escape: \rfloor
+// written through a string that read \r as a carriage return
+test("no page carries a control character", () => {
+  for (const u of pages) {
+    const m = html[u].match(/[\x00-\x08\x0b\x0e-\x1f\x7f]/);
+    assert.ok(!m, `${u} carries the control character U+${m && m[0].charCodeAt(0).toString(16).padStart(4, "0")} near "${m && html[u].slice(Math.max(0, m.index - 40), m.index + 20)}"`);
+  }
+});
+
 // each a fault a page once showed: a browser sets MathML by its own rules, which are not TeX's
 test("a formula is spaced as TeX spaces it: signs, the names of functions, a list's dots, max before its bracket", () => {
   const body = (t) => tex(t).replace(/<annotation[\s\S]*$/, "");

@@ -10,10 +10,12 @@
 //   { type: "row", row }                             one result of the run
 //   { type: "rows", rows } then { type: "step", step }  the linear-program run: its polygon, then each answer
 //   { type: "setup", … } then { type: "bins", … }       the permutation test's run: its data, then its histogram so far
+//   { type: "row", row: { words, at, tokens, scores, cuts, … } }  TextTiling's run: the text's tokens and every gap and cut
 //   { type: "done", t, memory, peak, items, opfs, spent }
 //   { type: "error", message }
 import * as fw from "@fastwsp/fastwsp";
 import init from "fastwsp-glue";
+import { tokenise, SAMPLE, STARTS, W, K, F, WIDTH, ROUNDS, APART, CUTOFFS } from "./tiling.js";
 
 const started = performance.now();
 const wasm = await init();   // the instance the package made: its memory is the module's own
@@ -253,6 +255,24 @@ const RUNS = {
       return out;
     });
     postMessage({ type: "row", row: { observed, m, extreme, judged, drawn } });
+  },
+
+  // TextTiling's run (src/notebook/tiling.js): four passages run together, or the reader's own text, made into tokens;
+  // the gap scores of the block comparison, then the depth stage under each cutoff. The page counts both again.
+  tiling({ text = "" }) {
+    const { blockScores, tile } = fw.ground.lex;
+    const own = text.trim().length > 0;
+    const { words, at, tokens, terms } = tokenise(own ? text : SAMPLE);
+    items = tokens.length;
+    const scores = Array.from(core(() => blockScores(tokens, W, K, F)));
+    sample(true);
+    const cuts = scores.length ? CUTOFFS.map(({ id }) => {
+      const t = core(() => tile(scores, WIDTH, ROUNDS, id, APART));
+      const out = { id, smoothed: Array.from(t.smoothed), depths: Array.from(t.depths), boundaries: Array.from(t.boundaries) };
+      t.free();
+      return out;
+    }) : [];
+    postMessage({ type: "row", row: { own, text: own ? text : SAMPLE, words, at, tokens, terms, scores, cuts, starts: own ? [] : STARTS } });
   },
 };
 

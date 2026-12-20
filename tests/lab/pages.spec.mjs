@@ -336,14 +336,14 @@ test('the home page reads a text of any size a megabyte at a time, in flat memor
 	expect(errors).toEqual([]);
 });
 
-test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line, every int8 similarity within its bound, every linear program certified, every permutation dealt', async ({ page }) => {
+test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line, every int8 similarity within its bound, every linear program certified, every permutation dealt, a text cut where its subject changes', async ({ page }) => {
 	test.setTimeout(240000);
 	const errors = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.goto('/notebook/');
 	await page.click('#live-all');
-	await page.waitForFunction(() => ['forward', 'stream', 'tables', 'int8', 'lp', 'perm'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
-	for (const n of ['forward', 'stream', 'tables', 'int8', 'lp', 'perm']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
+	await page.waitForFunction(() => ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
+	for (const n of ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
 	// five kinds of weight, each timed three ways over 1,000 points three times, every scaled sum the exact one
 	await expect(page.locator('#run-forward tbody tr')).toHaveCount(5);
 	await expect(page.locator('#run-forward tbody td:last-child')).toHaveText(Array(5).fill('equal'));
@@ -402,5 +402,60 @@ test('the notebook measures fastwsp live in Workers: every scaled sum exact, a m
 	await expect(page.locator('#run-perm .ch-mark')).toHaveCount(1);
 	expect(await page.locator('#run-perm rect.ch-bar').count()).toBeGreaterThan(0);
 	expect(await page.locator('#run-perm rect.ch-bar-muted').count()).toBeGreaterThan(0);
+	// the four passages cut where the npm package cuts them here in Node, every score held and the depth stage counted
+	// again on the page; a cut marked in the chart and in the text for each
+	const want = await tiled(T_SAMPLE);
+	await expect(page.locator('#run-tiling')).toHaveAttribute('data-same', 'true');
+	await expect(page.locator('#run-tiling')).toHaveAttribute('data-held', String(want.gaps));
+	await expect(page.locator('#run-tiling')).toHaveAttribute('data-cuts', JSON.stringify(want.liberal));
+	await expect(page.locator('#run-tiling svg .ch-mark')).toHaveCount(want.liberal.length);
+	await expect(page.locator('#run-tiling .tl-cut-mark')).toHaveCount(want.liberal.length);
+	await expect(page.locator('#run-tiling .tl-began')).toHaveCount(3);
+	await expect(page.locator('#run-tiling .live-read')).toContainText('The passages begin at words 155');
+	expect(errors).toEqual([]);
+});
+
+// TextTiling as the npm package gives it here in Node, on the page's own tokens: the gaps, and the cuts by each cutoff
+const T_SAMPLE = 'sample';
+async function tiled(text) {
+	const { ground } = await import('@fastwsp/fastwsp');
+	const T = await import('../../src/notebook/tiling.js');
+	const { tokens } = T.tokenise(text === T_SAMPLE ? T.SAMPLE : text);
+	const scores = ground.lex.blockScores(tokens, T.W, T.K, T.F);
+	const cut = (id) => Array.from(ground.lex.tile(scores, T.WIDTH, T.ROUNDS, id, T.APART).boundaries);
+	return { gaps: scores.length, liberal: cut(T.CUTOFFS[0].id), fixed: cut(T.CUTOFFS[2].id) };
+}
+
+// TextTiling on its own page: a text of the reader's own, its gaps read by pointer with the two blocks lit in the text,
+// and the cutoff switched without running again
+test('an algorithm\'s page tiles a text of the reader\'s own: cut as fastwsp cuts it, read by pointer, its cutoff switched', async ({ page }) => {
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	const T = await import('../../src/notebook/tiling.js');
+	const mine = [T.PIECES[3], T.PIECES[1], T.PIECES[0], T.PIECES[2]].join('\n\n');
+	const want = await tiled(mine);
+	await page.goto('/algorithms/lex-texttiling-depth/');
+	await expect(page.locator('#run-tiling .sm-node.here')).toHaveAttribute('data-code', 'LEX-TEXTTILING-DEPTH');
+	await page.locator('#run-tiling .tl-own summary').click();
+	await page.locator('#tl-own-text').fill(mine);
+	await page.locator('#run-tiling .tl-go').click();
+	await expect(page.locator('#run-tiling')).toHaveAttribute('data-done', 'ok', { timeout: 30000 });
+	await expect(page.locator('#run-tiling')).toHaveAttribute('data-same', 'true');
+	await expect(page.locator('#run-tiling')).toHaveAttribute('data-cuts', JSON.stringify(want.liberal));
+	await expect(page.locator('#run-tiling .tl-began')).toHaveCount(0);
+	// a pointer over the chart reads the gap under it out and lights its two blocks in the text
+	const svg = page.locator('#run-tiling svg.live-svg');
+	await svg.scrollIntoViewIfNeeded();
+	const box = await svg.boundingBox();
+	await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+	await expect(page.locator('#run-tiling .live-read')).toContainText(/^Gap \d+, after word [\d,]+: the blocks either side have a cosine of /);
+	expect(await page.locator('#run-tiling .tl-l').count()).toBeGreaterThan(0);
+	expect(await page.locator('#run-tiling .tl-r').count()).toBeGreaterThan(0);
+	await page.mouse.move(0, 0);
+	await expect(page.locator('#run-tiling .tl-l')).toHaveCount(0);
+	// the fixed cutoff, chosen after the run: the cuts it gives, drawn and marked, without running again
+	await page.locator(`#run-tiling .tl-cut input[value="${T.CUTOFFS[2].id}"]`).check();
+	await expect(page.locator('#run-tiling')).toHaveAttribute('data-cuts', JSON.stringify(want.fixed));
+	await expect(page.locator('#run-tiling .tl-cut-mark')).toHaveCount(want.fixed.length);
 	expect(errors).toEqual([]);
 });
