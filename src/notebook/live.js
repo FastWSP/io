@@ -28,6 +28,38 @@ function inWorker(run, options, on) {
 // a redraw at most once a frame, however fast the samples come
 const soon = (f) => { let queued = false; return () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; f(); }); }; };
 const split = (s, t) => `inside fastwsp ${ms(s.core)}${s.opfs ? `, the private file system ${ms(s.opfs)}` : ""}, the rest ${ms(Math.max(0, t - s.core - s.opfs))}`;
+// exact fractions in BigInt: a number written p/q read as the pair, and a pair kept in lowest terms
+const Q = (t) => { const [p, q = "1"] = String(t).split("/"); return [BigInt(p), BigInt(q)]; };
+const lowest = ([p, q]) => { let a = p < 0n ? -p : p, b = q; while (b) [a, b] = [b, a % b]; const g = a || 1n; return [p / g, q / g]; };
+// a network of relu and linear layers run at whole inputs, exactly: each unit its bias plus its weights times what the
+// column before holds; its outputs written as fastwsp writes them
+const exact = (layers, x) => {
+  let h = x.map((v) => [BigInt(v), 1n]);
+  for (const [W, b, act] of layers) {
+    if (act !== "relu" && act !== "linear") throw new Error(`the page runs relu and linear layers only, not ${act}`);
+    h = W.map((row, i) => {
+      let z = Q(b[i]);
+      row.forEach((w, j) => { const [a, c] = Q(w), [u, v] = h[j]; z = lowest([z[0] * c * v + a * u * z[1], z[1] * c * v]); });
+      return act === "relu" && z[0] < 0n ? [0n, 1n] : z;
+    });
+  }
+  return h.map(([p, q]) => (q === 1n ? `${p}` : `${p}/${q}`)).join(" ");
+};
+// the 256 points of the 16 by 16 square, the first input fastest, as the worker runs them
+const SQUARE = Array.from({ length: 256 }, (_, k) => [k % 16, Math.floor(k / 16)]);
+// a step's layer names, from its text, where a layer was added between two others
+const layerNames = (s) => { const m = /^arch .*? layers (.+)$/m.exec(s.text); return m ? m[1].trim().split(/\s+/) : s.layers.map((_, k) => `L${k + 1}`); };
+// a unit of the network shown read by pointer: its weights in and its bias, and what the next layer gives it
+const readUnits = (svg, read, el, now) => readout(svg, read, (x, y) => {
+  const { s, places } = now();
+  if (x === null || el.classList.contains("running") || !s || !places.length) return "";
+  const near = places.reduce((b, p) => (Math.hypot(p.x - x, p.y - y) < Math.hypot(b.x - x, b.y - y) ? p : b), places[0]);
+  if (Math.hypot(near.x - x, near.y - y) > 14) return "";
+  if (near.layer < 0) return `Input x${"₁₂₃₄"[near.unit] || near.unit + 1}.`;
+  const [W, bias, act] = s.layers[near.layer], next = s.layers[near.layer + 1];
+  const heard = next ? next[0].map((r) => r[near.unit]) : null;
+  return `${s.names[near.layer]}, unit ${near.unit + 1} (${act}): weights ${W[near.unit].join(", ")} and bias ${bias[near.unit]}${heard ? `; the next layer gives it ${heard.join(", ")}` : "; an output"}.`;
+});
 
 const RUNS = {
   async forward(el) {
@@ -362,7 +394,6 @@ const RUNS = {
     const KINDS = [{ key: "interval", name: "intervals" }, { key: "linear", name: "linear" }, { key: "exact", name: "exact" }];
     const pause = (t) => new Promise((res) => setTimeout(res, t));
     // exact order on fractions written p/q
-    const Q = (t) => { const [p, q = "1"] = String(t).split("/"); return [BigInt(p), BigInt(q)]; };
     const le = (a, b) => { const [p, q] = Q(a), [r, s] = Q(b); return p * s <= r * q; };
     const nested = (s) => le(s.interval[0], s.linear[0]) && le(s.linear[0], s.exact[0]) && le(s.exact[0], s.exact[1]) && le(s.exact[1], s.linear[1]) && le(s.linear[1], s.interval[1]);
     const attained = (s) => s.atHi === s.exact[1] && s.atLo === s.exact[0];
@@ -420,35 +451,14 @@ const RUNS = {
       if (m.type === "ready") status.textContent = `fastwsp ${m.version} loaded in a Worker in ${ms(m.loadMs)}. Growing…`;
       if (m.type === "step") steps.push(m.step);
     });
-    // exact fractions in BigInt, each kept in lowest terms
-    const gcd = (a, b) => { a = a < 0n ? -a : a; while (b) [a, b] = [b, a % b]; return a; };
-    const Q = (t) => { const [p, q = "1"] = String(t).split("/"); return [BigInt(p), BigInt(q)]; };
-    const low = ([p, q]) => { const g = gcd(p, q) || 1n; return [p / g, q / g]; };
-    // the network's outputs at x, exactly: each unit its bias plus its weights times what the column before holds
-    const forward = (layers, x) => {
-      let h = x.map((v) => [BigInt(v), 1n]);
-      for (const [W, b, act] of layers) {
-        h = W.map((row, i) => {
-          let z = Q(b[i]);
-          row.forEach((w, j) => { const [a, c] = Q(w), [u, v] = h[j]; z = low([z[0] * c * v + a * u * z[1], z[1] * c * v]); });
-          if (act === "relu" && z[0] < 0n) z = [0n, 1n];
-          if (act !== "relu" && act !== "linear") throw new Error(`the page runs relu and linear layers only, not ${act}`);
-          return z;
-        });
-      }
-      return h.map(([p, q]) => (q === 1n ? `${p}` : `${p}/${q}`)).join(" ");
-    };
-    const points = [];
-    for (let b = 0; b <= 15; b++) for (let a = 0; a <= 15; a++) points.push([a, b]);
-    const want = points.map((x) => forward(steps[0].layers, x));
+    const want = SQUARE.map((x) => exact(steps[0].layers, x));
     // the page's forward pass held to fastwsp's own outputs for the first network, at every point
     const agreed = want.filter((o, k) => o === steps[0].outputs[k]).length;
     el.dataset.forward = agreed;
-    const names = (s) => { const m = /^arch .*? layers (.+)$/m.exec(s.text); return m ? m[1].trim().split(/\s+/) : s.layers.map((_, k) => `L${k + 1}`); };
     const count = (s) => s.layers.reduce((n, [W, b]) => n + W.length * W[0].length + b.length, 0);
     for (const s of steps) {
-      s.names = names(s);
-      s.held = points.filter((x, k) => forward(s.layers, x) === want[k]).length;
+      s.names = layerNames(s);
+      s.held = SQUARE.filter((x, k) => exact(s.layers, x) === want[k]).length;
       s.counted = count(s) === Number(s.params);
     }
     let at = 0, places = [];
@@ -474,17 +484,7 @@ const RUNS = {
       row(body, [s.short, s.text.split("\n")[0].replace(/^arch /, ""), num(Number(s.params)), `${s.same ? "same" : "OTHER"}, ${s.held} of 256`, s.back ? "yes" : "no"]);
       if (slow && k < steps.length - 1) await new Promise((res) => setTimeout(res, 850));
     }
-    // a unit read by pointer: its weights in and its bias
-    readout(svg, read, (x, y) => {
-      if (x === null || el.classList.contains("running")) return "";
-      const near = places.reduce((b, p) => (Math.hypot(p.x - x, p.y - y) < Math.hypot(b.x - x, b.y - y) ? p : b), places[0]);
-      if (Math.hypot(near.x - x, near.y - y) > 14) return "";
-      const s = steps[at];
-      if (near.layer < 0) return `Input x${"₁₂₃₄"[near.unit] || near.unit + 1}.`;
-      const [W, bias, act] = s.layers[near.layer], next = s.layers[near.layer + 1];
-      const heard = next ? next[0].map((r) => r[near.unit]) : null;
-      return `${s.names[near.layer]}, unit ${near.unit + 1} (${act}): weights ${W[near.unit].join(", ")} and bias ${bias[near.unit]}${heard ? `; the next layer gives it ${heard.join(", ")}` : "; an output"}.`;
-    });
+    readUnits(svg, read, el, () => ({ s: steps[at], places }));
     const good = agreed === 256 ? steps.filter((s) => s.same && s.held === 256 && s.counted).length : 0, last = steps.at(-1);
     const top = Math.max(...steps.map((s) => Number(s.params)));
     el.dataset.steps = steps.length;
@@ -495,6 +495,68 @@ const RUNS = {
     read.textContent = read.dataset.rest;
     status.textContent = `Done: ${steps.length} networks, each checked at 256 points, in ${ms(end.t)}: ${split(end.spent, end.t)}.`;
     return good === steps.length && el.dataset.back === "true";
+  },
+
+  // The symmetries: the network moved three times by hand, then copied at random and brought to its canonical form, a
+  // step at a time on the map, what each step moved lit; the page runs every network over the 256 points of the square
+  // in exact fractions and counts for itself the weights that moved from the first network's
+  async sym(el) {
+    const svg = $(".gr-net", el), read = $(".live-read", el), status = $(".live-status", el), body = $("tbody", el), strip = $(".gr-steps", el);
+    const steps = [];
+    body.replaceChildren(); strip.replaceChildren(); read.textContent = ""; delete read.dataset.rest;
+    const end = await inWorker("sym", {}, (m) => {
+      if (m.type === "ready") status.textContent = `fastwsp ${m.version} loaded in a Worker in ${ms(m.loadMs)}. Moving…`;
+      if (m.type === "step") steps.push(m.step);
+    });
+    const want = SQUARE.map((x) => exact(steps[0].layers, x));
+    const agreed = want.filter((o, k) => o === steps[0].outputs[k]).length;
+    el.dataset.forward = agreed;
+    // the weights in the one order, layer by layer, W row by row and then b, each in lowest terms
+    const flat = (layers) => layers.flatMap(([W, b]) => [...W.flat(), ...b]).map((t) => lowest(Q(t)).join("/"));
+    const start = flat(steps[0].layers);
+    for (const s of steps) {
+      s.names = layerNames(s);
+      s.held = SQUARE.filter((x, k) => exact(s.layers, x) === want[k]).length;
+      const w = flat(s.layers);
+      s.counted = w.length === start.length ? w.filter((v, i) => v !== start[i]).length : -1;
+      s.moved = Number(s.moved);
+    }
+    // the copy is made from the start, so its step is lit against the start's network
+    const before = (k) => (steps[k].kind === "copy" ? steps[0] : k ? steps[k - 1] : null);
+    let at = 0, places = [];
+    const show = (k) => {
+      at = k;
+      const s = steps[k], p = before(k);
+      places = netmap(svg, { layers: s.layers, names: s.names, prev: p && p.layers, prevNames: p ? p.names : [] });
+      for (const [i, b] of [...strip.children].entries()) b.setAttribute("aria-pressed", String(i === k));
+    };
+    const say = (s) => `${s.does}: ${s.moved} of its ${s.weights} weights other than the start's, ${s.same ? "the same outputs" : "OTHER OUTPUTS"} at every point of the square by fastwsp, and at ${s.held} of 256 by this page; ${s.canon ? "the start's canonical form" : "ANOTHER canonical form"}${s.back ? ", and the start itself, weight for weight" : ""}.`;
+    const slow = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    for (const [k, s] of steps.entries()) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = `gr-step gr-${s.kind}`;
+      b.innerHTML = `<span class="gr-k"></span><b></b>`;
+      b.firstChild.textContent = s.short; b.lastChild.textContent = `${s.moved} of ${s.weights}`;
+      b.addEventListener("click", () => { show(k); read.textContent = say(s); });
+      b.addEventListener("pointerenter", () => { show(k); read.textContent = say(s); });
+      strip.append(b);
+      show(k);
+      status.textContent = `${s.does}…`;
+      row(body, [s.short, `${s.moved} of ${s.weights}${s.counted === s.moved ? "" : `, the page counts ${s.counted}`}`, `${s.same ? "same" : "OTHER"}, ${s.held} of 256`, s.canon ? "the start's" : "OTHER"]);
+      if (slow && k < steps.length - 1) await new Promise((res) => setTimeout(res, 850));
+    }
+    readUnits(svg, read, el, () => ({ s: steps[at], places }));
+    const good = agreed === 256 ? steps.filter((s) => s.same && s.held === 256 && s.canon && s.counted === s.moved).length : 0;
+    const last = steps.at(-1), copy = steps.find((s) => s.kind === "copy"), byHand = steps.filter((s) => s.kind === "move").at(-1);
+    const form = last.text === steps[0].form;
+    el.dataset.steps = steps.length;
+    el.dataset.same = good;
+    el.dataset.moved = JSON.stringify(steps.map((s) => s.moved));
+    el.dataset.form = String(form);
+    read.dataset.rest = `Three moves by hand left ${byHand.moved} of the ${byHand.weights} weights other than the start's, and the copy made at random ${copy.moved}. ${good === steps.length ? `At every one of the ${steps.length} steps the network gives the start's outputs at all 256 points of the square, as fastwsp says and as this page's own exact forward pass counts, a pass that gives fastwsp's outputs for the start at every point, and it has the start's canonical form; the weights that moved are the ones this page counts` : `At ${steps.length - good} of the ${steps.length} steps a check FAILED`}. ${form ? "The copy's canonical form is the start's, to the character: one network stands for every network its symmetries reach." : "The copy's canonical form is NOT the start's."}`;
+    read.textContent = read.dataset.rest;
+    status.textContent = `Done: ${steps.length} networks, each checked at 256 points, in ${ms(end.t)}: ${split(end.spent, end.t)}.`;
+    return good === steps.length && form;
   },
 };
 
@@ -521,7 +583,7 @@ if (sec) {
   // TextTiling's own text, and its cutoff switched after a run without running again
   for (const b of sec.querySelectorAll(".tl-go")) b.addEventListener("click", () => go("tiling", b, { own: true }));
   for (const f of sec.querySelectorAll(".tl-cut")) f.addEventListener("change", () => f.closest(".live-run")._tl?.recut());
-  document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8", "lp", "perm", "tiling", "bounds", "grow"]) await go(name); e.target.focus(); });
+  document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8", "lp", "perm", "tiling", "bounds", "grow", "sym"]) await go(name); e.target.focus(); });
   // a run set to start by itself (the home page's) starts the first time half of its chart is in view, unless it has run
   const auto = new IntersectionObserver((seen) => {
     for (const e of seen) if (e.isIntersecting) {

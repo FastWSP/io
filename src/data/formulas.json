@@ -1060,6 +1060,240 @@
       "says": [
         "Every count is exact; `right + wrong + asked + nothing` is the number of items."
       ]
+    },
+    "BOUND-LINEAR-RELAXATION": {
+      "math": [
+        {
+          "tex": "\\alpha z \\;\\le\\; \\operatorname{relu}(z) \\;\\le\\; \\frac{u}{u - l}\\,(z - l), \\qquad l < 0 < u",
+          "is": "an unstable relu, one whose bounds straddle 0, lies under its chord and over a line through 0"
+        },
+        {
+          "tex": "\\alpha = 1 \\ \\text{when } u > -l, \\qquad \\alpha = 0 \\ \\text{otherwise}",
+          "is": "the lower line: z itself when the box reaches further above 0 than below, else 0, a tie going to 0"
+        },
+        {
+          "tex": "[\\,l, u\\,]_{\\mathrm{linear}} \\subseteq [\\,l, u\\,]_{\\mathrm{interval}}",
+          "is": "each layer's lines are substituted back to the input, then met with the interval step, so never looser"
+        }
+      ],
+      "says": [
+        "The bounds of each output on the box by linear relaxation: the last layer's pre-activation bounds from [`linear_layers`], through its activation. Inside [`interval`]'s, and as sound."
+      ]
+    },
+    "BOUND-BRANCH-AND-BOUND": {
+      "math": [
+        {
+          "tex": "\\max_{x \\in B}\\; g \\cdot y(x) + g_0",
+          "is": "the objective, its exact maximum over the box, the boundary included"
+        },
+        {
+          "tex": "\\max_{x \\in N} z_i(x) \\le 0 \\;\\Rightarrow\\; \\operatorname{relu}(z_i) = 0",
+          "is": "a unit fixed inactive on the node, shown by an exact linear program"
+        },
+        {
+          "tex": "\\min_{x \\in N} z_i(x) \\ge 0 \\;\\Rightarrow\\; \\operatorname{relu}(z_i) = z_i",
+          "is": "a unit fixed active"
+        },
+        {
+          "tex": "N = \\bigl(N \\cap \\{z_i \\le 0\\}\\bigr) \\cup \\bigl(N \\cap \\{z_i \\ge 0\\}\\bigr)",
+          "is": "otherwise the node splits in two, and each side holds a point where the unit reaches its maximum or its minimum, so no leaf is empty"
+        }
+      ],
+      "says": [
+        "Every relu unit is decided in order: fixed inactive when its pre-activation's maximum over the node is at most 0, fixed active when its minimum is at least 0, both shown by an exact linear program, and split otherwise. A leaf is linear, and its maximum is an exact linear program.",
+        "Refused past `cap` leaves, never answered in part"
+      ]
+    },
+    "DATA-NAIVE-BAYES": {
+      "math": [
+        {
+          "tex": "S_c = \\log_2 \\frac{D_c}{D} + \\sum_t N_t \\log_2 \\frac{1 + N_{ct}}{\\lvert V\\rvert + N_c}",
+          "is": "a document's score for class c: its prior, and each term it holds, counted once more than seen, as many times as it holds it; each logarithm kept to f binary places, never above the real one and at most 2 in the last place below"
+        },
+        {
+          "tex": "W_{ct} = \\log_2 \\frac{1 + N_{ct}}{\\lvert V\\rvert + N_c}, \\qquad b_c = \\log_2 \\frac{D_c}{D}",
+          "is": "the same scores as a one-layer network, read at the document's count of each term"
+        }
+      ],
+      "says": [
+        "labelled documents are added one at a time, and two folds of the same vocabulary and classes merge into the fold of all their documents, so any order of the same documents gives the same fold.",
+        "[`NaiveBayesFold::scores`] scores a document for every class at `2^f`, and [`NaiveBayesFold::network`] compiles the same scores into a one-layer network, read by `ground::net::decide`."
+      ]
+    },
+    "DATA-SPLIT": {
+      "math": [
+        {
+          "tex": "\\pi_t \\leftrightarrow \\pi_{\\operatorname{below}(t + 1)}, \\qquad t = n - 1, \\dots, 1",
+          "is": "a class's n inputs shuffled by Fisher–Yates from the top, on the one stream data.split"
+        },
+        {
+          "tex": "\\lvert A\\rvert = \\lfloor n/2 \\rfloor, \\qquad \\lvert S\\rvert = \\lfloor n/4 \\rfloor",
+          "is": "then cut in three: the first half of the inputs to aim A, the next quarter to select S"
+        },
+        {
+          "tex": "\\lvert R\\rvert = n - \\lvert A\\rvert - \\lvert S\\rvert",
+          "is": "and the rest to report R, each input with all its points, so no input plays two roles"
+        },
+        {
+          "tex": "N < 4m \\;\\Rightarrow\\; \\text{no split}",
+          "is": "a table of fewer than four times the minimum plays every role whole"
+        }
+      ],
+      "says": [
+        "A table of fewer than `4 · minimum` points is not split: the whole table plays every role.",
+        "for `top = n − 1` down to `1`, exchange place `top` with place `below(top + 1)`, all classes drawing from the one stream `data.split`. The first `⌊n/2⌋` inputs go to aim, the next `⌊n/4⌋` to select, the rest to report, each with all its points."
+      ]
+    },
+    "TABLE-EXHAUSTIVE": {
+      "math": [
+        {
+          "tex": "D = V_1 \\times V_2 \\times \\cdots \\times V_n",
+          "is": "a domain: a finite list of values for each input, and every combination of them, the first input changing slowest"
+        },
+        {
+          "tex": "\\lvert D\\rvert = \\prod_{i=1}^{n} \\lvert V_i\\rvert",
+          "is": "the rows of the table, each point with its exact outputs"
+        }
+      ],
+      "says": [
+        "Its points are every combination, in lexicographic order: the first input changes slowest, as in Python's `itertools.product`. Every point is evaluated exactly, so a table has no sampling error (NB §4.1)."
+      ]
+    },
+    "TABLE-SAME-FUNCTION": {
+      "math": [
+        {
+          "tex": "f(x) = g(x), \\quad \\forall x \\in D",
+          "is": "the two networks are equal on the domain D when they agree at every point of it, decided in exact arithmetic"
+        },
+        {
+          "tex": "m_f \\neq m_g \\;\\Rightarrow\\; f \\neq g",
+          "is": "networks with different numbers of outputs are never the same function"
+        }
+      ],
+      "says": [
+        "True when the two networks give exactly the same outputs at every point of the domain (NB P3, §14.3). Networks with different numbers of outputs are different functions.",
+        "This decides equality on the domain only, and exactly. It says nothing about points outside it."
+      ]
+    },
+    "STAT-PREREGISTERED": {
+      "math": [
+        {
+          "tex": "\\bar r \\ge f, \\qquad \\bar r \\ge \\bar r_{\\mathrm{placebo}} + m",
+          "is": "P2 partial: the mean recovery meets the floor (1/2) and beats the placebo's by the margin (1/4)"
+        },
+        {
+          "tex": "\\bar d > 0, \\qquad \\bar d^{\\,2} > k^2\\, V",
+          "is": "and it beats random search by k standard errors (2), d the paired difference run by run, with no square root taken"
+        },
+        {
+          "tex": "n_{\\mathrm{right}} > E = \\sum_r p_r",
+          "is": "P6 partial: more repeats kept right than the random pick's chances add up to; equality is not above"
+        }
+      ],
+      "says": [
+        "P2 succeeds when every repeat recovers fully; otherwise it is `partial` when the mean recovery meets `floor`, exceeds the placebo's by `over-placebo`, and is [`above`] random search by `over-search` standard errors, run by run",
+        "P6 succeeds when the one kept is right in every repeat; otherwise it is `partial` when the repeats kept right are above `E`, the sum of the random pick's chances (equality is not above)"
+      ]
+    },
+    "STAT-SELECTIVE": {
+      "math": [
+        {
+          "tex": "n = \\text{right} + \\text{wrong} + \\text{asked}",
+          "is": "every item answered right, answered wrong, or asked"
+        },
+        {
+          "tex": "\\text{coverage} = \\frac{\\text{right} + \\text{wrong}}{n}",
+          "is": "the share of the items answered, exactly"
+        },
+        {
+          "tex": "\\text{risk} = \\frac{\\text{wrong}}{\\text{right} + \\text{wrong}}",
+          "is": "the share of the answers that are wrong, exactly; no risk at all when nothing was answered"
+        },
+        {
+          "tex": "\\text{right} \\succ \\text{asked} \\succ \\text{wrong}",
+          "is": "two classifiers on the same items: one wins an item where its outcome is the better"
+        }
+      ],
+      "says": [
+        "What a classifier that may abstain did on a set of items: each answer right or wrong, or asked when it abstained. `right + wrong + asked` is the number of items.",
+        "`a` wins an item when its outcome is better than `b`'s, right being better than asked and asked better than wrong, and loses it when worse."
+      ]
+    },
+    "BUILD-TRUTH-TABLE": {
+      "math": [
+        {
+          "tex": "k = \\sum_{i=0}^{n-1} x_i\\, 2^{\\,n-1-i}, \\qquad x \\in \\{0, 1\\}^n",
+          "is": "the table's entries in product order, the first input the most significant bit"
+        },
+        {
+          "tex": "(x_0 \\ge 1) \\wedge (x_1 < 1) \\wedge (x_2 \\ge 1)",
+          "is": "the rule of entry 101 of a three-input table: one rule for each entry that is not the default, the AND of its bits"
+        },
+        {
+          "tex": "\\lambda = n, \\qquad r = \\bigl\\lvert \\{\\, k : t_k \\neq \\text{default} \\,\\} \\bigr\\rvert",
+          "is": "so every rule reads all n inputs, and there are as many rules as entries that are not the default"
+        }
+      ],
+      "says": [
+        "`table` gives an action for each of the `2^n` inputs in `{0, 1}^n`, in product order, `x_0` the most significant bit.",
+        "each the AND of its bits in input order: `x_i >= 1` where the bit is 1 and `x_i < 1` where it is 0. So `λ = n`, and `r` is the number of entries that are not the default.",
+        "Its size grows as `2^n`, so `n` is capped (16 by default)."
+      ]
+    },
+    "ARM-MAJORITY": {
+      "math": [
+        {
+          "tex": "\\hat c = \\min\\, \\{\\, c : N_c = \\max_k N_k \\,\\}",
+          "is": "the aim part's commonest class, N_c its points of class c, the lowest on a tie"
+        },
+        {
+          "tex": "W = 0, \\qquad b_{\\hat c} = 1, \\qquad b_c = 0 \\ \\ (c \\neq \\hat c)",
+          "is": "every weight 0 but that class's output bias, so it answers that class everywhere"
+        }
+      ],
+      "says": [
+        "The majority floor: the network of the start's shape whose weights are all zero but the output bias of the aim part's commonest class, which is 1. It answers that class everywhere and costs no call."
+      ]
+    },
+    "FAULT-VARAM": {
+      "math": [
+        {
+          "tex": "(W_1, b_1)_i \\leftarrow 20\\,(W_1, b_1)_i",
+          "is": "hot unit, a visible fault: one first-layer unit's row and bias times 20"
+        },
+        {
+          "tex": "(b_L)_j \\leftarrow (b_L)_j + 3",
+          "is": "output bias, visible: 3 added to one output's bias"
+        },
+        {
+          "tex": "\\operatorname{row}_j(W_L, b_L) \\leftrightarrow \\operatorname{row}_k(W_L, b_L)",
+          "is": "swapped outputs, invisible: two rows of the last layer exchanged, weights and bias"
+        },
+        {
+          "tex": "\\operatorname{col}_p(W_1) \\leftrightarrow \\operatorname{col}_q(W_1)",
+          "is": "mirrored inputs, invisible: two columns of the first layer exchanged"
+        }
+      ],
+      "says": [
+        "one first-layer unit's weights and bias multiplied by [`HOT`] = 20",
+        "Planting a fault is exact and renames nothing; exchanging the same two rows or columns again restores the network."
+      ]
+    },
+    "NET-VALUE": {
+      "math": [
+        {
+          "tex": "\\operatorname{shape}(W_\\ell) = n_\\ell \\times n_{\\ell-1}, \\qquad \\operatorname{shape}(b_\\ell) = n_\\ell",
+          "is": "one row per unit, one column per input, so each layer's shape chains to the one before"
+        },
+        {
+          "tex": "\\theta = (W_1, b_1, W_2, b_2, \\dots, W_L, b_L)",
+          "is": "the one order its weights are always listed in: layer by layer, W row by row, then b"
+        }
+      ],
+      "says": [
+        "A network is a chain of fully connected layers. Layer ℓ has a weight matrix `W` with one row per unit and one column per input, a bias `b`, and an activation, so it computes `act(W h + b)` (NB §1.1). Its weights are always listed in one order: layer by layer, `W` row by row, then `b`.",
+        "Where one weight lives: a layer's name, and a place in its `W` or its `b`. A name and a row survive growth, where a position in one flat list would shift (NB §2.4)."
+      ]
     }
   }
 }

@@ -406,14 +406,14 @@ test('the home page reads a text of any size a megabyte at a time, in flat memor
 	expect(errors).toEqual([]);
 });
 
-test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line, every int8 similarity within its bound, every linear program certified, every permutation dealt, a text cut where its subject changes, a network bounded three ways, a network grown and shrunk back', async ({ page }) => {
+test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line, every int8 similarity within its bound, every linear program certified, every permutation dealt, a text cut where its subject changes, a network bounded three ways, a network grown and shrunk back, a network moved by its symmetries', async ({ page }) => {
 	test.setTimeout(240000);
 	const errors = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.goto('/notebook/');
 	await page.click('#live-all');
-	await page.waitForFunction(() => ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling', 'bounds', 'grow'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
-	for (const n of ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling', 'bounds', 'grow']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
+	await page.waitForFunction(() => ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling', 'bounds', 'grow', 'sym'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
+	for (const n of ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling', 'bounds', 'grow', 'sym']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
 	// five kinds of weight, each timed three ways over 1,000 points three times, every scaled sum the exact one
 	await expect(page.locator('#run-forward tbody tr')).toHaveCount(5);
 	await expect(page.locator('#run-forward tbody td:last-child')).toHaveText(Array(5).fill('equal'));
@@ -505,6 +505,62 @@ test('the notebook measures fastwsp live in Workers: every scaled sum exact, a m
 	await expect(page.locator('#run-grow')).toHaveAttribute('data-forward', '256');
 	await expect(page.locator('#run-grow .gr-step')).toHaveCount(GR.params.length);
 	await expect(page.locator('#run-grow tbody td:nth-child(4)')).toHaveText(Array(GR.params.length).fill('same, 256 of 256'));
+	// the network moved by its symmetries: every step's weights moved as the npm package counts them here in Node, the
+	// same outputs and canonical form at every step, the copy's canonical form the start's to the character
+	const SY = await symmetric();
+	expect(SY.same && SY.canon && SY.form).toBe(true);
+	await expect(page.locator('#run-sym')).toHaveAttribute('data-moved', JSON.stringify(SY.moved));
+	await expect(page.locator('#run-sym')).toHaveAttribute('data-same', String(SY.moved.length));
+	await expect(page.locator('#run-sym')).toHaveAttribute('data-form', 'true');
+	await expect(page.locator('#run-sym')).toHaveAttribute('data-forward', '256');
+	await expect(page.locator('#run-sym tbody td:nth-child(3)')).toHaveText(Array(SY.moved.length).fill('same, 256 of 256'));
+	await expect(page.locator('#run-sym tbody td:nth-child(4)')).toHaveText(Array(SY.moved.length).fill('the start\'s'));
+	expect(errors).toEqual([]);
+});
+
+// D6's network moved by its symmetries as the npm package does it here in Node: the weights each step leaves other than
+// the start's, and whether every step keeps the function and the canonical form
+async function symmetric() {
+	const { make, law } = await import('@fastwsp/fastwsp');
+	const n0 = make.data.fromRule('D6', 7).reference, form = law.sym.canonical(n0), u = n0.layers()[0][0].length;
+	const domain = [0, 1].map(() => Array.from({ length: 16 }, (_, i) => i));
+	const steps = [(n) => n, (n) => law.sym.permute(n, 'L1', Array.from({ length: u }, (_, i) => u - 1 - i)), (n) => law.sym.rescale(n, 'L1', 1, 3),
+		(n) => law.sym.rescale(n, 'L2', 0, '1/2'), () => law.sym.symmetricCopy(n0, 20261220), (n) => law.sym.canonical(n)];
+	let n = n0, same = true, canon = true;
+	const moved = steps.map((f) => {
+		n = f(n);
+		same &&= law.table.sameFunction(n0, n, domain);
+		canon &&= law.sym.canonical(n).equals(form);
+		return Number(law.count.editSize(n0, n));
+	});
+	return { moved, same, canon, form: String(n) === String(form) };
+}
+
+// the symmetries on an algorithm's page: a step pointed at shows its network, what it moved lit and ringed, a unit read
+test('an algorithm\'s page moves a network by its symmetries, each step shown by pointer, what it moved lit, a unit read', async ({ page }) => {
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto('/algorithms/sym-copy/');
+	await page.locator('#run-sym .live-go').click();
+	await expect(page.locator('#run-sym')).toHaveAttribute('data-done', 'ok', { timeout: 60000 });
+	const SY = await symmetric();
+	await expect(page.locator('#run-sym .gr-step')).toHaveCount(SY.moved.length);
+	await expect(page.locator('#run-sym .gr-step b').first()).toHaveText(/^0 of \d+$/);
+	// the reordering: L1's six units in the reverse order, so their biases move, and none of the units is new
+	await page.locator('#run-sym .gr-step').nth(1).hover();
+	await expect(page.locator('#run-sym .gr-step').nth(1)).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('#run-sym .gr-net circle.gr-fresh')).toHaveCount(0);
+	await expect(page.locator('#run-sym .gr-net circle.gr-shifted')).toHaveCount(6);
+	await expect(page.locator('#run-sym .live-read')).toContainText(`L1's 6 units put in the reverse order: ${SY.moved[1]} of its`);
+	// the scaling by 3: one unit's bias moved, and the weights in and out of it lit
+	await page.locator('#run-sym .gr-step').nth(2).hover();
+	await expect(page.locator('#run-sym .gr-net circle.gr-shifted')).toHaveCount(1);
+	expect(await page.locator('#run-sym .gr-net path.gr-glow').count()).toBeGreaterThan(0);
+	// a unit read by pointer: that unit, the second of L1, its bias three times what it was
+	const dot = page.locator('#run-sym .gr-net circle.gr-shifted'), b = await dot.boundingBox();
+	await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+	await expect(page.locator('#run-sym .live-read')).toContainText('L1, unit 2 (relu): weights');
+	await expect(page.locator('#run-sym .live-read')).toContainText('the next layer gives it -1/3');
 	expect(errors).toEqual([]);
 });
 

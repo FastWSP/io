@@ -12,7 +12,7 @@
 //   { type: "setup", … } then { type: "bins", … }       the permutation test's run: its data, then its histogram so far
 //   { type: "row", row: { words, at, tokens, scores, cuts, … } }  TextTiling's run: the text's tokens and every gap and cut
 //   { type: "map", … } then { type: "step", step }       the bounds' run: the network's decisions, then each box's bounds
-//   { type: "step", step }                                the grow-and-shrink run: each step's network and what it keeps
+//   { type: "step", step }                                the grow-and-shrink run and the symmetry run: each network
 //   { type: "done", t, memory, peak, items, opfs, spent }
 //   { type: "error", message }
 import * as fw from "@fastwsp/fastwsp";
@@ -340,6 +340,51 @@ const RUNS = {
       postMessage({ type: "step", step });
     }
     if (net !== first) net.free();
+    first.free();
+  },
+
+  // The symmetry run: the network compiled for table D6 moved by its symmetries, three moves by hand and then a copy
+  // made at random, and the copy brought to its canonical form. Each move keeps what a relu network computes: a layer's
+  // units put in another order, or a unit's weights and bias scaled by c > 0 and the next layer's weights from it by
+  // 1/c. At each step the network, how many weights moved from the first one's, whether it gives the first one's outputs
+  // at every point of the 16 by 16 square, and whether its canonical form is the first one's.
+  sym() {
+    const { make, law, ground } = fw;
+    const first = core(() => make.data.fromRule("D6", 7).reference);
+    const domain = [0, 1].map(() => Array.from({ length: 16 }, (_, i) => i));
+    const form = core(() => law.sym.canonical(first));
+    const units = first.layers()[0][0].length;
+    const STEPS = [
+      ["start", "the start", "The network compiled from rule table D6", (n) => n],
+      ["move", "reordered", `L1's ${units} units put in the reverse order`, (n) => law.sym.permute(n, "L1", Array.from({ length: units }, (_, i) => units - 1 - i))],
+      ["move", "× 3", "L1's second unit scaled by 3, and L2's weight from it by 1/3", (n) => law.sym.rescale(n, "L1", 1, 3)],
+      ["move", "× 1/2", "L2's unit scaled by 1/2, and L3's weights from it doubled", (n) => law.sym.rescale(n, "L2", 0, "1/2")],
+      ["copy", "a copy", "A symmetric copy of the start, made at random on seed 20261220: each hidden layer's units reordered and each scaled", () => law.sym.symmetricCopy(first, 20261220)],
+      ["canon", "its form", "The copy's canonical form", (n) => law.sym.canonical(n)],
+    ];
+    let net = first;
+    for (const [kind, short, does, change] of STEPS) {
+      const t0 = performance.now();
+      const next = core(() => change(net));
+      const same = core(() => law.table.sameFunction(first, next, domain));
+      const moved = core(() => law.count.editSize(first, next));
+      const formed = core(() => law.sym.canonical(next));
+      const canon = core(() => formed.equals(form));
+      formed.free();
+      const back = core(() => next.equals(first));
+      const step = { kind, short, does, layers: next.layers(), text: String(next), weights: core(() => next.weights().length), moved, same, canon, back, us: (performance.now() - t0) * 1000 };
+      // the first network's own outputs at the square's points, for the page to hold its forward pass to, and the form
+      if (kind === "start") {
+        step.outputs = core(() => { const o = []; for (const b of domain[1]) for (const a of domain[0]) o.push(ground.net.forward(first, [a, b]).join(" ")); return o; });
+        step.form = String(form);
+      }
+      if (net !== first && net !== next) net.free();
+      net = next;
+      items++; sample();
+      postMessage({ type: "step", step });
+    }
+    if (net !== first) net.free();
+    form.free();
     first.free();
   },
 };

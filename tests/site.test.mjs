@@ -766,6 +766,19 @@ test("no page carries a control character", () => {
   }
 });
 
+// a tab is no control character to HTML, but inside a formula it is one: \theta written through a string that read \t
+// as a tab once set "heta"
+test("no formula's TeX holds a tab or a line's end", () => {
+  let n = 0;
+  for (const u of pages) {
+    for (const [, t] of html[u].matchAll(/<annotation encoding="application\/x-tex">([^<]*)<\/annotation>/g)) {
+      n++;
+      assert.doesNotMatch(t, /[\t\n\r\f\v]/, `${u}: the formula ${JSON.stringify(t.slice(0, 80))} holds a tab or a line's end`);
+    }
+  }
+  assert.ok(n > 100, `only ${n} formulas were read`);
+});
+
 // each a fault a page once showed: a browser sets MathML by its own rules, which are not TeX's
 test("a formula is spaced as TeX spaces it: signs, the names of functions, a list's dots, max before its bracket", () => {
   const body = (t) => tex(t).replace(/<annotation[\s\S]*$/, "");

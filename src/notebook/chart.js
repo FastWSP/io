@@ -261,7 +261,7 @@ export function funnel(svg, steps, { top, at = null, kinds }) {
 // a network drawn: a column for its inputs and one for each layer, named above and its activation below, a unit a dot
 // and a weight a line from the unit it reads, its sign its colour and its size its width. A weight of 0 is not drawn,
 // but for a unit nobody listens to, whose zeros are dashed. What differs from `prev` (a unit or a layer it lacks, a
-// weight it holds otherwise) is lit. Returns each unit's place, for the pointer.
+// weight it holds otherwise) is lit, and a unit whose bias moved is ringed. Returns each unit's place, for the pointer.
 export function netmap(svg, { layers, names, prev = null, prevNames = [] }) {
   const W = Math.round(Math.max(280, svg.getBoundingClientRect().width || svg.parentElement.clientWidth)), H = 272, L = 26, R = 26, T = 24, B = 26;
   const cols = [layers[0][0][0].length, ...layers.map((l) => l[0].length)], most = Math.max(...cols);
@@ -294,7 +294,8 @@ export function netmap(svg, { layers, names, prev = null, prevNames = [] }) {
     const old = k && prev ? before[names[k - 1]] : null;
     for (let i = 0; i < n; i++) {
       const fresh = k > 0 && prev && (!old || i >= old[0].length);
-      dots.append(node("circle", { cx: X(k), cy: Y(k, i), r: 6, class: k === 0 ? "gr-in" : fresh ? "gr-unit gr-fresh" : "gr-unit" }));
+      const shifted = !fresh && k > 0 && prev && old[1][i] !== layers[k - 1][1][i];
+      dots.append(node("circle", { cx: X(k), cy: Y(k, i), r: 6, class: k === 0 ? "gr-in" : fresh ? "gr-unit gr-fresh" : shifted ? "gr-unit gr-shifted" : "gr-unit" }));
       at.push({ x: X(k), y: Y(k, i), layer: k - 1, unit: i });
     }
   });
