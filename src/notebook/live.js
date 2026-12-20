@@ -112,6 +112,30 @@ const RUNS = {
     status.textContent = `Done: ${SIZES.length} tables, each in a Worker of its own, each Worker closed after it.`;
     return true;
   },
+
+  async int8(el) {
+    const svg = $(".live-svg", el), read = $(".live-read", el), status = $(".live-status", el), body = $("tbody", el);
+    const rows = [];
+    let hits = [];
+    const draw = () => { hits = bars(svg, rows.map((r) => ({ name: `${num(r.dim)} dimensions`, note: r.within === r.pairs ? `error ÷ bound · all ${r.pairs} within` : `error ÷ bound · ${r.pairs - r.within} past it`, bars: [{ label: "largest", value: r.worst }, { label: "mean", value: r.mean }] })), { digits: 3 }); };
+    readout(svg, read, (x, y) => (y === null ? "" : hits.find((h) => y >= h.y0 && y < h.y1)?.say));
+    body.replaceChildren();
+    const end = await inWorker("int8", {}, (m) => {
+      if (m.type === "ready") status.textContent = `fastwsp ${m.version} loaded in a Worker in ${ms(m.loadMs)}. Comparing…`;
+      if (m.type === "sample") status.textContent = `${num(m.items)} pairs compared…`;
+      if (m.type === "row") {
+        const r = m.row;
+        rows.push(r); draw();
+        row(body, [num(r.dim), num(r.pairs), r.within === r.pairs ? "all" : `${r.within}`, r.worst.toFixed(3), r.mean.toFixed(4), `${r.us.toFixed(1)} µs`]);
+      }
+    });
+    const all = rows.every((r) => r.within === r.pairs), n = rows.reduce((a, r) => a + r.pairs, 0);
+    read.dataset.rest = `${all ? `All ${num(n)} pairs` : "Not every pair"} lay within the bound, checked in whole numbers. The bound is the worst case: the error came to at most ${Math.max(...rows.map((r) => r.worst)).toFixed(2)} of it, and less as the vectors grow, since rounding errors of both signs cancel.`;
+    read.textContent = read.dataset.rest;
+    el.dataset.within = all;
+    status.textContent = `Done in ${ms(end.t)}: ${split(end.spent, end.t)}.`;
+    return all;
+  },
 };
 
 const sec = document.getElementById("live");
@@ -133,7 +157,7 @@ if (sec) {
     }
   };
   for (const b of sec.querySelectorAll(".live-go")) b.addEventListener("click", () => go(b.dataset.run, b));
-  document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables"]) await go(name); e.target.focus(); });
+  document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8"]) await go(name); e.target.focus(); });
   // the charts' empty frames, sized to their places, until a run fills them
   for (const svg of sec.querySelectorAll(".live-line")) line(svg, [], { xName: svg.dataset.x, yName: svg.dataset.y, xMax: +svg.dataset.xmax });
 }

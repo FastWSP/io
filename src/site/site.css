@@ -275,7 +275,9 @@ a.st:hover { border-color: var(--accent); color: var(--accent); }
 /* how a run's algorithms stack (tools/site.mjs stackMap): filled, those it calls; outlined, what they rest on */
 .stack-map { margin: 4px 0 16px; max-width: 880px; }
 .sm-scroll { overflow-x: auto; overflow-y: hidden; }
-.sm-svg { display: block; max-width: 100%; height: auto; min-width: 520px; }
+.sm-svg { display: block; max-width: 100%; height: auto; }
+/* a wide map is set smaller to fit, down to a size still read, then scrolls */
+.sm-svg.wide { min-width: 520px; }
 .sm-node rect { fill: var(--card); stroke: var(--rule2); stroke-width: 1; }
 .sm-node text { fill: var(--fg); font: 600 11px var(--mono); }
 .sm-node.called rect { fill: var(--accent); stroke: var(--accent); }

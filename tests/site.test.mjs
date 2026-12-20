@@ -476,7 +476,7 @@ test("how the algorithms stack is the library's: each level is the one its index
     assert.equal((map.match(/class="sm-edge"/g) || []).length, tree.length, `${where}: the map's lines are not the tree's edges`);
   };
   const runs = [...html["/notebook/"].matchAll(/<p class="live-uses">It calls ([\s\S]*?)<\/p>\s*(<figure class="stack-map">[\s\S]*?<\/figure>)/g)];
-  assert.equal(runs.length, 3, "a notebook run has no map of how it stacks under what it calls");
+  assert.equal(runs.length, (html["/notebook/"].match(/<div class="live-run" id="run-/g) || []).length, "a notebook run has no map of how it stacks under what it calls");
   for (const [, uses, map] of runs) check(map, [...uses.matchAll(/href="\/algorithms\/([a-z0-9-]+)\/#stack"/g)].map((m) => m[1].toUpperCase()), "the notebook");
   const homeMaps = maps(html["/"]);
   assert.equal(homeMaps.length, 1, "the home page's tool has no map of how it stacks");
@@ -484,7 +484,7 @@ test("how the algorithms stack is the library's: each level is the one its index
   assert.doesNotMatch(html["/"] + html["/notebook/"], /<!--stack:/, "a stack marker is left");
   // each live run's law is set as maths above it, every part typeset: no marker left, no TeX command left as text
   const laws = [...html["/notebook/"].matchAll(/<div class="tex live-tex">([\s\S]*?)<\/div>/g)].map((m) => m[1]);
-  assert.equal(laws.length, 3, "the notebook's three live runs do not each set their law");
+  assert.equal(laws.length, (html["/notebook/"].match(/<div class="live-run" id="run-/g) || []).length, "a notebook live run does not set its law");
   assert.doesNotMatch(html["/notebook/"], /<!--tex:/, "a tex marker is left in the notebook");
   for (const law of laws) {
     assert.ok((law.match(/<span class="live-part"><math display="block">/g) || []).length >= 1, "a law with no part set as maths");

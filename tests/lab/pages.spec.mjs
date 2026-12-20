@@ -214,14 +214,14 @@ test('the home page reads a text of any size a megabyte at a time, in flat memor
 	expect(errors).toEqual([]);
 });
 
-test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line', async ({ page }) => {
+test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line, every int8 similarity within its bound', async ({ page }) => {
 	test.setTimeout(240000);
 	const errors = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.goto('/notebook/');
 	await page.click('#live-all');
-	await page.waitForFunction(() => ['forward', 'stream', 'tables'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
-	for (const n of ['forward', 'stream', 'tables']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
+	await page.waitForFunction(() => ['forward', 'stream', 'tables', 'int8'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
+	for (const n of ['forward', 'stream', 'tables', 'int8']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
 	// five kinds of weight, each timed three ways over 1,000 points three times, every scaled sum the exact one
 	await expect(page.locator('#run-forward tbody tr')).toHaveCount(5);
 	await expect(page.locator('#run-forward tbody td:last-child')).toHaveText(Array(5).fill('equal'));
@@ -238,5 +238,11 @@ test('the notebook measures fastwsp live in Workers: every scaled sum exact, a m
 	await expect(page.locator('#run-tables tbody tr th').last()).toHaveText('4,096');
 	const kib = +(await page.locator('#run-tables .live-read').textContent()).match(/about ([\d.]+) KiB/)[1];
 	expect(kib).toBeGreaterThan(0.5); expect(kib).toBeLessThan(2);
+	// a thousand pairs of int8 vectors, 16 to 4,096 dimensions: every true dot product within the bound fastwsp gives
+	await expect(page.locator('#run-int8 tbody tr')).toHaveCount(5);
+	await expect(page.locator('#run-int8 tbody tr td:nth-child(3)')).toHaveText(Array(5).fill('all'));
+	await expect(page.locator('#run-int8')).toHaveAttribute('data-within', 'true');
+	await expect(page.locator('#run-int8 .live-bars path.ch-bar')).toHaveCount(10);
+	await expect(page.locator('#run-int8 .live-read')).toContainText('All 1,000 pairs lay within the bound');
 	expect(errors).toEqual([]);
 });

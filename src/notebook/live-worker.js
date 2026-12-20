@@ -141,6 +141,40 @@ const RUNS = {
     sample(true);
     postMessage({ type: "row", row: { n: points.length, ms, memory: memory(), grew: memory() - before } });
   },
+
+  // Int8 vectors (VEC-INT8): pairs of vectors of whole thousandths over 2^10, so each value and the true dot product are
+  // exact; each pair's similarity and bound come from fastwsp as exact text, and the true dot product lies within the
+  // bound, checked in whole numbers, never in floats. A row a dimension: how far from the bound the error came.
+  int8({ dims = [16, 64, 256, 1024, 4096], pairs = 200, seed = 2026 }) {
+    let s = seed >>> 0 || 1;
+    const draw = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return (s % 2001) - 1000; };
+    const ratio = (t) => { const [n, d = "1"] = String(t).split("/"); return [BigInt(n), BigInt(d)]; };
+    const SH = 20n;   // each value is a whole number over 2^10, so a product is over 2^20
+    for (const dim of dims) {
+      const a = Array.from({ length: pairs * dim }, draw), b = Array.from({ length: pairs * dim }, draw);
+      const X = core(() => fw.ground.vec.Int8Vectors.fromF64(dim, Float64Array.from(a, (v) => v / 1024)));
+      const Y = core(() => fw.ground.vec.Int8Vectors.fromF64(dim, Float64Array.from(b, (v) => v / 1024)));
+      let within = 0, worst = 0, sum = 0, simMs = 0;
+      for (let i = 0; i < pairs; i++) {
+        let dot = 0n;
+        for (let k = i * dim; k < (i + 1) * dim; k++) dot += BigInt(a[k] * b[k]);
+        const t = performance.now();
+        const sim = core(() => X.similarity(i, Y, i)), bound = core(() => X.bound(i, Y, i));
+        simMs += performance.now() - t;
+        const [sn, sd] = ratio(sim), [bn, bd] = ratio(bound);
+        // |dot/2^20 − sn/sd| ≤ bn/bd, in whole numbers: |dot·sd − sn·2^20|·bd ≤ bn·sd·2^20
+        let gap = dot * sd - (sn << SH); if (gap < 0n) gap = -gap;
+        const lhs = gap * bd, rhs = bn * sd << SH;
+        if (lhs <= rhs) within++;
+        const share = rhs ? Number((lhs * 1000000n) / rhs) / 1e6 : 0;
+        worst = Math.max(worst, share); sum += share;
+        items++;
+        sample();
+      }
+      X.free(); Y.free();
+      postMessage({ type: "row", row: { dim, pairs, within, worst, mean: sum / pairs, us: (simMs * 1000) / pairs } });
+    }
+  },
 };
 
 onmessage = async ({ data: { run, options } }) => {

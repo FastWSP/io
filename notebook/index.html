@@ -39,7 +39,7 @@
 	<section id="live" class="live" aria-labelledby="live-h">
 		<h2 id="live-h">Live: speed and memory, measured as it runs</h2>
 		<p>Each run starts a Web Worker, loads fastwsp's WebAssembly in it and reports while it works: the time spent inside fastwsp, the module's memory, and what goes through the browser's private file system (OPFS). The Worker closes at the end, which gives its memory back. The runs are the library's own, from its live example, on the npm package this site pins; nothing leaves your browser.</p>
-		<p class="live-top"><button type="button" class="btn" id="live-all">Run all three</button></p>
+		<p class="live-top"><button type="button" class="btn" id="live-all">Run all four</button></p>
 
 		<div class="live-run" id="run-forward">
 			<h3>Forward passes: exact, in floats, and scaled to whole weights</h3>
@@ -72,6 +72,17 @@
 			<p class="live-act"><button type="button" class="btn ghost live-go" data-run="tables">Run it</button><span class="live-status" role="status">The module's memory after each table.</span></p>
 			<figure class="live-chart"><svg class="live-svg live-line" data-x="distinct inputs" data-y="module memory, MiB" data-xmax="4096" role="img" aria-label="The module's memory after each table, by its distinct inputs"></svg><figcaption class="live-read" aria-live="polite"></figcaption></figure>
 			<details class="live-table"><summary>The numbers</summary><table><thead><tr><th scope="col">Distinct inputs</th><th scope="col">Built in</th><th scope="col">Module memory</th><th scope="col">It grew by</th></tr></thead><tbody></tbody></table></details>
+		</div>
+
+		<div class="live-run" id="run-int8">
+			<h3>Int8 vectors: an exact similarity, and the bound it keeps</h3>
+			<!--tex:x \approx s\,q, \quad q \in \{-127, \dots, 127\}^d, \quad s = m\,2^e \qquad \operatorname{sim}(x, y) = s_x s_y\,(q_x \cdot q_y) \qquad \lvert x \cdot y - \operatorname{sim}(x, y) \rvert \le \beta \qquad \beta = s_x s_y\,\frac{2\lVert q_x \rVert_1 + 2\lVert q_y \rVert_1 + d}{4}-->
+			<p class="live-law">A thousand pairs of vectors, two hundred each of 16 up to 4,096 dimensions, their values whole thousandths over 2<sup>10</sup> so that the true dot product is exact. fastwsp holds each vector as int8 codes and one scale, and gives each pair's similarity and its bound as exact fractions. The law the run checks, above: the true dot product lies within the bound, every time, compared in whole numbers.</p>
+			<p class="live-uses">It calls <!--uses:VEC-INT8--></p>
+			<!--stack:VEC-INT8-->
+			<p class="live-act"><button type="button" class="btn ghost live-go" data-run="int8">Run it</button><span class="live-status" role="status">The error of each pair, as a share of its bound.</span></p>
+			<figure class="live-chart"><svg class="live-svg live-bars" role="img" aria-label="The largest and the mean error, as a share of the bound, for each dimension"></svg><figcaption class="live-read" aria-live="polite"></figcaption></figure>
+			<details class="live-table"><summary>The numbers</summary><table><thead><tr><th scope="col">Dimensions</th><th scope="col">Pairs</th><th scope="col">Within the bound</th><th scope="col">Largest share</th><th scope="col">Mean share</th><th scope="col">A similarity takes</th></tr></thead><tbody></tbody></table></details>
 		</div>
 	</section>
 

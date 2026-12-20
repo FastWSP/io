@@ -256,7 +256,7 @@ export function stackMap(L, codes) {
     const p = place.get(c), called = codes.includes(c);
     return `<a href="/algorithms/${slug(c)}/#stack" class="sm-node${called ? " called" : ""}" data-code="${c}"><title>${esc(by[c].name)}, level ${by[c].level}${called ? ", called by this run" : ""}</title><rect x="${p.x}" y="${p.y}" width="${p.w}" height="${NH}" rx="6"/><text x="${p.x + p.w / 2}" y="${p.y + 16}" text-anchor="middle">${c}</text></a>`;
   }).join("");
-  return `<figure class="stack-map"><div class="sm-scroll"><svg class="sm-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="How these algorithms stack: ${esc(codes.join(", "))}, and what they rest on, level by level">${labels}${lines}${nodes}</svg></div><figcaption>Filled, what it calls; outlined, what those rest on, a row a level. A line joins each to what it rests on directly. <a href="/algorithms/?order=level">Every algorithm by level</a>.</figcaption></figure>`;
+  return `<figure class="stack-map"><div class="sm-scroll"><svg class="sm-svg${W > 520 ? " wide" : ""}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="How these algorithms stack: ${esc(codes.join(", "))}, and what they rest on, level by level">${labels}${lines}${nodes}</svg></div><figcaption>Filled, what it calls; outlined, what those rest on, a row a level. A line joins each to what it rests on directly. <a href="/algorithms/?order=level">Every algorithm by level</a>.</figcaption></figure>`;
 }
 
 // a page in the frame: <!--frame:head-->, <!--frame:head:bare-->, <!--frame:header:SECTION-->, <!--frame:footer-->,
