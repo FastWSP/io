@@ -5,9 +5,12 @@
 // rather than vanishes.
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const GREEK = { alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ε", varepsilon: "ε", eta: "η", kappa: "κ", pi: "π", theta: "θ", lambda: "λ", mu: "μ", rho: "ρ", sigma: "σ", tau: "τ", phi: "φ", chi: "χ", omega: "ω", Delta: "Δ", Gamma: "Γ", Theta: "Θ", Lambda: "Λ", Pi: "Π", Sigma: "Σ", Phi: "Φ", Omega: "Ω", ell: "ℓ" };
-const OPS = { cdot: "·", in: "∈", neq: "≠", oplus: "⊕", otimes: "⊗", times: "×", le: "≤", leq: "≤", ge: "≥", geq: "≥", to: "→", mapsto: "↦", pm: "±", infty: "∞", approx: "≈", propto: "∝", ast: "∗", lfloor: "⌊", rfloor: "⌋", lceil: "⌈", rceil: "⌉", Rightarrow: "⇒", subseteq: "⊆", cup: "∪", cap: "∩", forall: "∀", exists: "∃", top: "⊤", bmod: "mod", "#": "#", "{": "{", "}": "}", lvert: "|", rvert: "|", lVert: "‖", rVert: "‖", vert: "|", Vert: "‖", langle: "⟨", rangle: "⟩", cdots: "⋯", leftarrow: "←", leftrightarrow: "↔", wedge: "∧", succ: "≻" };
+const OPS = { cdot: "·", in: "∈", neq: "≠", oplus: "⊕", otimes: "⊗", times: "×", le: "≤", leq: "≤", ge: "≥", geq: "≥", to: "→", mapsto: "↦", pm: "±", infty: "∞", approx: "≈", propto: "∝", ast: "∗", lfloor: "⌊", rfloor: "⌋", lceil: "⌈", rceil: "⌉", Rightarrow: "⇒", subseteq: "⊆", cup: "∪", cap: "∩", forall: "∀", exists: "∃", top: "⊤", bmod: "mod", "#": "#", "{": "{", "}": "}", lvert: "|", rvert: "|", lVert: "‖", rVert: "‖", vert: "|", Vert: "‖", langle: "⟨", rangle: "⟩", cdots: "⋯", leftarrow: "←", leftrightarrow: "↔", wedge: "∧", succ: "≻", ne: "≠", div: "÷", setminus: "∖", gg: "≫", ll: "≪" };
 // the dots of a list are a symbol of their own, not an operator, so "1, …, r" is spaced by its commas alone
 const DOTS = { ldots: "…", dots: "…" };
+const BB = { N: "ℕ", Z: "ℤ", Q: "ℚ", R: "ℝ", C: "ℂ" };
+// the script capitals Unicode had before its run of them, which leaves their places in the run empty
+const SCRIPT = { B: "ℬ", E: "ℰ", F: "ℱ", H: "ℋ", I: "ℐ", L: "ℒ", M: "ℳ", R: "ℛ" };
 const SPACE = { ",": "0.1667em", ":": "0.2222em", ";": "0.2778em", quad: "1em", qquad: "2em", " ": "0.25em" };
 const BIG = new Set(["sum", "prod"]);
 // upright names of functions; max and min take their limits under them, as a sum does, in a display
@@ -51,6 +54,11 @@ export function tex(src, { display = true } = {}) {
       if (w === "text" || w === "mathrm" || w === "operatorname") { const t = raw(); named = w === "operatorname"; return w === "text" ? `<mtext>${esc(t).replace(/^ +| +$/g, (s) => " ".repeat(s.length))}</mtext>` : `<mi mathvariant="normal">${esc(t)}</mi>`; }
       if (w === "texttt" || w === "mathtt") return `<mi mathvariant="monospace">${esc(raw())}</mi>`;
       if (w === "mathbf") return `<mi mathvariant="bold">${esc(raw())}</mi>`;
+      // the sets of numbers, double-struck (ℝ, ℤ, …), and script capitals (𝓛 as ℒ): letters of their own in Unicode
+      if (w === "mathbb") return `<mi mathvariant="normal">${[...raw()].map((ch) => BB[ch] ?? ch).join("")}</mi>`;
+      if (w === "mathcal") return `<mi mathvariant="normal">${[...raw()].map((ch) => SCRIPT[ch] ?? (/[A-Z]/.test(ch) ? String.fromCodePoint(0x1d49c + ch.charCodeAt(0) - 65) : ch)).join("")}</mi>`;
+      // n choose k: the two stacked without a rule, in brackets that grow with them
+      if (w === "binom") { const a = arg(), b = arg(); return `<mrow><mo fence="true" form="prefix">(</mo><mfrac linethickness="0">${a}${b}</mfrac><mo fence="true" form="postfix">)</mo></mrow>`; }
       if (w === "hat" || w === "bar" || w === "tilde") return `<mover accent="true">${arg()}<mo>${{ hat: "^", bar: "‾", tilde: "~" }[w]}</mo></mover>`;
       if (w === "sqrt") return `<msqrt>${arg()}</msqrt>`;
       // max and min: TeX's thin space each side, none before a bracket of their own (a browser gives a name it does

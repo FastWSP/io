@@ -103,6 +103,7 @@ const NAV = [
   ["wspds", "/wspds/", "WSPDS"],
   ["people", "/people/", "People"],
   ["notebook", "/notebook/", "Notebook"],
+  ["lld", "/lld/", "LLD"],
   ["lab", "/lab/", "Lab"],
 ];
 const icon = {

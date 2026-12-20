@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Writes the pages made from the library (src/data/library.json) before Vite builds the site: the index of the
 // algorithms, a page for each stratum and for each algorithm, the people, the score (WSPDS) with its data for every
-// release, the licences, a 404, and for search engines and agents public/sitemap.xml and public/llms.txt. Each page gets the frame (head, header, footer) from vite.config.js
+// release, the second notebook, the library's design (LLD, through tools/lld-pages.mjs), the licences, a 404, and for search engines and agents public/sitemap.xml and public/llms.txt. Each page gets the frame (head, header, footer) from vite.config.js
 // through tools/site.mjs. The pages are not committed: `npm run build` writes them each time.
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -14,6 +14,7 @@ import { FIGURE, figureOf } from "./figures.mjs";
 import { LIVE } from "./live.mjs";
 import { notebook as notebookHtml } from "./ipynb.mjs";
 import { runs as runnable } from "./run.mjs";
+import { lldPages } from "./lld-pages.mjs";
 import { BOX, layout, stackAround } from "../src/site/stack-layout.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -829,7 +830,7 @@ function notFound() {
 }
 
 // ---------------------------------------------------------------- write them all
-for (const d of ["algorithms", "people", "wspds", "licenses", "public/wspds", "notebook/scaffold"]) rmSync(join(root, d), { recursive: true, force: true });
+for (const d of ["algorithms", "people", "wspds", "licenses", "public/wspds", "notebook/scaffold", "lld"]) rmSync(join(root, d), { recursive: true, force: true });
 indexPage();
 L.strata.forEach(stratumPage);
 caps.forEach(algorithmPage);
@@ -837,6 +838,8 @@ peoplePage();
 ORDER.forEach(personPage);
 wspdsPage();
 scaffoldPage();
+// fastwsp's design, read at the pinned tag (tools/lld.mjs) and taken apart into pages (tools/lld-pages.mjs)
+const LLD = lldPages({ root, L, V, page, write, stackMap });
 licensesPage();
 notFound();
 
@@ -848,7 +851,7 @@ writeFileSync(join(root, "src/lab/registry.json"), JSON.stringify({ version: V, 
 writeFileSync(join(root, "src/lab/version.js"), `// written by tools/pages.mjs: the release of fastwsp this site pins\nexport const VERSION = ${JSON.stringify(V)};\n`);
 
 // for search engines and agents: every page in a sitemap, and the whole site in a few lines (llms.txt)
-const all = ["/", "/algorithms/", ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", "/lab/", "/licenses/"];
+const all = ["/", "/algorithms/", ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", ...LLD.paths, "/lab/", "/licenses/"];
 mkdirSync(join(root, "public"), { recursive: true });
 writeFileSync(join(root, "public/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map((p) => `  <url><loc>${SITE.url}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(root, "public/llms.txt"), `# ${SITE.name}: ${SITE.long}
@@ -864,6 +867,7 @@ Every algorithm has a page: what it does (from the library's own documentation),
 - [The people](${SITE.url}/people/): the works the algorithms rest on, ${Math.min(...L.works.filter((w) => w.credited.length).map((w) => w.year))} to ${Math.max(...L.works.filter((w) => w.credited.length).map((w) => w.year))}, and a page for each of the ${who.size} people they credit
 - [The notebook](${SITE.url}/notebook/): fastwsp measured live in Web Workers (forward passes exact, in floats and scaled; a fold of a million points through the private file system; observed tables growing; int8 vectors, every similarity within its bound; a linear program turned once round its polygon, every answer certified; a permutation test, every arrangement dealt; a text cut where its subject changes, by TextTiling, or a text of the reader's own; a network bounded on a growing box three ways, by intervals, linear relaxation and branch and bound, the three ranges nested and every certificate checked; a network grown three ways and shrunk back, the same function at every step and the same network at the end; a network moved by its symmetries, by hand and at random, the same function at every step and one canonical form at the end; a rule list of the reader's own compiled two ways, both networks held to the list at every point), each law set as maths with a map of how its algorithms stack, then the notebook's checks and repair puzzles, run in the browser
 - [${SC_TITLE}](${SITE.url}/notebook/scaffold/): fastwsp's second notebook, as stored at ${V}: ${SC.laws.length} laws of how its algorithms rest on one another, each naming the test that holds it in the library's gate; shown with its stored output, and run again in the reader's browser at a button, through fastwsp's WebAssembly build, each cell checked character for character against what Python printed
+- [LLD: the design of fastwsp](${SITE.url}/lld/): the library's low-level design, its design authority, read at ${V} and taken apart into pages to read through: its laws, its names, how each algorithm is scored and how the ${caps.length} rest on one another, and the design of the hard parts, a page for each (${SITE.url}/lld/6-1/ to ${SITE.url}/lld/6-${LLD.paths.filter((p) => /^\/lld\/6-/.test(p)).length}/); every heading keeps the anchor it has on GitHub, every section it cites and every algorithm it names is linked
 - [The lab](${SITE.url}/lab/): a full-screen world with a place for each of several algorithms
 - [Licences](${SITE.url}/licenses/): the licences and notices of what the site serves
 - [Source of the library](${SITE.repo})

@@ -35,6 +35,7 @@ const DRAWN = json("src/data/portraits.json");
 const pin = json("package.json").dependencies["@fastwsp/fastwsp"];
 const caps = L.capabilities;
 const SC = json("src/data/scaffold.json");
+const LLD = json("src/data/lld.json");
 const slug = (c) => c.code.toLowerCase();
 
 const now = served();
@@ -755,7 +756,8 @@ test("each typeset rule is MathML made at build time, beside the documentation's
   for (const u of pages) assert.doesNotMatch(html[u], /<mtext>(?: |[^<]* <\/mtext>)/, `${u}: a formula's text begins or ends with a space MathML drops`);
   // a long sum wraps between its terms, each its own <math>: the + that begins one is the operator between two terms,
   // spaced on both sides, not a sign
-  for (const u of pages) assert.doesNotMatch(html[u], /<semantics><mrow><mo(?: form="prefix")?>\+<\/mo>/, `${u}: a wrapped term's + is set as a sign, with no space after it`);
+  // (a formula in a line of text may begin with a sign: the design lists "+ − × ÷ √", the only operations its fit uses)
+  for (const u of pages) assert.doesNotMatch(html[u], /<math display="block"><semantics><mrow><mo(?: form="prefix")?>\+<\/mo>/, `${u}: a wrapped term's + is set as a sign, with no space after it`);
 });
 
 // a control character in a page is a parse error in HTML, and once was a TeX command eaten by an escape: \rfloor
@@ -934,6 +936,9 @@ test("nothing private is served, and a work no algorithm is credited with appear
     if (named && at === "/notebook/scaffold/index.html") {
       const said = SC.cells.filter((c) => c.type === "markdown").map((c) => c.source).join("\n");
       for (const m of t.matchAll(new RegExp(named.source, "gi"))) assert.ok(said.toLowerCase().includes(m[0].toLowerCase()), `${at} names ${m[0]}, which the notebook does not`);
+    } else if (named && /^\/lld\//.test(at)) {
+      // the library's design is shown word for word, and it cites the works its structure rests on as the notebook does
+      for (const m of t.matchAll(new RegExp(named.source, "gi"))) assert.ok(LLD.text.toLowerCase().includes(m[0].toLowerCase()), `${at} names ${m[0]}, which the design does not`);
     } else if (named && at !== "/people/index.html") assert.doesNotMatch(t, named, `${at} names a work outside its attribution`);
   }
 });
@@ -1041,4 +1046,56 @@ test("each algorithm a law of the second notebook names links the run of all its
   for (const c of caps.filter((x) => SC.laws.some((l) => l.codes.includes(x.code)))) assert.ok(html[`/algorithms/${slug(c)}/`].includes('<a href="/notebook/scaffold/#run-laws">your browser can run them all again</a>'), `${c.code}'s page does not link the run of its laws`);
   const llms = readFileSync(join(dist, "llms.txt"), "utf8");
   assert.ok(llms.includes(`the ${SC.laws.length} laws that hold the algorithms' stack together`) && llms.includes(`${SITE.url}/notebook/scaffold/`), "llms.txt does not name the laws");
+});
+
+// ------------------------------------------------------------------------------------------- the design (LLD)
+test("the design is read at the pin and taken apart into pages: every heading on one page with its GitHub anchor, in the menu, the sitemap and llms.txt", () => {
+  assert.equal(LLD.version, pin, "src/data/lld.json is not of the pinned release: npm run lld");
+  assert.equal(LLD.source, `${SITE.repo}/blob/v${pin}/FASTWSP-SPEC-LLD.md`);
+  const lld = pages.filter((u) => u.startsWith("/lld/"));
+  const chapters = LLD.headings.filter((h) => h.level === 2), parts = LLD.headings.filter((h) => h.level === 3 && /^6\.\d+ /.test(h.title));
+  assert.equal(chapters.length, 12);
+  assert.deepEqual(lld.sort(), ["/lld/", ...chapters.map((h, k) => `/lld/${k}/`), ...parts.map((h) => `/lld/${h.title.split(" ")[0].replace(".", "-")}/`)].sort(), "a chapter or a part of §6 has no page, or a page no chapter");
+  // every heading, the document's title too, is an id on exactly one page: a link to it on GitHub has its place here
+  for (const h of LLD.headings) {
+    const on = lld.filter((u) => html[u].includes(` id="${h.anchor}"`));
+    assert.equal(on.length, 1, `the heading "${h.title}" is on ${on.length} pages`);
+  }
+  // GitHub's anchors as GitHub makes them, which the site's own links already used
+  for (const a of ["4-the-core-determinism-score-cds", "59-how-the-capabilities-rest-on-one-another", "74-published-methods"]) assert.ok(LLD.headings.some((h) => h.anchor === a), `no heading has GitHub's anchor ${a}`);
+  for (const u of lld) {
+    assert.match(html[u], /<nav class="site-nav"[\s\S]*?<a href="\/lld\/" aria-current="page">LLD<\/a>/, `${u}: LLD is not marked in the menu`);
+    assert.ok(html[u].includes(`href="${LLD.source}`), `${u} does not say where its words are from, at the tag`);
+  }
+  for (const u of pages.filter((x) => !x.startsWith("/lld/") && /<nav class="site-nav"/.test(html[x]))) assert.match(html[u], /<nav class="site-nav"[\s\S]*?<a href="\/lld\/">LLD<\/a>/, `${u}: the menu has no LLD`);
+  const map = readFileSync(join(dist, "sitemap.xml"), "utf8"), llms = readFileSync(join(dist, "llms.txt"), "utf8");
+  for (const u of lld) assert.ok(map.includes(`<loc>${SITE.url}${u}</loc>`), `the sitemap misses ${u}`);
+  assert.ok(llms.includes(`[LLD: the design of fastwsp](${SITE.url}/lld/)`), "llms.txt does not name the design");
+});
+
+test("the design's links stay in the site: its sections, its algorithms and the library's files at the tag; a cited work is named, not linked; the notebook's sections are not the design's", () => {
+  const lld = pages.filter((u) => u.startsWith("/lld/"));
+  const at = [`${SITE.repo}/blob/v${pin}/`, `${SITE.repo}/tree/v${pin}/`];
+  let refs = 0, codes = 0;
+  for (const u of lld) {
+    const main = (html[u].match(/<main id="main">([\s\S]*)<\/main>/) || [, ""])[1];
+    for (const [, h] of main.matchAll(/<a [^>]*href="([^"]+)"/g)) {
+      const to = decode(h);
+      if (/^https?:/.test(to)) assert.ok(at.some((a) => to.startsWith(a)) || to === SITE.author.url, `${u} links out of the site, not to the library at its tag: ${to}`);
+    }
+    refs += (main.match(/class="lld-ref"/g) || []).length;
+    codes += (main.match(/class="lld-code"/g) || []).length;
+    // a section of the notebook (NB §11.3 and §8.1) or of a paper (their §5) is words, not a link to the design's
+    assert.doesNotMatch(main, /NB <a class="lld-ref"|NB §[\d.]+(?:,| and| or| to|–) ?<a class="lld-ref"|\b[Tt]heir <a class="lld-ref"|\d{4}, <a class="lld-ref"/, `${u} links a section of another work to the design's`);
+    for (const t of main.matchAll(/<table class="lld-table"><thead><tr>([\s\S]*?)<\/tr><\/thead><tbody>([\s\S]*?)<\/tbody>/g)) {
+      const k = [...t[1].matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].findIndex((m) => m[1] === "NB");
+      if (k < 0) continue;
+      for (const r of t[2].matchAll(/<tr>([\s\S]*?)<\/tr>/g)) assert.doesNotMatch([...r[1].matchAll(/<td>([\s\S]*?)<\/td>/g)][k][1], /lld-ref/, `${u}: a section in a column headed NB is linked to the design's`);
+    }
+    assert.doesNotMatch(main, /<mtext>[^<]*\\[^<]*<\/mtext>/, `${u}: a formula carries a TeX command the build does not know`);
+    assert.doesNotMatch(main.replace(/<pre[\s\S]*?<\/pre>|<math[\s\S]*?<\/math>|<code>[\s\S]*?<\/code>/g, ""), /\*\*|\]\(|(?<![\w&])\$[^\s]/, `${u} shows Markdown or TeX as it stands`);
+  }
+  assert.ok(refs > 150 && codes > 1000, `the design links too few of its sections (${refs}) or algorithms (${codes})`);
+  // a work the design cites is named with its year and venue, never linked: no DOI, no arXiv, no publisher
+  for (const u of lld) assert.doesNotMatch(html[u], /href="https?:\/\/(?:doi\.org|arxiv\.org|aclanthology|www\.rand|psychclassics|dl\.acm|link\.springer)/, `${u} links a cited work out of the site`);
 });

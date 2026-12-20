@@ -853,3 +853,27 @@ test('the second notebook\'s laws run again here, in a Worker, at a button: ever
 	await expect(run).toHaveAttribute('data-done', 'same', { timeout: 60000 });
 	await expect(page.locator('.nb-here')).toHaveCount(code.length);
 });
+
+// the design (LLD), taken apart into pages, and the site's other pages that are not an algorithm's or a person's: none
+// wider than the window from a phone to a laptop, every formula inside its place, and the menu's six items in one
+// line, none scrolled out of sight, from 320 px up
+const LLD = json('../../src/data/lld.json');
+test('the design\'s pages and the site\'s top pages are no wider than the window, their formulas fit, and the menu shows all six in one line', async ({ page }) => {
+	test.setTimeout(240000);
+	const parts = LLD.headings.filter((h) => h.level === 3 && /^6\.\d+ /.test(h.title)).map((h) => `/lld/${h.title.split(' ')[0].replace('.', '-')}/`);
+	const paths = ['/', '/algorithms/', '/wspds/', '/people/', '/notebook/', '/notebook/scaffold/', '/licenses/', '/lld/', ...Array.from({ length: 12 }, (_, k) => `/lld/${k}/`), ...parts];
+	expect(parts.length).toBe(32);
+	const bad = [];
+	for (const path of paths) {
+		await page.goto(path);
+		for (const w of [320, 390, 1366]) {
+			await page.setViewportSize({ width: w, height: 900 });
+			const wide = await page.evaluate(async () => { await document.fonts.ready; return document.documentElement.scrollWidth - innerWidth; });
+			if (wide > 0) bad.push(`${path} at ${w} px: ${wide} px wider than the window`);
+			const nav = await page.evaluate(() => { const n = document.querySelector('.site-nav'); return { items: n.querySelectorAll('a').length, over: n.scrollWidth - n.clientWidth }; });
+			if (nav.items !== 6 || nav.over > 0) bad.push(`${path} at ${w} px: the menu has ${nav.items} items, ${nav.over} px of them out of sight`);
+			if (path.startsWith('/lld/')) for (const [i, l] of (await measure(page)).entries()) if (l.past > 0.5 || l.scrolls > 1 || l.clips > 0) bad.push(`${path} formula ${i + 1} at ${w} px: ${l.past.toFixed(1)} px past its place, ${l.scrolls} scrolled, ${l.clips} cut`);
+		}
+	}
+	expect(bad, bad.join('\n')).toEqual([]);
+});

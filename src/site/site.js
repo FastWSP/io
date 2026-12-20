@@ -26,8 +26,9 @@ if (sw) {
     n.textContent = !words.length ? "" : k ? `${k} of ${links.length}: Enter opens the first, the arrows move through them` : "No algorithm has all those words. Fewer words find more.";
   };
   const shown = () => links.filter((a) => !a.parentElement.hidden);
-  q.addEventListener("input", find);
-  q.addEventListener("keydown", (e) => {
+  // the design's chapters have no search: only the arrows and the fold
+  q?.addEventListener("input", find);
+  q?.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { const a = shown()[0]; if (a) location.href = a.href; }
     else if (e.key === "ArrowDown") { e.preventDefault(); shown()[0]?.focus(); }
     else if (e.key === "Escape" && q.value) { e.preventDefault(); e.stopPropagation(); q.value = ""; find(); }
@@ -37,7 +38,7 @@ if (sw) {
     if (!["ArrowDown", "ArrowUp"].includes(e.key) || !e.target.matches("li a")) return;
     const s = shown(), i = s.indexOf(e.target);
     e.preventDefault();
-    if (e.key === "ArrowUp" && i === 0) q.focus(); else s[i + (e.key === "ArrowDown" ? 1 : -1)]?.focus();
+    if (e.key === "ArrowUp" && i === 0) q?.focus(); else s[i + (e.key === "ArrowDown" ? 1 : -1)]?.focus();
   });
   // the open algorithm in the middle of the switcher's own scroll, never the page's
   const cur = $('[aria-current="page"]', sw), box = sw.closest(".switcher");
