@@ -12,6 +12,7 @@ import { playgrounds } from "./playgrounds.mjs";
 import { portraitOf } from "./portraits.mjs";
 import { FIGURE, figureOf } from "./figures.mjs";
 import { LIVE } from "./live.mjs";
+import { BOX, layout, stackAround } from "../src/site/stack-layout.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const L = JSON.parse(readFileSync(join(root, "src/data/library.json"), "utf8"));
@@ -151,6 +152,22 @@ const levelCount = (k) => { const n = caps.filter((c) => c.level === k).length; 
 const ST_SAYS = { under: "it rests on this directly", through: "through another", over: "rests on it directly" };
 const stChip = (code, kind) => `<a class="st ${kind}" href="/algorithms/${slug(code)}/#stack"${ST_SAYS[kind] ? ` title="${ST_SAYS[kind]}"` : ""}>${esc(name(byCode[code]))}</a>`;
 const stChips = (codes, kind) => codes.map((x) => stChip(x, kind)).join("");
+// the map of how it stacks, to move through (src/site/stack-explore.js redraws it and moves it): drawn here first, so
+// it is there before the script runs, and without it; its boxes link to their algorithms' pages
+const SX = stackAround(byCode);
+const stackExplorer = (c) => {
+  const v = SX.around(c.code), L = layout(byCode, v.all, v.edges), H = L.H + (v.more ? 22 : 0);
+  const kind = (x) => (x === c.code ? "self" : v.over.includes(x) ? "over" : "under");
+  const levels = L.rows.map((r, k) => (r.length ? `<text class="sm-level" x="0" y="${L.levelY(L.top - k)}">level ${L.top - k}</text>` : "")).join("");
+  const edges = v.edges.map(([a, b]) => `<path class="sx-edge" d="${L.path([a, b])}" data-a="${a}" data-b="${b}"/>`).join("");
+  const boxes = v.all.map((x) => { const p = L.place.get(x); return `<a href="/algorithms/${slug(x)}/#stack" class="sx-node ${kind(x)}" data-code="${x}" transform="translate(${p.x} ${p.y})"><title>${esc(byCode[x].name)}, level ${byCode[x].level}</title><rect x="0" y="0" width="${p.w}" height="${BOX.NH}" rx="6"/><text x="${p.w / 2}" y="16" text-anchor="middle">${x}</text></a>`; }).join("");
+  const more = v.more ? `<text class="sx-more" x="${BOX.LW}" y="${L.H + 14}">and ${v.more} more rest on it directly: every one is in the list below</text>` : "";
+  return `<figure class="sx" data-code="${c.code}">
+      <p class="sx-bar" hidden>In the middle now: <b class="sx-at"></b> <a class="sx-open" href="/algorithms/${slug(c.code)}/#stack">Open its page</a> <button type="button" class="linkish sx-home">Back to ${c.code}</button></p>
+      <div class="sm-scroll"><svg class="sm-svg sx-svg${L.W > 520 ? " wide" : ""}" viewBox="0 0 ${L.W} ${H}" width="${L.W}" height="${H}" role="group" aria-label="How ${c.code} stacks: what it rests on below it, what rests on it directly above"><g class="sx-back">${levels}${edges}${more}</g>${boxes}</svg></div>
+      <figcaption class="sx-say" aria-live="polite">This one in the middle, filled: what it rests on below, outlined, and what rests on it directly above, dashed. Point at a box to light its paths; choose one to move the map onto it.</figcaption>
+    </figure>`;
+};
 const stackSection = (c) => {
   const s = stackOf(c), here = { [c.code]: "self" };
   for (const x of s.through) here[x] = "through";
@@ -176,8 +193,9 @@ const stackSection = (c) => {
   return `<section id="stack" class="sec" aria-labelledby="stack-h">
     <h2 id="stack-h">How it stacks <span class="sub">level ${c.level} of ${LEVELS}, 0 to ${LEVELS - 1}</span></h2>
     <p>${lede}</p>
-    ${alone ? "" : `<ol class="stack" aria-label="The levels around it, the highest first">${rows.join("")}</ol>
-    <p class="st-key" aria-hidden="true">${s.over.length ? `<span class="st over">rests on it</span>` : ""}<span class="st self">this one</span>${s.under.length ? `<span class="st under">it rests on</span>` : ""}${s.through.length ? `<span class="st through">and through them</span>` : ""}</p>`}
+    ${alone ? "" : `${stackExplorer(c)}
+    <details class="st-list"><summary>The same levels, as a list</summary><ol class="stack" aria-label="The levels around it, the highest first">${rows.join("")}</ol>
+    <p class="st-key" aria-hidden="true">${s.over.length ? `<span class="st over">rests on it</span>` : ""}<span class="st self">this one</span>${s.under.length ? `<span class="st under">it rests on</span>` : ""}${s.through.length ? `<span class="st through">and through them</span>` : ""}</p></details>`}
     ${rel.length ? `<dl class="stack-rel">${rel.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>` : ""}
     <p class="note">The library declares what each algorithm rests on, carries and is checked by, and keeps the three apart, each held by a test: <a href="${STACK}" rel="noopener">§5.9 of its design</a>. The levels, and the tree drawn here, which leaves out each edge a longer path implies, come from <a href="${STACK_WORKS}">the methods its structure rests on</a>. <a href="/algorithms/?order=level#level-${c.level}">All ${caps.length} algorithms by level</a>.</p>
   </section>`;
@@ -404,7 +422,7 @@ ${switcher(c)}
   </nav>
 </article>
 </div>`;
-  write(path, page({ path, title, description: describe(c), type: "article", ld, trail, section: "algorithms", body, bodyClass: "with-switcher", scripts: runs.length ? ["/src/notebook/live.js"] : [] }));
+  write(path, page({ path, title, description: describe(c), type: "article", ld, trail, section: "algorithms", body, bodyClass: "with-switcher", scripts: [...(c.rests_on.length || SX.up.get(c.code).length ? ["/src/site/stack-explore.js"] : []), ...(runs.length ? ["/src/notebook/live.js"] : [])] }));
 }
 
 // a card in a list of algorithms
@@ -790,7 +808,7 @@ Every algorithm has a page: what it does (from the library's own documentation),
 
 ## Pages
 - [Home](${SITE.url}/): what fastwsp is good for, and a tool that runs your own text through it in a Web Worker (split, stemmed by Porter's rules, hashed, held as int8 vectors, ranked by BM25), its vectors kept in the browser's private file system, with the same program in Python, JavaScript and Rust; and a second that reads a text file of any size a megabyte at a time, in flat memory, and ranks every sentence; and a third that counts two people's labels for the same items and gives their agreement beyond chance, Cohen's kappa and Scott's pi, as exact fractions, with its program in the three languages
-- [All algorithms](${SITE.url}/algorithms/): the ${caps.length}, by stratum, or by the ${LEVELS} levels they stack in (${SITE.url}/algorithms/?order=level); on the page of each algorithm a notebook run is about, that run, live in a Web Worker
+- [All algorithms](${SITE.url}/algorithms/): the ${caps.length}, by stratum, or by the ${LEVELS} levels they stack in (${SITE.url}/algorithms/?order=level); on each algorithm's page a map of how it stacks, to move through from one algorithm to the next, and where a notebook run is about it, that run, live in a Web Worker
 - [WSPDS](${SITE.url}/wspds/): the Weight-Space Programming Determinism Score of every algorithm, its method (WSPDS = G + K + C + S) and its record by release; data as [CSV](${SITE.url}/wspds/wspds-${V}.csv) and [JSON](${SITE.url}/wspds/wspds.json)
 - [The people](${SITE.url}/people/): the works the algorithms rest on, ${Math.min(...L.works.filter((w) => w.credited.length).map((w) => w.year))} to ${Math.max(...L.works.filter((w) => w.credited.length).map((w) => w.year))}, and a page for each of the ${who.size} people they credit
 - [The notebook](${SITE.url}/notebook/): fastwsp measured live in Web Workers (forward passes exact, in floats and scaled; a fold of a million points through the private file system; observed tables growing; int8 vectors, every similarity within its bound; a linear program turned once round its polygon, every answer certified), each law set as maths with a map of how its algorithms stack, then the notebook's checks and repair puzzles, run in the browser

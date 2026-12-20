@@ -493,6 +493,33 @@ test("how the algorithms stack is the library's: each level is the one its index
   }
 });
 
+test("each algorithm's page draws the map of how it stacks to move through: it, all it rests on, those resting on it directly", async () => {
+  const { stackAround } = await import("../src/site/stack-layout.js");
+  const byCode = Object.fromEntries(caps.map((c) => [c.code, c])), { around, up } = stackAround(byCode);
+  let drawn = 0;
+  for (const c of caps) {
+    const page = html[`/algorithms/${c.code.toLowerCase()}/`];
+    const fig = page.match(/<figure class="sx" data-code="([A-Z0-9-]+)">[\s\S]*?<\/figure>/);
+    if (!c.rests_on.length && !up.get(c.code).length) { assert.equal(fig, null, `${c.code} stands alone and draws a map`); continue; }
+    assert.ok(fig, `${c.code} has no map of how it stacks`);
+    assert.equal(fig[1], c.code);
+    const v = around(c.code);
+    const boxes = [...fig[0].matchAll(/<a href="\/algorithms\/([a-z0-9-]+)\/#stack" class="sx-node (self|over|under)" data-code="([A-Z0-9-]+)"/g)];
+    assert.deepEqual(boxes.map((m) => m[3]).sort(), [...v.all].sort(), `${c.code}: the map's boxes are not it, all it rests on and those on it directly`);
+    for (const [, slug, kind, code] of boxes) {
+      assert.equal(slug, code.toLowerCase(), `${c.code}: ${code} links elsewhere`);
+      assert.equal(kind, code === c.code ? "self" : v.over.includes(code) ? "over" : "under", `${c.code}: ${code} is drawn as ${kind}`);
+    }
+    for (const x of v.over) assert.ok(byCode[x].rests_on.includes(c.code), `${c.code}: ${x}, drawn over it, does not rest on it`);
+    assert.equal(v.over.length + v.more, up.get(c.code).length);
+    assert.equal((fig[0].match(/class="sx-edge"/g) || []).length, v.edges.length, `${c.code}: the map's lines are not its tree's edges`);
+    if (v.more) assert.match(fig[0], new RegExp(`and ${v.more} more rest on it directly`), `${c.code}: the ones left out are not counted`);
+    assert.match(page, /<script type="module" crossorigin src="\/assets\/stack-explore-[\w-]+\.js">/, `${c.code}'s page does not load the map's script`);
+    drawn++;
+  }
+  assert.ok(drawn > 100, `only ${drawn} maps`);
+});
+
 test("each live run is written once and set in the notebook and on the page of each algorithm it is about, with its script", async () => {
   const { LIVE } = await import("../tools/live.mjs");
   const at = (page, k) => (page.match(new RegExp(`<div class="live-run" id="run-${k}">`, "g")) || []).length;

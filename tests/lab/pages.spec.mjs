@@ -201,6 +201,40 @@ test('the home page runs your text through fastwsp in a Worker, and prints what 
 	expect(errors).toEqual([]);
 });
 
+// the map of how an algorithm stacks, on its page: a box lit and named by the pointer or by focus, and chosen by a
+// click or Enter, the map moving onto it and a bar leading to its page or back
+test('an algorithm\'s map of how it stacks lights a box\'s paths and moves onto the box chosen, by pointer and by keys', async ({ page }) => {
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto('/algorithms/net-value/#stack');
+	const fig = page.locator('figure.sx');
+	await expect(fig).toHaveAttribute('data-centre', 'NET-VALUE');
+	await expect(fig.locator('.sx-node.self')).toHaveAttribute('data-code', 'NET-VALUE');
+	await expect(fig.locator('.sx-bar')).toBeHidden();
+	const rat = fig.locator('.sx-node[data-code="NUM-RATIONAL"]');
+	await rat.hover();
+	await expect(fig.locator('.sx-say')).toContainText('NUM-RATIONAL: Exact rationals. Level 0');
+	await expect(fig.locator('svg')).toHaveClass(/lighting/);
+	await expect(fig.locator('.sx-node[data-code="SEED-STREAMS"]')).not.toHaveClass(/lit/);
+	await expect(rat).toHaveClass(/lit/);
+	await rat.click();
+	await expect(fig).toHaveAttribute('data-centre', 'NUM-RATIONAL');
+	await expect(fig.locator('.sx-node.self')).toHaveAttribute('data-code', 'NUM-RATIONAL');
+	await expect(fig.locator('.sx-bar')).toBeVisible();
+	await expect(fig.locator('.sx-open')).toHaveAttribute('href', '/algorithms/num-rational/#stack');
+	await expect(fig.locator('.sx-node[data-code="NET-VALUE"]')).toHaveClass(/over/);
+	await fig.locator('.sx-home').click();
+	await expect(fig).toHaveAttribute('data-centre', 'NET-VALUE');
+	await expect(fig.locator('.sx-bar')).toBeHidden();
+	// by keys: a box takes focus, is named, and Enter moves the map onto it
+	await fig.locator('.sx-node[data-code="SEED-STREAMS"]').focus();
+	await expect(fig.locator('.sx-say')).toContainText('SEED-STREAMS:');
+	await page.keyboard.press('Enter');
+	await expect(fig).toHaveAttribute('data-centre', 'SEED-STREAMS');
+	await expect(fig.locator('.sx-node[data-code="SEED-STREAMS"]')).toBeFocused();
+	expect(errors).toEqual([]);
+});
+
 // a run on the page of the algorithm it is about: the same run as in the notebook, its button on that page, and that
 // algorithm ringed in the run's map of how it stacks
 test('an algorithm\'s page runs the notebook\'s run about it: the linear program, every answer certified', async ({ page }) => {

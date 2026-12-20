@@ -25,7 +25,16 @@ const PG = playgrounds();
 
 export default defineConfig({
   appType: "mpa",
-  plugins: [{ name: "fastwsp-frame", transformIndexHtml: { order: "pre", handler: (html) => frame(html, library, PG) } }],
+  plugins: [
+    { name: "fastwsp-frame", transformIndexHtml: { order: "pre", handler: (html) => frame(html, library, PG) } },
+    // how the algorithms stack, for the map on each algorithm's page (src/site/stack-explore.js): a code, its name, its
+    // level and what it rests on, from the library's own record
+    {
+      name: "stack-graph",
+      resolveId: (id) => (id === "virtual:stack-graph" ? "\0virtual:stack-graph" : null),
+      load: (id) => (id === "\0virtual:stack-graph" ? `export default ${JSON.stringify(Object.fromEntries(library.capabilities.map((c) => [c.code, { n: c.name, l: c.level, r: c.rests_on }])))};` : null),
+    },
+  ],
   // the home page's Worker is a module, so it can load the package; and it reads the package's own glue, which the
   // package's exports do not name, for the memory of the instance the package made (src/text/text-worker.js)
   worker: { format: "es" },
