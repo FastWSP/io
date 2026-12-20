@@ -452,4 +452,5 @@
 /wspds/wspds-0.8.3.csv
 /wspds/wspds-0.8.4.csv
 /wspds/wspds-0.8.5.csv
+/wspds/wspds-0.8.6.csv
 /wspds/wspds.json

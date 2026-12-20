@@ -411,14 +411,14 @@ test("how the algorithms stack is the library's: each level is the one its index
   for (const c of caps) {
     const published = at.scores.find((s) => s.code === c.code);
     assert.equal(c.level, published?.level, `${c.code} stands at level ${c.level}, and the index at fastwsp ${pin} says ${published?.level}`);
+    // and what it rests on, carries and is checked by is what the index publishes, in its order
+    for (const k of ["rests_on", "carries", "checked_by"]) assert.deepEqual(c[k], published[k], `${c.code}'s ${k} is not the index's at fastwsp ${pin}`);
     // Parnas (1978, p. 269): level 0 rests on nothing, level i on something of level i - 1 and nothing higher
     assert.equal(c.level, c.rests_on.length ? 1 + Math.max(...c.rests_on.map((r) => byCode[r].level)) : 0, `${c.code}: not Parnas's level`);
     for (const r of [...c.rests_on, ...c.carries, ...c.checked_by]) assert.ok(byCode[r], `${c.code} names ${r}, which the registry does not hold`);
   }
-  // the counts the design gives at 0.8.5: 296 edges rested on, 171 of them in the tree, 113 carried, 48 checks
   const reach = (code, seen = new Set()) => { for (const r of byCode[code].rests_on) if (!seen.has(r)) { seen.add(r); reach(r, seen); } return seen; };
   const tree = (c) => c.rests_on.filter((b) => !c.rests_on.some((o) => o !== b && reach(o).has(b)));
-  if (pin === "0.8.5") assert.deepEqual([caps.reduce((a, c) => a + c.rests_on.length, 0), caps.reduce((a, c) => a + tree(c).length, 0), caps.reduce((a, c) => a + c.carries.length, 0), caps.reduce((a, c) => a + c.checked_by.length, 0)], [296, 171, 113, 48]);
   const chips = (h, kind) => [...h.matchAll(new RegExp(`<a class="st ${kind}" href="/algorithms/([a-z0-9-]+)/#stack"`, "g"))].map((m) => m[1].toUpperCase());
   for (const c of caps) {
     const h = html[`/algorithms/${slug(c)}/`], sec = h.match(/<section id="stack"[\s\S]*?<\/section>/)?.[0];

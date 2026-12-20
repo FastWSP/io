@@ -18,7 +18,7 @@
     "served": "node tools/served.mjs"
   },
   "dependencies": {
-    "@fastwsp/fastwsp": "0.8.5",
+    "@fastwsp/fastwsp": "0.8.6",
     "babylonjs": "9.38.1"
   },
   "devDependencies": {
