@@ -423,14 +423,14 @@ test('the home page reads a text of any size a megabyte at a time, in flat memor
 	expect(errors).toEqual([]);
 });
 
-test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line, every int8 similarity within its bound, every linear program certified, every permutation dealt, a text cut where its subject changes, a network bounded three ways, a network grown and shrunk back, a network moved by its symmetries, a rule list compiled two ways', async ({ page }) => {
+test('the notebook measures fastwsp live in Workers: every scaled sum exact, a million points folded in flat memory, tables growing in a line, every int8 similarity within its bound, every linear program certified, every permutation dealt, a text cut where its subject changes, a network bounded three ways, a network grown and shrunk back, a network moved by its symmetries, a rule list compiled two ways, a broken network mended nine ways five times over', async ({ page }) => {
 	test.setTimeout(240000);
 	const errors = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.goto('/notebook/');
 	await page.click('#live-all');
-	await page.waitForFunction(() => ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling', 'bounds', 'grow', 'sym', 'rules'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
-	for (const n of ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling', 'bounds', 'grow', 'sym', 'rules']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
+	await page.waitForFunction(() => ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling', 'bounds', 'grow', 'sym', 'rules', 'repair'].every((n) => document.getElementById(`run-${n}`).dataset.done), null, { timeout: 200000 });
+	for (const n of ['forward', 'stream', 'tables', 'int8', 'lp', 'perm', 'tiling', 'bounds', 'grow', 'sym', 'rules', 'repair']) await expect(page.locator(`#run-${n}`), n).toHaveAttribute('data-done', 'ok');
 	// five kinds of weight, each timed three ways over 1,000 points three times, every scaled sum the exact one
 	await expect(page.locator('#run-forward tbody tr')).toHaveCount(5);
 	await expect(page.locator('#run-forward tbody td:last-child')).toHaveText(Array(5).fill('equal'));
@@ -538,6 +538,81 @@ test('the notebook measures fastwsp live in Workers: every scaled sum exact, a m
 	expect(RL.agree).toEqual([256, 256]);
 	await expect(page.locator('#run-rules')).toHaveAttribute('data-params', JSON.stringify(RL.params));
 	await expect(page.locator('#run-rules')).toHaveAttribute('data-agree', '[256,256]');
+	// five faults planted in D5's network and nine ways to mend each: every network's situations right of 512 and every
+	// recovery as the npm package gives them here in Node, and the page's own count of all of it holding
+	const RP = await repaired();
+	await expect(page.locator('#run-repair')).toHaveAttribute('data-steps', String(RP.right.length));
+	await expect(page.locator('#run-repair')).toHaveAttribute('data-checked', String(RP.right.length));
+	await expect(page.locator('#run-repair')).toHaveAttribute('data-right', JSON.stringify(RP.right));
+	await expect(page.locator('#run-repair')).toHaveAttribute('data-recovery', JSON.stringify(RP.recovery));
+	await expect(page.locator('#run-repair .gr-step')).toHaveCount(10);
+	await expect(page.locator('#run-repair tbody tr')).toHaveCount(10);
+	await expect(page.locator('#run-repair .rp-map rect.rl-a0, #run-repair .rp-map rect.rl-a1, #run-repair .rp-map rect.rl-a2')).toHaveCount(512);
+	expect(errors).toEqual([]);
+});
+
+// D5's network with each fault planted, mended each way as the npm package does it here in Node: the situations of 512
+// where each network decides as the table says, and each run's recovery on the host's report part
+async function repaired() {
+	const { make, ground, measure, search } = await import('@fastwsp/fastwsp');
+	const { FAULTS, WAYS, SPEC, SEED, BUDGET, LABELS } = await import('../../src/notebook/repair.js');
+	const t = make.data.fromRule('D5'), parts = make.data.split(t, SEED), out = { right: [], recovery: [] };
+	const right = (n) => t.points.filter(([x, y]) => ground.net.decide(n, x) === y).length;
+	for (const f of FAULTS) {
+		const faulty = f.plant.reduce((n, [kind, place]) => make.fault.plant(n, kind, place), t.reference);
+		out.right.push(right(faulty)); out.recovery.push(null);
+		for (const w of WAYS) {
+			const host = new measure.oracle.Host(t, parts, new measure.oracle.Budget(w.id === 'search' ? BUDGET : 0));
+			let r;
+			if (w.reads === 'rules') {
+				const [net] = search.repair[w.id === 'reading' ? 'fromReading' : w.id](faulty, SPEC, t.domain);
+				r = net === null ? search.arm.noEdit(host, faulty) : search.arm.reference(host, faulty, net);
+			} else r = { none: () => search.arm.noEdit(host, faulty), placebo: () => search.arm.placebo(host, faulty, 2, 0), majority: () => search.arm.majority(host, faulty),
+				search: () => search.arm.randomSearch(host, faulty, 2, 0), trained: () => search.arm.trained(host, faulty, LABELS, 300, '1/10', 0), reference: () => search.arm.reference(host, faulty, t.reference) }[w.id]();
+			out.right.push(right(r.final));
+			const g = measure.stat.gains(r).recovery;
+			out.recovery.push(g === null || g === undefined ? null : String(g));
+		}
+	}
+	return out;
+}
+
+// the repair run on an algorithm's page: another fault picked after the run is shown without running again, a way
+// pointed at shows its map, and a situation read by the keys and by pointer
+test('an algorithm\'s page mends a broken network nine ways, another fault shown without running again, a situation read', async ({ page }) => {
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto('/algorithms/repair-by-reading/');
+	const run = page.locator('#run-repair');
+	await run.locator('.live-go').click();
+	await expect(run).toHaveAttribute('data-done', 'ok', { timeout: 60000 });
+	await expect(run.locator('.gr-step b')).toHaveText(['224', '512', '224', '224', '224', '149', '275', '323', '457', '512']);
+	await expect(run.locator('.live-read')).toContainText('A hot unit, visible: it decides as the rules do at 224 of 512. Mended everywhere by structure');
+	// three outputs in a cycle: only reading mends it, and the map has every situation crossed until it does
+	await run.locator('input[value="cycle"]').check();
+	await expect(run.locator('.gr-step b')).toHaveText(['0', '0', '0', '512', '0', '48', '275', '259', '457', '512']);
+	await expect(run.locator('.live-read')).toContainText('Three outputs in a cycle, invisible: it decides as the rules do at 0 of 512. Mended everywhere by reading;');
+	await expect(run.locator('.rp-map path.rp-miss')).toHaveCount(512);
+	await run.locator('.gr-step').nth(3).click();
+	await expect(run.locator('.rp-map path.rp-miss')).toHaveCount(0);
+	await expect(run.locator('.live-read')).toContainText('It made: outputs [2, 0, 1].');
+	await expect(run.locator('tbody tr').nth(3)).toContainText('outputs [2, 0, 1]');
+	// a situation by the keys: the first, then along fuel and up a load (the pointer moved off the steps first, since
+	// pointing at a step shows it)
+	await page.mouse.move(0, 0);
+	await run.locator('.rp-map').focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(run.locator('.live-read')).toHaveText('Fuel 0, load 0, distance 0: the rules say refuel (fuel < 2: refuel); by reading decides refuel.');
+	await page.keyboard.press('ArrowRight');
+	await page.keyboard.press('PageUp');
+	await page.keyboard.press('ArrowRight');
+	await page.keyboard.press('ArrowRight');
+	await expect(run.locator('.live-read')).toHaveText('Fuel 3, load 1, distance 0: the rules say deliver (load ≥ 1 and fuel − distance ≥ 1: deliver); by reading decides deliver.');
+	// and by pointer, on the fault's own map, where every situation is wrong
+	await run.locator('.gr-step').nth(0).click();
+	const box = await run.locator('.rp-map').boundingBox();
+	await page.mouse.move(box.x + 22, box.y + box.height - 24);
+	await expect(run.locator('.live-read')).toContainText(', NOT the rules\' answer.');
 	expect(errors).toEqual([]);
 });
 
@@ -752,6 +827,23 @@ test('the home page compiles a rule list into a network two ways, by itself once
 	await expect(page.locator('#run-rules')).toHaveAttribute('data-done', 'ok', { timeout: 30000 });
 	await expect(page.locator('#run-rules')).toHaveAttribute('data-params', JSON.stringify(want.params));
 	await expect(page.locator('#run-rules')).toHaveAttribute('data-agree', '[256,256]');
+	expect(errors).toEqual([]);
+});
+
+// the home page's repair: reached from the opening line, it waits until it is in view and then starts by itself; every
+// network as the npm package gives it here in Node
+test('the home page breaks a network and mends it nine ways, by itself once in view, reached from its opening line', async ({ page }) => {
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	const want = await repaired();
+	await page.goto('/');
+	await expect(page.locator('.lede a[href="#repair"]')).toHaveText('repair them');
+	await page.waitForTimeout(500);
+	expect(await page.locator('#run-repair').getAttribute('data-done'), 'the run started before it was in view').toBeNull();
+	await page.locator('#run-repair .live-chart').scrollIntoViewIfNeeded();
+	await expect(page.locator('#run-repair')).toHaveAttribute('data-done', 'ok', { timeout: 30000 });
+	await expect(page.locator('#run-repair')).toHaveAttribute('data-right', JSON.stringify(want.right));
+	await expect(page.locator('#run-repair')).toHaveAttribute('data-checked', String(want.right.length));
 	expect(errors).toEqual([]);
 });
 

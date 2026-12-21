@@ -3,9 +3,12 @@
 // any run it finds, wherever it is set. tools/site.mjs puts the markup in before the laws, chips and maps are set.
 import { CUTOFFS } from "../src/notebook/tiling.js";
 import { SAMPLE as RULES } from "../src/notebook/rules.js";
+import { FAULTS, BUDGET, LABELS } from "../src/notebook/repair.js";
 
 // TextTiling's cutoffs, from the list its page and Worker use, the first chosen
 const cutoffs = CUTOFFS.map((c, i) => `<label><input type="radio" name="tl-cut" value="${c.id}"${i ? "" : " checked"}> ${c.name}</label>`).join("");
+// the repair run's faults, the first picked
+const faults = FAULTS.map((f, i) => `<label><input type="radio" name="rp-fault" value="${f.id}"${i ? "" : " checked"}> ${f.name}</label>`).join("");
 
 export const LIVE = {
   forward: {
@@ -134,5 +137,18 @@ export const LIVE = {
 	<p class="live-act"><button type="button" class="btn ghost live-go" data-run="rules">Compile it</button><span class="live-status" role="status">The list, two networks, 256 points.</span></p>
 	<figure class="live-chart"><div class="rl-figs"><svg class="live-svg rl-map" role="img" aria-label="The square of x1 and x2, each point shaded by the action the weighted network decides there, crossed where it differs from the list; with focus, the arrow keys read it a point at a time"></svg><svg class="live-svg gr-net" role="img" aria-label="The weighted network: its units by layer and its weights as lines"></svg></div><p class="bd-key rl-key"><span><i class="k-a0"></i>action 0</span><span><i class="k-a1"></i>1</span><span><i class="k-a2"></i>2</span><span><i class="k-a3"></i>3</span><span><i class="k-pos"></i>a positive weight</span><span><i class="k-neg"></i>a negative one</span></p><figcaption class="live-read" aria-live="polite"></figcaption></figure>
 	<details class="live-table"><summary>The numbers</summary><table><thead><tr><th scope="col">Layout</th><th scope="col">Widths and activations</th><th scope="col">Parameters</th><th scope="col">Decides as the list does</th></tr></thead><tbody></tbody></table></details>`,
+  },
+  repair: {
+    on: ["FAULT-VARAM", "FAULT-INVISIBLE", "REPAIR-VISIBLE", "REPAIR-INVISIBLE", "REPAIR-BY-READING", "ARM-NO-EDIT", "ARM-PLACEBO", "ARM-MAJORITY", "ARM-RANDOM-SEARCH", "ARM-TRAINED", "ARM-REFERENCE", "ORACLE-HOST", "ORACLE-BUDGET", "STAT-GAINS"],
+    html: String.raw`	<h3>A broken network, and nine ways to mend it</h3>
+	<!--tex:s = \frac{\#\{\, x \in H : \operatorname{decide}(x) = \operatorname{rule}(x) \,\}}{\lvert H \rvert} \qquad R = \frac{s_{\text{after}} - s_{\text{before}}}{s_{\text{ceiling}} - s_{\text{before}}}-->
+	<p class="live-law">A delivery van's rule, table D5: from its fuel, its load and the distance, each 0 to 7, it waits, refuels or delivers. fastwsp compiles the rule to a network of whole numbers and plants a fault in it, one of five. Then nine ways try to mend it. Three read the rule the network should keep: by structure, by swapping two outputs or two inputs back, and by reading the network back as rules. Six are the host's arms, which never read it: no edit; a placebo, two weights changed at random; the majority answer everywhere; random search, with ${BUDGET} calls to the host; the same shape trained on ${LABELS} labelled points; and the healthy network itself, the ceiling. The host scores every result on H, the 130 situations it holds back from all of them: its score s is the share of H where the network decides as the rule does, and its recovery R, above, is how much of the way from where a network started to the ceiling it went. This page decides the rule itself at all 512 situations, runs every network by its own exact forward pass, and counts each held-out score and each recovery again.</p>
+	<p class="live-uses">It calls <!--uses:DATA-RULE-TABLE DATA-SPLIT FAULT-VARAM FAULT-INVISIBLE REPAIR-VISIBLE REPAIR-INVISIBLE REPAIR-BY-READING ORACLE-HOST ORACLE-BUDGET ARM-NO-EDIT ARM-PLACEBO ARM-MAJORITY ARM-RANDOM-SEARCH ARM-TRAINED ARM-REFERENCE STAT-GAINS EDIT-DIFF NET-FORWARD--></p>
+	<!--stack:DATA-RULE-TABLE DATA-SPLIT FAULT-VARAM FAULT-INVISIBLE REPAIR-VISIBLE REPAIR-INVISIBLE REPAIR-BY-READING ORACLE-HOST ORACLE-BUDGET ARM-NO-EDIT ARM-PLACEBO ARM-MAJORITY ARM-RANDOM-SEARCH ARM-TRAINED ARM-REFERENCE STAT-GAINS EDIT-DIFF NET-FORWARD-->
+	<fieldset class="tl-cut rp-fault"><legend>The fault planted</legend>${faults}</fieldset>
+	<p class="live-act"><button type="button" class="btn ghost live-go" data-run="repair">Run it</button><span class="live-status" role="status">Five faults, nine ways each, 512 situations.</span></p>
+	<div class="gr-steps" role="group" aria-label="The fault and the nine ways, each with the situations where it decides as the rules do: point at one to see its map"></div>
+	<figure class="live-chart"><svg class="live-svg rp-map" role="img" aria-label="The 512 situations as eight squares, one a load, fuel from left to right and distance from the bottom up, each shaded by what the network shown decides and crossed where that is not the rules' answer; with focus, the arrow keys move along fuel and distance, and Page Up and Page Down from one load to the next"></svg><p class="bd-key"><span><i class="k-a0"></i>wait</span><span><i class="k-a1"></i>refuel</span><span><i class="k-a2"></i>deliver</span><span><i class="k-miss"></i>not the rules' answer</span><span>in each square, fuel → and distance ↑</span></p><svg class="live-svg live-bars rp-bars" role="img" aria-label="For the fault picked and each way to mend it, the situations of 512 where it decides as the rules do"></svg><figcaption class="live-read" aria-live="polite"></figcaption></figure>
+	<details class="live-table"><summary>The numbers</summary><table><thead><tr><th scope="col">Way</th><th scope="col">What it changed</th><th scope="col">Right of 512</th><th scope="col">Held out, before → after</th><th scope="col">Recovery</th><th scope="col">Calls</th></tr></thead><tbody></tbody></table></details>`,
   },
 };

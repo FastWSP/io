@@ -35,7 +35,7 @@
     <div>
       <p class="kicker">fastwsp <!--home:version--> · Rust · Python · WebAssembly · Apache-2.0</p>
       <h1 id="hero-h">Fast <b>Weight-Space</b> Programming</h1>
-      <p class="lede big">Write a network's weights by hand, read them, grow them, repair them and measure them, exactly, with no training loop. <!--home:count--> algorithms, each with the people who first worked it out, to use and to play with right here.</p>
+      <p class="lede big">Write a network's weights by hand, read them, grow them, <a href="#repair">repair them</a> and measure them, exactly, with no training loop. <!--home:count--> algorithms, each with the people who first worked it out, to use and to play with right here.</p>
       <ul class="claims">
         <li><b>One answer in three languages.</b> Rust, Python and JavaScript give the same bytes for the same call. Every program on this site runs in all three before it is published, and <a href="#three">your browser can run them all again</a>.</li>
         <li><b>No dependencies.</b> The crate, the Python package and the npm package each depend on nothing. In a browser it is one WebAssembly file, served from this site.</li>
@@ -164,6 +164,12 @@
     <h2 id="rules-h">Write the rules, get the network</h2>
     <p>A few lines of if-then rules over two numbers become a network of whole numbers that decides exactly as they do. fastwsp compiles them in a Web Worker, two ways, and this page checks both networks against your rules at every one of the 256 points. Change a rule and compile it again.</p>
 <!--live:rules-->
+  </section>
+
+  <section class="home-sec try-sec repair-sec" id="repair" aria-labelledby="repair-h" data-autorun>
+    <h2 id="repair-h">Break a network, then watch it mended</h2>
+    <p>fastwsp writes a delivery van's rule as a network of whole numbers, then breaks it, one of five ways. Three repairs read the rule and mend the network by its weights; six of the host's arms never read it, and get as far as they can. The host scores every result on situations it held back, and this page counts every decision again itself. Pick a fault and run it again, or point at the map.</p>
+<!--live:repair-->
   </section>
 
   <section class="home-sec" aria-labelledby="places-h">

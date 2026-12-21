@@ -431,6 +431,9 @@ a.st:hover { border-color: var(--accent); color: var(--accent); }
 .bd-key .k-a1 { background: var(--act1); }
 .bd-key .k-a2 { background: var(--act2); }
 .bd-key .k-a3 { background: var(--act3); }
+.bd-key .k-miss { background: linear-gradient(45deg, transparent 42%, var(--fg) 42% 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, var(--fg) 42% 58%, transparent 58%); border-radius: 0; }
+.rp-map:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.rp-bars { margin-top: 14px; }
 
 /* the score's page */
 .stats { list-style: none; margin: 22px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }

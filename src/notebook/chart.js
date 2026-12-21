@@ -20,9 +20,9 @@ export function ticks(max, n = 4) {
 }
 const fmt = (v) => (Math.abs(v) >= 1e6 ? `${+(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1e4 ? `${+(v / 1e3).toFixed(1)}K` : `${+v.toFixed(2)}`);
 
-// bars: groups of { name, note, bars: [{ label, value }] }, valued in `unit`
-export function bars(svg, groups, { unit = "", digits = 1 } = {}) {
-  const W = Math.max(280, svg.parentElement.clientWidth), LABEL = 64, TIP = 78, BAR = 10, GAP = 4, HEAD = 20, SEP = 12;
+// bars: groups of { name, note, bars: [{ label, value }] }, valued in `unit`; `label` the room for the bars' names
+export function bars(svg, groups, { unit = "", digits = 1, label = 64 } = {}) {
+  const W = Math.max(280, svg.parentElement.clientWidth), LABEL = label, TIP = 78, BAR = 10, GAP = 4, HEAD = 20, SEP = 12;
   const max = Math.max(1e-9, ...groups.flatMap((g) => g.bars.map((b) => b.value)));
   const x = (v) => LABEL + (v / max) * (W - LABEL - TIP);
   const H = Math.max(40, groups.reduce((h, g) => h + HEAD + g.bars.length * (BAR + GAP) + SEP, 0));
@@ -256,6 +256,51 @@ export function actmap(svg, { decisions, own = null, n = 15 }) {
       if (k < 0) { ring.setAttribute("visibility", "hidden"); return; }
       const a = k % (n + 1), b = Math.floor(k / (n + 1));
       ring.setAttribute("x", X(a) - c / 2 - 0.5); ring.setAttribute("y", Y(b) - c / 2 - 0.5); ring.setAttribute("visibility", "visible");
+    },
+  };
+}
+
+// a van's 512 situations (src/notebook/repair.js), as eight small squares, one a load: in each, fuel from left to right
+// and distance from the bottom up, each cell the action decided there, crossed where it is not the rules'; four squares
+// to a row on a phone, all eight on a wider screen. `at` gives the situation under a point, `mark` rings one.
+export function vanmap(svg, { decisions, own = null, n = 8 }) {
+  const W = Math.round(Math.max(280, svg.getBoundingClientRect().width || svg.parentElement.clientWidth));
+  const cols = W >= 620 ? n : n / 2, rows = n / cols, M = 16, G = 12, HEAD = 16, FOOT = 16;
+  const p = Math.floor((W - M - (cols - 1) * G) / cols), c = p / n, gap = c >= 9 ? 2 : 1.5;
+  const H = rows * (HEAD + p) + (rows - 1) * G + FOOT;
+  const at0 = (load) => [M + (load % cols) * (p + G), Math.floor(load / cols) * (HEAD + p + G) + HEAD];
+  const X = (load, fuel) => at0(load)[0] + fuel * c, Y = (load, dist) => at0(load)[1] + (n - 1 - dist) * c;
+  svg.replaceChildren();
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("width", W); svg.setAttribute("height", H);
+  for (let load = 0; load < n; load++) {
+    const [x0, y0] = at0(load);
+    svg.append(node("text", { x: x0, y: y0 - 4, class: "ch-label" }, `load ${load}`));
+    if (load % cols === 0) for (const d of [0, n - 1]) svg.append(node("text", { x: x0 - 4, y: Y(load, d) + c / 2 + 3.5, class: "ch-tick", "text-anchor": "end" }, String(d)));
+  }
+  for (const f of [0, n - 1]) svg.append(node("text", { x: X((rows - 1) * cols, f) + c / 2, y: H - 3, class: "ch-tick", "text-anchor": "middle" }, String(f)));
+  svg.append(node("text", { x: X((rows - 1) * cols, n / 2), y: H - 3, class: "ch-name", "text-anchor": "middle" }, "fuel →"));
+  decisions.forEach((d, k) => {
+    const fuel = Math.floor(k / (n * n)), load = Math.floor(k / n) % n, dist = k % n;
+    const x = X(load, fuel) + gap / 2, y = Y(load, dist) + gap / 2, e = c - gap;
+    svg.append(node("rect", { x, y, width: e, height: e, rx: Math.min(1.5, e / 4), class: `rl-a${d}` }));
+    if (own && own[k] !== d) svg.append(node("path", { d: `M${x + 1} ${y + 1}L${x + e - 1} ${y + e - 1}M${x + e - 1} ${y + 1}L${x + 1} ${y + e - 1}`, class: "rl-miss rp-miss" }));
+  });
+  const ring = node("rect", { width: c + 1, height: c + 1, rx: 2, class: "rl-cur", visibility: "hidden" });
+  svg.append(ring);
+  return {
+    at: (x, y) => {
+      const r = svg.getBoundingClientRect(), u = (x * W) / (r.width || W), v = (y * H) / (r.height || H);
+      for (let load = 0; load < n; load++) {
+        const [x0, y0] = at0(load), fuel = Math.floor((u - x0) / c), up = Math.floor((v - y0) / c);
+        if (fuel >= 0 && fuel < n && up >= 0 && up < n) return (fuel * n + load) * n + (n - 1 - up);
+      }
+      return -1;
+    },
+    mark: (k) => {
+      if (k < 0) { ring.setAttribute("visibility", "hidden"); return; }
+      const fuel = Math.floor(k / (n * n)), load = Math.floor(k / n) % n, dist = k % n;
+      ring.setAttribute("x", X(load, fuel) - 0.5); ring.setAttribute("y", Y(load, dist) - 0.5); ring.setAttribute("visibility", "visible");
     },
   };
 }

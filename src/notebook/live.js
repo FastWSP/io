@@ -1,8 +1,9 @@
 // The notebook's live runs (src/notebook/live-worker.js), drawn as they happen: each run in a fresh Worker, its samples
 // drawn as they arrive, its rows into its chart and its table, and the Worker closed at the end.
-import { actmap, bars, boxmap, funnel, hist, line, netmap, plane, readout, tiles } from "./chart.js";
+import { actmap, bars, boxmap, funnel, hist, line, netmap, plane, readout, tiles, vanmap } from "./chart.js";
 import { POINTS, TOP, answer, parse, which } from "./rules.js";
 import { W as SEQ, F as PLACES, CUTOFFS, blocks, checkScores, depthStage } from "./tiling.js";
+import { POINTS as VAN, answer as rule, ruleOf, RULES as VAN_RULES, FAULTS, WAYS, BUDGET, LABELS, decideExactly, recovery, frac } from "./repair.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const MiB = (b) => b / 1048576;
@@ -10,6 +11,7 @@ const num = (v) => Math.round(v).toLocaleString("en");
 const ms = (t) => (t < 10 ? `${t.toFixed(1)} ms` : `${num(t)} ms`);
 const cell = (tr, v, head = false) => { const c = document.createElement(head ? "th" : "td"); c.textContent = v; if (head) c.scope = "row"; tr.append(c); };
 const fx = (t) => { const [n, d = "1"] = String(t).split("/"); return Number(n) / Number(d); };
+const cap = (t) => t.replace(/^./, (c) => c.toUpperCase());
 const row = (tbody, values) => { const tr = document.createElement("tr"); values.forEach((v, i) => cell(tr, v, i === 0)); tbody.append(tr); };
 
 // one run in a Worker of its own: `on` hears every sample and row; resolves with the run's end
@@ -610,6 +612,129 @@ const RUNS = {
     status.textContent = `Done: two networks, 512 decisions, in ${ms(end.t)}: ${split(end.spent, end.t)}.`;
     return both;
   },
+
+  // The repair run (src/notebook/repair.js): five faults planted in D5's network and nine ways to mend each, all run at
+  // once; the fault picked shown a way at a time on the map of the 512 situations and in the bars, and the page counting
+  // everything again: the rules, each network's decisions by its own exact forward pass, each held-out score and each
+  // recovery
+  async repair(el) {
+    const map = $(".rp-map", el), chart = $(".rp-bars", el), read = $(".live-read", el), status = $(".live-status", el), body = $("tbody", el), strip = $(".gr-steps", el), picker = $(".rp-fault", el);
+    body.replaceChildren(); strip.replaceChildren(); read.textContent = ""; delete read.dataset.rest; el._rp = null;
+    let setup = null;
+    const steps = [];
+    const end = await inWorker("repair", {}, (m) => {
+      if (m.type === "ready") status.textContent = `fastwsp ${m.version} loaded in a Worker in ${ms(m.loadMs)}. Planting five faults and mending each nine ways…`;
+      if (m.type === "setup") setup = m;
+      if (m.type === "step") { steps.push(m.step); status.textContent = `${steps.length} of ${FAULTS.length * (WAYS.length + 1)} networks…`; }
+    });
+    // the page's own count: the rules at every situation, every network decided by its own exact forward pass (each
+    // network once), each held-out score on the host's 130 points and each recovery
+    const own = VAN.map(rule), A = setup.classes, n = setup.report.length;
+    const table = own.every((v, k) => v === setup.table[k]);
+    const memo = new Map(), held = (d) => frac(setup.report.filter((k) => d[k] === own[k]).length, n);
+    for (const s of steps) {
+      if (!memo.has(s.text)) memo.set(s.text, VAN.map((x) => decideExactly(s.layers, x)));
+      const d = memo.get(s.text);
+      s.held = held(d);
+      s.same = d.every((v, k) => v === s.decisions[k]);
+      s.counted = d.filter((v, k) => v === own[k]).length;
+      if (s.way !== "fault") {
+        const f = steps.find((x) => x.fault === s.fault && x.way === "fault");
+        s.heldOk = s.held === s.reported && f.held === s.start;
+        s.recOk = recovery(s.start, s.reported, s.ceiling) === s.recovery;
+      }
+      s.ok = s.same && s.counted === s.right && s.heldOk !== false && s.recOk !== false;
+    }
+    const checked = steps.filter((s) => s.ok).length, good = table && checked === steps.length;
+    const wayOf = (s) => WAYS.find((w) => w.id === s.way), faultOf = (id) => FAULTS.find((f) => f.id === id);
+    const of = (id) => steps.filter((s) => s.fault === id);
+    const label = (s) => (s.way === "fault" ? "the fault" : wayOf(s).short);
+    const weights = (e) => `${num(e.length)} weight${e.length === 1 ? "" : "s"}`;
+    const changed = (s) => (s.way !== "fault" && wayOf(s).reads === "rules" ? (s.move ? s.move.join("; ") : "not mended") : !s.edit.length ? "nothing" : s.edit.length <= 2 ? s.edit.join("; ") : weights(s.edit));
+    const say = (s) => {
+      if (s.way === "fault") return `${cap(faultOf(s.fault).name)}: ${s.edit.join("; ")}. ${s.invisible ? "The same numbers in other places, so nothing that reads a layer's weights without their places can see it" : "Numbers changed, so the fault can be seen"}. It decides as the rules do at ${s.right} of the 512 situations, and at ${s.held} of the host's held-out points.`;
+      const w = wayOf(s), tail = `It decides as the rules do at ${s.right} of 512, as fastwsp decides and as this page counts; held out, ${s.start} before and ${s.reported} after, a recovery of ${s.recovery ?? "none"}.`;
+      if (w.reads === "rules") return s.move ? `${w.does}. It made: ${s.move.join("; ")}. ${tail}` : `${w.does}. Nothing it tried agrees everywhere, so the network is left as it was. ${tail}`;
+      return `${w.does}. ${s.edit.length ? `It changed ${s.edit.length <= 2 ? s.edit.join("; ") : weights(s.edit)}` : "It changed nothing"}${s.calls ? `, with ${s.calls} calls to the host` : ""}. ${tail}`;
+    };
+    let fault = picker.querySelector("input:checked")?.value || FAULTS[0].id, at = 0, cells = null;
+    const show = (k, upto = WAYS.length) => {
+      at = k;
+      const list = of(fault), s = list[k];
+      cells = vanmap(map, { decisions: s.decisions, own });
+      for (const [i, b] of [...strip.children].entries()) b.setAttribute("aria-pressed", String(i === k));
+      const bar = (x) => ({ label: label(x), value: x.right });
+      bars(chart, [
+        { name: "Reading the rules", note: "right of 512", bars: list.slice(0, Math.min(upto, 3) + 1).map(bar) },
+        ...(upto > 3 ? [{ name: "The host's arms", bars: list.slice(4, upto + 1).map(bar) }] : []),
+      ], { digits: 0, label: 104 });
+    };
+    const sum = () => {
+      const list = of(fault), f = list[0], F = faultOf(fault);
+      const mended = list.filter((s) => s.way !== "fault" && wayOf(s).reads === "rules" && s.right === 512).map(label);
+      const by = (id) => list.find((s) => s.way === id);
+      return `${cap(F.name)}, ${f.invisible ? "invisible" : "visible"}: it decides as the rules do at ${f.right} of 512. ${mended.length ? `Mended everywhere ${mended.join(" and ")}` : "No way that reads the rules mends it"}; of the host's arms, random search reaches ${by("search").right} with ${BUDGET} calls and the network trained on ${LABELS} labels ${by("trained").right}. ${good ? `This page counted it all again: the rules at every situation, each of the ${steps.length} networks' 512 decisions by its own exact forward pass, every held-out score and every recovery, and all of it is fastwsp's` : `A check FAILED: ${steps.length - checked} of ${steps.length} networks${table ? "" : ", and the table is not the rules"}`}. Point at the map for a situation; pick another fault above.`;
+    };
+    const fill = () => {
+      body.replaceChildren();
+      for (const s of of(fault)) row(body, [label(s), changed(s), `${s.right}`, s.way === "fault" ? s.held : `${s.start} → ${s.reported}`, s.way === "fault" ? "" : s.recovery ?? "none", s.way === "fault" ? "" : String(s.calls)]);
+    };
+    const build = () => {
+      strip.replaceChildren();
+      for (const [k, s] of of(fault).entries()) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = `gr-step rp-${s.way === "fault" ? "fault" : wayOf(s).reads}`;
+        b.innerHTML = `<span class="gr-k"></span><b></b>`;
+        b.firstChild.textContent = label(s); b.lastChild.textContent = String(s.right);
+        b.addEventListener("click", () => { show(k); read.textContent = say(s); });
+        b.addEventListener("pointerenter", () => { show(k); read.textContent = say(s); });
+        strip.append(b);
+      }
+    };
+    // a situation read by pointer, or by the keys once the map has focus: the rule that answers there, and what the
+    // network shown decides
+    const there = (k) => {
+      const x = VAN[k], s = of(fault)[at], d = s.decisions[k];
+      return `Fuel ${x[0]}, load ${x[1]}, distance ${x[2]}: the rules say ${A[own[k]]} (${VAN_RULES[ruleOf(x)]}); ${label(s)} decides ${A[d]}${d === own[k] ? "" : ", NOT the rules' answer"}.`;
+    };
+    readout(map, read, (x, y) => {
+      if (x === null || el.classList.contains("running") || !cells) { cells?.mark(-1); return ""; }
+      const k = cells.at(x, y);
+      cells.mark(k);
+      return k < 0 ? "" : there(k);
+    });
+    let cur = -1;
+    map.tabIndex = 0;
+    map.onkeydown = (e) => {
+      const d = { ArrowLeft: [-1, 0, 0], ArrowRight: [1, 0, 0], ArrowUp: [0, 0, 1], ArrowDown: [0, 0, -1], PageUp: [0, 1, 0], PageDown: [0, -1, 0] }[e.key];
+      if (!d || el.classList.contains("running") || !cells) return;
+      e.preventDefault();
+      const x = cur < 0 ? [0, 0, 0] : VAN[cur].map((v, i) => Math.min(7, Math.max(0, v + d[i])));
+      cur = (x[0] * 8 + x[1]) * 8 + x[2];
+      cells.mark(cur);
+      read.textContent = there(cur);
+    };
+    map.onblur = () => { cells?.mark(-1); read.textContent = read.dataset.rest || ""; };
+    // another fault picked: shown at once, the fault first
+    el._rp = { pick: (id) => { fault = id; build(); show(0); fill(); read.dataset.rest = sum(); read.textContent = read.dataset.rest; } };
+    // the fault picked, a way at a time, about five seconds in all; at once where motion is reduced
+    build(); fill();
+    const slow = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    for (let k = 0; k <= WAYS.length; k++) {
+      show(k, k);
+      read.textContent = say(of(fault)[k]);
+      if (slow && k < WAYS.length) await new Promise((res) => setTimeout(res, 520));
+    }
+    show(0);
+    el.dataset.steps = steps.length;
+    el.dataset.checked = String(table ? checked : 0);
+    el.dataset.right = JSON.stringify(steps.map((s) => s.right));
+    el.dataset.recovery = JSON.stringify(steps.map((s) => s.recovery ?? null));
+    read.dataset.rest = sum();
+    read.textContent = read.dataset.rest;
+    status.textContent = `Done: ${FAULTS.length} faults, ${steps.length} networks, ${num(steps.length * VAN.length)} decisions, in ${ms(end.t)}: ${split(end.spent, end.t)}.`;
+    return good;
+  },
 };
 
 // any run on the page: the notebook's five, or the one or two on an algorithm's page
@@ -635,7 +760,9 @@ if (sec) {
   // TextTiling's own text, and its cutoff switched after a run without running again
   for (const b of sec.querySelectorAll(".tl-go")) b.addEventListener("click", () => go("tiling", b, { own: true }));
   for (const f of sec.querySelectorAll(".tl-cut")) f.addEventListener("change", () => f.closest(".live-run")._tl?.recut());
-  document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8", "lp", "perm", "tiling", "bounds", "grow", "sym", "rules"]) await go(name); e.target.focus(); });
+  // the repair run's fault switched after a run without running again
+  for (const f of sec.querySelectorAll(".rp-fault")) f.addEventListener("change", (e) => f.closest(".live-run")._rp?.pick(e.target.value));
+  document.getElementById("live-all")?.addEventListener("click", async (e) => { for (const name of ["forward", "stream", "tables", "int8", "lp", "perm", "tiling", "bounds", "grow", "sym", "rules", "repair"]) await go(name); e.target.focus(); });
   // a run set to start by itself (the home page's) starts the first time half of its chart is in view, unless it has run;
   // one that comes into view while another runs waits its turn
   let turn = Promise.resolve();

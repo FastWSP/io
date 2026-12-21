@@ -14,12 +14,15 @@
 //   { type: "map", … } then { type: "step", step }       the bounds' run: the network's decisions, then each box's bounds
 //   { type: "step", step }                                the grow-and-shrink run and the symmetry run: each network
 //   { type: "row", row: { layout, layers, decisions, … } }  the rules run: the list compiled one way, decided everywhere
+//   { type: "setup", … } then { type: "step", step }     the repair run: the table and the host's parts, then each
+//                                                         fault and each way to mend it (src/notebook/repair.js)
 //   { type: "done", t, memory, peak, items, opfs, spent }
 //   { type: "error", message }
 import * as fw from "@fastwsp/fastwsp";
 import init from "fastwsp-glue";
 import { tokenise, SAMPLE, STARTS, W, K, F, WIDTH, ROUNDS, APART, CUTOFFS } from "./tiling.js";
 import { ACTIONS, POINTS, TOP } from "./rules.js";
+import { run as repairs } from "./repair.js";
 
 const started = performance.now();
 const wasm = await init();   // the instance the package made: its memory is the module's own
@@ -404,6 +407,12 @@ const RUNS = {
       items++; sample();
       postMessage({ type: "row", row });
     }
+  },
+
+  // The repair run (src/notebook/repair.js): table D5's network with each of five faults planted, and nine ways to mend
+  // each, three that read the rules and six of the host's arms, every result scored by the host on its report part
+  repair() {
+    repairs(fw, (m) => postMessage(m), core, () => { items++; sample(); });
   },
 };
 

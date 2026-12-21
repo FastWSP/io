@@ -581,6 +581,37 @@ test("each live run is written once and set in the notebook and on the page of e
   }
 });
 
+// the repair run, as its Worker runs it, against the npm package the site pins: the rules the page decides are the
+// table's, the page's own exact forward pass decides as fastwsp does for every network, and every held-out score and
+// recovery the page counts is the host's
+test("the repair run's every number is counted again by the page's own code, and each fault is mended by the way that fits it", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const { run, POINTS, answer, decideExactly, recovery, frac, FAULTS, WAYS } = await import("../src/notebook/repair.js");
+  const got = [];
+  run(fw, (m) => got.push(m));
+  const [setup, ...rest] = got, steps = rest.map((m) => m.step), own = POINTS.map(answer);
+  assert.equal(setup.type, "setup");
+  assert.deepEqual(setup.table, own, "the rules the page decides are not table D5's");
+  assert.equal(setup.report.length, 130, "the host's report part is not 130 points");
+  assert.equal(steps.length, FAULTS.length * (WAYS.length + 1));
+  const memo = new Map(), held = (d) => frac(setup.report.filter((k) => d[k] === own[k]).length, setup.report.length);
+  for (const s of steps) {
+    if (!memo.has(s.text)) memo.set(s.text, POINTS.map((x) => decideExactly(s.layers, x)));
+    const d = memo.get(s.text), at = `${s.fault}, ${s.way}`;
+    assert.deepEqual(d, s.decisions, `${at}: the page's forward pass decides otherwise than fastwsp`);
+    assert.equal(d.filter((v, k) => v === own[k]).length, s.right, `${at}: right at another count`);
+    if (s.way === "fault") continue;
+    const f = steps.find((x) => x.fault === s.fault && x.way === "fault");
+    assert.equal(held(d), s.reported, `${at}: the host's held-out score is not the page's`);
+    assert.equal(held(memo.get(f.text)), s.start, `${at}: the start's held-out score is not the page's`);
+    assert.equal(recovery(s.start, s.reported, s.ceiling), s.recovery, `${at}: the recovery is not the page's`);
+  }
+  // each fault mended everywhere by exactly the ways that read the rules and fit it, and the reference always
+  const mended = Object.fromEntries(FAULTS.map((f) => [f.id, steps.filter((s) => s.fault === f.id && s.right === 512).map((s) => s.way)]));
+  assert.deepEqual(mended, { hot: ["visible", "reference"], bias: ["visible", "reference"], swap: ["invisible", "reading", "reference"], mirror: ["invisible", "reading", "reference"], cycle: ["reading", "reference"] });
+  assert.deepEqual(FAULTS.map((f) => steps.find((s) => s.fault === f.id && s.way === "fault").invisible), [false, false, true, true, true], "the faults' visibility");
+});
+
 // "Run it here": each JavaScript example that imports only the package is served as its page's Worker runs it, with
 // nothing to import, and its page has the button and the script; one that reads a file has neither
 test("each algorithm's JavaScript example a browser can run is served for its page to run, with its button and script", () => {
