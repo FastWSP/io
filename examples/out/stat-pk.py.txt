@@ -1,0 +1,4 @@
+the same: 0 of 17 probes penalised, Pk = 0
+one boundary a sentence late: 2 of 17 probes penalised, Pk = 2/17
+one boundary missed: 3 of 17 probes penalised, Pk = 3/17
+one boundary too many: 2 of 17 probes penalised, Pk = 2/17

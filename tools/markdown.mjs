@@ -3,8 +3,9 @@
 // one, <ul><li>…</li></ul>), fenced code, highlighted, $$ display maths $$ and $inline maths$ as MathML, **bold**,
 // *italic*, `code` and [links]. Nothing else is trusted as HTML. What a link points at, a "§6.9" points at and a
 // capability's code points at is the caller's to say:
-//   markdown(text, { ids, shift, href, section, code })
+//   markdown(text, { ids, was, shift, href, section, code })
 //     ids      the anchors of the headings in `text`, in order
+//     was      for a heading's anchor, the anchors it had before, each kept at it so a link made earlier still lands
 //     shift    how many levels a heading moves up (### drawn as <h2> when 1)
 //     href(h)  where a link to h goes: an address, or null to keep its words and drop the link
 //     section(n) where "§n" goes, or null to leave it as words; never asked of the notebook's sections (NB §n, and
@@ -32,7 +33,7 @@ const cellsOf = (line) => {
   return out;
 };
 
-export function markdown(text, { ids = [], shift = 0, href = (h) => h, section = () => null, code = () => null } = {}) {
+export function markdown(text, { ids = [], was = {}, shift = 0, href = (h) => h, section = () => null, code = () => null } = {}) {
   let id = 0;
   const inline = (t, { sections = true } = {}) => {
     const held = [];
@@ -102,7 +103,8 @@ export function markdown(text, { ids = [], shift = 0, href = (h) => h, section =
       out.push(`<div class="tex">${texTerms(body.join(" ").replace(/\$\$\s*$/, "").trim())}</div>`);
     } else if ((m = /^(#{1,6}) (.+)$/.exec(line))) {
       const level = Math.max(1, Math.min(6, m[1].length - shift));
-      out.push(`<h${level} id="${esc(ids[id++] ?? "")}">${inline(m[2])}</h${level}>`);
+      const at = ids[id++] ?? "";
+      out.push(`<h${level} id="${esc(at)}">${(was[at] || []).map((a) => `<span class="was" id="${esc(a)}"></span>`).join("")}${inline(m[2])}</h${level}>`);
       i++;
     } else if (/^(-{3,}|\*{3,})\s*$/.test(line)) {
       out.push("<hr>");

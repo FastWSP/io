@@ -688,7 +688,12 @@ function personPage(q, i) {
 }
 // ---------------------------------------------------------------- WSPDS: the public score, its method and its record
 // what a release that changed no score added, as the library says it (its CHANGELOG's headline)
-const RELEASE_NOTES = { "0.8.8": "adds FASTWSP-SCAFFOLD.ipynb", "0.8.9": "one CSV, CAPABILITIES.csv; an example on every capability; the docs.rs front page" };
+// what a release moved, in its notice's words: after "no score change" when it changed none, else after its changes
+const RELEASE_NOTES = {
+  "0.8.8": "adds FASTWSP-SCAFFOLD.ipynb",
+  "0.8.9": "one CSV, CAPABILITIES.csv; an example on every capability; the docs.rs front page",
+  "0.8.10": "STAT-PK and STAT-WINDOWDIFF, each E, 40·25·20·15 = 100 (Law); mean CDS 87.1 → 87.3",
+};
 function wspdsPage() {
   const path = "/wspds/";
   const trail = [["FastWSP", "/"], ["WSPDS", path]];
@@ -764,7 +769,7 @@ function wspdsPage() {
   <h2 id="releases-h">The record</h2>
   <p>The score is published again with every release of the library, from its own index of itself. Each release is read at its tag: the scores, and the method's text, whose fingerprint shows when the method changes. Each release's scores stay here as data, as they were published.</p>
   <div class="table-wrap"><table class="record"><thead><tr><th scope="col">fastwsp</th><th scope="col">Date</th><th scope="col" class="num">Scored</th><th scope="col" class="num">Mean</th>${W.method.bands.map((b) => `<th scope="col" class="num">${b.band}</th>`).join("")}<th scope="col">What changed</th><th scope="col">Method</th><th scope="col">Data</th></tr></thead>
-  <tbody>${[...W.releases].reverse().map((r) => `<tr${r.version === V ? ' class="now"' : ""}><th scope="row"><a href="${SITE.repo}/blob/v${esc(r.version)}/${esc(r.index)}" rel="noopener">${esc(r.version)}</a></th><td class="nowrap">${esc(r.date)}</td><td class="num">${r.n}</td><td class="num">${r.mean}</td>${W.method.bands.map((b) => `<td class="num">${r.bands[b.band] ?? 0}</td>`).join("")}<td>${!r.changes ? "the first published" : r.changes.method ? "the method changed" : r.changes.changed.length || r.changes.added.length || r.changes.removed.length ? esc([r.changes.changed.length && `${r.changes.changed.length} rescored (${r.changes.changed.map((x) => `${x.code} ${x.from} → ${x.to}`).join(", ")})`, r.changes.added.length && `${r.changes.added.length} added`, r.changes.removed.length && `${r.changes.removed.length} removed`].filter(Boolean).join("; ")) : RELEASE_NOTES[r.version] ? esc(`no score change; ${RELEASE_NOTES[r.version]}`) : "nothing"}</td><td>${W.methods.find((m) => m.fingerprint === r.fingerprint).n} <code title="the method's fingerprint">${esc(r.fingerprint.slice(0, 8))}</code></td><td><a href="${csvOf(r.version)}" download>CSV</a></td></tr>`).join("")}</tbody></table></div>
+  <tbody>${[...W.releases].reverse().map((r) => `<tr${r.version === V ? ' class="now"' : ""}><th scope="row"><a href="${SITE.repo}/blob/v${esc(r.version)}/${esc(r.index)}" rel="noopener">${esc(r.version)}</a></th><td class="nowrap">${esc(r.date)}</td><td class="num">${r.n}</td><td class="num">${r.mean}</td>${W.method.bands.map((b) => `<td class="num">${r.bands[b.band] ?? 0}</td>`).join("")}<td>${!r.changes ? "the first published" : r.changes.method ? "the method changed" : r.changes.changed.length || r.changes.added.length || r.changes.removed.length ? esc([r.changes.changed.length && `${r.changes.changed.length} rescored (${r.changes.changed.map((x) => `${x.code} ${x.from} → ${x.to}`).join(", ")})`, r.changes.added.length && `${r.changes.added.length} added`, r.changes.removed.length && `${r.changes.removed.length} removed`, RELEASE_NOTES[r.version]].filter(Boolean).join("; ")) : RELEASE_NOTES[r.version] ? esc(`no score change; ${RELEASE_NOTES[r.version]}`) : "nothing"}</td><td>${W.methods.find((m) => m.fingerprint === r.fingerprint).n} <code title="the method's fingerprint">${esc(r.fingerprint.slice(0, 8))}</code></td><td><a href="${csvOf(r.version)}" download>CSV</a></td></tr>`).join("")}</tbody></table></div>
 </section>
 
 <section class="sec" aria-labelledby="use-h">

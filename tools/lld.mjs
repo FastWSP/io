@@ -29,5 +29,17 @@ text.split("\n").forEach((line, i) => {
   const m = !fence && /^(#{1,6}) (.+)$/.exec(line);
   if (m) headings.push({ level: m[1].length, title: m[2], anchor: githubAnchor(m[2], seen), line: i + 1 });
 });
+// a heading whose words change takes a new anchor, while a link made before still points at its old one: each heading
+// carries forward every anchor it has had, matched by its section number, and the pages draw each one at it. A heading
+// with no number that loses its anchor stops the run, to be settled by hand, since nothing says where it went.
+const was = (() => { try { return JSON.parse(readFileSync(join(root, "src/data/lld.json"), "utf8")).headings; } catch { return []; } })();
+const numOf = (h) => (/^(\d+(?:\.\d+)*)\.?\s/.exec(h.title) || [])[1] || null;
+const now = new Set(headings.map((h) => h.anchor));
+for (const old of was) {
+  const into = now.has(old.anchor) ? headings.find((h) => h.anchor === old.anchor) : numOf(old) && headings.find((h) => numOf(h) === numOf(old));
+  if (!into) throw new Error(`the design at v${pin} has no heading for ${old.anchor}, which it had: say where a link to it goes`);
+  const keep = [...(old.was || []), ...(old.anchor === into.anchor ? [] : [old.anchor])].filter((a) => a !== into.anchor && !now.has(a));
+  if (keep.length) into.was = [...new Set([...(into.was || []), ...keep])];
+}
 writeFileSync(join(root, "src/data/lld.json"), JSON.stringify({ version: pin, file: FILE, source: `https://github.com/FastWSP/fastwsp/blob/v${pin}/${FILE}`, headings, text }, null, 1) + "\n");
-console.log(`src/data/lld.json: ${FILE} at v${pin}, ${text.length} characters, ${text.split("\n").length} lines, ${headings.length} headings (${headings.filter((h) => h.level === 2).length} chapters)`);
+console.log(`src/data/lld.json: ${FILE} at v${pin}, ${text.length} characters, ${text.split("\n").length} lines, ${headings.length} headings (${headings.filter((h) => h.level === 2).length} chapters), ${headings.flatMap((h) => h.was || []).length} earlier anchors kept`);

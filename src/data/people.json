@@ -860,6 +860,12 @@
    "credited": "T. Penzkofer",
    "source": "https://arxiv.org/abs/2611.12066"
   },
+  "pevzner-l": {
+   "name": "Lev Pevzner",
+   "slug": "lev-pevzner",
+   "credited": "L. Pevzner",
+   "source": "https://aclanthology.org/J02-1002/"
+  },
   "phillips-jm": {
    "name": "Jeff M. Phillips",
    "slug": "jeff-m-phillips",

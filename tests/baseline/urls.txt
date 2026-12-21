@@ -110,6 +110,7 @@
 /algorithms/stat-offer/
 /algorithms/stat-optimizers-curse/
 /algorithms/stat-permutation-test/
+/algorithms/stat-pk/
 /algorithms/stat-preregistered/
 /algorithms/stat-scott-pi/
 /algorithms/stat-selective-lean/
@@ -117,6 +118,7 @@
 /algorithms/stat-standard-error/
 /algorithms/stat-two-way-anova/
 /algorithms/stat-width-depth/
+/algorithms/stat-windowdiff/
 /algorithms/sym-canonical/
 /algorithms/sym-copy/
 /algorithms/sym-permute/
@@ -213,6 +215,7 @@
 /lld/6-30/
 /lld/6-31/
 /lld/6-32/
+/lld/6-33/
 /lld/6-4/
 /lld/6-5/
 /lld/6-6/
@@ -337,6 +340,7 @@
 /people/landon-curt-noll/
 /people/laurent-dinh/
 /people/lawrence-d-jackel/
+/people/lev-pevzner/
 /people/luca-daniel/
 /people/luke-zettlemoyer/
 /people/m-pawan-kumar/
@@ -572,6 +576,7 @@
 /run/docs/stat-offer.mjs
 /run/docs/stat-optimizers-curse.mjs
 /run/docs/stat-permutation-test.mjs
+/run/docs/stat-pk.mjs
 /run/docs/stat-preregistered.mjs
 /run/docs/stat-scott-pi.mjs
 /run/docs/stat-selective-lean.mjs
@@ -579,6 +584,7 @@
 /run/docs/stat-standard-error.mjs
 /run/docs/stat-two-way-anova.mjs
 /run/docs/stat-width-depth.mjs
+/run/docs/stat-windowdiff.mjs
 /run/docs/sym-canonical.mjs
 /run/docs/sym-copy.mjs
 /run/docs/sym-permute.mjs
@@ -652,6 +658,7 @@
 /run/stat-offer.mjs
 /run/stat-optimizers-curse.mjs
 /run/stat-permutation-test.mjs
+/run/stat-pk.mjs
 /run/stat-preregistered.mjs
 /run/stat-scott-pi.mjs
 /run/stat-selective-lean.mjs
@@ -659,6 +666,7 @@
 /run/stat-standard-error.mjs
 /run/stat-two-way-anova.mjs
 /run/stat-width-depth.mjs
+/run/stat-windowdiff.mjs
 /run/sym-canonical.mjs
 /run/sym-copy.mjs
 /run/sym-permute.mjs
@@ -733,6 +741,7 @@
 /wspds/wspds-0.6.9.csv
 /wspds/wspds-0.8.0.csv
 /wspds/wspds-0.8.1.csv
+/wspds/wspds-0.8.10.csv
 /wspds/wspds-0.8.2.csv
 /wspds/wspds-0.8.3.csv
 /wspds/wspds-0.8.4.csv

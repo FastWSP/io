@@ -1080,7 +1080,7 @@ test('the design\'s pages and the site\'s top pages are no wider than the window
 	test.setTimeout(240000);
 	const parts = LLD.headings.filter((h) => h.level === 3 && /^6\.\d+ /.test(h.title)).map((h) => `/lld/${h.title.split(' ')[0].replace('.', '-')}/`);
 	const paths = ['/', '/algorithms/', '/wspds/', '/people/', '/notebook/', '/notebook/scaffold/', '/licenses/', '/lld/', ...Array.from({ length: 12 }, (_, k) => `/lld/${k}/`), ...parts];
-	expect(parts.length).toBe(32);
+	expect(parts.length).toBeGreaterThanOrEqual(33);
 	const bad = [];
 	for (const path of paths) {
 		await page.goto(path);
@@ -1094,6 +1094,25 @@ test('the design\'s pages and the site\'s top pages are no wider than the window
 		}
 	}
 	expect(bad, bad.join('\n')).toEqual([]);
+});
+
+// a heading of the design whose words changed keeps the anchor it had: a link made before 0.8.10 to §5.5, when it
+// counted 21 capabilities, lands on it now that it counts 23, just where a link to its new anchor lands, in full view
+test('a link to an anchor the design had before its words changed still lands on its heading, below the header', async ({ page }) => {
+	const h = page.locator('h2:has([id="55-measure-21-capabilities-mean-cds-912"])');
+	const lands = async (hash) => {
+		await page.goto('/lld/');
+		await page.goto(`/lld/5/#${hash}`);
+		await expect(h).toBeInViewport({ ratio: 1 });
+		const [top, under] = await Promise.all([h.evaluate((e) => e.getBoundingClientRect().top), page.locator('.site-head').evaluate((e) => e.getBoundingClientRect().bottom)]);
+		expect(top).toBeGreaterThanOrEqual(under);
+		return top;
+	};
+	await page.goto('/lld/5/');
+	const now = await h.getAttribute('id');
+	expect(now).toMatch(/^55-measure-/);
+	expect(now).not.toBe('55-measure-21-capabilities-mean-cds-912');
+	expect(Math.abs(await lands('55-measure-21-capabilities-mean-cds-912') - await lands(now))).toBeLessThan(2);
 });
 
 // the design's side list: §6's parts always open, a find by a section's name, the algorithms it designs and its

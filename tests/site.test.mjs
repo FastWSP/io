@@ -1225,6 +1225,15 @@ test("the second notebook is shown as it was stored at the pin: every cell, what
   assert.ok(footed.length > 250, "the site's footer is on too few pages");
   for (const page of footed) assert.ok(html[page].includes(`href="${at}CHANGELOG.md"`) && html[page].includes(`href="${at}ATTRIBUTIONS.md"`), `${page}'s footer does not link the changes beside the attributions`);
   assert.match(html["/wspds/"], /0\.8\.8<\/a><\/th>[\s\S]*?<td>no score change; adds FASTWSP-SCAFFOLD\.ipynb<\/td>/);
+  // and the release that added algorithms names them, as its notice did, after the count
+  assert.match(html["/wspds/"], /0\.8\.10<\/a><\/th>[\s\S]*?<td>2 added; STAT-PK and STAT-WINDOWDIFF, each E, 40·25·20·15 = 100 \(Law\); mean CDS 87\.1 → 87\.3<\/td>/);
+  // a credit the library qualifies keeps its qualification wherever it is shown: Pk is credited to Pevzner & Hearst as
+  // the earliest record of it read, the paper they attribute it to not yet read, the one before it read
+  for (const page of ["/algorithms/stat-pk/", "/algorithms/stat-windowdiff/", "/people/lev-pevzner/", "/people/marti-a-hearst/"]) {
+    const t = html[page].replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+    assert.ok(t.includes("Credited in STAT-PK as the earliest record of Pk as computed here that has been read."), `${page} drops how Pk is credited`);
+    assert.ok(t.includes("which has not yet been read here") && t.includes("which has been read"), `${page} drops what has and has not been read`);
+  }
 });
 
 
@@ -1374,9 +1383,10 @@ test("each chapter of the design, and each of §6's parts, opens with this site'
     for (const [to] of g.see) assert.ok(box.includes(`href="${esc(to)}"`), `/lld/${k}/: the guide does not link ${to}`);
   }
   assert.equal((html["/lld/"].match(/<span class="lld-q">/g) || []).length, 12, "the contents do not ask each chapter's question");
-  // and each of §6's 32 parts
+  // and each of §6's parts, 33 at 0.8.10, which only ever grow, since no page of the design is taken away
   const parts = LLD.headings.filter((h) => h.level === 3 && /^6\.\d+ /.test(h.title)).map((h) => h.title.split(" ")[0]);
-  assert.equal(parts.length, 32);
+  assert.ok(parts.length >= 33, `§6 has ${parts.length} parts`);
+  assert.equal(GUIDE["6"].title, `The design of fastwsp's ${parts.length} hard parts`);
   assert.deepEqual(Object.keys(GUIDE).filter((k) => k.startsWith("6.")), parts, "the guide is not to §6's parts, in order");
   for (const n of parts) {
     const u = `/lld/${n.replace(".", "-")}/`, h = html[u], g = GUIDE[n], box = (h.match(/<aside class="lld-guide"[\s\S]*?<\/aside>/) || [""])[0];
@@ -1440,7 +1450,18 @@ test("the design is found: its side list finds through every section, its text i
   assert.equal(titles.size, lld.length, "two pages of the design have one title");
   const front = ldOf(html["/lld/"]).find((b) => b["@type"] === "TechArticle");
   assert.deepEqual(front.hasPart.map((p) => p.url), plan.chapters.map((ch) => SITE.url + plan.pathOf(ch.num)), "the front's structured data does not hold the chapters");
-  assert.equal(front.hasPart[6].hasPart.length, 32, "the front's structured data does not hold §6's parts");
+  assert.deepEqual(front.hasPart[6].hasPart.map((p) => p.url), plan.pages.filter((p) => p.chapter).map((p) => SITE.url + p.path), "the front's structured data does not hold §6's parts");
+  // a heading whose words changed keeps each anchor it had, drawn inside it, before its words, and a link into the
+  // design at an old anchor goes where one at its new anchor goes: 5.5's counts moved at 0.8.10 (21 capabilities, 23)
+  const kept = plan.H.filter((h) => h.was);
+  assert.ok(kept.some((h) => h.was.includes("55-measure-21-capabilities-mean-cds-912")), "5.5's anchor before 0.8.10 is not kept");
+  for (const h of kept) {
+    const to = plan.at.get(h.anchor), [u] = to.split("#");
+    const head = (html[u].match(new RegExp(`<h[1-6] id="${h.anchor}">((?:<span class="was" id="[^"]+"></span>)*)`)) || [])[1];
+    assert.ok(head !== undefined, `${u}: no heading ${h.anchor}`);
+    assert.deepEqual([...head.matchAll(/id="([^"]+)"/g)].map((m) => m[1]), h.was, `${u}#${h.anchor} does not hold the anchors it had`);
+    for (const w of h.was) assert.equal(plan.at.get(w), to.includes("#") ? `${u}#${w}` : u, `a link to ${w} goes elsewhere`);
+  }
   // llms.txt lists every page of the design once, with the question it answers
   const llms = read("dist/llms.txt"), sec = llms.slice(llms.indexOf("## The design (LLD)"), llms.indexOf("## People"));
   assert.ok(sec.length > 100, "llms.txt has no section for the design");

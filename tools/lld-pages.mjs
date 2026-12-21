@@ -36,7 +36,7 @@ export function lldPlan({ root, L, V }) {
   }
   // where each heading is drawn: its page, and its anchor there unless it is the page's own
   const at = new Map();
-  for (const p of pages) for (const h of H.filter((x) => x.line >= p.from && x.line <= p.to)) at.set(h.anchor, h === p.top ? p.path : `${p.path}#${h.anchor}`);
+  for (const p of pages) for (const h of H.filter((x) => x.line >= p.from && x.line <= p.to)) for (const a of [h.anchor, ...(h.was || [])]) at.set(a, h === p.top ? p.path : `${p.path}#${a}`);
   const byNum = new Map(H.filter((h) => h.num).map((h) => [h.num, h]));
   const section = (n) => { const h = byNum.get(n); return h ? at.get(h.anchor) : null; };
   const code = (c) => (byCode[c] ? `/algorithms/${slug(c)}/` : null);
@@ -76,7 +76,8 @@ export function lldPages({ root, L, V, page, write, stackMap, plan = lldPlan({ r
   // a page's text below its title, its headings a level up: the page's own title is its h1, the next level its h2
   const render = (from, to, level) => {
     const ids = H.filter((h) => h.line >= from && h.line <= to).map((h) => h.anchor);
-    return markdown(lines.slice(from - 1, to).join("\n"), { ids, shift: level - 1, href, section, code });
+    const was = Object.fromEntries(H.filter((h) => h.line >= from && h.line <= to && h.was).map((h) => [h.anchor, h.was]));
+    return markdown(lines.slice(from - 1, to).join("\n"), { ids, was, shift: level - 1, href, section, code });
   };
   const words = (text) => markdown(text, { href: () => null, section: () => null, code: () => null }).replace(/^<p>|<\/p>$/g, "");
   // what a find matches, folded as src/site/lld-search.js folds what is typed: its number, its title, the guide's
@@ -147,7 +148,7 @@ ${side(p)}
 <article class="lld-page">
   <header class="page-head">
     <p class="kicker">The design · §${esc(h.num)}${p.chapter ? ` of §${esc(p.chapter.num)}, ${esc(plain(p.chapter.name))}` : ""}</p>
-    <h1 id="${esc(h.anchor)}">${words(short(h))}</h1>
+    <h1 id="${esc(h.anchor)}">${(h.was || []).map((a) => `<span class="was" id="${esc(a)}"></span>`).join("")}${words(short(h))}</h1>
     ${named.length ? `<p class="lld-designs">It designs ${named.map((c) => `<a class="lld-code" href="/algorithms/${slug(c)}/" title="${esc(cap(byCode[c].name))}">${c}</a>`).join(", ")}.</p>` : ""}
     <p class="lld-from">From fastwsp's design, <a href="${esc(D.source)}#${esc(h.anchor)}" rel="noopener">FASTWSP-SPEC-LLD.md at v${esc(V)}</a>, word for word: its design authority, by ${esc(SITE.author.name)}, under the Apache License 2.0.</p>
   </header>
@@ -186,7 +187,7 @@ ${render(h.line + 1, p.to, h.level)}
     <li><b>In ten minutes.</b> ${go("0")}, then ${go("1")} and ${go("2")}: what it is, what it refuses to be, and the laws every part of it keeps.</li>
     <li><b>How the algorithms are named and arranged.</b> ${go("3")}, then ${go("5")}, down to ${go("5.9")}, the levels they stand in, which <a href="/algorithms/?order=level">the algorithms by level</a> draws.</li>
     <li><b>How each one is scored.</b> ${go("4")}: four components and five bands, the score each algorithm's page shows and <a href="/wspds/">WSPDS</a> publishes.</li>
-    <li><b>How the hard parts work.</b> ${go("6")}, in ${pages.filter((p) => p.chapter).length} parts, from ${go("6.1")} to ${go("6.32")}: each opens with a map of how the algorithms it designs stack.</li>
+    <li><b>How the hard parts work.</b> ${go("6")}, in ${pages.filter((p) => p.chapter).length} parts, from ${go(pages.find((p) => p.chapter).top.num)} to ${go(pages.filter((p) => p.chapter).at(-1).top.num)}: each opens with a map of how the algorithms it designs stack.</li>
     <li><b>How it is checked.</b> ${go("7")} and ${go("9")}: where each part of the notebook went, and the tests inside each language and across all three.</li>
     <li><b>Where it is going.</b> ${go("8")}, ${go("10")} and ${go("11")}.</li>
   </ul>
@@ -199,7 +200,7 @@ ${render(h.line + 1, p.to, h.level)}
   <h2 id="about-h">The document, on itself</h2>
   <div class="lld-doc">${markdown(pre, { href, section, code, shift: 0 })}</div>
 </section>`;
-  const frontDescription = `How fastwsp is built and why: its low-level design, read at ${V}, in pages. Its laws, its names, how each of its ${caps.length} algorithms is scored and stacks, and its 32 hard parts.`;
+  const frontDescription = `How fastwsp is built and why: its low-level design, read at ${V}, in pages. Its laws, its names, how each of its ${caps.length} algorithms is scored and stacks, and its ${pages.filter((p) => p.chapter).length} hard parts.`;
   const frontLd = [{
     "@context": "https://schema.org", "@type": "TechArticle", headline: "The low-level design of fastwsp (FASTWSP-SPEC-LLD)", description: frontDescription, url: `${SITE.url}/lld/`, inLanguage: "en",
     isBasedOn: { "@type": "TechArticle", name: "FASTWSP-SPEC-LLD.md", url: D.source, version: V, license: LICENSE, author },

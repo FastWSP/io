@@ -1,9 +1,9 @@
 {
- "version": "0.8.9",
+ "version": "0.8.10",
  "sources": {
-  "crate": "fastwsp 0.8.9 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.8.9/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.8.9 (PyPI)"
+  "crate": "fastwsp 0.8.10 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.8.10/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.8.10 (PyPI)"
  },
  "strata": [
   {
@@ -275,7 +275,7 @@
   },
   "stat": {
    "stratum": "measure",
-   "doc": "`stat`: standard error and paired SE; false gain from choosing; offer and choice; width against depth; four gains; success rules fixed before a run; coverage and risk of a classifier that may abstain; the lean of a classifier that may abstain, and answers that never came; the two-way analysis of variance; the permutation test.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- STAT-STANDARD-ERROR standard error and paired SE: [`se`], [`se_paired`], [`se_variance`], [`se_paired_variance`], implemented\n- STAT-OPTIMIZERS-CURSE false gain from choosing: [`selection_gain`], implemented\n- STAT-OFFER offer and choice: [`offer`], [`random_pick`], [`random_pick_cases`], implemented\n- STAT-WIDTH-DEPTH width against depth: [`width`], [`depth`], implemented\n- STAT-GAINS four gains: [`gains`], [`Gains`], implemented\n- STAT-PREREGISTERED success rules fixed before a run: [`SuccessRule`], [`judge`], [`Evidence`], [`Verdict`], [`above`], [`Bits`], [`TAGS`], [`CONDITIONS`], implemented\n- STAT-SELECTIVE coverage and risk of a classifier that may abstain: [`selective`], [`Selective`], [`SelectiveFold`], [`selective_paired`], [`SelectivePairedFold`], implemented\n- STAT-SELECTIVE-LEAN the lean of a classifier that may abstain, and answers that never came: [`selective_lean`], [`SelectiveLean`], [`SelectiveLeanFold`], [`selective_lean_paired`], [`SelectiveLeanPaired`], [`PairOrder`], [`Reply`], [`reply`], implemented\n- STAT-TWO-WAY-ANOVA the two-way analysis of variance, one value a cell: [`two_way`], [`TwoWay`], [`TwoWayFold`], implemented\n- STAT-PERMUTATION-TEST the permutation test within blocks, dealt and judged without a call: [`Permutations`], [`PValue`], implemented\n\nThe laws of NB §8, in exact arithmetic wherever the law is rational. The probabilities of\noffer, choice, width and depth are exact, and so are the squares of the standard errors; a\nstandard error itself is a square root, and is a float. The false gain from choosing is\nmeasured by simulation on the stream `stat.selection`, and the gain it measures is exact. The\nfour gains of a run are read from the host's record of it, and are exact.\n\nTwo more measure how a score depends on what was varied. Fisher's (1925) two-way analysis of\nvariance splits a table's variation, rows such as seeds by columns such as arms, into the part\nthat follows the rows, the part that follows the columns and the remainder, exactly. A\npermutation test within blocks judges whether a statistic is larger than its arrangements\ngive by chance, with Phipson and Smyth's (2010) p-value: the crate deals the arrangements and\njudges, and the caller, who computes the statistic, is never called."
+   "doc": "`stat`: standard error and paired SE; false gain from choosing; offer and choice; width against depth; four gains; success rules fixed before a run; coverage and risk of a classifier that may abstain; the lean of a classifier that may abstain, and answers that never came; the two-way analysis of variance; the permutation test; two coders' agreement beyond chance; a segmentation against a reference.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- STAT-STANDARD-ERROR standard error and paired SE: [`se`], [`se_paired`], [`se_variance`], [`se_paired_variance`], implemented\n- STAT-OPTIMIZERS-CURSE false gain from choosing: [`selection_gain`], implemented\n- STAT-OFFER offer and choice: [`offer`], [`random_pick`], [`random_pick_cases`], implemented\n- STAT-WIDTH-DEPTH width against depth: [`width`], [`depth`], implemented\n- STAT-GAINS four gains: [`gains`], [`Gains`], implemented\n- STAT-PREREGISTERED success rules fixed before a run: [`SuccessRule`], [`judge`], [`Evidence`], [`Verdict`], [`above`], [`Bits`], [`TAGS`], [`CONDITIONS`], implemented\n- STAT-SELECTIVE coverage and risk of a classifier that may abstain: [`selective`], [`Selective`], [`SelectiveFold`], [`selective_paired`], [`SelectivePairedFold`], implemented\n- STAT-SELECTIVE-LEAN the lean of a classifier that may abstain, and answers that never came: [`selective_lean`], [`SelectiveLean`], [`SelectiveLeanFold`], [`selective_lean_paired`], [`SelectiveLeanPaired`], [`PairOrder`], [`Reply`], [`reply`], implemented\n- STAT-TWO-WAY-ANOVA the two-way analysis of variance, one value a cell: [`two_way`], [`TwoWay`], [`TwoWayFold`], implemented\n- STAT-PERMUTATION-TEST the permutation test within blocks, dealt and judged without a call: [`Permutations`], [`PValue`], implemented\n- STAT-COHEN-KAPPA two coders' agreement beyond chance, each coder's own distribution: [`inter_coder`], [`InterCoder`], [`InterCoderFold`], implemented\n- STAT-SCOTT-PI two coders' agreement beyond chance, one distribution for both: [`inter_coder`], [`InterCoder`], [`InterCoderFold`], implemented\n- STAT-PK Pk: a segmentation against a reference, by a probe of k units: [`segment_probes`], [`SegmentProbes`], implemented\n- STAT-WINDOWDIFF WindowDiff: boundaries counted against a reference's in a probe of k units: [`segment_probes`], [`SegmentProbes`], implemented\n\nThe laws of NB §8, in exact arithmetic wherever the law is rational. The probabilities of\noffer, choice, width and depth are exact, and so are the squares of the standard errors; a\nstandard error itself is a square root, and is a float. The false gain from choosing is\nmeasured by simulation on the stream `stat.selection`, and the gain it measures is exact. The\nfour gains of a run are read from the host's record of it, and are exact.\n\nTwo more measure how a score depends on what was varied. Fisher's (1925) two-way analysis of\nvariance splits a table's variation, rows such as seeds by columns such as arms, into the part\nthat follows the rows, the part that follows the columns and the remainder, exactly. A\npermutation test within blocks judges whether a statistic is larger than its arrangements\ngive by chance, with Phipson and Smyth's (2010) p-value: the crate deals the arrangements and\njudges, and the caller, who computes the statistic, is never called.\n\nTwo more compare two readings of the same items. Cohen's kappa and Scott's pi say how far two coders agree\nbeyond chance, and Pk and WindowDiff how far a segmentation of a text agrees with a reference one, by a probe\nof `k` units; every one is exact."
   },
   "rank": {
    "stratum": "measure",
@@ -1098,6 +1098,30 @@
    "credited": [
     "LEX-TEXTTILING",
     "LEX-TEXTTILING-DEPTH"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Pevzner, L., & Hearst, M. A.",
+   "people": [
+    {
+     "family": "Pevzner",
+     "given": "L."
+    },
+    {
+     "family": "Hearst",
+     "given": "M. A."
+    }
+   ],
+   "year": 2002,
+   "when": null,
+   "title": "A Critique and Improvement of an Evaluation Metric for Text Segmentation",
+   "link": "https://aclanthology.org/J02-1002/",
+   "note": "Computational Linguistics, 28(1), 19–36. Pk as it is computed: a probe of k units moved along the text, a penalty where the hypothesis and the reference disagree on whether its two ends lie in one segment, and the count over the probes (2002, §1.2); and their WindowDiff, a penalty where the two differ in the number of boundaries the probe covers (2002, §3). Credited in `STAT-WINDOWDIFF`, extended: exact, with k the caller's. Credited in `STAT-PK` as the earliest record of Pk as computed here that has been read. They attribute Pk to Beeferman, Berger & Lafferty (1999), Statistical Models for Text Segmentation, Machine Learning, 34, 177–210, which has not yet been read here, and the metric to the same authors' [1997 paper](https://aclanthology.org/W97-0304/), Text Segmentation Using Exponential Models, Proceedings of EMNLP 1997, 35–46, which has been read: it defines P_μ, a probability of agreement over a distribution of distances, of which Pk is the error at the one distance k.",
+   "credited": [
+    "STAT-PK",
+    "STAT-WINDOWDIFF"
    ]
   },
   {
@@ -2559,8 +2583,8 @@
    ],
    "works": [
     28,
-    45,
-    47
+    46,
+    48
    ],
    "level": 0
   },
@@ -2809,8 +2833,8 @@
     }
    ],
    "works": [
-    48,
-    50
+    49,
+    51
    ],
    "level": 3
   },
@@ -2870,7 +2894,7 @@
     }
    ],
    "works": [
-    65
+    66
    ],
    "level": 2
   },
@@ -2927,8 +2951,8 @@
     }
    ],
    "works": [
-    65,
-    66
+    66,
+    67
    ],
    "level": 3
   },
@@ -2990,7 +3014,7 @@
     }
    ],
    "works": [
-    65
+    66
    ],
    "level": 3
   },
@@ -3104,7 +3128,7 @@
     }
    ],
    "works": [
-    64
+    65
    ],
    "level": 4
   },
@@ -3159,7 +3183,7 @@
    ],
    "works": [
     1,
-    65
+    66
    ],
    "level": 3
   },
@@ -3449,7 +3473,7 @@
    ],
    "works": [
     28,
-    43
+    44
    ],
    "level": 0
   },
@@ -3620,7 +3644,7 @@
     }
    ],
    "works": [
-    60
+    61
    ],
    "level": 1
   },
@@ -4052,8 +4076,8 @@
     }
    ],
    "works": [
-    48,
-    49
+    49,
+    50
    ],
    "level": 2
   },
@@ -4167,7 +4191,7 @@
    ],
    "works": [
     31,
-    40
+    41
    ],
    "level": 2
   },
@@ -4551,7 +4575,7 @@
    ],
    "works": [
     23,
-    46
+    47
    ],
    "level": 0
   },
@@ -4909,8 +4933,8 @@
     }
    ],
    "works": [
-    41,
-    52
+    42,
+    53
    ],
    "level": 2
   },
@@ -5139,7 +5163,7 @@
     }
    ],
    "works": [
-    64
+    65
    ],
    "level": 5
   },
@@ -5952,7 +5976,7 @@
     }
    ],
    "works": [
-    35
+    36
    ],
    "level": 2
   },
@@ -6113,7 +6137,7 @@
    ],
    "works": [
     16,
-    54
+    55
    ],
    "level": 2
   },
@@ -6169,10 +6193,10 @@
     }
    ],
    "works": [
-    55,
     56,
     57,
-    58
+    58,
+    59
    ],
    "level": 2
   },
@@ -6244,7 +6268,7 @@
    ],
    "works": [
     14,
-    53
+    54
    ],
    "level": 3
   },
@@ -6356,8 +6380,8 @@
     }
    ],
    "works": [
-    51,
-    59
+    52,
+    60
    ],
    "level": 3
   },
@@ -7423,7 +7447,7 @@
     }
    ],
    "works": [
-    42
+    43
    ],
    "level": 2
   },
@@ -7746,7 +7770,7 @@
    ],
    "works": [
     19,
-    44
+    45
    ],
    "level": 1
   },
@@ -7848,7 +7872,7 @@
     10,
     19,
     27,
-    44
+    45
    ],
    "level": 4
   },
@@ -7914,7 +7938,7 @@
     }
    ],
    "works": [
-    38
+    39
    ],
    "level": 1
   },
@@ -7976,7 +8000,7 @@
     }
    ],
    "works": [
-    39
+    40
    ],
    "level": 1
   },
@@ -8043,7 +8067,7 @@
    ],
    "works": [
     13,
-    33
+    34
    ],
    "level": 1
   },
@@ -8110,6 +8134,124 @@
    ],
    "works": [
     9,
+    34
+   ],
+   "level": 1
+  },
+  {
+   "code": "STAT-PK",
+   "name": "Pk: a segmentation against a reference, by a probe of k units",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": [
+    "stat::segment_probes",
+    "stat::SegmentProbes"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Pevzner & Hearst 2002",
+   "method": "the error metric Pk",
+   "relation": "extended",
+   "departure": "exact, as shares of whole counts; the probe's length k is the caller's, where Pevzner & Hearst take half the mean reference segment and give no rounding; counted from change to change, so the cost is in the boundaries, not the units; the same counts either way round",
+   "status": "implemented",
+   "extension": true,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "stat::segment_probes",
+     "doc": "Pk and WindowDiff (STAT-PK, STAT-WINDOWDIFF) of the `hypothesis` segmentation of a text of\n`units` units against the `reference` one, by a probe of `k` units: Pk as Pevzner and Hearst\n(2002, §1.2) describe it, and their WindowDiff (2002, §3). A segmentation is its boundaries as gaps,\ngap `g` between unit `g` and unit `g + 1`, strictly increasing: the form TextTiling's\n[`crate::ground::lex::Tiling`] gives them in. Both segmentations are of the same text, so\neither may be the reference: the counts are the same both ways.\n\n`k` is the caller's. The sources take half the reference's mean segment, `N/(2(B + 1))` for\n`B` boundaries, and give no rounding, so none is taken here. A probe's count changes only\nwhere a boundary enters it or leaves it, so the probes are counted from change to change: the\ncost is in the boundaries, not in the units, and a text of 2^60 units costs what its\nboundaries cost.\n\nRefused with [`Error::OutsideDomain`] for `k` of 0 or of `units` or more (no probe fits), a\nboundary at a gap the text lacks, and boundaries that do not increase.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::stat::segment_probes;\n\n// Ten units; the reference has one boundary, after unit 4; the hypothesis puts two around it.\nlet p = segment_probes(10, &[4], &[3, 5], 4)?;\nassert_eq!((p.probes, p.pk_penalties, p.window_diff_penalties), (6, 2, 4));\n// Pk misses the probes that cover two boundaries where the reference has one; WindowDiff not.\nassert_eq!((p.pk, p.window_diff), (Rational::new(1, 3)?, Rational::new(2, 3)?));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn segment_probes(units: usize, reference: &[usize], hypothesis: &[usize], k: usize) -> Result<SegmentProbes, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::SegmentProbes",
+     "doc": "How far a segmentation of a text agrees with a reference one, by a probe of `k` units moved\nalong the text: Pk and WindowDiff, with the counts they rest on. Each is a share of the probes\npenalised, so 0 is full agreement.\n\nThe text has `N` units (sentences, token-sequences); probe `i`, for `i` from 0 to `N − k − 1`,\nhas its ends at units `i` and `i + k` and covers the gaps `i` to `i + k − 1`, gap `g` lying\nbetween unit `g` and unit `g + 1`. Pk penalises a probe whose two ends lie in one segment in\none segmentation and in two in the other: one covers no boundary and the other some.\nWindowDiff penalises a probe that covers a different number of boundaries in the two. So\nevery Pk penalty is a WindowDiff penalty, and `pk ≤ window_diff`.",
+     "sig": "pub struct SegmentProbes",
+     "python": true
+    }
+   ],
+   "works": [
+    33
+   ],
+   "level": 1
+  },
+  {
+   "code": "STAT-WINDOWDIFF",
+   "name": "WindowDiff: boundaries counted against a reference's in a probe of k units",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": [
+    "stat::segment_probes",
+    "stat::SegmentProbes"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Pevzner & Hearst 2002",
+   "method": "WindowDiff",
+   "relation": "extended",
+   "departure": "exact, as shares of whole counts; the probe's length k is the caller's, where Pevzner & Hearst take half the mean reference segment and give no rounding; counted from change to change, so the cost is in the boundaries, not the units; the same counts either way round",
+   "status": "implemented",
+   "extension": true,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "stat::segment_probes",
+     "doc": "Pk and WindowDiff (STAT-PK, STAT-WINDOWDIFF) of the `hypothesis` segmentation of a text of\n`units` units against the `reference` one, by a probe of `k` units: Pk as Pevzner and Hearst\n(2002, §1.2) describe it, and their WindowDiff (2002, §3). A segmentation is its boundaries as gaps,\ngap `g` between unit `g` and unit `g + 1`, strictly increasing: the form TextTiling's\n[`crate::ground::lex::Tiling`] gives them in. Both segmentations are of the same text, so\neither may be the reference: the counts are the same both ways.\n\n`k` is the caller's. The sources take half the reference's mean segment, `N/(2(B + 1))` for\n`B` boundaries, and give no rounding, so none is taken here. A probe's count changes only\nwhere a boundary enters it or leaves it, so the probes are counted from change to change: the\ncost is in the boundaries, not in the units, and a text of 2^60 units costs what its\nboundaries cost.\n\nRefused with [`Error::OutsideDomain`] for `k` of 0 or of `units` or more (no probe fits), a\nboundary at a gap the text lacks, and boundaries that do not increase.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::stat::segment_probes;\n\n// Ten units; the reference has one boundary, after unit 4; the hypothesis puts two around it.\nlet p = segment_probes(10, &[4], &[3, 5], 4)?;\nassert_eq!((p.probes, p.pk_penalties, p.window_diff_penalties), (6, 2, 4));\n// Pk misses the probes that cover two boundaries where the reference has one; WindowDiff not.\nassert_eq!((p.pk, p.window_diff), (Rational::new(1, 3)?, Rational::new(2, 3)?));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn segment_probes(units: usize, reference: &[usize], hypothesis: &[usize], k: usize) -> Result<SegmentProbes, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::SegmentProbes",
+     "doc": "How far a segmentation of a text agrees with a reference one, by a probe of `k` units moved\nalong the text: Pk and WindowDiff, with the counts they rest on. Each is a share of the probes\npenalised, so 0 is full agreement.\n\nThe text has `N` units (sentences, token-sequences); probe `i`, for `i` from 0 to `N − k − 1`,\nhas its ends at units `i` and `i + k` and covers the gaps `i` to `i + k − 1`, gap `g` lying\nbetween unit `g` and unit `g + 1`. Pk penalises a probe whose two ends lie in one segment in\none segmentation and in two in the other: one covers no boundary and the other some.\nWindowDiff penalises a probe that covers a different number of boundaries in the two. So\nevery Pk penalty is a WindowDiff penalty, and `pk ≤ window_diff`.",
+     "sig": "pub struct SegmentProbes",
+     "python": true
+    }
+   ],
+   "works": [
     33
    ],
    "level": 1
@@ -8163,7 +8305,7 @@
     }
    ],
    "works": [
-    34
+    35
    ],
    "level": 1
   },
@@ -8901,7 +9043,7 @@
     }
    ],
    "works": [
-    36
+    37
    ],
    "level": 5
   },
@@ -8965,7 +9107,7 @@
     }
    ],
    "works": [
-    37
+    38
    ],
    "level": 5
   },
@@ -9237,7 +9379,7 @@
     }
    ],
    "works": [
-    64
+    65
    ],
    "level": 6
   },
@@ -9289,7 +9431,7 @@
     }
    ],
    "works": [
-    64
+    65
    ],
    "level": 0
   },
@@ -9391,7 +9533,7 @@
     }
    ],
    "works": [
-    64
+    65
    ],
    "level": 0
   },
@@ -9507,7 +9649,7 @@
    ],
    "works": [
     3,
-    64
+    65
    ],
    "level": 0
   }

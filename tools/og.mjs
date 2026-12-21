@@ -106,7 +106,7 @@ const CARD = {
   // the design: its contents, §6 open on a few of its parts
   lld: ({ L, plan }) => {
     const parts = plan.pages.filter((p) => p.chapter), row = (n, t, deep, hi) => [n, t.replace(/\s*\([^)]*\)$/, ""), deep, hi];
-    const rows = [["0", false, false], ["2", false, false], ["4", false, false], ["6", false, true], ["6.26", true], ["6.31", true], ["6.32", true], ["9", false, false], ["11", false, false]]
+    const rows = [["0", false, false], ["2", false, false], ["4", false, false], ["6", false, true], ...parts.slice(-3).map((p) => [p.top.num, true]), ["9", false, false], ["11", false, false]]
       .map(([n, deep, hi]) => { const h = plan.byNum.get(n); if (!h) throw new Error(`the design has no §${n}`); return row(n, plan.short(h).replace(/[`*]/g, ""), deep, hi); });
     const inner = rows.map(([n, t, deep, hi], k) => { const y = 180 + k * 24, x = deep ? 760 : 712; return `<text x="${x}" y="${y}" class="${hi ? "lnh" : "ln"}">${deep ? n : "§" + n}</text><text x="${x + (deep ? 46 : 40)}" y="${y}" class="${hi ? "lh" : "l"}">${esc(t.length > 40 ? t.slice(0, 39).replace(/\s+\S*$/, "") + "…" : t)}</text>`; }).join("");
     return { kicker: `fastwsp <b>${L.version}</b> · LLD · its design`, h1: "How it is<br><b>built</b>,<br>and why", lede: `Its design in ${plan.pages.length + 1} pages, each opening with the question it answers.`, foot: "<b>fastwsp.com/lld</b>read it part by part",

@@ -42,7 +42,7 @@ export const GUIDE = {
     see: [["/algorithms/?order=level", "the algorithms by level"], ["/notebook/scaffold/", "the laws that hold the stack together, run again in your browser"]],
   },
   "6": {
-    title: "The design of fastwsp's 32 hard parts",
+    title: "", // counted below, from the parts the guide opens
     asks: "How are the hard parts built?",
     why: "Where an equation alone does not settle the implementation, a part of this chapter does: exact numbers, the network and its text, compilers, bounds, the oracle and its ledger, the socket a programmer plugs into, the statistics of a run. Each part opens here with a map of how the algorithms it designs stack, and each algorithm it names links to its page.",
     see: [["/notebook/#live", "the notebook's live runs, each the work of one or more of these parts"]],
@@ -238,4 +238,11 @@ export const GUIDE = {
     why: "A linear program and its dual, solved by the simplex method on the dual, in two phases, in exact fractions. Every answer, a maximum, unbounded or infeasible, comes with its proof, which a check against the rows alone verifies, without running the simplex again. Until 0.8.4 it lived inside branch and bound; it is now a capability of its own, and the complete bound rests on it.",
     see: [["/algorithms/lp-simplex/#run", "a linear program turned once round its polygon, every answer certified, live"]],
   },
+  "6.33": {
+    asks: "How far does one segmentation of a text agree with another?",
+    why: "Two measures move a probe of k units along the text and count the probes on which a hypothesis and a reference disagree: Pk where one puts the probe's two ends in one segment and the other in two, WindowDiff where the two count a different number of boundaries inside it. So every Pk penalty is a WindowDiff penalty. Both are exact shares of whole counts, k is the caller's, and the probes are counted from change to change, where a boundary enters or leaves one, so a long text costs what its boundaries cost. TextTiling's boundaries go in as they come out.",
+    see: [["/algorithms/stat-windowdiff/#code", "Pk and WindowDiff side by side, in Python, JavaScript and Rust"]],
+  },
 };
+// §6's title counts its parts, as many as this guide opens, which a test holds to the design's own, in order
+GUIDE["6"].title = `The design of fastwsp's ${Object.keys(GUIDE).filter((k) => k.startsWith("6.")).length} hard parts`;
