@@ -182,6 +182,22 @@ test('the people pages are no wider than the window, from a phone to a laptop', 
 	expect(bad, bad.join('\n')).toEqual([]);
 });
 
+// each algorithm a work is credited in is a chip with its score's pie beside it: a long name wraps inside its chip and
+// the pie stays on its right, centred on it, never dropped onto a line of its own (as it was at 360 px until 0.8.10)
+test('each credited algorithm\'s score pie stays beside its chip, from a phone to a laptop', async ({ page }) => {
+	await page.goto('/people/');
+	const n = await page.locator('.credit-algos li').count();
+	expect(n).toBeGreaterThanOrEqual(99);
+	for (const w of [320, 360, 390, 1366]) {
+		await page.setViewportSize({ width: w, height: 900 });
+		const bad = await page.locator('.credit-algos li').evaluateAll((lis) => lis.map((li) => {
+			const a = li.querySelector('a').getBoundingClientRect(), p = li.querySelector('.pie').getBoundingClientRect();
+			return p.left >= a.right && p.right <= li.parentElement.getBoundingClientRect().right + 1 && Math.abs((p.top + p.bottom) / 2 - (a.top + a.bottom) / 2) < 1.5 ? null : li.querySelector('a').textContent;
+		}).filter(Boolean));
+		expect(bad, `at ${w} px`).toEqual([]);
+	}
+});
+
 // a work's picture floats beside its credit: the credit's words, its caption last, run at least about as tall as the
 // picture, so no picture leaves a band of empty space under a short credit (as a narrow caption under it once did)
 test('every work\'s picture stands no taller than its credit\'s words, from a phone to a laptop, drawn at its full size', async ({ page }) => {
@@ -532,6 +548,17 @@ test('the notebook measures fastwsp live in Workers: every scaled sum exact, a m
 	await expect(page.locator('#run-tiling .tl-cut-mark')).toHaveCount(want.liberal.length);
 	await expect(page.locator('#run-tiling .tl-began')).toHaveCount(3);
 	await expect(page.locator('#run-tiling .live-read')).toContainText('The passages begin at words 155');
+	// the cuts scored against the seams, Pk and WindowDiff as the npm package gives them, and again under a fixed depth
+	await expect(page.locator('#run-tiling')).toHaveAttribute('data-pk', want.liberalProbe.pk);
+	await expect(page.locator('#run-tiling')).toHaveAttribute('data-wd', want.liberalProbe.wd);
+	await expect(page.locator('#run-tiling .live-read')).toContainText(`Pk ${want.liberalProbe.pk}, `);
+	await expect(page.locator('#run-tiling .live-read')).toContainText(`of ${want.liberalProbe.probes} probes`);
+	await expect(page.locator('#run-tiling .live-read')).toContainText('and counted every probe again: the same.');
+	await page.locator(`#run-tiling .tl-cut input[value="${T_FIXED}"]`).check();
+	await expect(page.locator('#run-tiling')).toHaveAttribute('data-cuts', JSON.stringify(want.fixed));
+	await expect(page.locator('#run-tiling')).toHaveAttribute('data-pk', want.fixedProbe.pk);
+	await expect(page.locator('#run-tiling')).toHaveAttribute('data-wd', want.fixedProbe.wd);
+	await page.locator('#run-tiling .tl-cut input[value="liberal"]').check();
 	// the box grown from (8, 4) to a radius of 8, every size bounded as the npm package bounds it here in Node, the three
 	// ranges nested and both certificates checked at every size
 	const B = await bounded();
@@ -930,14 +957,21 @@ test('the library\'s own example runs here at a button, every assert holding, as
 });
 
 // TextTiling as the npm package gives it here in Node, on the page's own tokens: the gaps, and the cuts by each cutoff
-const T_SAMPLE = 'sample';
+const T_SAMPLE = 'sample', T_FIXED = String(2 ** 14);
 async function tiled(text) {
 	const { ground } = await import('@fastwsp/fastwsp');
 	const T = await import('../../src/notebook/tiling.js');
 	const { tokens } = T.tokenise(text === T_SAMPLE ? T.SAMPLE : text);
 	const scores = ground.lex.blockScores(tokens, T.W, T.K, T.F);
 	const cut = (id) => Array.from(ground.lex.tile(scores, T.WIDTH, T.ROUNDS, id, T.APART).boundaries);
-	return { gaps: scores.length, liberal: cut(T.CUTOFFS[0].id), fixed: cut(T.CUTOFFS[2].id) };
+	const out = { gaps: scores.length, liberal: cut(T.CUTOFFS[0].id), fixed: cut(T.CUTOFFS[2].id) };
+	// and the sample's cuts scored against its seams, as the npm package scores them here
+	if (text === T_SAMPLE) {
+		const { measure } = await import('@fastwsp/fastwsp');
+		const units = scores.length + 1, seams = T.seamGaps(T.STARTS, units), k = T.probeOf(units, seams);
+		for (const c of ['liberal', 'fixed']) { const p = measure.stat.segmentProbes(units, seams, out[c], k); out[`${c}Probe`] = { pk: p.pk, wd: p.windowDiff, probes: Number(p.probes) }; }
+	}
+	return out;
 }
 
 // the home page's rules: the rule list compiled two ways, which waits until it is in view and then starts by itself

@@ -78,12 +78,12 @@ export const LIVE = {
 	<details class="live-table"><summary>The numbers</summary><table><tbody></tbody></table></details>`,
   },
   tiling: {
-    on: ["LEX-TEXTTILING", "LEX-TEXTTILING-DEPTH"],
+    on: ["LEX-TEXTTILING", "LEX-TEXTTILING-DEPTH", "STAT-PK", "STAT-WINDOWDIFF"],
     html: String.raw`	<h3>A text cut where its subject changes</h3>
 	<!--tex:s_i = \Bigl\lfloor 2^{16} \cos(L_i, R_i) \Bigr\rfloor \qquad d_i = (s_l - s_i) + (s_r - s_i) \qquad d_i > \bar{d} - c\,\sigma-->
-	<p class="live-law">Four short passages, on bread, the tide, bees and a dry stone wall, run together with nothing to mark where one ends. TextTiling (Hearst, 1997) cuts the words into sequences of 20, and at each gap between two sequences takes the cosine of the word counts of the six sequences before it and the six after: where the subject changes, the words change, and the cosine falls. fastwsp gives each cosine as a whole number, at 2<sup>16</sup> and floored, then smooths the scores, measures how deep a valley each gap lies in, and cuts the text at the valleys deeper than the cutoff. This page counts each cosine again against its floor, and smooths, measures and cuts again itself, in exact fractions.</p>
-	<p class="live-uses">It calls <!--uses:LEX-TEXTTILING LEX-TEXTTILING-DEPTH NUM-COS-FIXED--></p>
-	<!--stack:LEX-TEXTTILING LEX-TEXTTILING-DEPTH NUM-COS-FIXED-->
+	<p class="live-law">Four short passages, on bread, the tide, bees and a dry stone wall, run together with nothing to mark where one ends. TextTiling (Hearst, 1997) cuts the words into sequences of 20, and at each gap between two sequences takes the cosine of the word counts of the six sequences before it and the six after: where the subject changes, the words change, and the cosine falls. fastwsp gives each cosine as a whole number, at 2<sup>16</sup> and floored, then smooths the scores, measures how deep a valley each gap lies in, and cuts the text at the valleys deeper than the cutoff. Then it scores the cuts against the three real seams with Pk and WindowDiff (Pevzner and Hearst, 2002): a probe of a few sequences slides along the text, and each probe whose two ends the cuts and the seams disagree about counts against them, Pk when one puts a boundary between the ends and the other none, WindowDiff when they put different numbers. This page counts each cosine again against its floor, smooths, measures and cuts again itself, in exact fractions, and counts every probe again.</p>
+	<p class="live-uses">It calls <!--uses:LEX-TEXTTILING LEX-TEXTTILING-DEPTH NUM-COS-FIXED STAT-PK STAT-WINDOWDIFF--></p>
+	<!--stack:LEX-TEXTTILING LEX-TEXTTILING-DEPTH NUM-COS-FIXED STAT-PK STAT-WINDOWDIFF-->
 	<p class="live-act"><button type="button" class="btn ghost live-go" data-run="tiling">Run it</button><span class="live-status" role="status">Each gap's score, and where the text is cut.</span></p>
 	<fieldset class="tl-cut"><legend>Cut where a valley is deeper than the cutoff</legend>${cutoffs}</fieldset>
 	<figure class="live-chart"><svg class="live-svg" role="img" aria-label="Each gap's cosine along the text, the smoothed scores as a line, and where the text is cut"></svg><figcaption class="live-read" aria-live="polite"></figcaption></figure>

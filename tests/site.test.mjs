@@ -612,6 +612,40 @@ test("the repair run's every number is counted again by the page's own code, and
   assert.deepEqual(FAULTS.map((f) => steps.find((s) => s.fault === f.id && s.way === "fault").invisible), [false, false, true, true, true], "the faults' visibility");
 });
 
+// the tiling run scores its cuts against the sample's seams by Pk and WindowDiff, and the page counts every probe again:
+// its count, probe by probe, gives what fastwsp gives, from change to change, on every segmentation of short texts and
+// on random ones of long texts, at every probe; and the sample's seams are the gaps nearest where its passages begin
+test("the page's own count of Pk and WindowDiff, probe by probe, is fastwsp's on every segmentation tried, and the sample's seams are where its passages join", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const T = await import("../src/notebook/tiling.js");
+  const { segmentProbes } = fw.measure.stat;
+  const KEYS = ["probes", "pkPenalties", "windowDiffPenalties", "pk", "windowDiff"];
+  const lib = (u, r, h, k) => { const p = segmentProbes(u, r, h, k), o = Object.fromEntries(KEYS.map((x) => [x, typeof p[x] === "string" ? p[x] : Number(p[x])])); p.free(); return o; };
+  const subsets = (n) => Array.from({ length: 2 ** n }, (_, m) => [...Array(n).keys()].filter((g) => m & (1 << g)));
+  let tried = 0;
+  // every pair of segmentations of 2 to 7 units, at every probe that fits
+  for (let u = 2; u <= 7; u++) for (const r of subsets(u - 1)) for (const h of subsets(u - 1)) for (let k = 1; k < u; k++) {
+    assert.deepEqual(T.probeCount(u, r, h, k), lib(u, r, h, k), `${u} units, ${JSON.stringify(r)} against ${JSON.stringify(h)}, k ${k}`);
+    tried++;
+  }
+  // and random ones of up to 200 units, seeded so a failure repeats
+  let seed = 2002;
+  const rnd = (n) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+  const pick = (u, share) => [...Array(u - 1).keys()].filter(() => rnd(100) < share);
+  for (let t = 0; t < 400; t++) {
+    const u = 2 + rnd(199), r = pick(u, 2 + rnd(30)), h = pick(u, 2 + rnd(30)), k = 1 + rnd(u - 1);
+    assert.deepEqual(T.probeCount(u, r, h, k), lib(u, r, h, k), `${u} units, k ${k}`);
+    tried++;
+  }
+  assert.ok(tried > 25000, `only ${tried} tried`);
+  // the sample: 32 sequences of 20 words, its passages beginning at words 155, 322 and 482, so joining at gaps 7, 15 and
+  // 23, after words 160, 320 and 480; a probe of 32/8 = 4 sequences
+  const units = Math.ceil(T.tokenise(T.SAMPLE).words.length / T.W), seams = T.seamGaps(T.STARTS, units);
+  assert.deepEqual([units, T.STARTS, seams, T.probeOf(units, seams)], [32, [0, 155, 322, 482], [7, 15, 23], 4]);
+  for (const [i, s0] of T.STARTS.slice(1).entries()) assert.ok(Math.abs((seams[i] + 1) * T.W - s0) <= T.W / 2, `seam ${seams[i]} is not the gap nearest word ${s0}`);
+  assert.deepEqual(T.seamGaps([0, 10, 30, 70], 4), [0, 1], "a passage beginning half way through a sequence joins at the later gap, a gap past the text at none");
+});
+
 // the bounds run, as its Worker runs it, against the npm package the site pins: each box is the square of its radius
 // about (8, 4) cut where the inputs' square ends, both certificates' points lie in it and give the exact bounds, the
 // three ranges nest, and at no point of a 25 by 25 grid over any box does the network give yes outside the exact range

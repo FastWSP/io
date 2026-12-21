@@ -2,7 +2,7 @@
 // drawn as they arrive, its rows into its chart and its table, and the Worker closed at the end.
 import { actmap, bars, boxmap, funnel, hist, line, netmap, plane, readout, tiles, vanmap } from "./chart.js";
 import { POINTS, TOP, answer, parse, which } from "./rules.js";
-import { W as SEQ, F as PLACES, CUTOFFS, blocks, checkScores, depthStage } from "./tiling.js";
+import { W as SEQ, F as PLACES, CUTOFFS, blocks, checkScores, depthStage, probeCount } from "./tiling.js";
 import { POINTS as VAN, answer as rule, ruleOf, RULES as VAN_RULES, FAULTS, WAYS, BUDGET, LABELS, decideExactly, recovery, frac } from "./repair.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -333,8 +333,11 @@ const RUNS = {
     // the page's own count: each score against its floor, then the depth stage under each cutoff
     const bad = checkScores(r.tokens, r.scores);
     const same = r.cuts.every((c) => { const m = depthStage(r.scores, c.id); return JSON.stringify([m.smoothed, m.depths, m.boundaries]) === JSON.stringify([c.smoothed, c.depths, c.boundaries]); });
+    // and, for the sample, each cutoff's Pk and WindowDiff against the seams, counted again probe by probe
+    const KEYS = ["probes", "pkPenalties", "windowDiffPenalties", "pk", "windowDiff"], keyed = (p) => KEYS.map((x) => p[x]).join(" ");
+    const probed = r.cuts.filter((c) => c.probe).every((c) => keyed(c.probe) === keyed(probeCount(c.probe.units, c.probe.seams, c.boundaries, c.probe.k)));
     el.dataset.held = String(n - bad.length);
-    el.dataset.same = String(!bad.length && same);
+    el.dataset.same = String(!bad.length && same && probed);
 
     let at = null, upto = 0, done = false, gx = [];
     const cutoff = () => r.cuts.find((c) => c.id === ($(".tl-cut input:checked", el)?.value || CUTOFFS[0].id)) || r.cuts[0];
@@ -369,8 +372,11 @@ const RUNS = {
         const near = r.starts.slice(1).map((s0) => { const d = Math.min(...c.boundaries.map((g) => Math.abs((g + 1) * SEQ - s0))); return Number.isFinite(d) ? `${num(s0)} (${d ? `${d} words off` : "exactly"})` : `${num(s0)} (none near)`; });
         out += ` The passages begin at words ${list(near)}: a cut can fall only between sequences of ${SEQ} words.`;
       }
-      out += ` ${el.dataset.same === "true" ? `This page counted all ${num(n)} scores against their floors, and smoothed, measured and cut them again three ways itself: the same.` : `This page's own count DIFFERS: ${bad.length} scores do not hold.`}`;
+      const p = c.probe;
+      if (p) out += ` Scored against those seams, the gaps nearest them (${list(p.seams.map((g) => num(g + 1)))} of ${num(p.units - 1)}), with a probe of ${p.k} sequences, half a mean passage: Pk ${p.pk}, ${p.pkPenalties} of ${p.probes} probes wrong on whether a seam falls between their ends, and WindowDiff ${p.windowDiff}, ${p.windowDiffPenalties} wrong on how many; 0 would be every probe right.`;
+      out += ` ${el.dataset.same === "true" ? `This page counted all ${num(n)} scores against their floors, and smoothed, measured and cut them again three ways itself${p ? ", and counted every probe again" : ""}: the same.` : bad.length || !same ? `This page's own count DIFFERS: ${bad.length} scores do not hold.` : `This page's own count of the probes DIFFERS from fastwsp's.`}`;
       el.dataset.cuts = JSON.stringify(c.boundaries);
+      if (p) Object.assign(el.dataset, { pk: p.pk, wd: p.windowDiff }); else { delete el.dataset.pk; delete el.dataset.wd; }
       read.dataset.rest = out; read.textContent = out;
       body.replaceChildren();
       for (let g = 0; g < n; g++) row(body, [`${g + 1}`, num((g + 1) * SEQ), v(r.scores[g]), v(c.smoothed[g]), v(c.depths[g]), c.boundaries.includes(g) ? "cut" : ""]);

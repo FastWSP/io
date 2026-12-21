@@ -110,3 +110,26 @@ export function depthStage(scores, cutoff, width = WIDTH, rounds = ROUNDS, apart
   for (const { i } of candidates) if (taken.every((b) => Math.abs(b - i) >= apart)) taken.push(i);
   return { smoothed: s.map(text), depths: depths.map(text), boundaries: taken.sort((a, b) => a - b) };
 }
+
+// ---------------------------------------------------------------- the cuts scored against where the passages join
+// Pk and WindowDiff (STAT-PK, STAT-WINDOWDIFF; Pevzner and Hearst, 2002) count in units, and here a unit is a
+// token-sequence, as TextTiling's gaps are: the seam between sequence j - 1 and sequence j is gap j - 1, after word
+// j·W, and a passage that begins inside a sequence joins at the gap nearest its first word, a tie going to the later
+export const seamGaps = (starts, units) => [...new Set(starts.filter((s) => s > 0).map((s) => Math.round(s / W) - 1))]
+  .filter((g) => g >= 0 && g < units - 1).sort((a, b) => a - b);
+// the probe: half the reference's mean segment, N/(2(B + 1)) for B seams, as the two papers take it; they give no
+// rounding and the library takes none, so the run takes the nearest whole number of sequences, a half going up
+export const probeOf = (units, reference) => Math.min(units - 1, Math.max(1, Math.round(units / (2 * (reference.length + 1)))));
+// the page's own count, probe by probe, where the library counts from change to change: probe i has its two ends at
+// units i and i + k, so the gaps between them are i to i + k - 1; Pk asks whether both segmentations put a boundary
+// between the ends, WindowDiff whether both put as many
+export function probeCount(units, reference, hypothesis, k) {
+  const probes = units - k, inside = (b, i) => b.filter((g) => g >= i && g < i + k).length;
+  let pk = 0, wd = 0;
+  for (let i = 0; i < probes; i++) {
+    const r = inside(reference, i), h = inside(hypothesis, i);
+    if ((r > 0) !== (h > 0)) pk++;
+    if (r !== h) wd++;
+  }
+  return { probes, pkPenalties: pk, windowDiffPenalties: wd, pk: text(Q(BigInt(pk), BigInt(probes))), windowDiff: text(Q(BigInt(wd), BigInt(probes))) };
+}

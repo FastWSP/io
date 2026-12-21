@@ -10,7 +10,8 @@
 //   { type: "row", row }                             one result of the run
 //   { type: "rows", rows } then { type: "step", step }  the linear-program run: its polygon, then each answer
 //   { type: "setup", … } then { type: "bins", … }       the permutation test's run: its data, then its histogram so far
-//   { type: "row", row: { words, at, tokens, scores, cuts, … } }  TextTiling's run: the text's tokens and every gap and cut
+//   { type: "row", row: { words, at, tokens, scores, cuts, … } }  TextTiling's run: the text's tokens and every gap and cut,
+//                                                         and for the sample each cutoff's Pk and WindowDiff
 //   { type: "map", … } then { type: "step", step }       the bounds' run: the network's decisions, then each box's bounds
 //                                                         (src/notebook/bounds.js)
 //   { type: "step", step }                                the grow-and-shrink run and the symmetry run: each network
@@ -21,7 +22,7 @@
 //   { type: "error", message }
 import * as fw from "@fastwsp/fastwsp";
 import init from "fastwsp-glue";
-import { tokenise, SAMPLE, STARTS, W, K, F, WIDTH, ROUNDS, APART, CUTOFFS } from "./tiling.js";
+import { tokenise, SAMPLE, STARTS, W, K, F, WIDTH, ROUNDS, APART, CUTOFFS, seamGaps, probeOf } from "./tiling.js";
 import { ACTIONS, POINTS, TOP } from "./rules.js";
 import { run as repairs } from "./repair.js";
 import { run as bounding } from "./bounds.js";
@@ -267,18 +268,25 @@ const RUNS = {
   },
 
   // TextTiling's run (src/notebook/tiling.js): four passages run together, or the reader's own text, made into tokens;
-  // the gap scores of the block comparison, then the depth stage under each cutoff. The page counts both again.
+  // the gap scores of the block comparison, then the depth stage under each cutoff; and for the sample, whose seams are
+  // known, each cutoff's cuts scored against them by Pk and WindowDiff. The page counts all of it again.
   tiling({ text = "" }) {
-    const { blockScores, tile } = fw.ground.lex;
+    const { blockScores, tile } = fw.ground.lex, { segmentProbes } = fw.measure.stat;
     const own = text.trim().length > 0;
     const { words, at, tokens, terms } = tokenise(own ? text : SAMPLE);
     items = tokens.length;
     const scores = Array.from(core(() => blockScores(tokens, W, K, F)));
     sample(true);
+    const units = scores.length + 1, seams = own ? [] : seamGaps(STARTS, units), k = probeOf(units, seams);
     const cuts = scores.length ? CUTOFFS.map(({ id }) => {
       const t = core(() => tile(scores, WIDTH, ROUNDS, id, APART));
       const out = { id, smoothed: Array.from(t.smoothed), depths: Array.from(t.depths), boundaries: Array.from(t.boundaries) };
       t.free();
+      if (seams.length && k < units) {
+        const p = core(() => segmentProbes(units, seams, out.boundaries, k));
+        out.probe = { units, seams, k, probes: Number(p.probes), pk: p.pk, pkPenalties: Number(p.pkPenalties), windowDiff: p.windowDiff, windowDiffPenalties: Number(p.windowDiffPenalties) };
+        p.free();
+      }
       return out;
     }) : [];
     postMessage({ type: "row", row: { own, text: own ? text : SAMPLE, words, at, tokens, terms, scores, cuts, starts: own ? [] : STARTS } });

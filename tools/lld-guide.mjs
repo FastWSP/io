@@ -241,7 +241,7 @@ export const GUIDE = {
   "6.33": {
     asks: "How far does one segmentation of a text agree with another?",
     why: "Two measures move a probe of k units along the text and count the probes on which a hypothesis and a reference disagree: Pk where one puts the probe's two ends in one segment and the other in two, WindowDiff where the two count a different number of boundaries inside it. So every Pk penalty is a WindowDiff penalty. Both are exact shares of whole counts, k is the caller's, and the probes are counted from change to change, where a boundary enters or leaves one, so a long text costs what its boundaries cost. TextTiling's boundaries go in as they come out.",
-    see: [["/algorithms/stat-windowdiff/#code", "Pk and WindowDiff side by side, in Python, JavaScript and Rust"]],
+    see: [["/algorithms/stat-windowdiff/#run", "TextTiling's cuts scored against where four passages really join, live"], ["/algorithms/stat-windowdiff/#code", "Pk and WindowDiff side by side, in Python, JavaScript and Rust"]],
   },
 };
 // §6's title counts its parts, as many as this guide opens, which a test holds to the design's own, in order
