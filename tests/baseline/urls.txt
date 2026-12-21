@@ -228,6 +228,10 @@
 /notebook/
 /notebook/scaffold/
 /og/fastwsp.png
+/og/lld.png
+/og/notebook.png
+/og/people.png
+/og/wspds.png
 /people/
 /people/ailsa-land-s.webp
 /people/ailsa-land.webp

@@ -155,8 +155,17 @@ export const footer = (version) => `<footer class="site-foot">
 </footer>`;
 
 // what a page says about itself to search engines, link previews and agents
+// what each link preview's picture shows (tools/og.mjs draws them, one for the site and one for each of four
+// sections), for a reader who cannot see it
+export const CARD_ALT = {
+  fastwsp: "McCulloch and Pitts' AND, written by hand as a network on a chalkboard, right on all four inputs",
+  lld: "The contents of fastwsp's design on a chalkboard, its hard parts open under §6",
+  people: "The works fastwsp credits, on a chalkboard by year, from the first to the latest",
+  wspds: "Every algorithm's determinism score on a chalkboard, counted by band",
+  notebook: "The second notebook's laws on a chalkboard, each held, with a button to run them",
+};
 export function meta({ title, description, path, type = "website", image = "/og/fastwsp.png", ld = [] }) {
-  const url = SITE.url + path;
+  const url = SITE.url + path, alt = CARD_ALT[/\/og\/(\w+)\.png$/.exec(image)[1]];
   return `<title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${url}">
@@ -168,10 +177,12 @@ export function meta({ title, description, path, type = "website", image = "/og/
 <meta property="og:image" content="${SITE.url}${image}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(alt)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${SITE.url}${image}">
+<meta name="twitter:image:alt" content="${esc(alt)}">
 <meta name="author" content="${SITE.author.name}">
 ${ld.map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`).join("\n")}`;
 }

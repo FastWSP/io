@@ -13,12 +13,12 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { served, baseline } from "./baseline.mjs";
-import { SITE, CSP, esc, cap, personId } from "../tools/site.mjs";
+import { SITE, CSP, CARD_ALT, esc, cap, personId } from "../tools/site.mjs";
 import { PORTRAIT, portraitOf } from "../tools/portraits.mjs";
 import { FIGURE, figureOf } from "../tools/figures.mjs";
 import { tex, texTerms } from "../tools/tex.mjs";
 import { playgrounds } from "../tools/playgrounds.mjs";
-import { says } from "../tools/og.mjs";
+import { says, saysOf, cardData, CARDS } from "../tools/og.mjs";
 import { TILE, tileOf, drawnFrom } from "../tools/tiles.mjs";
 import { runs, wrap, digests } from "../tools/run.mjs";
 import { lldPlan } from "../tools/lld-pages.mjs";
@@ -182,6 +182,27 @@ test("the picture every link preview shows says the pinned version and the libra
   assert.equal(text["fastwsp-og"], says(L), "og/fastwsp.png was drawn for another version or count: npm run og");
   assert.equal(text["fastwsp-og"], `version ${pin}; algorithms ${caps.length}`, "og/fastwsp.png is not of the pin");
   assert.ok(readFileSync(join(root, "public/og/fastwsp.png")).equals(png), "the built picture is not public/og/fastwsp.png");
+});
+
+test("each section's pages show its own picture in a link preview, drawn from what its pages are made of, at the pin", () => {
+  // tools/og.mjs draws a card for the design, the people, the score and the notebooks from their data, and records in
+  // each a digest of what it drew; a card left from another release, or from data since changed, stops the deploy
+  const D = cardData(root), chunk = (png) => { for (let at = 8; at < png.length;) { const n = png.readUInt32BE(at), type = png.toString("latin1", at + 4, at + 8); if (type === "tEXt") { const data = png.subarray(at + 8, at + 8 + n), z = data.indexOf(0); if (data.toString("latin1", 0, z) === "fastwsp-og") return data.toString("latin1", z + 1); } at += 12 + n; } return null; };
+  assert.deepEqual(Object.keys(CARD_ALT).sort(), [...CARDS].sort(), "a picture with no alt, or an alt with no picture");
+  for (const card of CARDS) {
+    const png = readFileSync(join(dist, `og/${card}.png`));
+    assert.equal(chunk(png), saysOf(card, D), `og/${card}.png was drawn from other data, or drawn otherwise: npm run og`);
+    assert.ok(chunk(png).includes(`version ${pin}`), `og/${card}.png is not of the pin`);
+    assert.ok(readFileSync(join(root, `public/og/${card}.png`)).equals(png), `the built og/${card}.png is not public/og/${card}.png`);
+  }
+  const want = (u) => (/^\/(lld|people|wspds|notebook)\//.exec(u) || [, "fastwsp"])[1];
+  for (const u of content) {
+    const image = meta1(headOf(html[u]), "property", "og:image");
+    assert.equal(image, `${SITE.url}/og/${want(u)}.png`, `${u}: its link preview shows another section's picture`);
+    // and says what it shows, the same to both
+    assert.equal(meta1(headOf(html[u]), "property", "og:image:alt"), CARD_ALT[want(u)], `${u}: its picture's alt is not what the picture shows`);
+    assert.equal(meta1(headOf(html[u]), "name", "twitter:image:alt"), CARD_ALT[want(u)], `${u}: twitter:image:alt is not og:image:alt`);
+  }
 });
 
 // a WebP's width and height, from its first chunk (lossy, lossless or extended), or null if it is not one

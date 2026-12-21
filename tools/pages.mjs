@@ -15,6 +15,7 @@ import { LIVE } from "./live.mjs";
 import { notebook as notebookHtml } from "./ipynb.mjs";
 import { runs as runnable } from "./run.mjs";
 import { lldPlan, lldPages } from "./lld-pages.mjs";
+import { cardOf } from "./og.mjs";
 import { BOX, layout, stackAround } from "../src/site/stack-layout.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -286,7 +287,7 @@ const page = ({ path, title, description, type, ld = [], trail, section, body, b
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-${meta({ title, description, path, type, ld: trail ? [...ld, crumbsLd(trail)] : ld })}
+${meta({ title, description, path, type, image: cardOf(section), ld: trail ? [...ld, crumbsLd(trail)] : ld })}
 <!--frame:head-->
 </head>
 <body${bodyClass ? ` class="${bodyClass}"` : ""}>
