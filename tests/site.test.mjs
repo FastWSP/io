@@ -612,6 +612,49 @@ test("the repair run's every number is counted again by the page's own code, and
   assert.deepEqual(FAULTS.map((f) => steps.find((s) => s.fault === f.id && s.way === "fault").invisible), [false, false, true, true, true], "the faults' visibility");
 });
 
+// the bounds run, as its Worker runs it, against the npm package the site pins: each box is the square of its radius
+// about (8, 4) cut where the inputs' square ends, both certificates' points lie in it and give the exact bounds, the
+// three ranges nest, and at no point of a 25 by 25 grid over any box does the network give yes outside the exact range
+test("the bounds run's every box is the square of its radius cut at the inputs' edge, and no point in it beats its exact range", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const { run, boxAt, CENTRE, TOP, STEP, N } = await import("../src/notebook/bounds.js");
+  const got = [];
+  const { net, yes } = run(fw, (m) => got.push(m));
+  const [map, ...rest] = got, steps = rest.map((m) => m.step);
+  assert.equal(map.type, "map");
+  assert.equal(map.decisions.length, (N + 1) ** 2);
+  assert.equal(steps.length, TOP / STEP + 1);
+  // exact fractions: p/q as BigInts, compared crosswise
+  const Q = (t) => { const [p, q = "1"] = String(t).split("/"); return [BigInt(p), BigInt(q)]; };
+  const le = (a, b) => { const [p, q] = Q(a), [r, s] = Q(b); return p * s <= r * q; };
+  const eq = (a, b) => le(a, b) && le(b, a);
+  for (const s of steps) {
+    const at = `radius ${s.r}`;
+    // the box from its radius, worked out here in halves
+    CENTRE.forEach((c, i) => {
+      assert.ok(eq(s.box[i][0], `${Math.max(0, c - s.r) * 2}/2`) && eq(s.box[i][1], `${Math.min(N, c + s.r) * 2}/2`), `${at}: input ${i + 1}'s range ${s.box[i]}`);
+      assert.deepEqual(s.cut[i], [c - s.r < 0, c + s.r > N], `${at}: input ${i + 1}'s cut`);
+    });
+    assert.deepEqual(boxAt(s.r), { box: s.box, cut: s.cut });
+    const inside = (x) => x.every((v, i) => le(s.box[i][0], v) && le(v, s.box[i][1]));
+    assert.ok(s.verified, `${at}: a certificate failed verify`);
+    assert.ok(inside(s.hiX) && inside(s.loX), `${at}: a certificate's point ${s.hiX} or ${s.loX} is outside the box`);
+    assert.ok(eq(s.atHi, s.exact[1]) && eq(s.atLo, s.exact[0]), `${at}: the network does not give the bound at its point`);
+    const [iv, lin, ex] = [s.interval, s.linear, s.exact];
+    assert.ok(le(iv[0], lin[0]) && le(lin[0], ex[0]) && le(ex[0], ex[1]) && le(ex[1], lin[1]) && le(lin[1], iv[1]), `${at}: the ranges do not nest`);
+    // a grid of 25 by 25 points over the box, each end exact in 48ths
+    const [[a0, a1], [b0, b1]] = s.box.map((r) => r.map((v) => { const [p, q] = Q(v); return (p * 48n) / q; }));
+    for (let i = 0; i <= 24; i++) for (let j = 0; j <= 24; j++) {
+      const x = [`${a0 + ((a1 - a0) * BigInt(i)) / 24n}/48`, `${b0 + ((b1 - b0) * BigInt(j)) / 24n}/48`];
+      const y = fw.ground.net.forward(net, x)[yes];
+      assert.ok(le(ex[0], y) && le(y, ex[1]), `${at}: yes is ${y} at (${x}), outside the exact range [${ex}]`);
+    }
+  }
+  // the box at the last size, the picture the page ends on: 0 to 15 by 0 to 12, cut on the right and at the bottom
+  assert.deepEqual(steps.at(-1).box, [["0", "15"], ["0", "12"]]);
+  assert.deepEqual(steps.at(-1).cut, [[false, true], [true, false]]);
+});
+
 // "Run it here": each JavaScript example that imports only the package is served as its page's Worker runs it, with
 // nothing to import, and its page has the button and the script; one that reads a file has neither
 test("each algorithm's JavaScript example a browser can run is served for its page to run, with its button and script", () => {

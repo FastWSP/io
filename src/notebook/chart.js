@@ -199,8 +199,9 @@ export function tiles(svg, { words, w, scale, scores, upto = scores.length, smoo
 }
 
 // a square of two inputs from 0 to `n`, each whole point a cell coloured by the network's decision there, the second
-// input upward; a box over it, the point where an output is largest on the box (filled) and where it is least (ringed)
-export function boxmap(svg, { decisions, n = 15, yes = 1, box = null, hi = null, lo = null }) {
+// input upward; a box over it, grown from `centre` (a cross) and cut short where `cut` says, the point where an
+// output is largest on the box (filled) and where it is least (ringed)
+export function boxmap(svg, { decisions, n = 15, yes = 1, box = null, cut = null, centre = null, hi = null, lo = null }) {
   const W = Math.round(Math.min(260, Math.max(180, svg.getBoundingClientRect().width || 240))), M = 22, c = (W - M - 6) / (n + 1), H = M + 6 + c * (n + 1);
   const X = (v) => M + (v + 0.5) * c, Y = (v) => 6 + (n - v + 0.5) * c;
   svg.replaceChildren();
@@ -214,9 +215,20 @@ export function boxmap(svg, { decisions, n = 15, yes = 1, box = null, hi = null,
   svg.append(node("text", { x: (X(0) + X(n)) / 2, y: H - 6, class: "ch-name", "text-anchor": "middle" }, "x₁"));
   svg.append(node("text", { x: M - 6, y: (Y(0) + Y(n)) / 2 + 4, class: "ch-name", "text-anchor": "end" }, "x₂"));
   const fx = (t) => { const [p, q = "1"] = String(t).split("/"); return Number(p) / Number(q); };
+  // the point the box grows from, a cross
+  if (centre) {
+    const [x, y] = [X(centre[0]), Y(centre[1])], d = c * 0.32;
+    svg.append(node("path", { d: `M${x - d} ${y}H${x + d}M${x} ${y - d}V${y + d}`, class: "bd-centre" }));
+  }
+  // the box, its edges through the middles of the cells at its ends, each the point it is; an edge the square's own
+  // edge cut short is dashed, since the box of that radius would go on past it
   if (box) {
-    const [[a0, a1], [b0, b1]] = box.map((r) => r.map(fx));
-    svg.append(node("rect", { x: X(a0) - 1, y: Y(b1) - 1, width: X(a1) - X(a0) + 2, height: Y(b0) - Y(b1) + 2, class: "bd-box" }));
+    const [[a0, a1], [b0, b1]] = box.map((r) => r.map(fx)), [[l0, l1], [d0, d1]] = cut || [[false, false], [false, false]];
+    const L = X(a0) - 1, R = X(a1) + 1, T = Y(b1) - 1, B = Y(b0) + 1, g = node("g", { class: "bd-box" });
+    for (const [x1, y1, x2, y2, side, cuts] of [[L, T, R, T, "top", d1], [R, T, R, B, "right", l1], [L, B, R, B, "bottom", d0], [L, T, L, B, "left", l0]]) {
+      g.append(node("line", { x1, y1, x2, y2, class: cuts ? "bd-cut" : "bd-side", "data-side": side }));
+    }
+    svg.append(g);
   }
   if (lo) svg.append(node("circle", { cx: X(fx(lo[0])), cy: Y(fx(lo[1])), r: 4.5, class: "bd-lo" }));
   if (hi) svg.append(node("circle", { cx: X(fx(hi[0])), cy: Y(fx(hi[1])), r: 4.5, class: "ch-dot" }));
@@ -320,7 +332,8 @@ export function funnel(svg, steps, { top, at = null, kinds }) {
     svg.append(node("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: v ? "ch-grid" : "ch-axis" }));
     svg.append(node("text", { x: L - 6, y: Y(v) + 4, class: "ch-tick", "text-anchor": "end" }, fmt(v)));
   }
-  for (const v of ticks(top, Math.max(2, Math.floor((W - L - R) / 70)))) svg.append(node("text", { x: X(v), y: H - B + 16, class: "ch-tick", "text-anchor": "middle" }, fmt(v)));
+  // the radius runs to `top` and no further, so no tick past it; at least four, so a phone still reads every 2
+  for (const v of ticks(top, Math.max(4, Math.floor((W - L - R) / 70))).filter((v) => v <= top)) svg.append(node("text", { x: X(v), y: H - B + 16, class: "ch-tick", "text-anchor": "middle" }, fmt(v)));
   svg.append(node("text", { x: W - R, y: H - 4, class: "ch-name", "text-anchor": "end" }, "the box's radius"));
   if (!steps.length) return [];
   const labels = [];

@@ -400,15 +400,29 @@ const RUNS = {
     const le = (a, b) => { const [p, q] = Q(a), [r, s] = Q(b); return p * s <= r * q; };
     const nested = (s) => le(s.interval[0], s.linear[0]) && le(s.linear[0], s.exact[0]) && le(s.exact[0], s.exact[1]) && le(s.exact[1], s.linear[1]) && le(s.linear[1], s.interval[1]);
     const attained = (s) => s.atHi === s.exact[1] && s.atLo === s.exact[0];
+    // the box worked out here from its radius, the square of that radius about the centre cut at 0 and 15, and both
+    // certificates' points inside it
+    const framed = (s) => {
+      if (!map) return false;
+      const want = map.centre.map((c) => [Math.max(0, c - s.r), Math.min(15, c + s.r)]);
+      const cut = map.centre.map((c) => [c - s.r < 0, c + s.r > 15]);
+      const half = (v) => `${v * 2}/2`, eq = (a, b) => le(a, b) && le(b, a);
+      const same = s.box.every(([a, b], i) => eq(a, half(want[i][0])) && eq(b, half(want[i][1])));
+      const inside = (x) => x.every((v, i) => le(s.box[i][0], v) && le(v, s.box[i][1]));
+      return same && JSON.stringify(s.cut) === JSON.stringify(cut) && inside(s.hiX) && inside(s.loX);
+    };
+    const sound = (s) => s.verified && attained(s) && nested(s) && framed(s);
     let map = null, all = [], shown = [], at = null, xs = [];
     body.replaceChildren(); read.textContent = ""; delete read.dataset.rest;
     const draw = () => {
       const s = at === null ? shown.at(-1) : shown[at];
-      if (map) boxmap(mapSvg, { decisions: map.decisions, yes: map.classes.indexOf("yes"), box: s?.box, hi: s?.hiX, lo: s?.loX });
+      if (map) boxmap(mapSvg, { decisions: map.decisions, yes: map.classes.indexOf("yes"), centre: map.centre, box: s?.box, cut: s?.cut, hi: s?.hiX, lo: s?.loX });
       xs = funnel(svg, shown, { top: map ? map.top : 8, at: at === null ? null : shown[at].r, kinds: KINDS });
     };
     const pt = (x) => `(${x.join(", ")})`;
-    const say = (s) => `Radius ${s.r}: the box ${s.box.map(([a, b]) => `${a} to ${b}`).join(" by ")}, where yes lies in [${s.interval.join(", ")}] by intervals, [${s.linear.join(", ")}] by linear relaxation, and [${s.exact.join(", ")}] exactly, by branch and bound (${num(s.leaves)} leaves): the most at ${pt(s.hiX)}, the least at ${pt(s.loX)}.`;
+    // where the square's edge cut the box short, as "x₁ at 15 and x₂ at 0"
+    const cuts = (s) => s.cut.flatMap(([lo, hi], i) => [lo && `x${"₁₂"[i]} at 0`, hi && `x${"₁₂"[i]} at 15`]).filter(Boolean);
+    const say = (s) => `Radius ${s.r}: the box ${s.box.map(([a, b]) => `${a} to ${b}`).join(" by ")}${cuts(s).length ? `, cut short where the square ends (${cuts(s).join(" and ")})` : ""}, where yes lies in [${s.interval.join(", ")}] by intervals, [${s.linear.join(", ")}] by linear relaxation, and [${s.exact.join(", ")}] exactly, by branch and bound (${num(s.leaves)} leaves): the most at ${pt(s.hiX)}, the least at ${pt(s.loX)}.`;
     readout(svg, read, (x) => {
       if (!shown.length || el.classList.contains("running")) return "";
       if (x === null) { at = null; draw(); return ""; }
@@ -426,10 +440,10 @@ const RUNS = {
     for (const s of all) {
       shown.push(s); draw();
       status.textContent = `Radius ${s.r}: yes in [${s.interval.join(", ")}] by intervals, [${s.linear.join(", ")}] linear, [${s.exact.join(", ")}] exact…`;
-      row(body, [String(s.r), s.box.map(([a, b]) => `${a}–${b}`).join(" × "), `[${s.interval.join(", ")}]`, `[${s.linear.join(", ")}]`, `[${s.exact.join(", ")}]`, num(s.leaves), s.verified && attained(s) && nested(s) ? "all three" : "NO"]);
+      row(body, [String(s.r), s.box.map(([a, b]) => `${a}–${b}`).join(" × "), `[${s.interval.join(", ")}]`, `[${s.linear.join(", ")}]`, `[${s.exact.join(", ")}]`, num(s.leaves), sound(s) ? "all four" : "NO"]);
       if (slow) await pause(120);
     }
-    const good = all.filter((s) => s.verified && attained(s) && nested(s)).length;
+    const good = all.filter(sound).length;
     el.dataset.steps = all.length;
     el.dataset.checked = good;
     const w = (b) => { const [p, q] = Q(b[1]), [r, t] = Q(b[0]); return Number(p * t - r * q) / Number(q * t); };
@@ -437,7 +451,7 @@ const RUNS = {
     const loose = all.find((s) => s.linear[0] !== s.exact[0] || s.linear[1] !== s.exact[1]);
     el.dataset.widths = JSON.stringify(KINDS.map((k) => w(last[k.key])));
     el.dataset.loose = loose ? loose.r : "";
-    read.dataset.rest = `From the point (${map.centre.join(", ")}) to a box of radius ${last.r}, the range intervals give yes grew to ${w(last.interval)} wide, linear relaxation's to ${w(last.linear)}, and the exact range to ${w(last.exact)}${fall ? `; the least of yes first falls at radius ${fall.r}, from ${first.exact[0]} to ${fall.exact[0]}` : ""}${loose ? `; linear relaxation's range is the exact one until radius ${loose.r}, where it first grows wider` : ""}. ${good === all.length ? `At every one of the ${all.length} sizes both certificates were verified, the network gives each exact bound at its certificate's point, and the three ranges nest, intervals round linear round exact, counted exactly on this page.` : `At ${all.length - good} of the ${all.length} sizes a check FAILED.`}`;
+    read.dataset.rest = `From the point (${map.centre.join(", ")}) to a box of radius ${last.r}, the range intervals give yes grew to ${w(last.interval)} wide, linear relaxation's to ${w(last.linear)}, and the exact range to ${w(last.exact)}${fall ? `; the least of yes first falls at radius ${fall.r}, from ${first.exact[0]} to ${fall.exact[0]}` : ""}${loose ? `; linear relaxation's range is the exact one until radius ${loose.r}, where it first grows wider` : ""}. ${good === all.length ? `At every one of the ${all.length} sizes both certificates were verified, the network gives each exact bound at its certificate's point, which lies in the box, and the three ranges nest, intervals round linear round exact, counted exactly on this page.` : `At ${all.length - good} of the ${all.length} sizes a check FAILED.`}`;
     read.textContent = read.dataset.rest;
     status.textContent = `Done: ${all.length} boxes, each bounded three ways, in ${ms(end.t)}: ${split(end.spent, end.t)}.`;
     return good === all.length;

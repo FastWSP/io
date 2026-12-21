@@ -508,10 +508,12 @@ test('the notebook measures fastwsp live in Workers: every scaled sum exact, a m
 	const bRows = await page.locator('#run-bounds tbody tr').evaluateAll((trs) => trs.map((tr) => [...tr.cells].map((c) => c.textContent)));
 	B.forEach((b, i) => {
 		expect(bRows[i].slice(2, 5), `radius ${b.r}`).toEqual([b.interval, b.linear, b.exact].map((x) => `[${x.join(', ')}]`));
-		expect(bRows[i][6], `radius ${b.r}`).toBe('all three');
+		expect(bRows[i][6], `radius ${b.r}`).toBe('all four');
 	});
 	await expect(page.locator('#run-bounds .live-read')).toContainText('first falls at radius 2.5, from 2 to 1');
-	await expect(page.locator('#run-bounds .bd-map rect.bd-box')).toHaveCount(1);
+	await expect(page.locator('#run-bounds .bd-map .bd-box line')).toHaveCount(4);
+	await expect(page.locator('#run-bounds .bd-map .bd-box .bd-cut')).toHaveCount(2);
+	await expect(page.locator('#run-bounds .bd-map .bd-centre')).toHaveCount(1);
 	await expect(page.locator('#run-bounds .bd-funnel path.bd-band')).toHaveCount(3);
 	// the network grown three ways and shrunk back: every step's parameters as the npm package counts them here in
 	// Node, the same outputs at every step, the first network again at the end
@@ -769,7 +771,7 @@ async function bounded() {
 	for (let k = 0; k <= 16; k++) {
 		const r = k / 2, box = [8, 4].map((c) => [q(Math.max(0, c - r)), q(Math.min(15, c + r))]);
 		const hi = know.bound.complete(net, box, up), lo = know.bound.complete(net, box, down);
-		out.push({ r, interval: know.bound.interval(net, box)[yes], linear: know.bound.linear(net, box)[yes], exact: [neg(`${lo.bound}`), `${hi.bound}`] });
+		out.push({ r, box, interval: know.bound.interval(net, box)[yes], linear: know.bound.linear(net, box)[yes], exact: [neg(`${lo.bound}`), `${hi.bound}`], hiX: hi.x, loX: lo.x });
 	}
 	return out;
 }
@@ -784,6 +786,10 @@ test('an algorithm\'s page bounds a network on a growing box, and the map follow
 	await expect(page.locator('#run-bounds')).toHaveAttribute('data-done', 'ok', { timeout: 60000 });
 	const B = await bounded();
 	await expect(page.locator('#run-bounds')).toHaveAttribute('data-checked', String(B.length));
+	// the funnel's radius axis ends at 8, where its lines do, with no number past it, at a phone's width too
+	const xTicks = await page.locator('#run-bounds .bd-funnel text.ch-tick[text-anchor="middle"]').allTextContents();
+	expect(xTicks.length, 'the radius axis\'s numbers').toBeGreaterThanOrEqual(3);
+	expect(xTicks.at(-1)).toBe('8');
 	// the pointer at the left of the funnel reads radius 0, where the box is a point and the three ranges are one
 	const f = page.locator('#run-bounds .bd-funnel');
 	await f.scrollIntoViewIfNeeded();
@@ -792,11 +798,35 @@ test('an algorithm\'s page bounds a network on a growing box, and the map follow
 	await expect(page.locator('#run-bounds .live-read')).toContainText('Radius 0: ');
 	await expect(page.locator('#run-bounds .live-read')).toContainText(`exactly, by branch and bound`);
 	await expect(page.locator('#run-bounds .bd-funnel .ch-cross')).toHaveCount(1);
-	const w0 = Number(await page.locator('#run-bounds .bd-map rect.bd-box').getAttribute('width'));
+	const boxWidth = () => page.locator('#run-bounds .bd-map g.bd-box').evaluate((g) => g.getBBox().width);
+	const w0 = await boxWidth();
 	// further right, a bigger box on the map
 	await page.mouse.move(fb.x + fb.width - 100, fb.y + fb.height / 2);
 	await expect(page.locator('#run-bounds .live-read')).toContainText('Radius 8: ');
-	expect(Number(await page.locator('#run-bounds .bd-map rect.bd-box').getAttribute('width'))).toBeGreaterThan(w0 + 100);
+	await expect(page.locator('#run-bounds .live-read')).toContainText('cut short where the square ends (x₁ at 15 and x₂ at 0)');
+	expect(await boxWidth()).toBeGreaterThan(w0 + 100);
+	// the map drawn where the numbers say: each edge of the box through the middles of the cells at its ends, the edges
+	// the square cut short dashed, the cross on (8, 4), and the two dots on the points Node's certificates give
+	const geo = await page.locator('#run-bounds .bd-map').evaluate((svg) => {
+		const cells = [...svg.querySelectorAll('rect.bd-yes, rect.bd-no')];
+		const mid = (k) => { const r = cells[k]; return [Number(r.getAttribute('x')) + Number(r.getAttribute('width')) / 2, Number(r.getAttribute('y')) + Number(r.getAttribute('height')) / 2]; };
+		const sides = Object.fromEntries([...svg.querySelectorAll('.bd-box line')].map((l) => [l.dataset.side, { x1: +l.getAttribute('x1'), y1: +l.getAttribute('y1'), x2: +l.getAttribute('x2'), y2: +l.getAttribute('y2'), cut: l.classList.contains('bd-cut') }]));
+		const dot = (sel) => { const c = svg.querySelector(sel); return [+c.getAttribute('cx'), +c.getAttribute('cy')]; };
+		const b = svg.querySelector('.bd-centre').getBBox();
+		return { cells: cells.length, origin: mid(0), next: mid(17), sides, hi: dot('circle.ch-dot'), lo: dot('circle.bd-lo'), centre: [b.x + b.width / 2, b.y + b.height / 2] };
+	});
+	expect(geo.cells).toBe(256);
+	const step = [geo.next[0] - geo.origin[0], geo.next[1] - geo.origin[1]];
+	const fx = (t) => { const [p, q = '1'] = String(t).split('/'); return Number(p) / Number(q); };
+	const at = (x) => [geo.origin[0] + fx(x[0]) * step[0], geo.origin[1] + fx(x[1]) * step[1]];
+	const last = B.at(-1), [[a0, a1], [b0, b1]] = last.box;
+	const near = (got, want, what) => { expect(Math.abs(got[0] - want[0]), `${what} across`).toBeLessThan(1.5); expect(Math.abs(got[1] - want[1]), `${what} up`).toBeLessThan(1.5); };
+	near([geo.sides.left.x1, geo.sides.top.y1], at([a0, b1]), 'the box\'s top left corner');
+	near([geo.sides.right.x1, geo.sides.bottom.y1], at([a1, b0]), 'the box\'s bottom right corner');
+	expect(Object.fromEntries(Object.entries(geo.sides).map(([k, v]) => [k, v.cut]))).toEqual({ top: false, right: true, bottom: true, left: false });
+	near(geo.centre, at([8, 4]), 'the cross');
+	near(geo.hi, at(last.hiX), 'yes at its most');
+	near(geo.lo, at(last.loX), 'yes at its least');
 	// the pointer gone, the summary is back
 	await page.mouse.move(0, 0);
 	await expect(page.locator('#run-bounds .live-read')).toContainText('From the point (8, 4)');

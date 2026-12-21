@@ -371,7 +371,9 @@ a.st:hover { border-color: var(--accent); color: var(--accent); }
 .live-svg.bd-map { width: 240px; }
 .bd-yes { fill: var(--accent); fill-opacity: 0.32; }
 .bd-no { fill: var(--fg); fill-opacity: 0.07; }
-.bd-box { fill: none; stroke: var(--fg); stroke-width: 2; stroke-linejoin: round; }
+.bd-box line { stroke: var(--fg); stroke-width: 2; stroke-linecap: square; }
+.bd-box .bd-cut { stroke-dasharray: 4 3; stroke-linecap: butt; }
+.bd-centre { fill: none; stroke: var(--fg); stroke-width: 2; stroke-linecap: round; }
 .bd-lo { fill: var(--bg); stroke: var(--accent); stroke-width: 2; }
 .bd-band { stroke: none; }
 .bd-band-0 { fill: var(--fg); fill-opacity: 0.06; }
@@ -389,6 +391,8 @@ a.st:hover { border-color: var(--accent); color: var(--accent); }
 .bd-key .k-box { border: 2px solid var(--fg); box-sizing: border-box; border-radius: 2px; }
 .bd-key .k-hi { background: var(--accent); border-radius: 50%; }
 .bd-key .k-lo { border: 2px solid var(--accent); box-sizing: border-box; border-radius: 50%; }
+.bd-key .k-cut { height: 0; border-top: 2px dashed var(--fg); border-radius: 0; }
+.bd-key .k-centre { background: linear-gradient(var(--fg), var(--fg)) center / 100% 2px no-repeat, linear-gradient(var(--fg), var(--fg)) center / 2px 100% no-repeat; border-radius: 0; }
 @media (max-width: 640px) { .bd-pair { grid-template-columns: minmax(0, 1fr); } }
 /* the grow-and-shrink run: its steps as a strip to point at, and the network drawn, a positive weight in the accent, a
    negative one neutral, a 0 dashed, and what a step added or changed lit behind */
