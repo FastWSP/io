@@ -1,7 +1,7 @@
 {
- "version": "0.8.8",
+ "version": "0.8.9",
  "file": "FASTWSP-SCAFFOLD.ipynb",
- "source": "https://github.com/FastWSP/fastwsp/blob/v0.8.8/FASTWSP-SCAFFOLD.ipynb",
+ "source": "https://github.com/FastWSP/fastwsp/blob/v0.8.9/FASTWSP-SCAFFOLD.ipynb",
  "cells": [
   {
    "type": "markdown",
@@ -128,7 +128,7 @@
    "held_by": "tests/test_index.py::test_the_levels_are_parnas_and_the_tree_is_the_transitive_reduction",
    "path": "tests/test_index.py",
    "test": "test_the_levels_are_parnas_and_the_tree_is_the_transitive_reduction",
-   "line": 81
+   "line": 97
   },
   {
    "n": 4,
@@ -150,7 +150,7 @@
    "held_by": "lib/rust/src/ground/num.rs::a_rational_is_reduced_with_a_positive_denominator",
    "path": "lib/rust/src/ground/num.rs",
    "test": "a_rational_is_reduced_with_a_positive_denominator",
-   "line": 1419
+   "line": 1487
   },
   {
    "n": 6,
@@ -166,7 +166,7 @@
    "held_by": "lib/rust/src/law/sym.rs::each_move_alone_keeps_the_canonical_form",
    "path": "lib/rust/src/law/sym.rs",
    "test": "each_move_alone_keeps_the_canonical_form",
-   "line": 504
+   "line": 595
   },
   {
    "n": 7,
@@ -181,7 +181,7 @@
    "held_by": "lib/rust/src/law/sym.rs::a_move_that_is_no_symmetry_is_refused",
    "path": "lib/rust/src/law/sym.rs",
    "test": "a_move_that_is_no_symmetry_is_refused",
-   "line": 437
+   "line": 528
   },
   {
    "n": 8,
@@ -195,7 +195,7 @@
    "held_by": "lib/rust/src/know/bound.rs::interval_bounds_hold_every_point",
    "path": "lib/rust/src/know/bound.rs",
    "test": "interval_bounds_hold_every_point",
-   "line": 849
+   "line": 928
   },
   {
    "n": 9,
@@ -224,7 +224,7 @@
    "held_by": "lib/rust/src/know/shrink.rs::dead_units_go_on_their_box_only",
    "path": "lib/rust/src/know/shrink.rs",
    "test": "dead_units_go_on_their_box_only",
-   "line": 520
+   "line": 601
   },
   {
    "n": 11,
@@ -298,7 +298,7 @@
    "held_by": "lib/rust/src/make/build.rs::xor_is_parity_of_two",
    "path": "lib/rust/src/make/build.rs",
    "test": "xor_is_parity_of_two",
-   "line": 2265
+   "line": 2436
   },
   {
    "n": 16,
@@ -381,7 +381,7 @@
    "held_by": "lib/rust/src/ground/net.rs::wide_layers_and_long_lists_draw_the_networks_they_drew_before",
    "path": "lib/rust/src/ground/net.rs",
    "test": "wide_layers_and_long_lists_draw_the_networks_they_drew_before",
-   "line": 1614
+   "line": 1678
   }
  ]
 }

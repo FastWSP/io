@@ -7,4 +7,4 @@ publish = false
 # Prints the capability index of the fastwsp crate at the version the site pins (package.json), as JSON.
 # tools/library.mjs runs it and writes src/data/library.json; keep this pin equal to package.json's.
 [dependencies]
-fastwsp = "=0.8.8"
+fastwsp = "=0.8.9"

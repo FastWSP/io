@@ -3,7 +3,8 @@
 // release. fastwsp's design calls the score the Core Determinism Score (CDS); this site publishes it as WSPDS.
 //   - the method: §4 of FASTWSP-SPEC-LLD.md at the pinned release's tag (the four components and their levels, the
 //     five bands, the worked examples), and a fingerprint of it at every release, so a change of method shows;
-//   - the scores: FASTWSP-DETERMINISM-SCORE-INDEX.csv at the tag of every release up to the pinned one, row for row,
+//   - the scores: the index at the tag of every release up to the pinned one, row for row: CAPABILITIES.csv from
+//     0.8.9, which carries the index's columns under their own names, FASTWSP-DETERMINISM-SCORE-INDEX.csv before it;
 //     with what changed from the one before.
 // Run it after pinning a new release (it needs the network); commit what it writes. tools/pages.mjs refuses to build
 // when the scores at the pinned release differ from the crate's registry in src/data/library.json.
@@ -101,7 +102,8 @@ if (!tags.find((t) => t.name === `v${pin}`)) throw new Error(`no tag v${pin} in 
 const releases = [];
 let before = null;
 for (const t of tags) {
-  const csv = await raw(t.name, "FASTWSP-DETERMINISM-SCORE-INDEX.csv");
+  const index = (await raw(t.name, "CAPABILITIES.csv")) ? "CAPABILITIES.csv" : "FASTWSP-DETERMINISM-SCORE-INDEX.csv";
+  const csv = await raw(t.name, index);
   const spec = await raw(t.name, "FASTWSP-SPEC-LLD.md");
   if (!csv || !spec) { console.warn(`${t.name}: no score index or design at this tag; left out`); continue; }
   const commit = await get(`https://api.github.com/repos/${REPO}/commits/${t.commit.sha}`, "json");
@@ -115,7 +117,7 @@ for (const t of tags) {
       const parts = ["g", "k", "c", "s"].filter((k) => x[k] !== y[k]); return parts.length || x.band !== y.band ? [{ code: x.code, from: y.score, to: x.score, parts }] : []; }),
     method: before.method.fingerprint !== m.fingerprint,
   } : null;
-  const r = { version: t.name.slice(1), date: commit.commit.committer.date.slice(0, 10), n: scores.length, mean, bands, method: m, scores, changes };
+  const r = { version: t.name.slice(1), date: commit.commit.committer.date.slice(0, 10), index, n: scores.length, mean, bands, method: m, scores, changes };
   releases.push(r);
   before = r;
   console.log(`${t.name} ${r.date}: ${r.n} scored, mean ${mean}, method ${m.fingerprint}${changes ? `, ${changes.changed.length} changed, ${changes.added.length} added, ${changes.removed.length} removed${changes.method ? ", the method changed" : ""}` : ""}`);
@@ -126,7 +128,7 @@ if (!current) throw new Error(`no score index at v${pin}`);
 const out = {
   version: pin,
   sources: {
-    index: `https://github.com/${REPO}/blob/v${pin}/FASTWSP-DETERMINISM-SCORE-INDEX.csv`,
+    index: `https://github.com/${REPO}/blob/v${pin}/${current.index}`,
     design: `https://github.com/${REPO}/blob/v${pin}/FASTWSP-SPEC-LLD.md#4-the-core-determinism-score-cds`,
   },
   method: current.method,

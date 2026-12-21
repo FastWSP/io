@@ -143,7 +143,8 @@ for (const c of index.capabilities) {
 // the published method each computes, and how (since 0.4.0): the crate's registry and the index the release publishes
 // at its tag must say the same, word for word, or nothing is written
 if (index.capabilities.some((c) => "relation" in c)) {
-  const at = `https://raw.githubusercontent.com/FastWSP/fastwsp/v${pin}/FASTWSP-DETERMINISM-SCORE-INDEX.csv`;
+  // CAPABILITIES.csv since 0.8.9, the index's columns under the names they had in FASTWSP-DETERMINISM-SCORE-INDEX.csv
+  const at = `https://raw.githubusercontent.com/FastWSP/fastwsp/v${pin}/CAPABILITIES.csv`;
   const r = await fetch(at);
   if (!r.ok) throw new Error(`${at}: ${r.status}`);
   const fields = (line) => {

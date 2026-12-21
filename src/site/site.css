@@ -198,6 +198,7 @@ html:root[data-theme="dark"] .sw li a[aria-current="page"] .pie .pie-f { fill: v
 .entry { margin: 0 0 22px; }
 .entry h3 code { font-size: 14px; }
 .doc p, .doc li, .context p, .context li { max-width: 780px; }
+.doc .doc-h { margin: 16px 0 8px; font-size: 14px; color: var(--label); }
 .context { margin-top: 10px; padding: 10px 14px; border-radius: 10px; background: var(--bg2); }
 .context summary { cursor: pointer; font-weight: 600; color: var(--label); }
 .context[open] summary { margin-bottom: 8px; }

@@ -328,6 +328,14 @@ test("the score shown is the library's, everywhere, and each release's data stay
     const got = rows.slice(1).map((x) => x.match(/^([A-Z0-9-]+),.*,(\d+),(\d+),(\d+),(\d+),(\d+),(\w+),[^,]*$/)?.slice(1).join(" "));
     assert.deepEqual(got, r.scores.map((s) => [s.code, s.g, s.k, s.c, s.s, s.score, s.band].join(" ")), `${f}: its rows are not the release's scores`);
   }
+  // each release links the index it published, at its own tag: the score's index up to 0.8.8, CAPABILITIES.csv from 0.8.9
+  const before = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); const i = [0, 1, 2].find((k) => x[k] !== y[k]); return i !== undefined && x[i] < y[i]; };
+  for (const r of W.releases) {
+    const file = before(r.version, "0.8.9") ? "FASTWSP-DETERMINISM-SCORE-INDEX.csv" : "CAPABILITIES.csv";
+    assert.equal(r.index, file, `${r.version}: read from ${r.index}, it published ${file}`);
+    assert.ok(html["/wspds/"].includes(`<th scope="row"><a href="${SITE.repo}/blob/v${r.version}/${file}" rel="noopener">${r.version}</a></th>`), `${r.version}: the record does not link its ${file} at v${r.version}`);
+  }
+  assert.equal(W.sources.index, `${SITE.repo}/blob/v${pin}/CAPABILITIES.csv`, "the current data is not CAPABILITIES.csv at the pinned tag");
 });
 
 test("what the pages say in prose still holds for the library they are built from", () => {

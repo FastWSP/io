@@ -39,7 +39,7 @@ export const said = (list) => (list.length < 2 ? list.join("") : `${list.slice(0
 const KEYWORDS = {
   python: /\b(?:from|import|print|as|def|return|for|while|in|if|elif|else|try|except|raise|assert|pass|with|lambda|not|and|or|is|None|True|False)\b/,
   javascript: /\b(?:import|from|const|let|for|of|if|else|try|catch|new|return|function|console|null|true|false)\b/,
-  rust: /\b(?:use|fn|let|mut|for|in|if|else|match|Ok|Err|Some|None|Result|Vec|self|println|assert_eq|assert|impl|struct|pub|return|as|true|false)\b/,
+  rust: /\b(?:use|fn|let|mut|for|in|while|if|else|match|matches|Ok|Err|Some|None|Option|Result|Vec|String|self|println|assert_eq|assert_ne|assert|panic|unreachable|impl|struct|enum|pub|return|as|true|false)\b/,
   text: /\b(?:arch|relu|linear|tanh|if|elif|else|and)\b/,
 };
 export function highlight(code, lang = "text") {
@@ -56,7 +56,7 @@ export function highlight(code, lang = "text") {
 }
 const FENCE_LANG = { rust: "rust", rs: "rust", python: "python", py: "python", js: "javascript", javascript: "javascript", text: "text", "": "rust" };
 
-// the library's doc comments and the attributions are Markdown: paragraphs, lists, `code`, **bold**, [text](link)
+// the library's doc comments and the attributions are Markdown: paragraphs, headings, lists, `code`, **bold**, [text](link)
 // and rustdoc's [`item`]; fenced code (rustdoc's examples, Rust unless named) and $$ formulas $$, drawn as MathML.
 // Nothing is trusted as HTML
 const SNIP_NAME = { rust: "Rust", python: "Python", javascript: "JavaScript", text: "text" };
@@ -82,6 +82,9 @@ export function md(text, { inline = false } = {}) {
     const h = /^\u0000(\d+)\u0000$/.exec(block);
     if (h) { out.push(held[+h[1]]); continue; }
     const lines = block.split("\n");
+    // a heading in the docs, rustdoc's "# Example" since 0.8.9: under the entry's own h3, a level down
+    const head = lines.length === 1 && /^#{1,6}\s+(\S.*)$/.exec(block);
+    if (head) { out.push(`<h4 class="doc-h">${span(head[1])}</h4>`); continue; }
     if (lines.every((l) => /^\s*- /.test(l) || /^\s{2,}\S/.test(l))) {
       const items = block.split(/\n(?=\s*- )/).map((l) => `<li>${span(l.replace(/^\s*- /, "").replace(/\s*\n\s*/g, " "))}</li>`);
       out.push(`<ul>${items.join("")}</ul>`);
