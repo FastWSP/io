@@ -110,6 +110,17 @@ const describe = (c) => {
   const one = s.length > 150 ? `${s.slice(0, 147).replace(/\s+\S*$/, "")}…` : s;
   return c.credit ? `${one} After ${c.credit}.` : one;
 };
+// what a search result and a link preview say of an algorithm's page: what it does, in the library's words, the
+// published method it computes where its name does not already say it, and what the page holds for working with it
+// (its title names the people and years it rests on)
+const WITH = " Its maths, how it is built, and its code in Python, Rust and JavaScript.";
+const seo = (c) => {
+  const s = plain(lede(c)).replace(/\s*\((?:NB|see) [^)]*\)/g, "");
+  const one = s.length > 150 ? `${s.slice(0, 147).replace(/[\s,;:]+\S*$/, "")}…` : s;
+  const said = `${one} ${name(c)}`.toLowerCase();
+  const m = c.method && !said.includes(c.method.replace(/^the /, "").toLowerCase()) ? ` It computes ${c.method}.` : "";
+  return `${one}${(one + m + WITH).length <= 240 ? m : ""}${WITH}`;
+};
 // the published method it computes and how fastwsp's relates to it, in the registry's words since 0.4.0 (the design's §7.4)
 const RELATIONS = { "as published": "as published", extended: "extended", own: "fastwsp's own" };
 for (const c of L.capabilities) {
@@ -375,8 +386,12 @@ function algorithmPage(c, i) {
   const runs = Object.entries(LIVE).filter(([, r]) => r.on.includes(c.code));
   const tabs = [play && ["playground", "Playground"], ["how", "How it works"], runs.length && ["run", "Watch it run"], ["stack", "How it stacks"], ["score", "Its score"], ["people", c.works.length ? "The people" : "Its origin"], ["code", "Code"], ["notebook", "Notebook"], ["design", "Design"]].filter(Boolean);
   const ld = [{
-    "@context": "https://schema.org", "@type": "TechArticle", headline: `${name(c)} (${c.code})`, description: describe(c), url: SITE.url + path,
-    about: { "@type": "DefinedTerm", name: name(c), termCode: c.code, inDefinedTermSet: SITE.url + "/algorithms/" },
+    "@context": "https://schema.org", "@type": "TechArticle", headline: `${name(c)} (${c.code})`, description: seo(c), url: SITE.url + path, inLanguage: "en", isAccessibleForFree: true,
+    about: { "@type": "DefinedTerm", name: name(c), termCode: c.code, inDefinedTermSet: SITE.url + "/algorithms/", ...(c.method ? { alternateName: c.method } : {}) },
+    // the page holds the same call in three languages, and the library it calls: for someone looking for code to
+    // work with it, as much as for the mathematics
+    hasPart: [["Python", "Python 3"], ["Rust", "Rust"], ["JavaScript", "Node.js and browsers, through WebAssembly"]].map(([lang, on]) => ({ "@type": "SoftwareSourceCode", name: `${name(c)} in ${lang}`, programmingLanguage: lang, runtimePlatform: on, codeSampleType: "code snippet", url: `${SITE.url}${path}#code`, codeRepository: SITE.site, license: "https://www.apache.org/licenses/LICENSE-2.0" })),
+    mentions: { "@type": "SoftwareSourceCode", name: "fastwsp", version: V, codeRepository: SITE.repo, programmingLanguage: ["Rust", "Python", "JavaScript"], license: "https://www.apache.org/licenses/LICENSE-2.0" },
     author: { "@type": "Person", name: SITE.author.name, url: SITE.author.url, sameAs: [SITE.author.linkedin] },
     isPartOf: { "@type": "WebSite", name: `${SITE.name}, ${SITE.long}`, url: SITE.url + "/" },
     citation: works.map((w) => ({ "@type": w.section === "Articles & Inspiration" ? "Article" : "ScholarlyArticle", name: w.title, datePublished: String(w.year), ...(w.link ? { url: w.link } : {}), author: w.people.map((p) => ({ "@type": "Person", familyName: p.family, givenName: p.given })) })),
@@ -459,7 +474,7 @@ ${switcher(c)}
   </nav>
 </article>
 </div>`;
-  write(path, page({ path, title, description: describe(c), type: "article", ld, trail, section: "algorithms", body, bodyClass: "with-switcher", scripts: [...(c.rests_on.length || SX.up.get(c.code).length ? ["/src/site/stack-explore.js"] : []), ...(runs.length ? ["/src/notebook/live.js"] : []), ...(HERE.has(slug(c.code)) ? ["/src/site/run-here.js"] : [])] }));
+  write(path, page({ path, title, description: seo(c), type: "article", ld, trail, section: "algorithms", body, bodyClass: "with-switcher", scripts: [...(c.rests_on.length || SX.up.get(c.code).length ? ["/src/site/stack-explore.js"] : []), ...(runs.length ? ["/src/notebook/live.js"] : []), ...(HERE.has(slug(c.code)) ? ["/src/site/run-here.js"] : [])] }));
 }
 
 // a card in a list of algorithms
@@ -520,7 +535,11 @@ function stratumPage(t) {
 </header>
 ${t.modules.map((m) => { const mine = list.filter((c) => c.module === m); return mine.length ? `<section class="group" aria-labelledby="m-${m}"><h2 id="m-${m}"><code>${t.name}::${m}</code></h2><ul class="cards">${mine.map(acard).join("")}</ul></section>` : ""; }).join("\n")}
 <nav class="prevnext" aria-label="Previous and next stratum">${before ? `<a rel="prev" href="/algorithms/${before.name}/"><span>Before</span>${before.name}</a>` : "<span></span>"}${after ? `<a rel="next" href="/algorithms/${after.name}/"><span>After</span>${after.name}</a>` : ""}</nav>`;
-  write(path, page({ path, title: `${cap(t.name)}: ${t.question.replace(/\?$/, "")}? ${list.length} algorithms | ${SITE.name}`, description: `${t.question} The ${list.length} algorithms of fastwsp's ${t.name} stratum, with their people, guarantees and playgrounds.`, trail, section: "algorithms", body }));
+  const description = `${t.question} The ${list.length} algorithms of fastwsp's ${t.name} stratum, with their people, guarantees and playgrounds.`;
+  // a collection, its algorithms in the order shown, each by its address
+  const ld = [{ "@context": "https://schema.org", "@type": "CollectionPage", name: `${cap(t.name)}: the ${list.length} algorithms of fastwsp's ${t.name} stratum`, description, url: SITE.url + path, inLanguage: "en", isPartOf: { "@type": "WebSite", name: `${SITE.name}, ${SITE.long}`, url: SITE.url + "/" },
+    mainEntity: { "@type": "ItemList", numberOfItems: list.length, itemListElement: t.modules.flatMap((m) => list.filter((c) => c.module === m)).map((c, k) => ({ "@type": "ListItem", position: k + 1, name: name(c), url: `${SITE.url}/algorithms/${slug(c.code)}/` })) } }];
+  write(path, page({ path, title: `${cap(t.name)}: ${t.question.replace(/\?$/, "")}? ${list.length} algorithms | ${SITE.name}`, description, ld, trail, section: "algorithms", body }));
 }
 // ---------------------------------------------------------------- the people: an index of the credited works, and a page for each person
 // who each credited person is beyond the initials the attributions give (src/data/people.json, edited by hand), with the
@@ -783,7 +802,15 @@ function scaffoldPage() {
 <article class="sec nb-doc">
 ${notebookHtml(SC, { repo: SITE.repo, codes: new Set(caps.map((c) => c.code)), local: (h) => { const [f, a] = h.split("#"); return f === LP.D.file ? (a ? LP.at.get(a) ?? null : "/lld/") : null; }, mapOf: (codes) => `<div class="nb-map"><p class="nb-map-h">How the algorithms these laws name stack</p>${stackMap(L, codes, { named: "named by a law above", caption: "Filled, what the laws above name; outlined, what those rest on, a row a level." })}</div>` })}
 </article>`;
-  write(path, page({ path, title: `${SC_TITLE}: fastwsp's second notebook | ${SITE.name}`, description: `fastwsp's second notebook, as stored at ${V}: ${SC.laws.length} laws of how its algorithms rest on one another (Parnas's levels, the transitive reduction, symmetry, intervals, grow and shrink, threshold logic, folds, composition), each naming the test that holds it in the library's gate.`, type: "article", trail, section: "notebook", body, scripts: ["/src/notebook/scaffold.js"] }));
+  const description = `fastwsp's second notebook, at ${V}: ${SC.laws.length} laws of how its algorithms rest on one another, from Parnas's levels and the transitive reduction to symmetry, intervals and folds, run again in your browser.`;
+  // an article on the notebook at the tag, about the algorithms its laws name
+  const named = [...new Set(SC.laws.flatMap((l) => l.codes))].filter((code) => caps.some((c) => c.code === code));
+  const ld = [{ "@context": "https://schema.org", "@type": "TechArticle", headline: SC_TITLE, description, url: SITE.url + path, inLanguage: "en", isAccessibleForFree: true,
+    author: { "@type": "Person", name: SITE.author.name, url: SITE.author.url, sameAs: [SITE.author.linkedin] },
+    isBasedOn: { "@type": "SoftwareSourceCode", name: SC.file, url: SC.source, version: V, programmingLanguage: "Python", license: "https://www.apache.org/licenses/LICENSE-2.0" },
+    hasPart: { "@type": "SoftwareSourceCode", name: `The ${SC.laws.length} laws, in JavaScript`, programmingLanguage: "JavaScript", runtimePlatform: "browsers, through WebAssembly, in a Web Worker", url: `${SITE.url}${path}#run-laws` },
+    about: named.map((code) => ({ "@type": "DefinedTerm", name: name(caps.find((c) => c.code === code)), termCode: code, url: `${SITE.url}/algorithms/${slug(code)}/`, inDefinedTermSet: `${SITE.url}/algorithms/` })) }];
+  write(path, page({ path, title: `${SC_TITLE}: fastwsp's second notebook | ${SITE.name}`, description, type: "article", ld, trail, section: "notebook", body, scripts: ["/src/notebook/scaffold.js"] }));
 }
 
 // ---------------------------------------------------------------- the licences of what this site serves

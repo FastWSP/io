@@ -1215,3 +1215,33 @@ test("the design is found: its side list finds through every section, its text i
     assert.ok(sec.includes(`](${SITE.url}${u}): ${GUIDE[num].asks}`), `llms.txt does not say what ${u} answers`);
   }
 });
+
+test("each algorithm, each stratum and the second notebook tell search engines what a reader finds there: the maths, the code in three languages, the algorithms listed", () => {
+  const WITH = " Its maths, how it is built, and its code in Python, Rust and JavaScript.";
+  for (const c of caps) {
+    const u = `/algorithms/${c.code.toLowerCase()}/`, h = html[u], d = meta1(headOf(h), "name", "description");
+    assert.ok(d.endsWith(WITH) && d.length <= 240, `${u}: its description does not say what the page holds, or runs past 240 characters`);
+    assert.doesNotMatch(d, /\((?:NB|see) /, `${u}: its description sends the reader elsewhere`);
+    const art = ldOf(h).find((b) => b["@type"] === "TechArticle");
+    assert.equal(art.description, d, `${u}: its structured data describes it otherwise`);
+    assert.equal(art.about.termCode, c.code);
+    assert.deepEqual(art.hasPart.map((p) => [p["@type"], p.programmingLanguage, p.url]), ["Python", "Rust", "JavaScript"].map((l) => ["SoftwareSourceCode", l, `${SITE.url}${u}#code`]), `${u}: its structured data does not hold its code in the three languages`);
+    assert.ok(h.includes('id="code"'), `${u}: no code section for the structured data to point at`);
+    assert.equal(art.mentions.version, pin, `${u}: its structured data names another fastwsp`);
+  }
+  // a stratum's collection lists its algorithms as the page shows them
+  for (const t of L.strata) {
+    const u = `/algorithms/${t.name}/`, h = html[u];
+    const shown = [...h.matchAll(/<li class="acard"[^>]*>\s*<a href="(\/algorithms\/[a-z0-9-]+\/)"/g)].map((m) => SITE.url + m[1]);
+    const col = ldOf(h).find((b) => b["@type"] === "CollectionPage");
+    assert.ok(col, `${u}: no CollectionPage`);
+    assert.equal(shown.length, caps.filter((c) => c.stratum === t.name).length, `${u}: the cards are not read`);
+    assert.deepEqual(col.mainEntity.itemListElement.map((i) => i.url), shown, `${u}: the collection is not the algorithms shown, in order`);
+    assert.equal(col.mainEntity.numberOfItems, shown.length);
+  }
+  const sc = ldOf(html["/notebook/scaffold/"]).find((b) => b["@type"] === "TechArticle");
+  assert.ok(sc && sc.isBasedOn.url === SC.source && sc.isBasedOn.url.includes(`/blob/v${pin}/`), "the second notebook's structured data is not of the notebook at the tag");
+  assert.deepEqual(sc.about.map((a) => a.termCode).sort(), [...new Set(SC.laws.flatMap((l) => l.codes))].sort(), "the second notebook's structured data is not about the algorithms its laws name");
+  // no page says more than a search result or a link preview could show of it
+  for (const u of content) { const d = meta1(headOf(html[u]), "name", "description"); assert.ok(d.length <= 300, `${u}: a description of ${d.length} characters`); }
+});
