@@ -49,10 +49,12 @@
 
   <section class="home-sec three-sec" id="three" aria-labelledby="three-h">
     <h2 id="three-h">One answer in three languages, checked in your browser</h2>
-    <p>Each algorithm's page has a program for it in Python, JavaScript and Rust, and when this site was built each one was run and what it printed was kept. Here your browser runs all <!--home:runCount--> JavaScript programs again, one after another in one Web Worker, against the one WebAssembly file this site serves, which depends on nothing, and checks each against what it printed in Node, byte for byte.</p>
-    <p class="th-act"><button type="button" class="btn ghost th-go">Run all <!--home:runCount--></button><span class="th-said" role="status">They start as this comes into view.</span></p>
+    <p>Each algorithm's page has a program for it in Python, JavaScript and Rust, and when this site was built each one was run and what it printed was kept. Here your browser runs all <!--home:runCount--> JavaScript programs again, one after another in one Web Worker, against the one WebAssembly file this site serves, which depends on nothing, and checks each against what it printed in Node, byte for byte. Then it runs the library's own <!--home:docCount--> examples, the ones its documentation gives, which check themselves: <!--home:docAsserts--> asserts in all, each to hold here as it held in Node.</p>
+    <p class="th-act"><button type="button" class="btn ghost th-go">Run all <!--home:runAll--></button><span class="th-said" role="status">They start as this comes into view.</span></p>
     <!--home:threeGrid-->
-    <p class="bd-key th-key"><span><i class="k-three"></i>the same bytes in all three</span><span><i class="k-spelled"></i>the same values, spelt each language's way</span><span><i class="k-more"></i>more in Python and Rust</span><span><i class="k-wait"></i>not run yet</span></p>
+    <p class="th-sub">The library's own examples, from its documentation</p>
+    <!--home:docGrid-->
+    <p class="bd-key th-key"><span><i class="k-three"></i>the same bytes in all three</span><span><i class="k-spelled"></i>the same values, spelt each language's way</span><span><i class="k-more"></i>more in Python and Rust</span><span><i class="k-held"></i>every assert held, as many as in Node</span><span><i class="k-wait"></i>not run yet</span></p>
     <p class="th-read" aria-live="polite"></p>
   </section>
 

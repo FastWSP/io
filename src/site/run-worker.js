@@ -40,9 +40,17 @@ async function doc(slug) {
   }
 }
 //   in:  { doc }      one doc example: { type: "checked", asserts, ms, memory } or { type: "error", message, name, asserts }
+//   in:  { docs }     each doc example in turn: { type: "doc", slug, asserts, ms, error, name } for each, then
+//                     { type: "docs", ms, memory }
 //   in:  { slug }     one program: { type: "done", lines, ms, memory } or { type: "error", message, lines }
 //   in:  { slugs }    each in turn: { type: "one", slug, lines, ms, error } for each, then { type: "all", ms, memory }
-onmessage = async ({ data: { slug, slugs, doc: docSlug } }) => {
+onmessage = async ({ data: { slug, slugs, doc: docSlug, docs } }) => {
+  if (docs) {
+    const t = performance.now();
+    for (const s of docs) postMessage({ type: "doc", slug: s, ...(await doc(s)) });
+    postMessage({ type: "docs", ms: performance.now() - t, memory: wasm.memory.buffer.byteLength });
+    return;
+  }
   if (docSlug) {
     const r = await doc(docSlug);
     postMessage(r.error ? { type: "error", message: r.error, name: r.name, asserts: r.asserts } : { type: "checked", asserts: r.asserts, ms: r.ms, memory: wasm.memory.buffer.byteLength });

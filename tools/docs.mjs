@@ -6,7 +6,8 @@
 //                                   written here on every run (it is not kept), built by cargo in examples/rust
 //   examples/docs/python/<slug>.py  Python, fastwsp from PyPI        FASTWSP_PYTHON=<a python with fastwsp>
 //   examples/docs/js/<slug>.mjs     JavaScript, @fastwsp/fastwsp     node, from this repo's node_modules
-//   examples/docs/ran.json          the version they ran against, and which ran clean in each language
+//   examples/docs/ran.json          the version they ran against, which ran clean in each language, and how many
+//                                   asserts each JavaScript one makes as a page runs it (tools/run.mjs, src/site/assert.js)
 //
 // node tools/docs.mjs [--lang rs,py,js] [--only slug,slug]   run them and write ran.json
 // node tools/docs.mjs --check                                run them all and compare with ran.json
@@ -15,6 +16,8 @@ import { readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { runnableDoc, wrapDoc } from "./run.mjs";
+import { strict } from "../src/site/assert.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dir = join(root, "examples", "docs"), ranAt = join(dir, "ran.json");
@@ -68,6 +71,23 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       if (r.ok) got[lang].add(e.slug); else bad.push(`${lang} ${e.slug}: ${r.err.split("\n").slice(-3).join(" | ")}`);
     }
   }
+  // the JavaScript once more, here, as a page's Worker runs it: wrapped (tools/run.mjs) and given the page's own assert
+  // (src/site/assert.js), which counts. A page says that as many held in the reader's browser
+  const counts = {};
+  if (langs.includes("js")) {
+    const fw = await import("@fastwsp/fastwsp");
+    for (const e of all) {
+      const src = got.js.has(e.slug) && readFileSync(join(dir, "js", `${e.slug}.mjs`), "utf8");
+      if (!src || !runnableDoc(src)) continue;
+      const a = strict();
+      try {
+        await (await import(`data:text/javascript;base64,${Buffer.from(wrapDoc(e.slug, src)).toString("base64")}`)).default(fw, a);
+        counts[e.slug] = a.count;
+      } catch (err) {
+        bad.push(`js ${e.slug}: as a page runs it: ${err.message}`);
+      }
+    }
+  }
   // a file here that names no example of the library's is a mistake, as is one the version's docs no longer have
   const known = new Set(examples().map((e) => e.slug));
   for (const [sub, ext] of [["python", ".py"], ["js", ".mjs"]]) {
@@ -81,7 +101,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const keep = (kept[l] || []).filter((s) => only && !only.has(s));
     return [l, [...new Set([...keep, ...got[l]])].sort()];
   }));
+  const keptCounts = kept.asserts || {};
+  merged.asserts = !langs.includes("js") ? keptCounts : Object.fromEntries(Object.entries({ ...Object.fromEntries(Object.entries(keptCounts).filter(([k]) => only && !only.has(k))), ...counts }).sort(([a], [b]) => (a < b ? -1 : 1)));
   if (check) {
+    if (langs.includes("js")) {
+      for (const [k, n] of Object.entries(counts)) if (keptCounts[k] !== n) bad.push(`js ${k}: makes ${n} asserts as a page runs it; ran.json says ${keptCounts[k]}`);
+      for (const k of Object.keys(keptCounts)) if ((!only || only.has(k)) && !(k in counts)) bad.push(`js ${k}: ran.json counts its asserts, and a page cannot run it now`);
+    }
     if (kept.version !== pin) bad.push(`ran.json is for fastwsp ${kept.version}, not ${pin}: run node tools/docs.mjs`);
     for (const l of langs) {
       const want = (kept[l] || []).filter((s) => !only || only.has(s)), have = [...got[l]];
@@ -93,7 +119,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     writeFileSync(ranAt, JSON.stringify({ version: pin, ...merged }, null, 2) + "\n");
   }
   const n = (l) => (check ? got[l].size : merged[l].length);
-  console.log(`${all.length} examples from fastwsp ${pin}'s docs: ${n("rs")} in Rust, ${n("py")} in Python, ${n("js")} in JavaScript, each run to its end${bad.length ? `; ${bad.length} FAILED` : ""}`);
+  const asserts = Object.values(check ? counts : merged.asserts).reduce((a, b) => a + b, 0);
+  console.log(`${all.length} examples from fastwsp ${pin}'s docs: ${n("rs")} in Rust, ${n("py")} in Python, ${n("js")} in JavaScript, each run to its end; ${asserts} asserts in the JavaScript as a page runs it${bad.length ? `; ${bad.length} FAILED` : ""}`);
   for (const b of bad) console.error(`  ${b}`);
   process.exit(bad.length ? 1 : 0);
 }

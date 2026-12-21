@@ -548,6 +548,11 @@ a.st:hover { border-color: var(--accent); color: var(--accent); }
 .th-grid a[data-ran="same"]:is([data-py="other"], [data-rs="other"]) { background: repeating-linear-gradient(135deg, var(--accent) 0 2px, transparent 2px 5px); }
 .th-grid a[data-ran="other"] { border-color: var(--fg); background: linear-gradient(45deg, transparent 45%, var(--fg) 45% 55%, transparent 55%); }
 .th-grid a:hover, .th-grid a:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+/* the library's own examples: a ring and a dot once every assert held, as many as in Node */
+.th-sub { margin: 14px 0 6px; font-size: 13px; color: var(--label); }
+.th-docs a[data-held="yes"] { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 3.5px, transparent 4px); }
+.th-docs a[data-held="no"] { border-color: var(--fg); background: linear-gradient(45deg, transparent 45%, var(--fg) 45% 55%, transparent 55%); }
+.th-key .k-held { border: 1.5px solid var(--accent); box-sizing: border-box; background: radial-gradient(circle, var(--accent) 0 2.5px, transparent 3px); }
 .th-key .k-three { background: var(--accent); }
 .th-key .k-spelled { background: color-mix(in srgb, var(--accent) 45%, transparent); }
 .th-key .k-more { background: repeating-linear-gradient(135deg, var(--accent) 0 2px, transparent 2px 5px); border: 1px solid var(--accent); box-sizing: border-box; }

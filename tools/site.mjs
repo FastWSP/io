@@ -214,8 +214,24 @@ const editor = (p, label, id) => {
 };
 // every runnable example, for the home page that runs them all (src/site/three.js), named as its algorithm is
 const RAN = (L) => digests(fileURLToPath(new URL("..", import.meta.url)), Object.fromEntries(L.capabilities.map((c) => [c.code.toLowerCase(), `${cap(c.name)} (${c.code})`])));
+// the library's own examples, the ones its docs give, which the home page runs after the programs: each with the
+// number of asserts it made in Node as a page runs it (examples/docs/ran.json, written by tools/docs.mjs), named as its
+// algorithm is; none when ran.json is for another version
+const DOCRAN = (L) => {
+  const f = fileURLToPath(new URL("../examples/docs/ran.json", import.meta.url));
+  let r;
+  try { r = JSON.parse(readFileSync(f, "utf8")); } catch { return []; }
+  if (r.version !== L.version) return [];
+  const names = Object.fromEntries(L.capabilities.map((c) => [c.code.toLowerCase(), `${cap(c.name)} (${c.code})`]));
+  return Object.entries(r.asserts || {}).map(([s, a]) => ({ s, a, n: names[s] || s }));
+};
 const home = {
   count: (L) => String(L.capabilities.length),
+  // the library's own examples the home page runs: how many, their asserts in all, and a square for each
+  docCount: (L) => String(DOCRAN(L).length),
+  docAsserts: (L) => String(DOCRAN(L).reduce((n, d) => n + d.a, 0)),
+  runAll: (L) => String(RAN(L).length + DOCRAN(L).length),
+  docGrid: (L) => `<ol class="th-grid th-docs" aria-label="One square for each of the library's own examples">${DOCRAN(L).map((d) => `<li><a href="/algorithms/${d.s}/#dx-${d.s}-javascript" data-d="${d.s}" data-a="${d.a}" aria-label="${esc(d.n)}, the library's own example"></a></li>`).join("")}</ol>`,
   // the programs the home page runs: how many, and a square for each, its digest and how Python and Rust compare
   runCount: (L) => String(RAN(L).length),
   threeGrid: (L) => `<ol class="th-grid" aria-label="One square for each program">${RAN(L).map((d) => `<li><a href="/algorithms/${d.s}/#code" data-s="${d.s}" data-j="${d.j}" data-py="${d.py}" data-rs="${d.rs}" aria-label="${esc(d.n)}"></a></li>`).join("")}</ol>`,

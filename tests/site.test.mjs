@@ -806,8 +806,28 @@ test("the home page holds a square for every program a browser can run, with the
   const entry = h.match(/<script type="module" crossorigin src="(\/assets\/index-[\w-]+\.js)">/);
   assert.ok(entry, "the home page loads no script");
   const code = readFileSync(join(dist, entry[1]), "utf8");
-  assert.ok(code.includes(".th-grid a") && /run-worker-[\w-]+\.js/.test(code), "the home page's script does not run the programs in their Worker");
+  assert.ok(code.includes(".th-grid:not(.th-docs) a") && code.includes(".th-docs a") && /run-worker-[\w-]+\.js/.test(code), "the home page's script does not run the programs and the library's examples in their Worker");
   assert.match(h, /<a href="#three">your browser can run them all again<\/a>/, "the opening claim does not link to the programs run again");
+});
+
+// and after them the library's own examples: a square for each that ran.json counts, carrying its count, linking to the
+// example's JavaScript on its algorithm's page; the counts the page states are ran.json's
+test("the home page holds a square for each of the library's own examples, with the asserts it made in Node", () => {
+  const h = html["/"], ran = json("examples/docs/ran.json"), counts = ran.asserts, D = docRuns(root);
+  assert.equal(ran.version, pin);
+  assert.deepEqual(Object.keys(counts).sort(), [...D.keys()].sort(), "ran.json counts the asserts of other examples than a page can run");
+  const cells = [...h.matchAll(/<a href="\/algorithms\/([a-z0-9-]+)\/#dx-\1-javascript" data-d="\1" data-a="(\d+)" aria-label="([^"]+)"><\/a>/g)];
+  assert.equal(cells.length, Object.keys(counts).length, `the home page has ${cells.length} squares for ${Object.keys(counts).length} examples`);
+  for (const [, s, a, label] of cells) {
+    assert.equal(Number(a), counts[s], `${s}'s square does not carry its count`);
+    assert.ok(counts[s] > 0, `${s} makes no assert`);
+    assert.match(html[`/algorithms/${s}/`] || "", new RegExp(`id="dx-${s}-javascript"`), `${s}'s square links to no example's JavaScript`);
+    assert.ok(label.endsWith(", the library's own example") && label.includes(`(${s.toUpperCase()})`), `${s}'s square is named "${label}"`);
+  }
+  const made = Object.values(counts).reduce((x, y) => x + y, 0), runAll = runs(root).size + cells.length;
+  assert.ok(h.includes(`Then it runs the library's own ${cells.length} examples, the ones its documentation gives, which check themselves: ${made} asserts in all, each to hold here as it held in Node.`), "the home page does not state the examples' count and asserts");
+  assert.ok(h.includes(`<button type="button" class="btn ghost th-go">Run all ${runAll}</button>`), "the button does not count both");
+  assert.ok(h.includes('<span><i class="k-held"></i>every assert held, as many as in Node</span>'), "the key does not say what a held example looks like");
 });
 
 test("the home page's tool shows its sample, its question and its programs from src/text/text.js, the library's rules and the one wasm npm published", async () => {

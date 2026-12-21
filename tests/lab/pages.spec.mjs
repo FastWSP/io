@@ -112,8 +112,9 @@ test('each algorithm\'s JavaScript example, run here in the browser, prints what
 	expect(errors).toEqual([]);
 });
 
-// the home page runs every program again once its grid is in view: each prints what Node printed, byte for byte
-test('the home page runs every algorithm\'s JavaScript example again, by itself once in view, each as Node printed it', async ({ page }) => {
+// the home page runs every program again once its grid is in view: each prints what Node printed, byte for byte; then
+// the library's own examples, each holding every assert, as many as it made in Node
+test('the home page runs every algorithm\'s JavaScript example again, by itself once in view, each as Node printed it, then the library\'s own examples', async ({ page }) => {
 	test.setTimeout(120000);
 	const errors = [];
 	page.on('pageerror', (e) => errors.push(e.message));
@@ -122,8 +123,13 @@ test('the home page runs every algorithm\'s JavaScript example again, by itself 
 	await page.goto('/');
 	await page.waitForTimeout(400);
 	expect(await page.locator('#three').getAttribute('data-done'), 'the programs ran before they were in view').toBeNull();
-	await page.locator('#three .th-grid').scrollIntoViewIfNeeded();
+	await page.locator('#three .th-grid:not(.th-docs)').scrollIntoViewIfNeeded();
 	await expect(page.locator('#three')).toHaveAttribute('data-done', 'ok', { timeout: 90000 });
+	const counts = json('../../examples/docs/ran.json').asserts, d = Object.keys(counts).length, made = Object.values(counts).reduce((a, b) => a + b, 0);
+	expect(d).toBeGreaterThan(100);
+	await expect(page.locator('#three')).toHaveAttribute('data-held', String(d));
+	await expect(page.locator('#three .th-docs a[data-held="yes"]')).toHaveCount(d);
+	await expect(page.locator('#three .th-read')).toContainText(`And the library's own ${d} examples made ${made} asserts here, every one holding, each example as many as in Node.`);
 	await expect(page.locator('#three')).toHaveAttribute('data-node', String(n));
 	await expect(page.locator('#three .th-grid a[data-ran="same"]')).toHaveCount(n);
 	await expect(page.locator('#three .th-read')).toContainText(`All ${n} printed, byte for byte, what Node printed`);
@@ -131,6 +137,33 @@ test('the home page runs every algorithm\'s JavaScript example again, by itself 
 	await page.locator('#three .th-grid a[data-s="stat-cohen-kappa"]').hover();
 	await expect(page.locator('#three .th-read')).toContainText('(STAT-COHEN-KAPPA): run here in');
 	await expect(page.locator('#three .th-read')).toContainText('Python printed the same bytes; Rust, the same bytes.');
+	await page.locator('#three .th-docs a[data-d="lp-simplex"]').hover();
+	await expect(page.locator('#three .th-read')).toContainText(`(LP-SIMPLEX), the library's own example: run here in`);
+	await expect(page.locator('#three .th-read')).toContainText(`${counts['lp-simplex']} asserts, every one holding, as many as in Node.`);
+	expect(errors).toEqual([]);
+});
+
+// a doc example that holds but makes one assert more than it made in Node is not taken as holding, nor is one that
+// fails an assert: each square says why, and the section says how many did not hold
+test('the home page takes a library example as holding only when it makes as many asserts as in Node, every one holding', async ({ page }) => {
+	test.setTimeout(120000);
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	const counts = json('../../examples/docs/ran.json').asserts, d = Object.keys(counts).length;
+	const served = (s) => readFileSync(new URL(`../../dist/run/docs/${s}.mjs`, import.meta.url), 'utf8');
+	await page.route('**/run/docs/lp-simplex.mjs', (r) => r.fulfill({ contentType: 'text/javascript', body: served('lp-simplex').replace(/\n\}\n$/, '\nassert.ok(true);\n}\n') }));
+	await page.route('**/run/docs/sym-copy.mjs', (r) => r.fulfill({ contentType: 'text/javascript', body: served('sym-copy').replace('assert.ok(canonical(copy).equals(canonical(xor)));', 'assert.ok(!canonical(copy).equals(canonical(xor)));') }));
+	expect(served('sym-copy')).toContain('assert.ok(canonical(copy).equals(canonical(xor)));');
+	await page.goto('/');
+	await page.locator('#three .th-grid:not(.th-docs)').scrollIntoViewIfNeeded();
+	await expect(page.locator('#three')).toHaveAttribute('data-done', 'bad', { timeout: 90000 });
+	await expect(page.locator('#three')).toHaveAttribute('data-held', String(d - 2));
+	await expect(page.locator('#three .th-docs a[data-held="no"]')).toHaveCount(2);
+	await expect(page.locator('#three .th-read')).toContainText(`2 of the library's own ${d} examples did NOT hold here as they held in Node.`);
+	await page.locator('#three .th-docs a[data-d="lp-simplex"]').hover();
+	await expect(page.locator('#three .th-read')).toContainText(`run here, and NOT as in Node: ${counts['lp-simplex'] + 1} asserts here, ${counts['lp-simplex']} in Node.`);
+	await page.locator('#three .th-docs a[data-d="sym-copy"]').hover();
+	await expect(page.locator('#three .th-read')).toContainText('run here, and NOT as in Node: assert 2 failed: The expression evaluated to a falsy value');
 	expect(errors).toEqual([]);
 });
 
