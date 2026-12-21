@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SITE, esc, slug, cap, plain } from "./site.mjs";
 import { markdown } from "./markdown.mjs";
+import { GUIDE } from "./lld-guide.mjs";
 
 // where the design's every part is drawn, and what each names: asked by the pages of the algorithms, which link the
 // sections that design them and name them, and by the design's own pages
@@ -63,6 +64,14 @@ export function lldPlan({ root, L, V }) {
 
 export function lldPages({ root, L, V, page, write, stackMap, plan = lldPlan({ root, L, V }) }) {
   const { D, H, lines, caps, byCode, chapters, pathOf, designs, short, end, pages, at, byNum, section, code, href } = plan;
+  for (const ch of chapters) if (!GUIDE[ch.num]) throw new Error(`tools/lld-guide.mjs has no guide to §${ch.num}`);
+  // a chapter opens with this site's guide to it: the question it answers, why it is built so, and where to see it at work
+  const guide = (ch) => { const g = GUIDE[ch.num]; return `<aside class="lld-guide" aria-label="A guide to §${esc(ch.num)}">
+    <p class="lld-asks">${esc(g.asks)}</p>
+    <p>${esc(g.why)}</p>
+    ${g.see.length ? `<p class="lld-see">See it at work: ${g.see.map(([h, t]) => `<a href="${esc(h)}">${esc(t)}</a>`).join("; ")}.</p>` : ""}
+    <p class="lld-mark">This guide is this site's own; the design's words follow, unchanged.</p>
+  </aside>`; };
   // a page's text below its title, its headings a level up: the page's own title is its h1, the next level its h2
   const render = (from, to, level) => {
     const ids = H.filter((h) => h.line >= from && h.line <= to).map((h) => h.anchor);
@@ -105,6 +114,7 @@ ${side(p)}
     ${named.length ? `<p class="lld-designs">It designs ${named.map((c) => `<a class="lld-code" href="/algorithms/${slug(c)}/" title="${esc(cap(byCode[c].name))}">${c}</a>`).join(", ")}.</p>` : ""}
     <p class="lld-from">From fastwsp's design, <a href="${esc(D.source)}#${esc(h.anchor)}" rel="noopener">FASTWSP-SPEC-LLD.md at v${esc(V)}</a>, word for word: its design authority, by ${esc(SITE.author.name)}, under the Apache License 2.0.</p>
   </header>
+  ${h.level === 2 ? guide(h) : ""}
   ${named.length ? `<div class="lld-map"><p class="nb-map-h">How the algorithms this part designs stack</p>${stackMap(L, named, { named: "designed in this part", caption: "Filled, what this part designs; outlined, what those rest on, a row a level." })}</div>` : ""}
   <div class="lld-doc">
 ${render(h.line + 1, p.to, h.level)}
@@ -124,7 +134,7 @@ ${render(h.line + 1, p.to, h.level)}
   const pre = lines.slice(1, chapters[0].line - 1).join("\n");
   const toc = chapters.map((ch) => {
     const p = pages.find((x) => x.top === ch), subs = H.filter((x) => x.level === 3 && x.line > ch.line && x.line <= end(ch));
-    return `<li><a href="${p.path}"><span class="lld-n">§${ch.num}</span> ${esc(plain(ch.name))}</a>${subs.length ? `<ol>${subs.map((x) => `<li><a href="${at.get(x.anchor)}"><span class="lld-n">${x.num}</span> ${esc(plain(short(x)))}</a></li>`).join("")}</ol>` : ""}</li>`;
+    return `<li><a href="${p.path}"><span class="lld-n">§${ch.num}</span> ${esc(plain(ch.name))}</a><span class="lld-q">${esc(GUIDE[ch.num].asks)}</span>${subs.length ? `<ol>${subs.map((x) => `<li><a href="${at.get(x.anchor)}"><span class="lld-n">${x.num}</span> ${esc(plain(short(x)))}</a></li>`).join("")}</ol>` : ""}</li>`;
   }).join("");
   const go = (n) => `<a href="${section(n)}">§${n} ${esc(plain(short(byNum.get(n))))}</a>`;
   const body = `<header class="page-head">

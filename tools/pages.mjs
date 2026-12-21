@@ -14,7 +14,7 @@ import { FIGURE, figureOf } from "./figures.mjs";
 import { LIVE } from "./live.mjs";
 import { notebook as notebookHtml } from "./ipynb.mjs";
 import { runs as runnable } from "./run.mjs";
-import { lldPages } from "./lld-pages.mjs";
+import { lldPlan, lldPages } from "./lld-pages.mjs";
 import { BOX, layout, stackAround } from "../src/site/stack-layout.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -27,6 +27,9 @@ const V = L.version;
 const SC = JSON.parse(readFileSync(join(root, "src/data/scaffold.json"), "utf8"));
 if (SC.version !== V) throw new Error(`src/data/scaffold.json is of ${SC.version}, the library data of ${V}: run npm run scaffold`);
 const SC_TITLE = "How fastwsp's mathematics rests on itself";
+// fastwsp's design (FASTWSP-SPEC-LLD.md), read at the pinned tag (tools/lld.mjs): where each of its sections is drawn
+// here, at /lld/, and which sections design and name each algorithm
+const LP = lldPlan({ root, L, V });
 const lawsOf = (code) => SC.laws.filter((l) => l.codes.includes(code));
 const NB = `${SITE.repo}/blob/v${V}/FASTWSP-NOTEBOOK.ipynb`;
 const COLAB = `https://colab.research.google.com/github/FastWSP/fastwsp/blob/v${V}/FASTWSP-NOTEBOOK.ipynb`;
@@ -114,7 +117,7 @@ for (const c of L.capabilities) {
   if (!c.method !== (c.relation === "own")) throw new Error(`${c.code}: ${c.relation}, with ${c.method ? `the method "${c.method}"` : "no method"}`);
   if (!c.departure !== (c.relation !== "extended")) throw new Error(`${c.code}: ${c.relation}, with ${c.departure ? "a departure" : "no departure"}`);
 }
-const METHODS = `${SITE.repo}/blob/v${V}/FASTWSP-SPEC-LLD.md#74-published-methods`;
+const METHODS = LP.at.get("74-published-methods");
 // a credited work is named here, with its people, year and venue, and never linked out (the user, 2026-12-20: "let
 // people operate within our site instead of passing the links out"): its title is plain text, and a link in its note
 // keeps its words and loses its address, the address's own parentheses included (a DOI may hold them)
@@ -133,16 +136,16 @@ const unlinked = (note) => {
 const workTitle = (w) => `<p class="credit-title">${esc(w.title)}</p>`;
 const workNote = (w) => (w.note ? `<p class="credit-note">${md(unlinked(w.note), { inline: true })}</p>` : "");
 const relationLine = (c) => {
-  const pub = `a <a href="${METHODS}" rel="noopener">published method</a>, <b>${esc(c.method)}</b>`;
+  const pub = `a <a href="${METHODS}">published method</a>, <b>${esc(c.method)}</b>`;
   if (c.relation === "as published") return `It computes ${pub}, as its source publishes it.`;
   if (c.relation === "extended") return `It computes ${pub}, with a departure: ${esc(c.departure.replace(/\.$/, ""))}.`;
-  return c.works.length ? `It computes no <a href="${METHODS}" rel="noopener">published method</a>: it is fastwsp's own, and its credit names the practice, figure or fact it rests on.` : "";
+  return c.works.length ? `It computes no <a href="${METHODS}">published method</a>: it is fastwsp's own, and its credit names the practice, figure or fact it rests on.` : "";
 };
 // how the algorithms stack, as the library's design gives it (§5.9): what each rests on (its law cites theirs, Parnas's
 // "uses"), carries (holds or passes on their values without relying on their laws) and is checked by, and the level
 // it stands at (tools/library.mjs). The tree is rests-on less every edge a longer path implies, the transitive
 // reduction (Aho, Garey and Ullman, 1972), as the design's table draws it: "rests on" is the tree, "through" the rest
-const STACK = `${SITE.repo}/blob/v${V}/FASTWSP-SPEC-LLD.md#59-how-the-capabilities-rest-on-one-another`;
+const STACK = LP.at.get("59-how-the-capabilities-rest-on-one-another");
 const STACK_WORKS = "/people/#the-methods-the-index-s-structure-rests-on";
 const LEVELS = 1 + Math.max(...caps.map((c) => c.level));
 const reachMemo = new Map();
@@ -206,7 +209,7 @@ const stackSection = (c) => {
     <details class="st-list"><summary>The same levels, as a list</summary><ol class="stack" aria-label="The levels around it, the highest first">${rows.join("")}</ol>
     <p class="st-key" aria-hidden="true">${s.over.length ? `<span class="st over">rests on it</span>` : ""}<span class="st self">this one</span>${s.under.length ? `<span class="st under">it rests on</span>` : ""}${s.through.length ? `<span class="st through">and through them</span>` : ""}</p></details>`}
     ${rel.length ? `<dl class="stack-rel">${rel.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>` : ""}
-    <p class="note">The library declares what each algorithm rests on, carries and is checked by, and keeps the three apart, each held by a test: <a href="${STACK}" rel="noopener">§5.9 of its design</a>. The levels, and the tree drawn here, which leaves out each edge a longer path implies, come from <a href="${STACK_WORKS}">the methods its structure rests on</a>. <a href="/algorithms/?order=level#level-${c.level}">All ${caps.length} algorithms by level</a>.</p>
+    <p class="note">The library declares what each algorithm rests on, carries and is checked by, and keeps the three apart, each held by a test: <a href="${STACK}">§5.9 of its design</a>. The levels, and the tree drawn here, which leaves out each edge a longer path implies, come from <a href="${STACK_WORKS}">the methods its structure rests on</a>. <a href="/algorithms/?order=level#level-${c.level}">All ${caps.length} algorithms by level</a>.</p>
   </section>`;
 };
 // its playground: a place of its own in the lab, a scene that shows it, or a tool on the lab's bench
@@ -349,6 +352,18 @@ const switcher = (current) => `<aside class="switcher" aria-label="All algorithm
 </aside>`;
 
 // ---------------------------------------------------------------- an algorithm's own page
+// where fastwsp's design builds an algorithm, and everywhere else it names it, each a link to its place at /lld/
+const lldLink = (h) => `<a href="${LP.at.get(h.anchor)}"><span class="lld-n">§${h.num}</span> ${md(LP.short(h), { inline: true })}</a>`;
+function designSection(c) {
+  const built = LP.designedIn(c.code), named = LP.namedIn(c.code).filter((h) => !built.includes(h));
+  return `<section id="design" class="sec" aria-labelledby="design-h">
+    <h2 id="design-h">In the design <span class="sub">how it is built, and why</span></h2>
+    <p>${built.length ? `fastwsp's design builds it in ${said(built.map((h) => `<a href="${LP.at.get(h.anchor)}">§${h.num}, ${md(LP.short(h), { inline: true })}</a>`))}${built.length > 1 ? "" : `, one of the hard parts its <a href="/lld/6/">§6</a> sets out`}.` : `Its equation settles how it is built: <a href="/lld/6/">§6</a> of fastwsp's design, which sets out the parts where the equation alone does not, has none for it.`} The design names it in ${words(named.length)} more section${named.length === 1 ? "" : "s"}:</p>
+    <ul class="lld-named">${named.map((h) => `<li>${lldLink(h)}</li>`).join("")}</ul>
+    <p class="note">The design is fastwsp's low-level design, <a href="/lld/">read here</a> at ${esc(V)}, word for word, every algorithm it names linked.</p>
+  </section>`;
+}
+
 function algorithmPage(c, i) {
   const t = stratum[c.stratum], play = playOf(c), works = worksOf(c), prev = caps[(i + caps.length - 1) % caps.length], next = caps[(i + 1) % caps.length];
   const path = `/algorithms/${slug(c.code)}/`;
@@ -358,7 +373,7 @@ function algorithmPage(c, i) {
   const chapter = chapterOf(c.anchor), group = L.notebook.groups.find((g) => g.chapter === chapter);
   const moduleDoc = (L.modules[c.module]?.doc || "").split(/\n\s*\n/).filter((p) => !/^Capabilities, indexed/.test(p) && !/^- [A-Z]+-/.test(p) && !/^`[a-z]+`:/.test(p)).join("\n\n");
   const runs = Object.entries(LIVE).filter(([, r]) => r.on.includes(c.code));
-  const tabs = [play && ["playground", "Playground"], ["how", "How it works"], runs.length && ["run", "Watch it run"], ["stack", "How it stacks"], ["score", "Its score"], ["people", c.works.length ? "The people" : "Its origin"], ["code", "Code"], ["notebook", "Notebook"]].filter(Boolean);
+  const tabs = [play && ["playground", "Playground"], ["how", "How it works"], runs.length && ["run", "Watch it run"], ["stack", "How it stacks"], ["score", "Its score"], ["people", c.works.length ? "The people" : "Its origin"], ["code", "Code"], ["notebook", "Notebook"], ["design", "Design"]].filter(Boolean);
   const ld = [{
     "@context": "https://schema.org", "@type": "TechArticle", headline: `${name(c)} (${c.code})`, description: describe(c), url: SITE.url + path,
     about: { "@type": "DefinedTerm", name: name(c), termCode: c.code, inDefinedTermSet: SITE.url + "/algorithms/" },
@@ -436,6 +451,7 @@ ${switcher(c)}
     <p>fastwsp's second notebook, <a href="/notebook/scaffold/">${esc(SC_TITLE)}</a>, states ${words(lawsOf(c.code).length)} law${lawsOf(c.code).length === 1 ? "" : "s"} that name${lawsOf(c.code).length === 1 ? "s" : ""} this algorithm, each held in the library's gate by the test named; <a href="/notebook/scaffold/#run-laws">your browser can run them all again</a>:</p>
     <ul class="nb-sc-laws">${lawsOf(c.code).map((l) => `<li><a href="/notebook/scaffold/#law-${l.n}">Law ${l.n}</a>: ${esc(l.claim)}. <span class="nb-held">Held by <code>${esc(l.path)}::${esc(l.test)}</code></span></li>`).join("")}</ul>` : `<p>How the algorithms rest on one another is fastwsp's second notebook: <a href="/notebook/scaffold/">${esc(SC_TITLE)}</a>.</p>`}
   </section>
+  ${designSection(c)}
   ${siblings.length ? `<section class="sec related" aria-labelledby="rel-h"><h2 id="rel-h">In the same module</h2><ul class="cards">${siblings.map(acard).join("")}</ul></section>` : ""}
   <nav class="prevnext" aria-label="Previous and next">
     <a rel="prev" href="/algorithms/${slug(prev.code)}/"><span>Previous</span>${esc(name(prev))}</a>
@@ -481,7 +497,7 @@ ${L.strata.map((t) => `<section class="group" data-stratum="${t.name}" aria-labe
 </section>`).join("\n")}
 </div>
 <div id="levels" hidden>
-<p class="levels-lede">Each algorithm stands at a level: level 0 rests on nothing, and each level above rests on the one below it and nothing higher. To rest on another is for its law to cite the other's, so that a wrong one could make it wrong. The library declares it for every algorithm (<a href="${STACK}" rel="noopener">§5.9 of its design</a>) and takes its levels from <a href="${STACK_WORKS}">the methods its structure rests on</a>.</p>
+<p class="levels-lede">Each algorithm stands at a level: level 0 rests on nothing, and each level above rests on the one below it and nothing higher. To rest on another is for its law to cite the other's, so that a wrong one could make it wrong. The library declares it for every algorithm (<a href="${STACK}">§5.9 of its design</a>) and takes its levels from <a href="${STACK_WORKS}">the methods its structure rests on</a>.</p>
 ${Array.from({ length: LEVELS }, (_, k) => `<section class="group" data-level="${k}" aria-labelledby="level-${k}">
   <h2 id="level-${k}">Level ${k} <span class="q">${levelCount(k)}</span></h2>
   <ul class="cards"></ul>
@@ -708,7 +724,7 @@ function wspdsPage() {
 <section class="sec" aria-labelledby="use-h">
   <h2 id="use-h">Use it</h2>
   <p>Cite it as <q>WSPDS (Weight-Space Programming Determinism Score), method ${METHOD.n}, fastwsp ${esc(V)}, ${SITE.url}/wspds/</q>. The scores are data: <a href="${csv}" download>CSV</a> and <a href="${json}" download>JSON</a>, under the library's licence, Apache-2.0.</p>
-  <p>Where they come from: the library's registry, which its tests hold to the code; the <a href="${esc(W.sources.index)}" rel="noopener">score index</a> fastwsp publishes at the same release; and the method in <a href="${esc(W.sources.design)}" rel="noopener">§4 of its design</a>. This site is built only when the three agree. In the design and the registry the same score is named the Core Determinism Score (CDS).</p>
+  <p>Where they come from: the library's registry, which its tests hold to the code; the <a href="${esc(W.sources.index)}" rel="noopener">score index</a> fastwsp publishes at the same release; and the method in <a href="${LP.at.get(W.sources.design.split("#")[1])}">§4 of its design</a>. This site is built only when the three agree. In the design and the registry the same score is named the Core Determinism Score (CDS).</p>
 </section>`;
   const ld = [{
     "@context": "https://schema.org", "@type": "Dataset",
@@ -765,7 +781,7 @@ function scaffoldPage() {
   <ol>${SC.laws.map((l) => `<li><a href="#law-${l.n}">${esc(cap(l.claim))}</a> <span class="nb-held">${esc(l.path)}::${esc(l.test)}</span></li>`).join("")}</ol>
 </nav>
 <article class="sec nb-doc">
-${notebookHtml(SC, { repo: SITE.repo, codes: new Set(caps.map((c) => c.code)), mapOf: (codes) => `<div class="nb-map"><p class="nb-map-h">How the algorithms these laws name stack</p>${stackMap(L, codes, { named: "named by a law above", caption: "Filled, what the laws above name; outlined, what those rest on, a row a level." })}</div>` })}
+${notebookHtml(SC, { repo: SITE.repo, codes: new Set(caps.map((c) => c.code)), local: (h) => { const [f, a] = h.split("#"); return f === LP.D.file ? (a ? LP.at.get(a) ?? null : "/lld/") : null; }, mapOf: (codes) => `<div class="nb-map"><p class="nb-map-h">How the algorithms these laws name stack</p>${stackMap(L, codes, { named: "named by a law above", caption: "Filled, what the laws above name; outlined, what those rest on, a row a level." })}</div>` })}
 </article>`;
   write(path, page({ path, title: `${SC_TITLE}: fastwsp's second notebook | ${SITE.name}`, description: `fastwsp's second notebook, as stored at ${V}: ${SC.laws.length} laws of how its algorithms rest on one another (Parnas's levels, the transitive reduction, symmetry, intervals, grow and shrink, threshold logic, folds, composition), each naming the test that holds it in the library's gate.`, type: "article", trail, section: "notebook", body, scripts: ["/src/notebook/scaffold.js"] }));
 }
@@ -839,7 +855,7 @@ ORDER.forEach(personPage);
 wspdsPage();
 scaffoldPage();
 // fastwsp's design, read at the pinned tag (tools/lld.mjs) and taken apart into pages (tools/lld-pages.mjs)
-const LLD = lldPages({ root, L, V, page, write, stackMap });
+const LLD = lldPages({ root, L, V, page, write, stackMap, plan: LP });
 licensesPage();
 notFound();
 

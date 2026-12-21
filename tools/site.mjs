@@ -150,7 +150,7 @@ export const footer = (version) => `<footer class="site-foot">
   <div class="foot-lib">
     <p class="foot-k">The library</p>
     <p class="foot-links"><a href="${SITE.repo}" rel="noopener">Source</a><a href="${SITE.crate}" rel="noopener">crates.io</a><a href="${SITE.pypi}" rel="noopener">PyPI</a><a href="${SITE.npm}" rel="noopener">npm</a></p>
-    <p class="foot-small">fastwsp ${esc(version)} · Apache-2.0 · every score and every program's output on this site is the library's, at this version; the playgrounds run in your browser with its WebAssembly build. Everything is served from this site, nothing from another · <a href="${SITE.repo}/blob/v${esc(version)}/ATTRIBUTIONS.md" rel="noopener">attributions</a> · <a href="${SITE.repo}/blob/v${esc(version)}/CHANGELOG.md" rel="noopener">changes</a> · <a href="/licenses/">licences</a> · <a href="${SITE.site}" rel="noopener">this site's source</a></p>
+    <p class="foot-small">fastwsp ${esc(version)} · Apache-2.0 · every score and every program's output on this site is the library's, at this version; the playgrounds run in your browser with its WebAssembly build. Everything is served from this site, nothing from another · <a href="/lld/">its design</a> · <a href="${SITE.repo}/blob/v${esc(version)}/ATTRIBUTIONS.md" rel="noopener">attributions</a> · <a href="${SITE.repo}/blob/v${esc(version)}/CHANGELOG.md" rel="noopener">changes</a> · <a href="/licenses/">licences</a> · <a href="${SITE.site}" rel="noopener">this site's source</a></p>
   </div>
 </footer>`;
 

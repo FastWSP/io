@@ -21,6 +21,8 @@ import { playgrounds } from "../tools/playgrounds.mjs";
 import { says } from "../tools/og.mjs";
 import { TILE, tileOf, drawnFrom } from "../tools/tiles.mjs";
 import { runs, wrap, digests } from "../tools/run.mjs";
+import { lldPlan } from "../tools/lld-pages.mjs";
+import { GUIDE } from "../tools/lld-guide.mjs";
 import { createHash } from "node:crypto";
 import { crc32 } from "node:zlib";
 
@@ -1098,4 +1100,43 @@ test("the design's links stay in the site: its sections, its algorithms and the 
   assert.ok(refs > 150 && codes > 1000, `the design links too few of its sections (${refs}) or algorithms (${codes})`);
   // a work the design cites is named with its year and venue, never linked: no DOI, no arXiv, no publisher
   for (const u of lld) assert.doesNotMatch(html[u], /href="https?:\/\/(?:doi\.org|arxiv\.org|aclanthology|www\.rand|psychclassics|dl\.acm|link\.springer)/, `${u} links a cited work out of the site`);
+});
+
+test("the site links the design where it is drawn here, on GitHub only for where its words are from; each algorithm's page links the sections that build it and name it", () => {
+  const P = lldPlan({ root, L, V: pin });
+  for (const u of pages) {
+    const out = [...html[u].matchAll(/href="([^"]*FASTWSP-SPEC-LLD\.md[^"]*)"/g)].map((m) => decode(m[1])).filter((h) => !(u.startsWith("/lld/") && h.startsWith(LLD.source)));
+    assert.deepEqual(out, [], `${u} links the design on GitHub, not where it is drawn here`);
+  }
+  // the second notebook's links into the design, the method's on /wspds/, §5.9 and §7.4 from the algorithms
+  assert.ok(html["/notebook/scaffold/"].includes('href="/lld/4/"'), "the second notebook's link to §4 of the design is not to /lld/4/");
+  assert.ok(html["/wspds/"].includes('the method in <a href="/lld/4/">§4 of its design</a>'), "/wspds/ does not link §4 here");
+  assert.ok(html["/algorithms/"].includes('<a href="/lld/5/#59-how-the-capabilities-rest-on-one-another">§5.9 of its design</a>'), "the levels do not link §5.9 here");
+  // a part of §6 builds an algorithm its title names, or one a heading run into its text names
+  assert.deepEqual(P.designedIn("NET-SCALED").map((h) => h.num), ["6.2"]);
+  assert.deepEqual(P.designedIn("LP-SIMPLEX").map((h) => h.num), ["6.32"]);
+  for (const c of caps) {
+    const h = html[`/algorithms/${slug(c)}/`], sec = (h.match(/<section id="design"[\s\S]*?<\/section>/) || [""])[0];
+    assert.ok(sec, `${c.code}'s page has no section on its design`);
+    assert.match(h, /<nav class="algo-tabs"[^>]*>[\s\S]*?<a href="#design">Design<\/a>/, `${c.code}'s page has no tab to its design`);
+    const built = P.designedIn(c.code), named = P.namedIn(c.code);
+    assert.ok(named.length, `the design never names ${c.code}`);
+    for (const x of [...built, ...named]) assert.ok(sec.includes(`href="${P.at.get(x.anchor)}"`), `${c.code}'s page does not link §${x.num} of the design`);
+    if (!built.length) assert.ok(sec.includes("Its equation settles how it is built"), `${c.code}: no part of §6 builds it, and its page does not say so`);
+  }
+  for (const u of ["/", "/algorithms/", "/people/"]) assert.ok(html[u].includes('<a href="/lld/">its design</a>'), `${u}: the footer does not link the design`);
+  assert.ok(html["/"].includes('<a class="btn ghost" href="/lld/">'), "the home page does not lead to the design");
+});
+
+test("each chapter of the design opens with this site's guide to it, set apart from the design's words, and the contents ask each chapter's question", () => {
+  const chapters = LLD.headings.filter((h) => h.level === 2);
+  assert.deepEqual(Object.keys(GUIDE).sort((a, b) => a - b), chapters.map((h, k) => String(k)), "the guide is not to the design's chapters");
+  for (const [k] of chapters.entries()) {
+    const h = html[`/lld/${k}/`], g = GUIDE[k], box = (h.match(/<aside class="lld-guide"[\s\S]*?<\/aside>/) || [""])[0];
+    assert.ok(box.includes(`<p class="lld-asks">${esc(g.asks)}</p>`) && box.includes(esc(g.why)), `/lld/${k}/ does not open with its guide`);
+    assert.ok(box.includes("This guide is this site's own; the design's words follow, unchanged."), `/lld/${k}/: the guide is not set apart from the design's words`);
+    assert.ok(h.indexOf('class="lld-guide"') < h.indexOf('<div class="lld-doc">'), `/lld/${k}/: the guide does not come first`);
+    for (const [to] of g.see) assert.ok(box.includes(`href="${esc(to)}"`), `/lld/${k}/: the guide does not link ${to}`);
+  }
+  assert.equal((html["/lld/"].match(/<span class="lld-q">/g) || []).length, 12, "the contents do not ask each chapter's question");
 });

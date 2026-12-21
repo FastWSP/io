@@ -7,9 +7,10 @@ import { tex } from "./tex.mjs";
 
 export const anchor = (title) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-export function notebook(nb, { repo, codes, mapOf = null }) {
+// local(h): where a link of the notebook's goes in this site (its design, at /lld/), or null for the library at the tag
+export function notebook(nb, { repo, codes, mapOf = null, local = () => null }) {
   const at = `${repo}/blob/v${nb.version}/`;
-  const href = (h) => (/^https?:/.test(h) ? h.replace(`${repo}/blob/main/`, at) : at + h);
+  const href = (h) => local(h) ?? (/^https?:/.test(h) ? h.replace(`${repo}/blob/main/`, at) : at + h);
   const codeLink = (c) => (codes.has(c) ? `<a href="/algorithms/${slug(c)}/"><code>${esc(c)}</code></a>` : `<code>${esc(c)}</code>`);
   // a run of text: `code` and $maths$ held first, so nothing inside them is read as Markdown
   const span = (t) => {
@@ -17,7 +18,7 @@ export function notebook(nb, { repo, codes, mapOf = null }) {
     const hold = (h) => `\u0000${held.push(h) - 1}\u0000`;
     t = t.replace(/`([^`]+)`/g, (m, c) => hold(codeLink(c))).replace(/\$([^$]+)\$/g, (m, f) => hold(tex(f.trim(), { display: false })));
     return esc(t)
-      .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, a, h) => `<a href="${esc(href(h.replace(/&amp;/g, "&")))}" rel="noopener">${a}</a>`)
+      .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, a, h) => { const to = href(h.replace(/&amp;/g, "&")); return `<a href="${esc(to)}"${/^https?:/.test(to) ? ' rel="noopener"' : ""}>${a}</a>`; })
       .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
       .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?![*\w])/g, "$1<em>$2</em>")
       .replace(/\u0000(\d+)\u0000/g, (m, k) => held[+k]);
