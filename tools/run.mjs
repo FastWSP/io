@@ -18,6 +18,20 @@ export function runs(root) {
   return new Map(readdirSync(dir).filter((f) => f.endsWith(".mjs") && !f.startsWith("_")).map((f) => [f.slice(0, -4), readFileSync(join(dir, f), "utf8")]).filter(([, src]) => runnable(src)));
 }
 
+// The library's own examples, as the docs give them and as examples/docs/js writes them in JavaScript (tools/docs.mjs),
+// served at /run/docs/<slug>.mjs: the program checks itself with node:assert/strict, so in a browser it is given an
+// assert of the page's own (src/site/assert.js), which counts the checks it makes. Runnable when that and the package
+// are all it imports.
+const ASSERT = /^import\s+assert\s+from\s*"node:assert\/strict";?[ \t]*\n?/m;
+export const runnableDoc = (src) => ASSERT.test(src) && runnable(src.replace(ASSERT, ""));
+export const wrapDoc = (slug, src) => `// examples/docs/js/${slug}.mjs, as a browser runs it: given the fastwsp module and an assert that counts\nexport default async function (fw, assert) {\n${src.replace(ASSERT, "").replace(IMPORT, (_, names) => `const {${names}} = fw;`).replace(/\s+$/, "")}\n}\n`;
+// every runnable doc example, slug to source
+export function docRuns(root) {
+  const dir = join(root, "examples", "docs", "js");
+  if (!existsSync(dir)) return new Map();
+  return new Map(readdirSync(dir).filter((f) => f.endsWith(".mjs")).map((f) => [f.slice(0, -4), readFileSync(join(dir, f), "utf8")]).filter(([, src]) => runnableDoc(src)));
+}
+
 // For the home page, which runs them all: each runnable example's name, and a digest of what it printed in Node, Python
 // and Rust (the first 16 hex digits of the SHA-256 of the text), with how Python's and Rust's compare with Node's: the
 // same bytes; the same values in the language's own spelling (True or true, None or null, 0.0 or 0); or other.

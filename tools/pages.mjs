@@ -13,7 +13,7 @@ import { portraitOf } from "./portraits.mjs";
 import { FIGURE, figureOf } from "./figures.mjs";
 import { LIVE } from "./live.mjs";
 import { notebook as notebookHtml } from "./ipynb.mjs";
-import { runs as runnable } from "./run.mjs";
+import { runs as runnable, docRuns } from "./run.mjs";
 import { examples as docExamples } from "./docs.mjs";
 import { lldPlan, lldPages } from "./lld-pages.mjs";
 import { cardOf } from "./og.mjs";
@@ -333,6 +333,8 @@ const DOCS = join(EX, "docs"), RAN = existsSync(join(DOCS, "ran.json")) ? JSON.p
 // by capability: two capabilities may share an entry, and so its example (oracle-host and oracle-free-gates do)
 const DOC_EX = new Map(docExamples(L).map((e) => [e.slug, e]));
 const ran = (k, s) => RAN.version === V && (RAN[k] || []).includes(s);
+// the doc examples a browser can run as they are: their JavaScript imports nothing but the package and node:assert
+const DOC_HERE = docRuns(root);
 const docEditor = (c) => (lang, shown, raw) => {
   const e = DOC_EX.get(slug(c.code));
   if (lang !== "rust" || !e || e.rust !== raw) return null;
@@ -344,7 +346,8 @@ const docEditor = (c) => (lang, shown, raw) => {
   return `<div class="editor dx" data-first="${first}">
         <div class="ed-tabs" role="tablist" aria-label="The library's example, in ${clean.length === 3 ? "three" : "two"} languages">${LANGS.map(([l, text]) => `<button type="button" role="tab" id="${id}-${l}" aria-controls="${id}-p-${l}" aria-selected="${l === first}" data-lang="${l}"${code[l] ? "" : ' class="none"'}>${text}</button>`).join("")}</div>
         ${LANGS.map(([l, text]) => `<div class="ed-panel${l === first ? " on" : ""}" role="tabpanel" id="${id}-p-${l}" aria-labelledby="${id}-${l}" data-lang="${l}">${code[l] ? `<pre class="ed-code"><code>${highlight(code[l], l)}</code></pre>` : `<p class="ed-none">Not written in ${text} here yet.</p>`}</div>`).join("\n        ")}
-        <p class="dx-note">The Rust is the library's own, as its docs give it; ${code.python && code.javascript ? "the Python and the JavaScript take" : code.python ? "the Python takes" : "the JavaScript takes"} the same steps. ${said(clean)} ran to the end here against fastwsp ${esc(V)}, every assert holding.</p>
+        <p class="dx-note">The Rust is the library's own, as its docs give it; ${code.python && code.javascript ? "the Python and the JavaScript take" : code.python ? "the Python takes" : "the JavaScript takes"} the same steps. ${said(clean)} ran to the end against fastwsp ${esc(V)} when this site was built, every assert holding.</p>${code.javascript && DOC_HERE.has(e.slug) ? `
+        <div class="dx-run" data-doc="${e.slug}"><p class="ed-act"><button type="button" class="btn ghost dx-go">Run the JavaScript here</button><span class="dx-said" role="status">In a Web Worker in this browser, every assert checked again.</span></p></div>` : ""}
       </div>`;
 };
 // what the npm package has so far, read from the package itself: a stratum it has whole, else its modules
@@ -498,7 +501,7 @@ ${switcher(c)}
   </nav>
 </article>
 </div>`;
-  write(path, page({ path, title, description: seo(c), type: "article", ld, trail, section: "algorithms", body, bodyClass: "with-switcher", scripts: [...(c.rests_on.length || SX.up.get(c.code).length ? ["/src/site/stack-explore.js"] : []), ...(runs.length ? ["/src/notebook/live.js"] : []), ...(HERE.has(slug(c.code)) ? ["/src/site/run-here.js"] : [])] }));
+  write(path, page({ path, title, description: seo(c), type: "article", ld, trail, section: "algorithms", body, bodyClass: "with-switcher", scripts: [...(c.rests_on.length || SX.up.get(c.code).length ? ["/src/site/stack-explore.js"] : []), ...(runs.length ? ["/src/notebook/live.js"] : []), ...(HERE.has(slug(c.code)) ? ["/src/site/run-here.js"] : []), ...(body.includes('class="dx-run"') ? ["/src/site/run-doc.js"] : [])] }));
 }
 
 // a card in a list of algorithms
@@ -925,7 +928,7 @@ writeFileSync(join(root, "public/llms.txt"), `# ${SITE.name}: ${SITE.long}
 
 > ${SITE.tagline} ${SITE.lede} The library is fastwsp ${V}: Rust (crates.io), Python (PyPI) and WebAssembly (npm), Apache-2.0, by ${SITE.author.name} (${SITE.author.url}).
 
-Every algorithm has a page: what it does (from the library's own documentation), which published method it computes, if any, and how fastwsp's relates to it, the people whose credit it rests on, its WSPDS (the Weight-Space Programming Determinism Score, 0 to 100, where 100 is deterministic; ${SITE.url}/wspds/), the same call in Rust, Python and JavaScript, its place in the notebook, and a playground where it has one.
+Every algorithm has a page: what it does (from the library's own documentation), which published method it computes, if any, and how fastwsp's relates to it, the people whose credit it rests on, its WSPDS (the Weight-Space Programming Determinism Score, 0 to 100, where 100 is deterministic; ${SITE.url}/wspds/), the same call in Rust, Python and JavaScript; on ${DOC_HERE.size} of them the library's own example from its documentation as well, in all three, its JavaScript to run again in the reader's browser with every assert checked; its place in the notebook, and a playground where it has one.
 
 ## Pages
 - [Home](${SITE.url}/): what fastwsp is good for; every algorithm's JavaScript example run again in the reader's browser in one Web Worker, each checked byte for byte against what Node printed, and marked by how Python and Rust compare; and a tool that runs your own text through it in a Web Worker (split, stemmed by Porter's rules, hashed, held as int8 vectors, ranked by BM25), its vectors kept in the browser's private file system, with the same program in Python, JavaScript and Rust; and a second that reads a text file of any size a megabyte at a time, in flat memory, and ranks every sentence; and a third that counts two people's labels for the same items and gives their agreement beyond chance, Cohen's kappa and Scott's pi, as exact fractions, with its program in the three languages; and a fourth that cuts a text where its subject changes, by TextTiling, live in a Web Worker, every score and cut counted again on the page; and a fifth that compiles a rule list of the reader's own into a network two ways, both held to the list at every point; and a sixth that breaks a network one of five ways and mends it nine ways, three that read its rule and six of the host's arms, every result scored by the host on situations it held back and counted again on the page; and the ${SC.laws.length} laws that hold the algorithms' stack together, from the library's second notebook, which the reader's browser can run again (${SITE.url}/notebook/scaffold/)

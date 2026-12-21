@@ -7,7 +7,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { frame } from "./tools/site.mjs";
 import { playgrounds } from "./tools/playgrounds.mjs";
-import { runs, wrap } from "./tools/run.mjs";
+import { runs, wrap, docRuns, wrapDoc } from "./tools/run.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 // a folder whose name starts with _ or . is never a page: local work kept there stays out of every build,
@@ -24,6 +24,7 @@ const read = (f, or) => (existsSync(join(root, f)) ? JSON.parse(readFileSync(joi
 const library = read("src/data/library.json");
 const PG = playgrounds();
 const RUNS = runs(root);
+const DOC_RUNS = docRuns(root);
 
 export default defineConfig({
   appType: "mpa",
@@ -36,19 +37,23 @@ export default defineConfig({
       resolveId: (id) => (id === "virtual:stack-graph" ? "\0virtual:stack-graph" : null),
       load: (id) => (id === "\0virtual:stack-graph" ? `export default ${JSON.stringify(Object.fromEntries(library.capabilities.map((c) => [c.code, { n: c.name, l: c.level, r: c.rests_on }])))};` : null),
     },
-    // each algorithm's JavaScript example as its page runs it in a Worker, at /run/<slug>.mjs (tools/run.mjs): written
-    // into the build, and served the same way by the dev server
+    // each algorithm's JavaScript example as its page runs it in a Worker, at /run/<slug>.mjs, and each of the library's
+    // own examples in its docs, at /run/docs/<slug>.mjs (tools/run.mjs): written into the build, and served the same way
+    // by the dev server
     {
       name: "run-here",
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
-          const m = /^\/run\/([a-z0-9-]+)\.mjs$/.exec(req.url || ""), src = m && RUNS.get(m[1]);
+          const m = /^\/run\/(docs\/)?([a-z0-9-]+)\.mjs$/.exec(req.url || ""), src = m && (m[1] ? DOC_RUNS : RUNS).get(m[2]);
           if (!src) return next();
           res.setHeader("Content-Type", "text/javascript");
-          res.end(wrap(m[1], src));
+          res.end((m[1] ? wrapDoc : wrap)(m[2], src));
         });
       },
-      generateBundle() { for (const [slug, src] of RUNS) this.emitFile({ type: "asset", fileName: `run/${slug}.mjs`, source: wrap(slug, src) }); },
+      generateBundle() {
+        for (const [slug, src] of RUNS) this.emitFile({ type: "asset", fileName: `run/${slug}.mjs`, source: wrap(slug, src) });
+        for (const [slug, src] of DOC_RUNS) this.emitFile({ type: "asset", fileName: `run/docs/${slug}.mjs`, source: wrapDoc(slug, src) });
+      },
     },
   ],
   // the home page's Worker is a module, so it can load the package; and it reads the package's own glue, which the

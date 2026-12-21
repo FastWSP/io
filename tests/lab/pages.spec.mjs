@@ -844,7 +844,7 @@ test('an algorithm\'s page shows the library\'s own example in three languages, 
 	await expect(dx.locator('[role=tab]')).toHaveText(['Python', 'JavaScript', 'Rust']);
 	await expect(dx.locator('[role=tab][aria-selected=true]')).toHaveText('Python');
 	await expect(dx.locator('.ed-panel.on code')).toContainText('from fastwsp.know.bound import complete');
-	await expect(dx.locator('.dx-note')).toContainText('Python, JavaScript and Rust ran to the end here against fastwsp');
+	await expect(dx.locator('.dx-note')).toContainText('Python, JavaScript and Rust ran to the end against fastwsp');
 	// the note belongs to the box: its rule runs from edge to edge, not to a paragraph's measure
 	const span = await dx.evaluate((e) => {
 		const box = e.getBoundingClientRect();
@@ -861,6 +861,37 @@ test('an algorithm\'s page shows the library\'s own example in three languages, 
 	// the choice kept: the next page opens in Rust, its code scrolling in its box and never the page
 	await page.goto('/algorithms/repair-winnow/');
 	await expect(page.locator('.doc .editor.dx [role=tab][aria-selected=true]')).toHaveText('Rust');
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	expect(errors).toEqual([]);
+});
+
+// the library's own example, run at its button in a Worker: the page says every assert held, as many as the same program
+// made here in Node through the same assert; and a program broken on its way to the page is caught at the assert it breaks
+test('the library\'s own example runs here at a button, every assert holding, as many as in Node; a broken one is caught at its assert', async ({ page }) => {
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	const slug = 'lp-simplex';
+	const { strict } = await import('../../src/site/assert.js');
+	const fw = await import('@fastwsp/fastwsp');
+	const served = readFileSync(new URL(`../../dist/run/docs/${slug}.mjs`, import.meta.url), 'utf8');
+	const node = strict();
+	await (await import(`data:text/javascript;base64,${Buffer.from(served).toString('base64')}`)).default(fw, node);
+	expect(node.count).toBeGreaterThan(1);
+	await page.goto(`/algorithms/${slug}/`);
+	const run = page.locator('.doc .editor.dx .dx-run');
+	await expect(run).toHaveCount(1);
+	await expect(run.locator('.dx-said')).toHaveText('In a Web Worker in this browser, every assert checked again.');
+	await run.locator('.dx-go').click();
+	await expect(run).toHaveAttribute('data-done', 'ok', { timeout: 30000 });
+	await expect(run).toHaveAttribute('data-asserts', String(node.count));
+	await expect(run.locator('.dx-said')).toHaveText(new RegExp(`^Ran here in [\\d.]+ (µs|ms): ${node.count} asserts, every one holding, in [\\d.]+ MiB of WebAssembly memory\\.$`));
+	// the same page, its program changed on the way: the second assert expects another answer
+	await page.route(`**/run/docs/${slug}.mjs`, (r) => r.fulfill({ contentType: 'text/javascript', body: served.replace('[value, x], ["3", ["1", "2"]]', '[value, x], ["4", ["1", "2"]]') }));
+	expect(served).toContain('[value, x], ["3", ["1", "2"]]');
+	await page.goto(`/algorithms/${slug}/`);
+	await run.locator('.dx-go').click();
+	await expect(run).toHaveAttribute('data-done', 'error', { timeout: 30000 });
+	await expect(run.locator('.dx-said')).toContainText('Assert 2 did not hold: Expected values to be strictly deep-equal');
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 	expect(errors).toEqual([]);
 });

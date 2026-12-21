@@ -20,7 +20,7 @@ import { tex, texTerms } from "../tools/tex.mjs";
 import { playgrounds } from "../tools/playgrounds.mjs";
 import { says, saysOf, cardData, CARDS } from "../tools/og.mjs";
 import { TILE, tileOf, drawnFrom } from "../tools/tiles.mjs";
-import { runs, wrap, digests } from "../tools/run.mjs";
+import { runs, wrap, digests, docRuns, wrapDoc } from "../tools/run.mjs";
 import { lldPlan } from "../tools/lld-pages.mjs";
 import { GUIDE } from "../tools/lld-guide.mjs";
 import { createHash } from "node:crypto";
@@ -694,6 +694,77 @@ test("each of the library's own examples is drawn in every language it ran clean
     assert.ok(said.includes(`fastwsp ${pin}`), `${u}: "${said}"`);
   }
   assert.equal(drawn, new Set([...ran.py, ...ran.js]).size);
+});
+
+// the assert a browser gives the library's examples (src/site/assert.js) passes and fails where node:assert/strict does,
+// on the cases that tell strict from loose: NaN and −0, holes, typed arrays, prototypes, BigInt, and each form of throws
+test("the page's own assert holds and fails exactly where node:assert/strict does, and counts each check", async () => {
+  const { strict } = await import("../src/site/assert.js");
+  const boom = (name) => () => { const e = new Error("no"); e.name = name; throw e; };
+  const cases = [
+    ["ok", [1]], ["ok", [0]], ["ok", [""]], ["ok", ["0"]], ["ok", [null]], ["ok", [[]]], ["ok", [0n]],
+    ["equal", [1, 1]], ["equal", [1, "1"]], ["equal", [NaN, NaN]], ["equal", [0, -0]], ["equal", [1n, 1n]], ["equal", [1n, 1]],
+    ["equal", ["a", "a"]], ["equal", [[1], [1]]], ["equal", [null, undefined]],
+    ["notEqual", [1, 2]], ["notEqual", [1, 1]], ["notEqual", [NaN, NaN]], ["notEqual", [0, -0]],
+    ["deepEqual", [[1, 2], [1, 2]]], ["deepEqual", [[1, 2], [2, 1]]], ["deepEqual", [["1"], [1]]], ["deepEqual", [[1n], [1n]]], ["deepEqual", [[1n], [1]]],
+    ["deepEqual", [{ a: 1 }, { a: 1 }]], ["deepEqual", [{ a: 1 }, { a: 1, b: undefined }]], ["deepEqual", [{ a: 1, b: 2 }, { b: 2, a: 1 }]],
+    ["deepEqual", [{ a: [1, { b: 2 }] }, { a: [1, { b: 2 }] }]], ["deepEqual", [{ a: [1, { b: 2 }] }, { a: [1, { b: 3 }] }]],
+    ["deepEqual", [new Uint8Array([1, 2]), new Uint8Array([1, 2])]], ["deepEqual", [new Uint8Array([1, 2]), [1, 2]]],
+    ["deepEqual", [new Uint8Array([1]), new Int8Array([1])]], ["deepEqual", [new Uint8Array([1, 2]), new Uint8Array([1, 3])]],
+    ["deepEqual", [[0], [-0]]], ["deepEqual", [[NaN], [NaN]]], ["deepEqual", [[1, , 3], [1, undefined, 3]]], // eslint-disable-line no-sparse-arrays
+    ["deepEqual", [null, undefined]], ["deepEqual", [[], {}]], ["deepEqual", [Object.create(null), {}]], ["deepEqual", ["2/9", "2/9"]],
+    ["deepEqual", [[["2/9", 4]], [["2/9", 4]]]], ["deepEqual", [[[1, 2]], [[1, 2, 3]]]],
+    ["notDeepEqual", [[1], [1]]], ["notDeepEqual", [[1], [2]]],
+    ["throws", [() => {}]], ["throws", [boom("X")]], ["throws", [boom("X"), { name: "X" }]], ["throws", [boom("X"), { name: "Y" }]],
+    ["throws", [boom("X"), { message: "no" }]], ["throws", [boom("X"), { name: "X", code: 1 }]], ["throws", [boom("X"), /no/]], ["throws", [boom("X"), /yes/]],
+    ["throws", [boom("X"), Error]], ["throws", [boom("X"), TypeError]],
+  ];
+  for (const [m, args] of cases) {
+    const outcome = (a) => { try { a[m](...args); return "holds"; } catch (e) { return e.name === "AssertionError" ? "fails" : `throws ${e.name}`; } };
+    const ours = strict();
+    assert.equal(outcome(ours), outcome(assert), `assert.${m}(${args.map((x) => (typeof x === "function" ? "fn" : JSON.stringify(x, (k, v) => (typeof v === "bigint" ? `${v}n` : v)))).join(", ")})`);
+    assert.equal(ours.count, 1, `assert.${m} was not counted once`);
+  }
+  const ours = strict();
+  ours(true); ours.ok(1); ours.equal(1, 1);
+  assert.equal(ours.count, 3);
+});
+
+// "Run the JavaScript here" under the library's own example: each served as its page's Worker runs it, given the page's
+// own assert; run here in Node through that assert and through node:assert/strict, each holds in both, after as many checks
+test("each of the library's own examples a browser can run is served for its page to run, and holds there as in Node, check for check", async () => {
+  const { strict } = await import("../src/site/assert.js");
+  const fw = await import("@fastwsp/fastwsp");
+  const { pathToFileURL } = await import("node:url");
+  const D = docRuns(root), ran = json("examples/docs/ran.json");
+  assert.deepEqual([...D.keys()].sort(), [...ran.js].sort(), "a doc example whose JavaScript ran clean but a browser cannot run, or the reverse");
+  const counted = () => {
+    let n = 0;
+    const a = (...x) => { n++; return assert.ok(...x); };
+    for (const k of ["ok", "equal", "notEqual", "deepEqual", "notDeepEqual", "throws"]) a[k] = (...x) => { n++; return assert[k](...x); };
+    Object.defineProperty(a, "count", { get: () => n });
+    return a;
+  };
+  let checks = 0;
+  for (const [s, src] of D) {
+    const u = `/algorithms/${s}/`, page = html[u];
+    assert.match(page, new RegExp(`<div class="dx-run" data-doc="${s}"><p class="ed-act"><button type="button" class="btn ghost dx-go">Run the JavaScript here</button>`), `${u} has no button to run its doc example`);
+    assert.match(page, /<script type="module" crossorigin src="\/assets\/run-doc-[\w-]+\.js">/, `${u} does not load the script that runs its doc example`);
+    const f = join(dist, "run", "docs", `${s}.mjs`);
+    assert.ok(existsSync(f), `/run/docs/${s}.mjs is not served`);
+    const served = readFileSync(f, "utf8");
+    assert.equal(served, wrapDoc(s, src), `/run/docs/${s}.mjs is not its example as a browser runs it`);
+    assert.doesNotMatch(served, /^\s*import\b|\bimport\s*\(|\bBuffer\b|\bprocess\./m, `/run/docs/${s}.mjs reaches for something a browser lacks`);
+    const program = (await import(pathToFileURL(f).href)).default, ours = strict(), node = counted();
+    await program(fw, ours);
+    await program(fw, node);
+    assert.ok(ours.count > 0, `/run/docs/${s}.mjs checks nothing`);
+    assert.equal(ours.count, node.count, `/run/docs/${s}.mjs made ${ours.count} checks through the page's assert and ${node.count} through Node's`);
+    checks += ours.count;
+  }
+  // and no page offers to run one that is not served
+  for (const [u, h] of Object.entries(html)) for (const [, s] of h.matchAll(/<div class="dx-run" data-doc="([a-z0-9-]+)">/g)) assert.ok(D.has(s), `${u} offers to run ${s}, which is not served`);
+  assert.ok(checks >= 2 * D.size, `only ${checks} checks in all, for ${D.size} examples`);
 });
 
 // "Run it here": each JavaScript example that imports only the package is served as its page's Worker runs it, with

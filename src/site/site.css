@@ -566,6 +566,9 @@ a.st:hover { border-color: var(--accent); color: var(--accent); }
 .ed-live { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); font-size: 13px; line-height: 1.55; color: var(--body); white-space: pre-wrap; word-break: break-word; }
 .ed-none { margin: 0; padding: 16px; color: var(--label); font-size: 15px; }
 .doc .editor.dx { margin: 12px 0; }
+.dx-run { padding: 0 16px 14px; }
+.dx-said { font-size: 13px; line-height: 1.5; color: var(--body); }
+.dx-run[data-done="ok"] .dx-said::before { content: "✓ "; color: var(--good); font-weight: 700; }
 .doc .dx-note { max-width: none; margin: 0; padding: 8px 16px 10px; border-top: 1px dashed var(--rule2); font-size: 12.5px; line-height: 1.5; color: var(--label); }
 .snip { margin: 12px 0; border-radius: 10px; background: var(--card); border: 1px solid var(--rule); overflow: hidden; }
 .snip-bar { display: flex; align-items: center; min-height: 34px; padding: 3px 6px 3px 14px; border-bottom: 1px solid var(--rule); background: var(--bg2); }
