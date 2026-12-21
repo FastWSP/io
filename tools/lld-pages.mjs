@@ -64,8 +64,9 @@ export function lldPlan({ root, L, V }) {
 
 export function lldPages({ root, L, V, page, write, stackMap, plan = lldPlan({ root, L, V }) }) {
   const { D, H, lines, caps, byCode, chapters, pathOf, designs, short, end, pages, at, byNum, section, code, href } = plan;
-  for (const ch of chapters) if (!GUIDE[ch.num]) throw new Error(`tools/lld-guide.mjs has no guide to §${ch.num}`);
-  // a chapter opens with this site's guide to it: the question it answers, why it is built so, and where to see it at work
+  for (const p of pages) if (!GUIDE[p.top.num]) throw new Error(`tools/lld-guide.mjs has no guide to §${p.top.num}`);
+  // a chapter, and each part of §6, opens with this site's guide to it: the question it answers, why it is built so,
+  // and where to see it at work
   const guide = (ch) => { const g = GUIDE[ch.num]; return `<aside class="lld-guide" aria-label="A guide to §${esc(ch.num)}">
     <p class="lld-asks">${esc(g.asks)}</p>
     <p>${esc(g.why)}</p>
@@ -114,7 +115,7 @@ ${side(p)}
     ${named.length ? `<p class="lld-designs">It designs ${named.map((c) => `<a class="lld-code" href="/algorithms/${slug(c)}/" title="${esc(cap(byCode[c].name))}">${c}</a>`).join(", ")}.</p>` : ""}
     <p class="lld-from">From fastwsp's design, <a href="${esc(D.source)}#${esc(h.anchor)}" rel="noopener">FASTWSP-SPEC-LLD.md at v${esc(V)}</a>, word for word: its design authority, by ${esc(SITE.author.name)}, under the Apache License 2.0.</p>
   </header>
-  ${h.level === 2 ? guide(h) : ""}
+  ${guide(h)}
   ${named.length ? `<div class="lld-map"><p class="nb-map-h">How the algorithms this part designs stack</p>${stackMap(L, named, { named: "designed in this part", caption: "Filled, what this part designs; outlined, what those rest on, a row a level." })}</div>` : ""}
   <div class="lld-doc">
 ${render(h.line + 1, p.to, h.level)}

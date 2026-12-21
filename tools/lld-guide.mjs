@@ -1,6 +1,6 @@
-// fastwsp.com: the guide around fastwsp's design, in this site's own words: for each chapter of FASTWSP-SPEC-LLD.md,
-// what it answers, why it is built that way, and where on this site it can be seen at work. The design's own words
-// follow on each page unchanged; this only leads into them. Each § and each address here is checked by the site's
+// fastwsp.com: the guide around fastwsp's design, in this site's own words: for each chapter of FASTWSP-SPEC-LLD.md
+// and each of §6's hard parts, what it answers, why it is built that way, and where on this site it can be seen at
+// work. The design's own words follow on each page unchanged; this only leads into them. Each § and each address here is checked by the site's
 // tests: a section the design no longer has, or a page the site no longer builds, fails the build.
 export const GUIDE = {
   "0": {
@@ -62,5 +62,166 @@ export const GUIDE = {
     asks: "Which document says what, and what keeps each true?",
     why: "Each document has one job, from the registry that is the authority on what exists to the changelog, and each is kept true by a named test or by review. This design is one of them; this site reads it at the release it pins.",
     see: [["/notebook/scaffold/", "the second notebook, one of the documents it names"]],
+  },
+  // §6, the hard parts, one by one: what each answers, and how it is built, in a few lines
+  "6.1": {
+    asks: "How does fastwsp compute with numbers it can trust?",
+    why: "Three kinds of number share one interface, so every network algorithm is written once. Exact fractions never round, and refuse to overflow rather than wrap. Floats compute tanh inside the crate, so every platform gets the same bits. Intervals step their ends outward after every sum and product, so the true value is always inside. The float pass carries a proven error bound, which is 0 on networks of small whole numbers.",
+    see: [["/algorithms/num-float/#run", "a network run exactly, in floats and scaled, in your browser"], ["/algorithms/num-rational/#code", "exact fractions, at a button"]],
+  },
+  "6.2": {
+    asks: "What is a network, how is it written as text, and how is it edited?",
+    why: "A network is a list of named layers, and a weight is found by its layer's name and its place, never by a position in a flat list, so growing a network renumbers nothing. Its text is the notebook's grammar, character for character, and reading what was written gives back the same network. Here too are the rules every score relies on: a tie goes to the lowest index, a decision may abstain below a margin, the gates refuse a candidate before it is scored, and a network scaled to whole numbers runs its exact fractions at integer speed.",
+    see: [["/algorithms/net-scaled/#run", "exact fractions at integer speed, in your browser"]],
+  },
+  "6.3": {
+    asks: "When are two networks the same network, rearranged?",
+    why: "A network's hidden units can be reordered, a ReLU unit scaled by a positive number and a tanh unit's sign flipped, all without changing what it computes. The canonical form undoes the three, front to back, so networks related by these moves come out identical, and a reader always has one form to read. It refuses a network it cannot give one form, such as one with a unit whose row is zero, and it does not claim that every two networks computing one function share a form.",
+    see: [["/algorithms/sym-canonical/#run", "a network moved by its symmetries and brought back to one form, live"]],
+  },
+  "6.4": {
+    asks: "How does a list of rules become a network, and back?",
+    why: "One type, the rule list, is both what the compiler takes and what every reader gives back, in the notebook's form: whole-number comparisons, the first rule that holds wins, and nothing in it is run. The compiler knows the network's size before it builds it and checks it after, and refuses anything outside the form. Its small weights are held a byte each, and a list whose rules never overlap needs no priority layer, so an observed table's network grows with its distinct inputs, not their square. Symmetric functions and truth tables have builders of their own.",
+    see: [["/#rules", "your own rules made into a network, on the home page"], ["/algorithms/build-decision-list/#run", "a rule list compiled two ways, each held to the list at every point"]],
+  },
+  "6.5": {
+    asks: "What can a network output anywhere in a box of inputs, proven?",
+    why: "Three bounds, each tighter and costlier than the last: intervals carried through the network; a linear relaxation of each ReLU that may or may not fire; and branch and bound, which splits units until each piece is linear, and gives its exact maximum with a certificate an independent checker verifies. The intervals also prove a unit dead or always active, which shrinking needs, and decision safety carries the notebook's rounding bound through the layers, to prove a decision survives the rounding of every weight.",
+    see: [["/algorithms/bound-branch-and-bound/#run", "a network bounded on a growing box three ways, the ranges nested, every certificate checked"]],
+  },
+  "6.6": {
+    asks: "How is what growth added taken away again?",
+    why: "Each way to grow a network without changing its function has an inverse here: a silent unit removed, a unit that repeats an earlier one, scaled, merged into it, an identity layer taken out, an input nobody listens to dropped. All are exact everywhere but one: removing units that never fire holds only on the domain where they were proven dead. Shrinking keeps the lower index, so it gives back the network growth started from, weight for weight and name for name.",
+    see: [["/algorithms/shrink-merge/#run", "a network grown three ways and shrunk back, live"]],
+  },
+  "6.7": {
+    asks: "Can any ReLU network be read back as rules?",
+    why: "The notebook's readers read only networks its compiler wrote. The general reader takes any ReLU network on a finite grid: it puts it in canonical form and shrinks it, tries a reading by structure, and otherwise searches rule lists built from the network's own steps, smallest first, up to a cap. Every answer agrees with the network at every point; when nothing within the cap does, it answers that there is no rule, the right answer for random weights. A second search finds the smallest reading in a declared class, and never claims a size it has not proved.",
+    see: [["/algorithms/read-general/#code", "the general reader, at a button"]],
+  },
+  "6.8": {
+    asks: "How is a broken network repaired with nobody reasoning?",
+    why: "A fault is invisible when it leaves the weights' values as they were, only moved, as swapped outputs or mirrored inputs do. Three repairs take the faulty network, the specification as rules, and the domain it holds on: one for a fault that shows, one that tries each swap in turn, and one that reads the network. Each agrees with the specification at every point or says it cannot repair, and all three are judged as arms beside the others, under one protocol.",
+    see: [["/algorithms/repair-invisible/#playground", "an invisible fault repaired, in the lab"]],
+  },
+  "6.9": {
+    asks: "How is a programmer scored without seeing what it is scored on?",
+    why: "The host owns a table's three parts, and the programmer only ever holds a handle that reaches the aim part: the separation is the type system's, not a matter of care. A budget limits the scored calls, and the report part is read once, at the end. One seed fixes every random choice through named streams, so a new consumer moves no other's draws, and each step of a session goes into an append-only ledger chained by SHA-256, computed in the crate, which a replay reads back and in which tampering shows.",
+    see: [["/algorithms/ledger-hash-chain/#playground", "the ledger's hash chain, in a place of its own"], ["/algorithms/oracle-budget/#playground", "the budget, in a playground"]],
+  },
+  "6.10": {
+    asks: "How does a programmer plug in, and how do Python and JavaScript reach the crate?",
+    why: "A programmer sees a problem's Given and Find, never how it is scored, and the library never calls it: the caller drives each session step by step, and may await an answer however it likes. Six sockets fix the setting, not the programmer, from one answer with no feedback to a budget of scored calls. The Python and npm packages carry every call into the one Rust crate with no logic of their own, and a refusal reaches Python as an exception of the same name, with its fields.",
+    see: [["/#three", "one answer in three languages, checked in your browser"], ["/algorithms/socket-programmer/#playground", "the socket, in a playground"]],
+  },
+  "6.11": {
+    asks: "Where do the data and the faults come from?",
+    why: "A table is built whole from its rule, not drawn from a network. An observed table holds points as they were seen, and its ceiling, the best any network can do on it, is 1 exactly when nothing conflicts. The split into aim, select and report parts is seeded; for three of the rules, every table their ranges allow can be built and checked; a twin relabels a table; and the planted faults are the notebook's four. Tables and their parts are written as bytes, so a run records exactly what it used.",
+    see: [["/algorithms/data-observed-table/#run", "observed tables growing point by point, live"]],
+  },
+  "6.12": {
+    asks: "How is a reading of a network written and graded?",
+    why: "A reading is a rule list in the notebook's text, and the grader scores it against the network at every point of the domain: its agreement and its size. The notebook's two readers read only networks the compiler wrote: the position reader trusts where the compiler put each unit, and the structure reader reads what the units are, wherever they sit.",
+    see: [["/algorithms/read-structure/#code", "the structure reader, at a button"]],
+  },
+  "6.13": {
+    asks: "What does a measured score really say?",
+    why: "Standard errors, the chance of a pick at random, the offer of k candidates, width against depth: each exact where its law is rational, and each checked against its definition as well as its closed form. Choosing the best of several noisy measurements gains something that is not there, and this part gives that false gain with its bound. A classifier that may abstain is counted in coverage and risk, and the items that gave nothing are always counted beside them.",
+    see: [["/algorithms/stat-optimizers-curse/#playground", "the false gain from choosing, in a playground"]],
+  },
+  "6.14": {
+    asks: "What does an edit gain over doing nothing at all?",
+    why: "Arms that nobody steers, no edit, the reference, a placebo, random search and a majority vote, run under the same host and budget as any programmer, and each run is read once on the report part. The notebook's four gains are taken from the runs, exactly, for one run or as means over several. A trained arm, a few dozen lines of gradient descent in the crate, sits behind a feature that is off by default.",
+    see: [["/algorithms/stat-gains/#code", "the four gains, at a button"]],
+  },
+  "6.15": {
+    asks: "Given k candidates, which one is kept?",
+    why: "The notebook scores an answer as an offer times a choice: more candidates raise the chance that a right one is among them, and do nothing for a pick at random. The rule here keeps the candidate that scores best on the host's select part, a tie to the lowest index; never keeps one that does not read or fails a free gate; and costs no call. Its pick is exact, and a second party can recompute every score.",
+    see: [["/algorithms/choose-best-of-k/#playground", "choosing among k, in a playground"]],
+  },
+  "6.16": {
+    asks: "How is success decided before a run starts?",
+    why: "The notebook fixes each problem's success rule before any run. Here the rule is a value, with a text and a SHA-256 digest, the evidence is a value, and judging applies one to the other, exactly: success; partial, when its three conditions hold; or failed, with each unmet condition named. A choice is judged against the pick at random, so keeping a right one by chance is not success.",
+    see: [["/algorithms/stat-preregistered/#code", "a success rule judged, at a button"]],
+  },
+  "6.17": {
+    asks: "What does a programmer see of a problem, and what does it never see?",
+    why: "A task holds a table and what one of the notebook's six problems gives the programmer. The programmer gets the view, the problem's Given and Find with what is allowed and forbidden, and never the table's points, the report part or where a fault was planted. Its answer goes back to the host, which scores it exactly; a program that reports any error does not read.",
+    see: [["/algorithms/task-problems/#playground", "the bench in the lab, where the library poses a problem and scores your answer"]],
+  },
+  "6.18": {
+    asks: "How are several programmers compared fairly, over repeats?",
+    why: "A run settles everything before its first call: every refusal, the order, and each call's position, arm and view. The order is a cyclic Latin square, so a programmer right on some positions and wrong on others cannot favour one arm, and each call gets a fresh host at the task's budget, so a repeat is a true replicate. A reading task is posed three times, as the network, a symmetric copy and a relabelled twin, and the same answers always write the same record, which a replay reads back.",
+    see: [["/algorithms/protocol-run/#playground", "a protocol run, in a playground"]],
+  },
+  "6.19": {
+    asks: "How is a network written by a short program that is never run?",
+    why: "A program that sets weights need not grow with the network it writes. Here such a program is a recipe: one closed expression of named constructions, read by recursive descent and built by the crate, never evaluated. Constructions compose, one after another, side by side, or padded deeper, and keep their function: parity takes 9 characters whether its network has 9 parameters or 81.",
+    see: [["/algorithms/build-recipe/#code", "a recipe built, at a button"]],
+  },
+  "6.20": {
+    asks: "How is a long stream counted in memory that does not grow?",
+    why: "Every count fastwsp gives over a list also comes as a fold: a value the caller holds and grows item by item, which keeps only what the caller declares and counts what it discards. A stream may be cut anywhere, its pieces folded apart and merged, and the result is the whole stream's, for every policy but the k commonest, whose merge keeps one pass's bounds instead. A fold's memory does not grow with the stream; the teaching fold counts a table's points and compiles them into a network, and its report part never teaches.",
+    see: [["/algorithms/data-count-then-compile/#run", "a million points folded through your browser's private file system, live"]],
+  },
+  "6.21": {
+    asks: "How do many exact numbers cross into fastwsp at once?",
+    why: "A block holds many exact numbers in one array, a whole numerator a place over one denominator for the block, in one canonical form, so equal values give equal bytes. The folds take their points as blocks, and a numpy array from Python or a typed array from JavaScript crosses in one counted copy. There is no view into the WebAssembly module's memory, because JavaScript can make one neither read-only nor revocable.",
+    see: [["/algorithms/block-value/#code", "a block, at a button"]],
+  },
+  "6.22": {
+    asks: "How does fastwsp turn text into words and counts without knowing a language?",
+    why: "Nothing in it knows a language. The terminators and abbreviations of a splitter, the alphabet and suffix rules of a stemmer, a vocabulary: each is a list the caller hands in, read strictly from a closed text form and named by its digest, so a run records which it used. Porter's suffix rules are interpreted, not built in; a term a vocabulary does not hold is counted, never dropped; and counts come from a vocabulary or from hashing each word.",
+    see: [["/#try", "your own text split, stemmed and counted, on the home page"]],
+  },
+  "6.23": {
+    asks: "How can a logarithm and a cosine give the same bits everywhere?",
+    why: "A logarithm or a square root in floats may differ in its last bits from one platform to another, enough to flip a near tie. These two are computed in fixed point, with integers alone, the error stated: the binary logarithm within one unit, the cosine exactly floored. Their answers are whole numbers, the same in Rust, Python and JavaScript, and BM25 and naive Bayes are built on them.",
+    see: [["/algorithms/num-log2-fixed/#code", "the fixed-point logarithm, at a button"]],
+  },
+  "6.24": {
+    asks: "How are many vectors held small, and compared within a bound?",
+    why: "Vectors arrive as data, from an encoder or from counts: fastwsp computes none of its own and calls no model. It holds them as int8 codes, one scale a vector, reads each double exactly as the number it is, and gives each similarity of the codes with how far from the exact one it can be.",
+    see: [["/algorithms/vec-int8/#run", "every int8 similarity checked against its bound, live"]],
+  },
+  "6.25": {
+    asks: "Where does a text change its subject?",
+    why: "TextTiling cuts a text where its vocabulary changes, in two stages that are each a capability: block scores compare the words on either side of each gap, and the depth stage smooths any exact gap scores and cuts at the deepest valleys. Kept apart, the depth stage can tile units other than the token sequences it was first given, and every step is exact.",
+    see: [["/#seams", "a text cut where its subject changes, on the home page"], ["/algorithms/lex-texttiling/#run", "TextTiling on your own text, live"]],
+  },
+  "6.26": {
+    asks: "How is a document ranked for a query, the same way everywhere?",
+    why: "BM25 as its authors give it, with the weight used when nothing is known of relevance, over a collection that is a fold: it keeps the number of documents, their summed length and each term's count of documents, and nothing else. The logarithm is the fixed-point one, and each term's weight is floored at a declared precision, so a score is a whole number, the same in every language.",
+    see: [["/#try", "your own text ranked by BM25, on the home page"]],
+  },
+  "6.27": {
+    asks: "How does counting words become a classifier, and then a network?",
+    why: "Naive Bayes in the multinomial event model: a fold counts words by class, with a Laplace prior, and a document goes to the class of the largest posterior. The same sums compile into a one-layer linear network whose inputs are a document's counts of each word, with fixed-point logarithms whose error is stated.",
+    see: [["/algorithms/data-naive-bayes/#code", "naive Bayes counted and compiled, at a button"]],
+  },
+  "6.28": {
+    asks: "How does a network learn from labelled points, one mistake at a time?",
+    why: "Beside the repairs that read a network, three learn from labelled points instead: the perceptron, the averaged perceptron and Winnow. Each gives what it learned as an edit: the network it ended on, the edit from where it began, and every mistake in the order made.",
+    see: [["/algorithms/repair-perceptron/#code", "the perceptron, at a button"]],
+  },
+  "6.29": {
+    asks: "How much of a score follows what was varied?",
+    why: "A run varies the arm, the task and the seed. The two-way analysis of variance splits a table of one value a cell into what follows its rows, its columns and the rest, exactly. The permutation test deals the arrangements and judges, every one of them when they are few enough; the caller computes the statistic, and the crate never calls it.",
+    see: [["/algorithms/stat-permutation-test/#run", "a permutation test, every arrangement dealt, live"]],
+  },
+  "6.30": {
+    asks: "Where do the waiting, the Worker and the files go?",
+    why: "The core reads no clock, never calls a programmer, opens no file and starts no thread. What waits for programmers, runs the core in a Worker and keeps values in files is in host packages of their own, released on their own line and using only the core's public names. A WebAssembly memory grows and never shrinks, so the way to give it back is to end the Worker that holds it.",
+    see: [["/notebook/#live", "the notebook's runs, each in a Web Worker"]],
+  },
+  "6.31": {
+    asks: "How far do two coders agree beyond chance?",
+    why: "The share of items two coders agree on says too much, because chance alone agrees on some. Cohen's kappa and Scott's pi take chance out, each as the agreement observed less the agreement expected by chance, over one less the agreement expected, and fastwsp gives both as exact fractions. They differ in how chance is counted: from each coder's own distribution, or from one for both.",
+    see: [["/#agree", "two people's labels counted on the home page, kappa and pi exact"]],
+  },
+  "6.32": {
+    asks: "How is a linear program solved exactly, with proof?",
+    why: "A linear program and its dual, solved by the simplex method on the dual, in two phases, in exact fractions. Every answer, a maximum, unbounded or infeasible, comes with its proof, which a check against the rows alone verifies, without running the simplex again. Until 0.8.4 it lived inside branch and bound; it is now a capability of its own, and the complete bound rests on it.",
+    see: [["/algorithms/lp-simplex/#run", "a linear program turned once round its polygon, every answer certified, live"]],
   },
 };
