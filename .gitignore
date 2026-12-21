@@ -14,6 +14,7 @@ tools/library/target/
 /licenses/
 /notebook/scaffold/
 /lld/
+/public/lld/
 examples/rust/target/
 .lab-check/
 # copies read once from elsewhere, kept to ask nothing twice (tools/portraits.mjs)

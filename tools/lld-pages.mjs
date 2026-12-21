@@ -4,7 +4,7 @@
 // the anchor GitHub gives it, so a link into the design on GitHub has a place here with the same anchor. A "§6.9"
 // goes to its section, a capability's code to its page, a file of the library's to the file at the tag; a published
 // work is named as the design names it, and not linked out, as the rest of the site does.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { SITE, esc, slug, cap, plain } from "./site.mjs";
 import { markdown } from "./markdown.mjs";
@@ -79,17 +79,53 @@ export function lldPages({ root, L, V, page, write, stackMap, plan = lldPlan({ r
     return markdown(lines.slice(from - 1, to).join("\n"), { ids, shift: level - 1, href, section, code });
   };
   const words = (text) => markdown(text, { href: () => null, section: () => null, code: () => null }).replace(/^<p>|<\/p>$/g, "");
-  // the side: every chapter, §6's parts under it, the page read marked
+  // what a find matches, folded as src/site/lld-search.js folds what is typed: its number, its title, the guide's
+  // question and title, and the algorithms it designs by code, name and published method
+  const fold = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+  const findOf = (h) => { const g = GUIDE[h.num] || {}; return fold([`§${h.num}`, plain(h.name), g.title, g.asks, ...designs(h).map((c) => `${c} ${byCode[c].name} ${byCode[c].method || ""}`)].filter(Boolean).join(" ")); };
+  const subsOf = (ch) => H.filter((x) => x.level === 3 && x.line > ch.line && x.line <= end(ch));
+  // the side: every chapter with its sections under it, the page read marked, and a find over them all. §6's parts
+  // are always open (the user, 2026-12-21: "i would leave nr6 expanded"), and the chapter read shows its own sections;
+  // every other chapter's sections are folded until a find shows the ones it matches
   const side = (current) => `<aside class="switcher lld-side" aria-label="The design, chapter by chapter">
   <details class="sw" open>
     <summary>The design, §0 to §11</summary>
+    <input type="search" class="sw-q" placeholder="Find: a word, an algorithm, a §" aria-label="Find in the design" aria-describedby="sw-n" autocomplete="off" spellcheck="false">
+    <p class="sw-n" id="sw-n" aria-live="polite"></p>
     <div class="sw-group"><p class="sw-h"><a href="/lld/">Its front</a></p><ul>${chapters.map((ch) => {
-      const p = pages.find((x) => x.top === ch), here = current === p;
-      const parts = p.parts.length && (here || current.chapter === ch) ? `<ul class="lld-parts">${p.parts.map((x) => `<li><a href="${pathOf(x.num)}"${current.top === x ? ' aria-current="page"' : ""}><span class="lld-n">${x.num}</span> ${esc(plain(short(x)))}</a></li>`).join("")}</ul>` : "";
-      return `<li><a href="${p.path}"${here ? ' aria-current="page"' : ""}><span class="lld-n">§${ch.num}</span> ${esc(plain(ch.name))}</a>${parts}</li>`;
+      const p = pages.find((x) => x.top === ch), here = current === p, subs = subsOf(ch);
+      const kids = subs.length ? `<ul class="lld-parts"${ch.num === "6" || here ? "" : " hidden"}>${subs.map((x) => `<li><a href="${at.get(x.anchor)}" data-find="${esc(findOf(x))}"${current.top === x ? ' aria-current="page"' : ""}><span class="lld-n">${x.num}</span> ${esc(plain(short(x)))}</a></li>`).join("")}</ul>` : "";
+      return `<li><a href="${p.path}" data-find="${esc(findOf(ch))}"${here ? ' aria-current="page"' : ""}><span class="lld-n">§${ch.num}</span> ${esc(plain(ch.name))}</a>${kids}</li>`;
     }).join("")}</ul></div>
   </details>
 </aside>`;
+  // the text a find reads once it has come: each section's own words, to its next heading, as plain text, keyed by
+  // the address the side links it at (public/lld/search.json, fetched the first time the find is used)
+  const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+  // maths as its symbols, run together, without the TeX it keeps for screen readers and copying
+  const plainText = (md) => markdown(md, { href: () => null, section: () => null, code: () => null })
+    .replace(/<annotation\b[\s\S]*?<\/annotation>/g, "").replace(/<math\b[\s\S]*?<\/math>/g, (m) => m.replace(/<[^>]+>/g, ""))
+    .replace(/<[^>]+>/g, " ").replace(/&(?:#x([0-9a-f]+)|#(\d+)|([a-z]+));/gi, (m, x, d, n) => x ? String.fromCodePoint(parseInt(x, 16)) : d ? String.fromCodePoint(+d) : ENT[n] ?? m)
+    .replace(/\s+([,.;:)])/g, "$1").replace(/\(\s+/g, "(").replace(/\s+/g, " ").trim();
+  const index = H.filter((h) => h.level >= 2).map((h) => {
+    const k = H.indexOf(h), to = H[k + 1] ? H[k + 1].line - 1 : lines.length;
+    return { h: at.get(h.anchor), x: plainText(lines.slice(h.line, to).join("\n")) };
+  }).filter((e) => e.x);
+  mkdirSync(join(root, "public/lld"), { recursive: true });
+  writeFileSync(join(root, "public/lld/search.json"), JSON.stringify(index));
+  // what a page is called to a search engine and a link preview: a chapter by the guide's title for it, a part by its
+  // own; and described by the question it answers and the guide's first words on why
+  const titleOf = (h) => `${plain(GUIDE[h.num].title || short(h))} · design §${h.num} | ${SITE.name}`;
+  const describe = (h) => {
+    const g = GUIDE[h.num], said = g.why.split(/(?<=[.?!])\s+(?=[A-Za-z0-9])/);
+    let d = g.asks;
+    // its first sentence whole if it fits a longer line, every next one only while the whole stays short
+    for (const [k, s] of said.entries()) { if ((d + " " + s).length > (k ? 200 : 240)) break; d += " " + s; }
+    return d !== g.asks ? d : `${d} ${said[0].slice(0, 196 - d.length).replace(/[\s,;:]+\S*$/, "")}…`;
+  };
+  const term = (c) => ({ "@type": "DefinedTerm", name: cap(byCode[c].name), termCode: c, url: `${SITE.url}/algorithms/${slug(c)}/`, inDefinedTermSet: `${SITE.url}/algorithms/` });
+  const author = { "@type": "Person", name: SITE.author.name, url: SITE.author.url, sameAs: [SITE.author.linkedin] };
+  const LICENSE = "https://www.apache.org/licenses/LICENSE-2.0";
   const codesIn = (from, to) => [...new Set(lines.slice(from - 1, to).join("\n").match(/\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b/g) || [])].filter((c) => byCode[c]);
   const written = [];
   pages.forEach((p, k) => {
@@ -97,15 +133,15 @@ export function lldPages({ root, L, V, page, write, stackMap, plan = lldPlan({ r
     const named = designs(h);
     const mentioned = codesIn(p.from, p.to);
     const trail = [["FastWSP", "/"], ["LLD", "/lld/"], ...(p.chapter ? [[`§${p.chapter.num}`, pathOf(p.chapter.num)]] : []), [`§${h.num} ${plain(short(h))}`, p.path]];
-    const title = `§${h.num} ${plain(short(h))}: the design of fastwsp | ${SITE.name}`;
-    // for a search result: the page's first paragraph, if it is words alone; else what the page is, in a line
-    const block = lines.slice(h.line, p.to).join("\n").split(/\n\s*\n/).map((b) => b.trim()).find((b) => b && !/^[#|`>]/.test(b) && !b.startsWith("$$") && !/^-{3,}$/.test(b));
-    // a paragraph up to a list it opens, or a list's first item
-    const item = /^\s*(?:[-*]|\d+\.)\s/, bl = (block || "").split("\n");
-    const first = item.test(bl[0]) ? bl[0].replace(item, "") : bl.slice(0, (bl.findIndex((l) => item.test(l)) + 1 || bl.length + 1) - 1).join(" ");
-    const said = first && !/[$\\]/.test(first) ? plain(first).replace(/^\*\*|\*\*/g, "").replace(/\s+/g, " ") : "";
-    const description = said.length > 60 ? (said.length > 200 ? said.slice(0, 200).replace(/\s\S*$/, "") + "…" : said)
-      : `§${h.num}, ${plain(short(h))}: from fastwsp's design, how it is built and why${named.length ? `, for ${named.length > 3 ? `${named.slice(0, 3).join(", ")} and ${named.length - 3} more` : named.join(", ")}` : ""}.`;
+    const title = titleOf(h), description = describe(h);
+    const ld = [{
+      "@context": "https://schema.org", "@type": "TechArticle", headline: `§${h.num} ${plain(short(h))}`.slice(0, 110), name: title.replace(/ \| [^|]*$/, ""), description, url: SITE.url + p.path, inLanguage: "en",
+      isPartOf: { "@type": "TechArticle", name: "The low-level design of fastwsp (FASTWSP-SPEC-LLD)", url: `${SITE.url}/lld/` },
+      isBasedOn: { "@type": "TechArticle", name: `FASTWSP-SPEC-LLD.md, §${h.num}`, url: `${D.source}#${h.anchor}`, version: V, license: LICENSE, author },
+      author, license: LICENSE, isAccessibleForFree: true,
+      ...(named.length ? { about: named.map(term) } : {}),
+      ...(mentioned.filter((c) => !named.includes(c)).length ? { mentions: mentioned.filter((c) => !named.includes(c)).slice(0, 40).map(term) } : {}),
+    }];
     const body = `<div class="algo-layout lld-layout">
 ${side(p)}
 <article class="lld-page">
@@ -128,7 +164,7 @@ ${render(h.line + 1, p.to, h.level)}
   </nav>
 </article>
 </div>`;
-    write(p.path, page({ path: p.path, title, description, type: "article", trail, section: "lld", body, bodyClass: "with-switcher" }));
+    write(p.path, page({ path: p.path, title, description, type: "article", ld, trail, section: "lld", body, bodyClass: "with-switcher", scripts: ["/src/site/lld-search.js"] }));
     written.push(p.path);
   });
   // the front: what the design is, the ways to read it, all it holds, and the document's own word on itself
@@ -163,6 +199,16 @@ ${render(h.line + 1, p.to, h.level)}
   <h2 id="about-h">The document, on itself</h2>
   <div class="lld-doc">${markdown(pre, { href, section, code, shift: 0 })}</div>
 </section>`;
-  write("/lld/", page({ path: "/lld/", title: `LLD: the design of fastwsp, how it is built and why | ${SITE.name}`, description: `fastwsp's low-level design, read at ${V} and taken apart into pages: its laws, its names, how each of the ${caps.length} algorithms is scored and rests on the others, and the design of the hard parts, each section linked to the algorithms it names.`, type: "website", trail: [["FastWSP", "/"], ["LLD", "/lld/"]], section: "lld", body }));
-  return { paths: ["/lld/", ...written], at, section, sourceOf: (anchor) => at.get(anchor) };
+  const frontDescription = `How fastwsp is built and why: its low-level design, read at ${V}, in pages. Its laws, its names, how each of its ${caps.length} algorithms is scored and stacks, and its 32 hard parts.`;
+  const frontLd = [{
+    "@context": "https://schema.org", "@type": "TechArticle", headline: "The low-level design of fastwsp (FASTWSP-SPEC-LLD)", description: frontDescription, url: `${SITE.url}/lld/`, inLanguage: "en",
+    isBasedOn: { "@type": "TechArticle", name: "FASTWSP-SPEC-LLD.md", url: D.source, version: V, license: LICENSE, author },
+    author, license: LICENSE, isAccessibleForFree: true,
+    about: { "@type": "SoftwareSourceCode", name: "fastwsp", codeRepository: SITE.repo, programmingLanguage: ["Rust", "Python", "JavaScript"], version: V },
+    hasPart: chapters.map((ch) => { const p = pages.find((x) => x.top === ch); return { "@type": "TechArticle", headline: `§${ch.num} ${plain(ch.name)}`, name: plain(GUIDE[ch.num].title), url: SITE.url + p.path, ...(p.parts.length ? { hasPart: p.parts.map((x) => ({ "@type": "TechArticle", headline: `§${x.num} ${plain(short(x))}`, url: SITE.url + pathOf(x.num) })) } : {}) }; }),
+  }];
+  write("/lld/", page({ path: "/lld/", title: `The low-level design of fastwsp (LLD): how it is built, and why | ${SITE.name}`, description: frontDescription, type: "website", ld: frontLd, trail: [["FastWSP", "/"], ["LLD", "/lld/"]], section: "lld", body }));
+  // what llms.txt lists of it: each page, by the title it is known by, with the question it answers
+  const contents = pages.map((p) => ({ num: p.top.num, title: plain(GUIDE[p.top.num].title || short(p.top)), path: p.path, asks: GUIDE[p.top.num].asks, part: !!p.chapter }));
+  return { paths: ["/lld/", ...written], at, section, sourceOf: (anchor) => at.get(anchor), contents };
 }

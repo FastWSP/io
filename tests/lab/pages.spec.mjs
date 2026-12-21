@@ -877,3 +877,43 @@ test('the design\'s pages and the site\'s top pages are no wider than the window
 	}
 	expect(bad, bad.join('\n')).toEqual([]);
 });
+
+// the design's side list: §6's parts always open, a find by a section's name, the algorithms it designs and its
+// question, then through the design's own text once it has come, a few words of it shown where it was found
+test('beside each page of the design, the list of its sections finds by name, by number and through its text', async ({ page }) => {
+	await page.goto('/lld/4/');
+	const side = page.locator('.lld-side details.sw');
+	if (!(await side.evaluate((d) => d.open))) await page.locator('.lld-side summary').click();
+	const visible = page.locator('.lld-side li:visible > a');
+	// §6's parts open on a page of another chapter, and that chapter's own sections; §5's folded
+	await expect(page.locator('.lld-side a[href="/lld/6-32/"]')).toBeVisible();
+	await expect(page.locator('.lld-side a[href="/lld/4/#45-the-second-scoring"]')).toBeVisible();
+	await expect(page.locator('.lld-side a[href^="/lld/5/#51-"]')).toBeHidden();
+	const before = await visible.count();
+	const q = page.locator('.lld-side .sw-q');
+	// by name: the algorithm a part designs finds it, and Enter opens it before the sections found in the text
+	await q.fill('kappa');
+	await expect(page.locator('.lld-side .sw-n')).toContainText(/^\d+ of \d+ sections \(1 by name, \d+ in the text\): Enter opens §6\.31/);
+	await expect(page.locator('.lld-side li:visible > .lld-snip mark').first()).toHaveText(/kappa/i);
+	await expect(page.locator('.lld-side a[href^="/lld/5/#55-"]')).toBeVisible();
+	// a number finds its section alone
+	await q.fill('§6.3');
+	await expect(visible).toHaveCount(2);
+	await expect(page.locator('.lld-side li:not(.ctx):visible > a')).toHaveAttribute('href', '/lld/6-3/');
+	// through the text alone, accents and case aside
+	await q.fill('RUGER ossen');
+	await expect(page.locator('.lld-side .sw-n')).toContainText(/in the text/);
+	await q.fill('zzz kappa');
+	await expect(page.locator('.lld-side .sw-n')).toContainText('No section has all those words');
+	await q.press('Escape');
+	await expect(q).toHaveValue('');
+	await expect(visible).toHaveCount(before);
+	await expect(page.locator('.lld-side .lld-snip')).toHaveCount(0);
+	await q.fill('naive bayes laplace');
+	await q.press('ArrowDown');
+	await expect(page.locator('.lld-side a[href="/lld/6-27/"]')).toBeFocused();
+	await page.keyboard.press('ArrowUp');
+	await expect(q).toBeFocused();
+	await q.press('Enter');
+	await expect(page).toHaveURL(/\/lld\/6-27\/$/);
+});

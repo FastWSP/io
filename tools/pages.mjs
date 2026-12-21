@@ -846,7 +846,7 @@ function notFound() {
 }
 
 // ---------------------------------------------------------------- write them all
-for (const d of ["algorithms", "people", "wspds", "licenses", "public/wspds", "notebook/scaffold", "lld"]) rmSync(join(root, d), { recursive: true, force: true });
+for (const d of ["algorithms", "people", "wspds", "licenses", "public/wspds", "notebook/scaffold", "lld", "public/lld"]) rmSync(join(root, d), { recursive: true, force: true });
 indexPage();
 L.strata.forEach(stratumPage);
 caps.forEach(algorithmPage);
@@ -888,6 +888,10 @@ Every algorithm has a page: what it does (from the library's own documentation),
 - [Licences](${SITE.url}/licenses/): the licences and notices of what the site serves
 - [Source of the library](${SITE.repo})
 - [Source of this site](${SITE.site})
+
+## The design (LLD)
+fastwsp's low-level design, read at ${V}: a page for each chapter, and for each of the hard parts §6 sets out, each opening with the question it answers.
+${LLD.contents.map((c) => `${c.part ? "  " : ""}- [§${c.num} ${c.title}](${SITE.url}${c.path}): ${c.asks}`).join("\n")}
 
 ## People
 ${AZ.map((q) => `- [${q.name}](${SITE.url}/people/${q.slug}/)${q.credited !== q.name ? ` (credited as ${q.credited})` : ""}: ${q.works.map((w) => `${w.title} (${w.year})`).join("; ")}${q.bio ? `. ${q.bio}` : ""}`).join("\n")}

@@ -1151,3 +1151,67 @@ test("each chapter of the design, and each of §6's parts, opens with this site'
     for (const [to] of g.see) assert.ok(box.includes(`href="${esc(to)}"`), `${u}: the guide does not link ${to}`);
   }
 });
+
+test("the design is found: its side list finds through every section, its text indexed, and each page tells search engines, link previews and agents what it answers", () => {
+  const plan = lldPlan({ root, L, V: pin });
+  const lld = pages.filter((u) => u.startsWith("/lld/") && u !== "/lld/");
+  const index = JSON.parse(readFileSync(join(dist, "lld/search.json"), "utf8"));
+  const subs = (ch) => plan.H.filter((x) => x.level === 3 && x.line > ch.line && x.line <= plan.end(ch));
+  const hrefs = plan.H.filter((h) => h.level >= 2).map((h) => plan.at.get(h.anchor));
+  for (const u of lld) {
+    const h = html[u], side = (h.match(/<aside class="switcher lld-side"[\s\S]*?<\/aside>/) || [""])[0];
+    assert.ok(side.includes('<input type="search" class="sw-q"') && side.includes('<p class="sw-n" id="sw-n" aria-live="polite"></p>'), `${u}: the side list has no find`);
+    assert.match(h, /<script type="module" crossorigin src="\/assets\/lld-search-[\w-]+\.js">/, `${u}: the find's script is not loaded`);
+    // every chapter and every section under it is in the side list, each once, with what a find matches
+    const links = [...side.matchAll(/<a href="([^"]+)" data-find="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(links, hrefs, `${u}: the side list is not every chapter and section, in order`);
+    // §6's parts always open, the chapter read showing its own sections, every other chapter's folded
+    for (const ch of plan.chapters) {
+      if (!subs(ch).length) continue;
+      const list = side.match(new RegExp(`<a href="${plan.pathOf(ch.num)}" data-find="[^"]*"[^>]*>[\\s\\S]*?</a><ul class="lld-parts"( hidden)?>`));
+      assert.ok(list, `${u}: §${ch.num}'s sections are not under it`);
+      const open = ch.num === "6" || u === plan.pathOf(ch.num);
+      assert.equal(!list[1], open, `${u}: §${ch.num}'s sections are ${list[1] ? "folded" : "open"}`);
+    }
+  }
+  // what a find reads: the words of each section, plain, keyed by the address the side list links it at
+  assert.ok(index.length >= 60, "the design's text index is short");
+  for (const e of index) {
+    assert.ok(hrefs.includes(e.h), `the index holds ${e.h}, which the side list does not link`);
+    // (the design's own text writes x<i> and Result<Task>, so a tag here is one the site makes, or an attribute)
+    assert.doesNotMatch(e.x, /<\/?(?:a|span|code|em|strong|div|sub|sup|table|tr|td|th|ul|ol|li|math|mrow|mi|mo|mn|annotation|semantics)\b[^<]*>|class="|href="|&(?:amp|lt|gt|quot|#\d+);|\$\$|\\[a-z]+\{|\*\*|\]\(/, `${e.h}: the index holds markup`);
+  }
+  const textOf = (n) => index.find((e) => e.h === plan.section(n))?.x || "";
+  assert.match(textOf("6.32"), /simplex/, "§6.32's indexed text does not say simplex");
+  assert.match(textOf("6.26"), /BM25/, "§6.26's indexed text does not say BM25");
+  // a page is called by the guide's title for a chapter, its own for a part, and described by its question first
+  const titles = new Set();
+  for (const u of lld) {
+    const head = headOf(html[u]), num = u.slice(5, -1).replace("-", "."), g = GUIDE[num], t = titleOf(head), d = meta1(head, "name", "description");
+    assert.equal(t, `${g.title || plan.short(plan.byNum.get(num)).replace(/[`*]/g, "")} · design §${num} | ${SITE.name}`, `${u}: its title`);
+    assert.ok(t.length <= 90, `${u}: a title of ${t.length} characters, longer than a search shows`);
+    assert.ok(d.startsWith(g.asks + " ") && d.length <= 240, `${u}: its description does not ask its question first, or runs past 240 characters`);
+    titles.add(t);
+    // and its structured data: a TechArticle at its address, from the design at the tag, about what it designs
+    const art = ldOf(html[u]).find((b) => b["@type"] === "TechArticle");
+    assert.ok(art, `${u}: no TechArticle`);
+    assert.equal(art.url, SITE.url + u, `${u}: the TechArticle is of another address`);
+    assert.equal(art.description, d, `${u}: the TechArticle describes it otherwise`);
+    assert.equal(art.isBasedOn.url, `${plan.D.source}#${plan.byNum.get(num).anchor}`, `${u}: not based on its section of the design at the tag`);
+    assert.equal(art.license, "https://www.apache.org/licenses/LICENSE-2.0");
+    assert.deepEqual((art.about || []).map((x) => x.termCode), plan.designs(plan.byNum.get(num)), `${u}: the TechArticle is about other algorithms than it designs`);
+    for (const x of [...(art.about || []), ...(art.mentions || [])]) assert.equal(x.url, `${SITE.url}/algorithms/${x.termCode.toLowerCase()}/`, `${u}: ${x.termCode} at another address`);
+  }
+  assert.equal(titles.size, lld.length, "two pages of the design have one title");
+  const front = ldOf(html["/lld/"]).find((b) => b["@type"] === "TechArticle");
+  assert.deepEqual(front.hasPart.map((p) => p.url), plan.chapters.map((ch) => SITE.url + plan.pathOf(ch.num)), "the front's structured data does not hold the chapters");
+  assert.equal(front.hasPart[6].hasPart.length, 32, "the front's structured data does not hold §6's parts");
+  // llms.txt lists every page of the design once, with the question it answers
+  const llms = read("dist/llms.txt"), sec = llms.slice(llms.indexOf("## The design (LLD)"), llms.indexOf("## People"));
+  assert.ok(sec.length > 100, "llms.txt has no section for the design");
+  for (const u of lld) {
+    const num = u.slice(5, -1).replace("-", ".");
+    assert.equal(sec.split(`](${SITE.url}${u})`).length, 2, `llms.txt's design section does not list ${u} once`);
+    assert.ok(sec.includes(`](${SITE.url}${u}): ${GUIDE[num].asks}`), `llms.txt does not say what ${u} answers`);
+  }
+});

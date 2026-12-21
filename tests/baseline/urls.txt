@@ -223,6 +223,7 @@
 /lld/7/
 /lld/8/
 /lld/9/
+/lld/search.json
 /llms.txt
 /notebook/
 /notebook/scaffold/

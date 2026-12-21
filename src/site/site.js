@@ -26,15 +26,17 @@ if (sw) {
     n.textContent = !words.length ? "" : k ? `${k} of ${links.length}: Enter opens the first, the arrows move through them` : "No algorithm has all those words. Fewer words find more.";
   };
   const shown = () => links.filter((a) => !a.parentElement.hidden);
-  // the design's chapters have no search: only the arrows and the fold
-  q?.addEventListener("input", find);
-  q?.addEventListener("keydown", (e) => {
+  // the design's side list finds through its own text too, nested a level deeper: src/site/lld-search.js; here it only
+  // folds on a phone and holds the page read in view
+  const own = !sw.closest(".lld-side");
+  if (own) q?.addEventListener("input", find);
+  if (own) q?.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { const a = shown()[0]; if (a) location.href = a.href; }
     else if (e.key === "ArrowDown") { e.preventDefault(); shown()[0]?.focus(); }
     else if (e.key === "Escape" && q.value) { e.preventDefault(); e.stopPropagation(); q.value = ""; find(); }
   });
   // the arrows move through what the search left; up from the first goes back to the search
-  sw.addEventListener("keydown", (e) => {
+  if (own) sw.addEventListener("keydown", (e) => {
     if (!["ArrowDown", "ArrowUp"].includes(e.key) || !e.target.matches("li a")) return;
     const s = shown(), i = s.indexOf(e.target);
     e.preventDefault();
