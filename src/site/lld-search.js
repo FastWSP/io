@@ -3,7 +3,8 @@
 // has come (/lld/search.json, written by tools/lld-pages.mjs and fetched the first time the find is used), by any words
 // in it, a few words around the first found shown under the section. Every word typed must be found, in any order;
 // accents and case are ignored, and a section's number alone finds that section. A chapter stays in view, quieter,
-// when only sections under it are found; Enter opens a section found by its name before one found in its text.
+// when only sections under it are found; Enter opens a section found by its name before one found in its text, and
+// of those, the one whose name holds most of the words, then the one that says them most.
 const side = document.querySelector(".lld-side .sw");
 if (side) {
   const q = side.querySelector(".sw-q"), n = side.querySelector(".sw-n");
@@ -87,8 +88,13 @@ if (side) {
       it.li.classList.toggle("ctx", !hit && under.length > 0);
       if (kids) kids.hidden = !under.length;
     }
-    // a section found by its name, its question or the algorithms it designs comes before one found in its text
-    const byName = items.filter((it) => it.byName), byText = items.filter((it) => it.byText);
+    // a section found by its name, its question or the algorithms it designs comes before one found in its text; of
+    // those found in the text, the one whose name holds more of the words comes first, then the one that says them
+    // more often (the list keeps the design's order; this is the order Enter takes)
+    const count = (t, w) => { let k = 0; for (let i = t.indexOf(w); i >= 0; i = t.indexOf(w, i + w.length)) k++; return k; };
+    const rank = (it) => [words.filter((w) => it.find.includes(w)).length, words.reduce((a, w) => a + count(text.get(it.href).f, w), 0)];
+    const byName = items.filter((it) => it.byName);
+    const byText = items.filter((it) => it.byText).map((it) => [it, rank(it)]).sort((x, y) => y[1][0] - x[1][0] || y[1][1] - x[1][1]).map(([it]) => it);
     found = [...byName, ...byText].map((it) => it.a);
     const k = found.length, all = items.length;
     const how = byName.length && byText.length ? ` (${byName.length} by name, ${byText.length} in the text)` : byText.length ? " in the text" : "";

@@ -903,6 +903,9 @@ test('beside each page of the design, the list of its sections finds by name, by
 	// through the text alone, accents and case aside
 	await q.fill('RUGER ossen');
 	await expect(page.locator('.lld-side .sw-n')).toContainText(/in the text/);
+	// found in the text alone, the section whose name holds a word typed is the one Enter opens
+	await q.fill('simplex dual');
+	await expect(page.locator('.lld-side .sw-n')).toContainText(/ in the text: Enter opens §6\.32,/);
 	await q.fill('zzz kappa');
 	await expect(page.locator('.lld-side .sw-n')).toContainText('No section has all those words');
 	await q.press('Escape');
