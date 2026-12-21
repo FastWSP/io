@@ -833,6 +833,38 @@ test('an algorithm\'s page bounds a network on a growing box, and the map follow
 	expect(errors).toEqual([]);
 });
 
+// the library's own example on an algorithm's page, in three languages: the docs' Rust without rustdoc's hidden lines,
+// a language chosen there turning the page's main editor to it too, and every page after opening in it
+test('an algorithm\'s page shows the library\'s own example in three languages, and a language chosen there turns the page\'s code to it', async ({ page }) => {
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto('/algorithms/bound-branch-and-bound/');
+	const dx = page.locator('.doc .editor.dx');
+	await expect(dx).toHaveCount(1);
+	await expect(dx.locator('[role=tab]')).toHaveText(['Python', 'JavaScript', 'Rust']);
+	await expect(dx.locator('[role=tab][aria-selected=true]')).toHaveText('Python');
+	await expect(dx.locator('.ed-panel.on code')).toContainText('from fastwsp.know.bound import complete');
+	await expect(dx.locator('.dx-note')).toContainText('Python, JavaScript and Rust ran to the end here against fastwsp');
+	// the note belongs to the box: its rule runs from edge to edge, not to a paragraph's measure
+	const span = await dx.evaluate((e) => {
+		const box = e.getBoundingClientRect();
+		const note = e.querySelector('.dx-note').getBoundingClientRect();
+		return [note.left - box.left, box.right - note.right];
+	});
+	for (const gap of span) expect(gap).toBeLessThanOrEqual(2);
+	await dx.locator('[role=tab][data-lang=rust]').click();
+	await expect(dx.locator('.ed-panel.on code')).toContainText('use fastwsp::know::bound::complete;');
+	await expect(dx.locator('.ed-panel.on code')).not.toContainText('Ok::<');
+	const main = page.locator('#code .editor');
+	await expect(main.locator('[role=tab][aria-selected=true]')).toHaveText('Rust');
+	await expect(main.locator('.ed-panel.on')).toHaveAttribute('data-lang', 'rust');
+	// the choice kept: the next page opens in Rust, its code scrolling in its box and never the page
+	await page.goto('/algorithms/repair-winnow/');
+	await expect(page.locator('.doc .editor.dx [role=tab][aria-selected=true]')).toHaveText('Rust');
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	expect(errors).toEqual([]);
+});
+
 // TextTiling as the npm package gives it here in Node, on the page's own tokens: the gaps, and the cuts by each cutoff
 const T_SAMPLE = 'sample';
 async function tiled(text) {

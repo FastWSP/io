@@ -655,6 +655,47 @@ test("the bounds run's every box is the square of its radius cut at the inputs' 
   assert.deepEqual(steps.at(-1).cut, [[false, true], [true, false]]);
 });
 
+// the library's own examples, the one its docs give a capability under "# Example": every Python and JavaScript one
+// written here names an example of the pinned version's and ran clean against it (examples/docs/ran.json, written by
+// tools/docs.mjs); each is drawn on its algorithm's page beside the docs' Rust, in an editor of tabs, the Rust drawn
+// the docs' own with rustdoc's hidden lines left out; and an example with neither is drawn as the docs give it
+test("each of the library's own examples is drawn in every language it ran clean in, the Rust as its docs give it", async () => {
+  const { examples } = await import("../tools/docs.mjs");
+  const ex = examples(L), ran = json("examples/docs/ran.json"), bySlug = new Map(ex.map((e) => [e.slug, e]));
+  assert.equal(ran.version, pin, "the doc examples ran against another version");
+  assert.ok(ex.length >= 100, `only ${ex.length} examples in the docs`);
+  assert.equal(new Set(ex.map((e) => e.slug)).size, ex.length, "a capability with two examples");
+  for (const [sub, ext, k] of [["python", ".py", "py"], ["js", ".mjs", "js"]]) {
+    for (const f of readdirSync(join(root, "examples", "docs", sub))) {
+      const s = f.slice(0, -ext.length);
+      assert.ok(bySlug.has(s), `examples/docs/${sub}/${f} names no example of fastwsp ${pin}`);
+      assert.ok(ran[k].includes(s), `examples/docs/${sub}/${f} has not run clean`);
+    }
+  }
+  const text = (h) => decode(h.replace(/<[^>]+>/g, ""));
+  let drawn = 0;
+  for (const e of ex) {
+    const u = `/algorithms/${e.slug}/`, h = html[u];
+    assert.ok(h, `${u} is not served`);
+    const blocks = [...h.matchAll(/<div class="editor dx"[\s\S]*?<p class="dx-note">[\s\S]*?<\/p>/g)].map((m) => m[0]);
+    const py = ran.py.includes(e.slug), js = ran.js.includes(e.slug);
+    if (!py && !js) { assert.equal(blocks.length, 0, `${u} draws an example in three languages that has none`); continue; }
+    assert.equal(blocks.length, 1, `${u}: its example is not drawn in its languages`);
+    drawn++;
+    const b = blocks[0], panel = (l) => { const m = new RegExp(`data-lang="${l}"><pre class="ed-code"><code>([\\s\\S]*?)</code></pre>`).exec(b); return m ? text(m[1]) : null; };
+    const file = (sub, x) => read(`examples/docs/${sub}/${e.slug}${x}`).replace(/\s+$/, "");
+    assert.equal(panel("python"), py ? file("python", ".py") : null, `${u}: the Python drawn`);
+    assert.equal(panel("javascript"), js ? file("js", ".mjs") : null, `${u}: the JavaScript drawn`);
+    assert.equal(panel("rust"), e.rust.split("\n").filter((x) => !/^\s*#(?: |$)/.test(x)).join("\n").replace(/\s+$/, ""), `${u}: the Rust drawn is not the docs'`);
+    // each says what ran: the languages that ran clean, and the version
+    const said = text(/<p class="dx-note">([\s\S]*?)<\/p>/.exec(b)[1]);
+    const which = said.split(". ").find((x) => x.includes("ran to the end")) || "";
+    for (const [l, ok] of [["Python", py], ["JavaScript", js], ["Rust", ran.rs.includes(e.slug)]]) assert.equal(which.split("ran to the end")[0].includes(l), ok, `${u}: "${said}" about ${l}`);
+    assert.ok(said.includes(`fastwsp ${pin}`), `${u}: "${said}"`);
+  }
+  assert.equal(drawn, new Set([...ran.py, ...ran.js]).size);
+});
+
 // "Run it here": each JavaScript example that imports only the package is served as its page's Worker runs it, with
 // nothing to import, and its page has the button and the script; one that reads a file has neither
 test("each algorithm's JavaScript example a browser can run is served for its page to run, with its button and script", () => {

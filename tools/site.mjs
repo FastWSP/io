@@ -61,7 +61,7 @@ const FENCE_LANG = { rust: "rust", rs: "rust", python: "python", py: "python", j
 // Nothing is trusted as HTML
 const SNIP_NAME = { rust: "Rust", python: "Python", javascript: "JavaScript", text: "text" };
 
-export function md(text, { inline = false } = {}) {
+export function md(text, { inline = false, code = null } = {}) {
   const span = (t) => esc(t)
     .replace(/\[`([^`\]]+)`\](?:\([^)]*\))?/g, "<code>$1</code>")
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, a, h) => `<a href="${h}" rel="noopener">${a}</a>`)
@@ -71,9 +71,13 @@ export function md(text, { inline = false } = {}) {
   // fenced code and display formulas first: they may hold blank lines, and their text is not Markdown
   const held = [];
   text = text.replace(/^```([a-z]*)[^\n]*\n([\s\S]*?)^```\s*$/gm, (m, lang, body) => {
-    const l = FENCE_LANG[lang] || "text";
+    const l = FENCE_LANG[lang] || "text", raw = body.replace(/\s+$/, "");
     // rustdoc runs the lines that start with "# " but never shows them; neither does this page
     if (l === "rust") body = body.split("\n").filter((x) => !/^\s*#(?: |$)/.test(x)).join("\n");
+    // a block the caller draws itself, given its language, what it shows and the whole of it: an example of the
+    // library's in three languages (tools/pages.mjs)
+    const own = code && code(l, body.replace(/\s+$/, ""), raw);
+    if (own) { held.push(own); return `\n\n\u0000${held.length - 1}\u0000\n\n`; }
     held.push(`<div class="snip" data-lang="${l}"><div class="snip-bar"><span>${SNIP_NAME[l] || l}</span></div><pre><code>${highlight(body.replace(/\s+$/, ""), l)}</code></pre></div>`);
     return `\n\n\u0000${held.length - 1}\u0000\n\n`;
   }).replace(/\$\$([\s\S]+?)\$\$/g, (m, f) => { held.push(`<div class="tex">${texTerms(f)}</div>`); return `\n\n\u0000${held.length - 1}\u0000\n\n`; });

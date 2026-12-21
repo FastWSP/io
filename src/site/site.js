@@ -153,8 +153,10 @@ if (tabs.length) {
   mark();
 }
 
-// the example's editor: three tabs, Python, JavaScript and Rust. The language read last is remembered, so every page
-// opens in it (or in the first it has, where this algorithm has none in that language); arrow keys move between tabs
+// the example's editor: three tabs, Python, JavaScript and Rust; and the same for each of the library's own examples in
+// its docs. The language read last is remembered, so every page opens in it (or in the first it has, where this
+// algorithm has none in that language), and choosing one turns every editor on the page to it; arrow keys move
+// between tabs
 const LANG_KEY = "fastwsp.lang";
 const pick = (ed, lang, focus = false) => {
   for (const t of $$("[role=tab]", ed)) { const on = t.dataset.lang === lang; t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); }
@@ -167,7 +169,13 @@ for (const ed of $$(".editor")) {
   const has = (l) => tabs.some((t) => t.dataset.lang === l && !t.classList.contains("none"));
   pick(ed, want && has(want) ? want : ed.dataset.first);
   for (const t of tabs) {
-    t.addEventListener("click", () => { pick(ed, t.dataset.lang); if (!t.classList.contains("none")) try { localStorage.setItem(LANG_KEY, t.dataset.lang); } catch (_) {} });
+    t.addEventListener("click", () => {
+      pick(ed, t.dataset.lang);
+      if (t.classList.contains("none")) return;
+      try { localStorage.setItem(LANG_KEY, t.dataset.lang); } catch (_) {}
+      // the page's other editors, the library's examples in its docs among them, follow where they have it
+      for (const other of $$(".editor")) if (other !== ed && $$("[role=tab]", other).some((o) => o.dataset.lang === t.dataset.lang && !o.classList.contains("none"))) pick(other, t.dataset.lang);
+    });
     t.addEventListener("keydown", (e) => {
       const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!k) return;
       e.preventDefault(); const i = (tabs.indexOf(t) + k + tabs.length) % tabs.length; pick(ed, tabs[i].dataset.lang, true);

@@ -16,6 +16,8 @@ tools/library/target/
 /lld/
 /public/lld/
 examples/rust/target/
+# written by tools/docs.mjs from the library's docs on every run
+examples/rust/examples/_docs.rs
 .lab-check/
 # copies read once from elsewhere, kept to ask nothing twice (tools/portraits.mjs)
 .cache/

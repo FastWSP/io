@@ -14,6 +14,7 @@ import { FIGURE, figureOf } from "./figures.mjs";
 import { LIVE } from "./live.mjs";
 import { notebook as notebookHtml } from "./ipynb.mjs";
 import { runs as runnable } from "./run.mjs";
+import { examples as docExamples } from "./docs.mjs";
 import { lldPlan, lldPages } from "./lld-pages.mjs";
 import { cardOf } from "./og.mjs";
 import { BOX, layout, stackAround } from "../src/site/stack-layout.js";
@@ -324,6 +325,28 @@ const exampleOf = (c) => Object.fromEntries(LANGS.map(([id, , file, short]) => {
   const f = file(slug(c.code)), o = join(EX, "out", `${slug(c.code)}.${short}.txt`);
   return [id, existsSync(f) ? { code: readFileSync(f, "utf8").replace(/\s+$/, ""), out: existsSync(o) ? readFileSync(o, "utf8").replace(/\s+$/, "") : null } : null];
 }));
+// the library's own example of a capability, the one its docs give under "# Example": the Rust as the docs give it,
+// and Python and JavaScript written here to take the same steps (examples/docs/, run by tools/docs.mjs). A language
+// shows only where it ran to its end, every assert holding, against the version pinned; with neither Python nor
+// JavaScript, the docs' Rust is drawn as it always was
+const DOCS = join(EX, "docs"), RAN = existsSync(join(DOCS, "ran.json")) ? JSON.parse(readFileSync(join(DOCS, "ran.json"), "utf8")) : {};
+// by capability: two capabilities may share an entry, and so its example (oracle-host and oracle-free-gates do)
+const DOC_EX = new Map(docExamples(L).map((e) => [e.slug, e]));
+const ran = (k, s) => RAN.version === V && (RAN[k] || []).includes(s);
+const docEditor = (c) => (lang, shown, raw) => {
+  const e = DOC_EX.get(slug(c.code));
+  if (lang !== "rust" || !e || e.rust !== raw) return null;
+  const read = (sub, ext, k) => { const f = join(DOCS, sub, `${e.slug}${ext}`); return existsSync(f) && ran(k, e.slug) ? readFileSync(f, "utf8").replace(/\s+$/, "") : null; };
+  const code = { python: read("python", ".py", "py"), javascript: read("js", ".mjs", "js"), rust: shown };
+  if (!code.python && !code.javascript) return null;
+  const id = `dx-${e.slug}`, first = LANGS.find(([l]) => code[l])[0];
+  const clean = [["python", "Python"], ["javascript", "JavaScript"], ["rust", "Rust"]].filter(([l]) => (l === "rust" ? ran("rs", e.slug) : code[l])).map(([, t]) => t);
+  return `<div class="editor dx" data-first="${first}">
+        <div class="ed-tabs" role="tablist" aria-label="The library's example, in ${clean.length === 3 ? "three" : "two"} languages">${LANGS.map(([l, text]) => `<button type="button" role="tab" id="${id}-${l}" aria-controls="${id}-p-${l}" aria-selected="${l === first}" data-lang="${l}"${code[l] ? "" : ' class="none"'}>${text}</button>`).join("")}</div>
+        ${LANGS.map(([l, text]) => `<div class="ed-panel${l === first ? " on" : ""}" role="tabpanel" id="${id}-p-${l}" aria-labelledby="${id}-${l}" data-lang="${l}">${code[l] ? `<pre class="ed-code"><code>${highlight(code[l], l)}</code></pre>` : `<p class="ed-none">Not written in ${text} here yet.</p>`}</div>`).join("\n        ")}
+        <p class="dx-note">The Rust is the library's own, as its docs give it; ${code.python && code.javascript ? "the Python and the JavaScript take" : code.python ? "the Python takes" : "the JavaScript takes"} the same steps. ${said(clean)} ran to the end here against fastwsp ${esc(V)}, every assert holding.</p>
+      </div>`;
+};
 // what the npm package has so far, read from the package itself: a stratum it has whole, else its modules
 const JS_HAS = `the npm package has ${said(L.strata.flatMap((t) => { const o = api[t.name]; if (!o) return []; const m = t.modules.filter((x) => x in o); return m.length === t.modules.length ? [t.name] : m.map((x) => `${t.name}.${x}`); }))} so far`;
 // the examples a browser can run as they are: every one that imports nothing but the package (tools/run.mjs)
@@ -399,7 +422,7 @@ function algorithmPage(c, i) {
   }];
   const docs = c.docs.map((d) => `<div class="entry">
       <h3><code>${esc(d.entry)}</code></h3>
-      ${d.doc ? `<div class="doc">${md(d.doc)}</div>` : ""}
+      ${d.doc ? `<div class="doc">${md(d.doc, { code: docEditor(c) })}</div>` : ""}
     </div>`).join("\n");
   const body = `<div class="algo-layout">
 ${switcher(c)}
