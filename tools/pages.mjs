@@ -697,6 +697,7 @@ const RELEASE_NOTES = {
   "0.8.12": "BITS-SET and STAT-INFORMATION-GAIN: sets as ⌈n/64⌉ words, and the attribute of the largest information gain chosen exactly, a tie given whole",
   "0.8.13": "an information gain built in about a quarter of the time, every bit of it the same",
   "0.8.14": "RANK-PRECISION-AT-K, RANK-AVERAGE-PRECISION, RANK-DCG and RANK-NDCG: exact where a fraction holds the value, enclosed in an interval where it cannot",
+  "0.8.15": "every example under its heading; choose shows a question chosen",
 };
 function wspdsPage() {
   const path = "/wspds/";
