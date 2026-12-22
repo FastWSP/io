@@ -2,8 +2,9 @@
 // that loads nothing of fastwsp, so the page stays free while it counts. Answers one message and is closed by the page.
 import { check as lights } from "./lights.js";
 import { check as find } from "./find.js";
+import { check as guess } from "./guess.js";
 
-const CHECKS = { lights, find };
+const CHECKS = { lights, find, guess };
 onmessage = ({ data }) => {
   try {
     // what the count itself stands on (where the walk settled, each passage's score) stays here: the page needs the verdicts

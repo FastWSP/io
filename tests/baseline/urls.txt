@@ -475,6 +475,7 @@
 /people/zhewei-wei/
 /play/
 /play/find/
+/play/guess/
 /robots.txt
 /run/arm-majority.mjs
 /run/arm-no-edit.mjs

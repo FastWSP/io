@@ -26,7 +26,7 @@
 
 /* the dials */
 .pg-bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 9px 12px; border-bottom: 1px solid var(--rule); background: var(--bg2); }
-.pg-play { margin: 0 6px 0 0; display: flex; align-items: baseline; gap: 8px; }
+.pg-play { margin: 0 6px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; }
 .pg-k { font: 600 11px/1 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--label); }
 .pg-play strong { font: 600 17px/1.2 var(--display); color: var(--fg); }
 .pg-ctl { display: inline-flex; align-items: center; gap: 7px; color: var(--label); font-size: 13px; }
@@ -250,4 +250,74 @@ ol.pg-steps { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: step
   .pr { grid-template-columns: 16px 34px minmax(0, 1fr); gap: 2px 6px; padding: 8px 8px 8px 3px; }
   .pg-inorder .pr { grid-template-columns: 34px minmax(0, 1fr); }
   .pr-mark { width: 34px; }
+}
+
+/* Ask to guess (/play/guess/): the questions asked, a word a chip with its answer */
+.pg-h .pt.no { border: 1px solid var(--rule2); padding: 1px 6px; }
+.pg-guessing .pg-marked b { color: var(--fg); }
+/* fastwsp playing a game out: the button keeps its width while it says Stop */
+#pg-out { min-width: 98px; }
+#pg-out[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+/* the text, a passage numbered: one ruled out falls back, the one found stands out, the one under the pointer is whole again */
+.gp { border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.gn { margin-right: 3px; font: 600 11px/1 var(--mono); color: var(--label); font-variant-numeric: tabular-nums; vertical-align: super; }
+.gp.out, .gp.out .pw { color: var(--dim); }
+.gp.out .gn { color: var(--dim); text-decoration: line-through; }
+.gp.hot { background: var(--wash); }
+.gp.out.hot, .gp.out.hot .pw { color: var(--label); }
+.gp.it { background: color-mix(in srgb, var(--good) 17%, transparent); box-shadow: 0 0 0 1px var(--good); }
+.gp.it .gn { color: var(--good); }
+/* a word asked, wherever it stands: held by the hidden passage, or not */
+.pw.ay { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.pw.an { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.gp.out .pw.ay { background: color-mix(in srgb, var(--accent) 34%, transparent); color: var(--label); }
+.pg-guess .pg-more { margin: 10px 0 0; }
+.pg-guess .pg-more:empty { display: none; }
+/* in the list: a word asked and answered no, and the words that are the best question now */
+.pg-word.no[aria-pressed="true"] { background: var(--wash); color: var(--label); font-weight: 400; border-color: var(--rule2); }
+.pg-word.no .pg-w { text-decoration: line-through; }
+.pg-word.best .pg-place { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+/* the questions: every way the words split the possible, on the curve of what a split tells */
+.gw-curve { fill: none; stroke: var(--rule2); stroke-width: 1.5; }
+.gw-dot { fill: var(--label); stroke: var(--bg); stroke-width: 2; }
+.gw-dot.best { fill: var(--accent); }
+.gw-ring { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+/* the game: the bits still to find as asked, and by fastwsp's best every time, dashed; a bit a question, faint */
+.gg-half { stroke: var(--dim); stroke-width: 1; stroke-dasharray: 2 5; }
+.pg-chart .gg-own { stroke-dasharray: 6 4; }
+.gg-pt { stroke: var(--bg); stroke-width: 2; }
+.gg-chart .pg-d2 { stroke: var(--bg); stroke-width: 1.5; }
+.gg-chart { padding: 10px 10px 4px; }
+.pg-key2.gg-key { background: repeating-linear-gradient(to right, var(--act2) 0 5px, transparent 5px 8px); }
+.gy { color: var(--good); font-weight: 600; }
+.gno { color: var(--label); }
+.pg-table .pg-norow td { padding: 16px 12px; text-align: center; color: var(--label); }
+/* the hidden passage, told once the game is over */
+.pg-it { margin: 2px 0 7px; padding: 6px 10px; border-left: 3px solid var(--good); border-radius: 0 6px 6px 0; background: var(--wash); font-size: 13.5px; line-height: 1.5; color: var(--body); }
+.pg-it b { margin-right: 4px; font: 600 12px var(--mono); color: var(--good); }
+@media (max-width: 760px) {
+  /* the four buttons share two lines, each as wide as its half */
+  .pg-guessing .pg-btn { flex: 1 1 calc(50% - 7px); min-width: 0; padding: 9px 8px; }
+}
+/* the board: a tile a passage, in the text's order; one ruled out falls away, the one found stands */
+.pg-guessrow { display: grid; gap: 8px; min-width: 0; }
+.gb { list-style: none; margin: 0; padding: 1px; display: flex; flex-wrap: wrap; gap: 3px; max-height: 92px; overflow-y: auto; }
+.gb li { width: 22px; height: 20px; display: grid; place-items: center; border: 1px solid var(--label); border-radius: 4px; background: var(--card); color: var(--fg); font: 600 10.5px/1 var(--mono); font-variant-numeric: tabular-nums; cursor: pointer; transition: transform 0.28s, opacity 0.28s, border-color 0.28s; }
+.gb[data-n="some"] li { width: 13px; height: 13px; border-radius: 3px; font-size: 0; }
+.gb[data-n="many"] { gap: 2px; }
+.gb[data-n="many"] li { width: 8px; height: 8px; border-radius: 2px; font-size: 0; }
+.gb li.out { border-color: var(--rule2); background: none; color: var(--dim); transform: scale(0.72); }
+.gb li.it { border-color: var(--good); background: var(--good); color: var(--bg); transform: scale(1.12); }
+.gb li.hot { outline: 1.5px solid var(--fg); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .gb li { transition: none; } }
+@media (max-width: 480px) {
+  /* on a phone two of the other plays' names share a line */
+  .pg-play { gap: 5px 6px; }
+  .pg-play a { font-size: 12.5px; padding: 3px 6px; }
+}
+/* the game's table, narrow: what a question was worth and told stands in a row of its own under it */
+.pg-table tr.pg-facts td { padding-top: 0; border-top: 0; color: var(--label); }
+@container pg-table (max-width: 560px) {
+  .pg-table tr.pg-facts { display: table-row; }
+  .pg-gameview tr[data-q]:not(.pg-facts) td { padding-bottom: 2px; }
 }

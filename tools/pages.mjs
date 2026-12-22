@@ -26,6 +26,8 @@ import { SHOWN as PLAY_SHOWN, RULES as PLAY_RULE_FILES, read as playRead } from 
 import * as find from "../src/play/find.js";
 import { TOPICS as FIND_TOPICS, marksOf as findMarks } from "../src/play/topics.js";
 import { termsHtml, rankedHtml, textHtml, answerHtml } from "../src/play/find-view.js";
+import * as guess from "../src/play/guess.js";
+import { askedHtml as guessAsked, textHtml as guessText, boardHtml as guessBoard, boardSize as guessBoardSize, boardSays as guessBoardSays, gameRowsHtml as guessRows, answerHtml as guessAnswer, leftSays as guessLeft } from "../src/play/guess-view.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const L = JSON.parse(readFileSync(join(root, "src/data/library.json"), "utf8"));
@@ -913,8 +915,8 @@ ${notebookHtml(SC, { repo: SITE.repo, codes: new Set(caps.map((c) => c.code)), l
 // play's steps at its right, each step an algorithm with its rule. Each play has a page of its own in that frame. The
 // frame and the text built in are written here, so a page reads whole before any script runs; src/play/frame.js and
 // the play's own page script bring it to life.
-const PLAY = "/play/", PLAY_FIND = "/play/find/";
-const PLAYS = [[PLAY, "What lights up"], [PLAY_FIND, "Find and score"]];
+const PLAY = "/play/", PLAY_FIND = "/play/find/", PLAY_GUESS = "/play/guess/";
+const PLAYS = [[PLAY, "What lights up"], [PLAY_FIND, "Find and score"], [PLAY_GUESS, "Ask to guess"]];
 // each play's steps, in the order it takes them: the algorithm, and what it does here
 const LIGHTS = [
   ["LEX-SPLIT", "The text into paragraphs, sentences and words, by the splitter's rules."],
@@ -931,6 +933,13 @@ const FIND = [
   ["RANK-DCG", "The marks' gain cumulated down the ranking, and the same with each rank's gain divided by the logarithm of its rank."],
   ["RANK-AVERAGE-PRECISION", "The precision at each marked passage, averaged over all that are marked: one number for the whole order."],
   ["RANK-NDCG", "Both gains over what the best order of the same marks would give: 1 is an order that could not be better."],
+];
+const GUESS = [
+  ["LEX-SPLIT", "The text into paragraphs, sentences and words, by the splitter's rules. A passage is a sentence, a few of them, or a paragraph."],
+  ["LEX-PORTER", "Each word into its stem, so a question about tide is also one about tides."],
+  ["SEED-STREAMS", "Which passage is hidden: a draw from a stream named for this play, fixed by the game's number alone."],
+  ["BITS-SET", "The passages that hold a word and the passages still possible, each a set of bits: how many of the possible hold the word is counted on the two, and an answer narrows the possible in place."],
+  ["STAT-INFORMATION-GAIN", "What each question is worth, in bits, enclosed between two doubles; the best chosen exactly, a tie given whole."],
 ];
 const playSteps = (list) => list.map(([code, does]) => { const c = caps.find((x) => x.code === code); if (!c) throw new Error(`the playground names ${code}, which the library does not hold`); return { c, does }; });
 // The frame, as every play's page has it. What is a play's own: its dials, what its list of words is for, the title
@@ -1117,6 +1126,85 @@ ${playStack(codes)}
   write(path, page({ path, title: `Find and score: rank a text's passages for a question | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/find-page.js"] }));
 }
 
+// The third play. The game the page opens with, number 1 with nothing asked yet, is counted here as the page's
+// Worker counts it, and written by what the page writes it with (src/play/guess-view.js): the page reads whole before
+// any script runs, and a test holds what is written against a fresh count. Which passage the game hides is not
+// written: the page says it once the game is over.
+function guessPage() {
+  const path = PLAY_GUESS, trail = [["FastWSP", "/"], ["Play", PLAY], ["Ask to guess", path]];
+  const steps = playSteps(GUESS), codes = steps.map((s) => s.c.code);
+  const most = PLAY_MOST.toLocaleString("en-GB");
+  const rules = Object.fromEntries(Object.entries(PLAY_RULE_FILES).map(([k, url]) => [k, readFileSync(join(root, "public", url), "utf8")]));
+  const W = playRead(api, rules, PIECES.join("\n\n"), undefined, guess.asks({}));
+  const r = guess.run(api, W, guess.settle(W, { ...guess.DEFAULTS }));
+  const counted = guess.check(W, r);
+  if (!(counted.draw && counted.counts && counted.gains && counted.choice && counted.line)) throw new Error("Ask to guess: the game the page opens with is not what a second count gives");
+  // what the page says of its first game is held here: it is found, by fastwsp's best question every time, in fewer than twenty
+  const own = r.line.length, a = r.yes[r.pick], worth = r.splits.lo[r.splits.a.indexOf(a)];
+  if (r.rounds.length || guess.ended(r) || !own || r.line[own - 1].left !== 1) throw new Error("Ask to guess: the page says fastwsp finds its first game's passage, with nothing asked yet, and that is no longer so");
+  const [passages, drawn, tiles] = guessText(W, r);
+  const sizes = guess.SIZES.map((s) => `<option value="${s}"${s === guess.DEFAULTS.size ? " selected" : ""}>${s === 0 ? "a paragraph" : s === 1 ? "a sentence" : `${s} sentences`}</option>`).join("");
+  const body = `<header class="page-head play-head">
+  <p class="kicker">fastwsp ${esc(V)} · the playground</p>
+  <h1>Ask to guess</h1>
+  <p class="lede">One passage of a text is hidden. Find it by asking one kind of question: does it hold this word? Each answer rules passages out. Before you ask, fastwsp says what every question is worth, in bits, and which is the best, chosen exactly. It runs in your browser, on the text built in or on one of your own.</p>
+</header>
+${playFrame({
+    path, steps, hint: "press one to ask it",
+    dials: `<label class="pg-ctl"><span>A passage is</span><select id="pg-size">${sizes}</select></label>`,
+    title: `Asked of the hidden passage <span class="pg-terms" id="pg-asked">${guessAsked(W, r)}</span>`,
+    views: [["text", "the text"], ["worth", "the questions"], ["game", "the game"]],
+    row: `    <div class="pg-guessrow">
+      <div class="pg-time pg-guessing">
+        <button type="button" class="pg-btn" id="pg-best">Ask the best question</button>
+        <button type="button" class="pg-btn" id="pg-out" aria-pressed="false">Play it out</button>
+        <button type="button" class="pg-btn" id="pg-restart" disabled>Start again</button>
+        <button type="button" class="pg-btn" id="pg-hide">Hide another</button>
+        <span class="pg-marked" id="pg-left">${esc(guessLeft(r))}</span>
+        <span class="pg-marked" id="pg-game">game ${r.seed}</span>
+      </div>
+      <ol class="gb" id="pg-board" role="img" data-n="${guessBoardSize(tiles)}" aria-label="${esc(guessBoardSays(r, tiles))}">${guessBoard(tiles)}</ol>
+    </div>`,
+    panes: `    <div class="pg-view pg-text pg-guess" id="pg-view-text" tabindex="0" role="group" aria-label="The text, each passage numbered: a passage ruled out is dimmed, and a word pressed is a question asked">
+      <div id="pg-passages">
+${passages}
+      </div>
+      <p class="pg-more" id="pg-drawn">${esc(drawn)}</p>
+    </div>
+    <div class="pg-view pg-steps" id="pg-view-worth" tabindex="0" role="group" aria-label="What each question is worth now; the arrow keys move from one split to the next" hidden><svg id="pg-worth" class="pg-chart" role="img" aria-labelledby="pg-worth-cap"></svg><p class="pg-none" id="pg-worth-none" hidden>The game is over, and no question is left to ask. Start again, or hide another passage.</p><p class="pg-cap" id="pg-worth-cap">A dot is one way the text's words split the passages still possible: across, the share of them that hold the word; up, what asking it is worth, in bits. Every word lies on the one curve, the best the highest; a larger dot is more words that split them so.</p></div>
+    <div class="pg-view pg-table pg-gameview" id="pg-view-game" tabindex="0" role="group" aria-label="The game, a question a row, and the bits still to find after each; the arrow keys move along the questions" hidden>
+      <div class="gg-chart"><svg id="pg-chart" class="pg-chart" role="img" aria-labelledby="pg-chart-cap"></svg><p class="pg-cap" id="pg-chart-cap"><span class="pg-key pg-key1"></span>The bits still to find after each question as it was asked, and <span class="pg-key pg-key2 gg-key"></span>as fastwsp asks its best every time. The dotted line is a bit a question: the possible halved each time.</p></div>
+      <table><thead><tr><th scope="col">No.</th><th scope="col">Asked</th><th scope="col">Answer</th><th scope="col" class="n">Possible</th><th scope="col" class="n pg-wide">Worth, bits</th><th scope="col" class="n pg-wide">Told, bits</th></tr></thead><tbody id="pg-rows">
+${guessRows(W, r)}
+      </tbody></table>
+    </div>`,
+    answer: `${guessAnswer(W, r, { ok: true, ...counted })}
+<p class="pg-proof pg-built">Counted when this page was built. With JavaScript, WebAssembly and Web Workers, your browser runs the game itself, on the text built in or on one of your own.</p>`,
+  })}
+<section class="sec play-sec" aria-labelledby="pl-what">
+  <h2 id="pl-what">What you are looking at</h2>
+  <p>${PLAY_RULES}</p>
+  <p>The text is cut into passages: a sentence each, two or three, or a whole paragraph. One of them is hidden, and which one is a draw: fastwsp draws from a stream named for this play and seeded by the game's number, so the same number hides the same passage for anyone, in any of fastwsp's three languages. A link to a game on the text built in carries its number and the words asked.</p>
+  <p>A question is a word: does the hidden passage hold it? The passages that hold a word are a set, and the passages still possible are another. fastwsp holds each as bits, 64 to a machine word, and counts how many of the possible hold the word on the two sets as they stand, without building a third. The answer keeps the passages on the hidden one's side and rules the others out, in place. In the text a passage ruled out falls back, and a word asked is marked wherever it stands.</p>
+  <p>With what it found, the page counts the whole game again in plain JavaScript numbers, with nothing of fastwsp's: the draw by the rule the library states for it, every count, every worth, and the best question at every turn. Each run happens in a Web Worker of its own, closed when it is done, and the line at the foot of the frame says how much memory fastwsp's module held.</p>
+</section>
+<section class="sec play-sec" aria-labelledby="pl-ask">
+  <h2 id="pl-ask">What a question is worth</h2>
+  <p>Telling ${r.N} passages apart takes log<sub>2</sub> ${r.N} bits, ${r.bits[0].lo.toFixed(2)} here: a bit halves what is possible. The answer to a yes or no question tells one bit at most, and only when half of the possible passages hold the word. A word that <i>a</i> of the <i>n</i> possible hold is expected to tell the entropy of that split, −(<i>a</i>/<i>n</i>) log<sub>2</sub>(<i>a</i>/<i>n</i>) − (1 − <i>a</i>/<i>n</i>) log<sub>2</sub>(1 − <i>a</i>/<i>n</i>) bits: the information gain of a question when each passage is a class of its own. A word that all of them hold, or none, tells nothing, and is no question.</p>
+  <p>fastwsp gives each worth enclosed between two doubles, and compares two of them exactly, in whole numbers, so no rounding puts the second best first. Where several words split the possible as evenly, it gives them all, as a tie, and the page asks the one that comes first in the text. Before any question on the text built in, the best word is <b>${esc(W.shown[r.pick])}</b>: ${a} of the ${r.N} sentences hold it, and asking is worth ${worth.toFixed(3)} bits.</p>
+  <p>The best question is the best on average, not every time. A word few passages hold tells little when the answer is no and much when it is yes, so with luck a game is won in fewer questions than fastwsp takes. The game's chart draws both: the bits still to find after each question as you asked it, and as fastwsp asks its best every time, here ${words(own)} questions, against a line that halves the possible at every question. A game is ${guess.MOST} questions at most.</p>
+</section>
+${playStack(codes)}
+<section class="sec play-sec" aria-labelledby="pl-own">
+  <h2 id="pl-own">A text of your own</h2>
+  <p>${PLAY_KEPT}</p>
+  <p>On a text of your own the address holds the game's number alone, never a word asked. Two passages that hold the same terms cannot be told apart by any word: where only such are left, the game ends and says so. A text may be up to ${most} characters. The play counts every passage of it; the page draws its first ${PLAY_SHOWN.sentences} sentences, or its first ${PLAY_SHOWN.words.toLocaleString("en-GB")} words where those come sooner, and lists its ${PLAY_SHOWN.terms} commonest terms, with the rest a search away.</p>
+</section>`;
+  const title = "Ask to guess";
+  const description = `One passage of a text is hidden: find it by asking whether it holds a word. In your browser, fastwsp ${V} says what each question is worth, in bits, and picks the best exactly, by information gain. Load a text of your own; it stays in your browser.`;
+  write(path, page({ path, title: `Ask to guess: find a hidden passage by yes or no questions | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/guess-page.js"] }));
+}
+
 // ---------------------------------------------------------------- the licences of what this site serves
 // read from the packages it is built from, at the versions it is built with, and word for word
 function licensesPage() {
@@ -1190,6 +1278,7 @@ wspdsPage();
 scaffoldPage();
 playPage();
 findPage();
+guessPage();
 // fastwsp's design, read at the pinned tag (tools/lld.mjs) and taken apart into pages (tools/lld-pages.mjs)
 const LLD = lldPages({ root, L, V, page, write, stackMap, plan: LP });
 licensesPage();
@@ -1203,7 +1292,7 @@ writeFileSync(join(root, "src/lab/registry.json"), JSON.stringify({ version: V, 
 writeFileSync(join(root, "src/lab/version.js"), `// written by tools/pages.mjs: the release of fastwsp this site pins\nexport const VERSION = ${JSON.stringify(V)};\n`);
 
 // for search engines and agents: every page in a sitemap, and the whole site in a few lines (llms.txt)
-const all = ["/", "/algorithms/", STACK_ALL, ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", PLAY, PLAY_FIND, ...LLD.paths, "/lab/", "/licenses/"];
+const all = ["/", "/algorithms/", STACK_ALL, ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", PLAY, PLAY_FIND, PLAY_GUESS, ...LLD.paths, "/lab/", "/licenses/"];
 mkdirSync(join(root, "public"), { recursive: true });
 writeFileSync(join(root, "public/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map((p) => `  <url><loc>${SITE.url}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(root, "public/llms.txt"), `# ${SITE.name}: ${SITE.long}
@@ -1221,6 +1310,7 @@ Every algorithm has a page: what it does (from the library's own documentation),
 - [${SC_TITLE}](${SITE.url}/notebook/scaffold/): fastwsp's second notebook, as stored at ${V}: ${SC.laws.length} laws of how its algorithms rest on one another, each naming the test that holds it in the library's gate; shown with its stored output, and run again in the reader's browser at a button, through fastwsp's WebAssembly build, each cell checked character for character against what Python printed
 - [Play in word space](${SITE.url}${PLAY}): a playground for words, run in the reader's browser in a Web Worker: a text (four passages built in, or a text, Markdown or HTML file of the reader's own, kept in the browser's private file system) is split and stemmed by rules served as plain files, its terms joined where they stand near each other, and from a word the reader picks, personalised PageRank's top k is proved in order or given as tie groups, the walk's first steps drawn as they spread; counted again on the page in plain numbers
 - [Find and score](${SITE.url}${PLAY_FIND}): the playground's second play, run in the reader's browser in a Web Worker: a question ranks the passages of a text (a sentence each, a few, or a paragraph) by BM25 in whole numbers at 2^32, each score at most three units a question term under the real one, so a lead of more is a proved order; the reader marks the passages that answer the question (the text built in comes with four questions and this site's own judgments), and the ranking is scored against the marks by precision at k, average precision, cumulated gain and nDCG, each drawn after every rank; counted again on the page in plain numbers; the page ships with its first ranking already counted
+- [Ask to guess](${SITE.url}${PLAY_GUESS}): the playground's third play, run in the reader's browser in a Web Worker: one passage of a text is hidden by a draw from a named stream seeded by the game's number, and found by questions of one kind, does it hold this word; the passages that hold a word and the passages still possible are sets of bits, counted on as they stand, and each question's worth is its information gain in bits, enclosed between two doubles, the best chosen exactly and a tie given whole; the game is drawn against fastwsp's own, its best question every time; counted again on the page in plain numbers; the page ships with its first game already counted
 - [LLD: the design of fastwsp](${SITE.url}/lld/): the library's low-level design, its design authority, read at ${V} and taken apart into pages to read through: its laws, its names, how each algorithm is scored and how the ${caps.length} rest on one another, and the design of the hard parts, a page for each (${SITE.url}/lld/6-1/ to ${SITE.url}/lld/6-${LLD.paths.filter((p) => /^\/lld\/6-/.test(p)).length}/); every heading keeps the anchor it has on GitHub, every section it cites and every algorithm it names is linked
 - [The lab](${SITE.url}/lab/): a full-screen world with a place for each of several algorithms
 - [Licences](${SITE.url}/licenses/): this site's own licence and how to credit it, and the licences and notices of what it serves

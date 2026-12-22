@@ -1274,7 +1274,7 @@ test("the playground is a page of its own: its frame, the text built in, its pla
   for (const u of headed) assert.match(html[u], /<nav class="site-nav" aria-label="Site">[\s\S]*?<a href="\/play\/"(?: aria-current="page")?>Play<\/a>[\s\S]*?<\/nav>/, `${u}: its header does not lead to the playground`);
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "the playground's own header does not mark it");
   // the plays, from one to the next: this one marked, the others linked, each a page that is served
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <strong aria-current="page">What lights up</strong> <a href="/play/find/">Find and score</a></nav>'), "the playground does not lead from its first play to its second");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <strong aria-current="page">What lights up</strong> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a></nav>'), "the playground does not lead from its first play to the others");
   assert.ok(read("dist/sitemap.xml").includes(`<loc>${SITE.url}/play/</loc>`), "the sitemap leaves the playground out");
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}/play/)`), "llms.txt leaves the playground out");
   // the text built in, as the Worker is handed it: a paragraph a passage, word for word
@@ -1408,7 +1408,7 @@ test("Find and score is a page of its own in the playground's frame: its dials, 
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Find and score out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Find and score's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Find and score</span></li></ol></nav>'), "Find and score's breadcrumb is not FastWSP, Play, Find and score");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <strong aria-current="page">Find and score</strong></nav>'), "Find and score does not lead back to the first play");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <strong aria-current="page">Find and score</strong> <a href="/play/guess/">Ask to guess</a></nav>'), "Find and score does not lead to the other plays");
   assert.match(h, /<h1>Find and score<\/h1>/);
   // the dials offer what the play takes, set at its defaults
   const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2], says: decode(m[3]) }));
@@ -1563,6 +1563,223 @@ test("Find and score, on the text built in: passages never cross a paragraph, ev
   const long = await findOn(`${Array.from({ length: 400 }, (_, i) => `river${i % 7} mill`).join(" ")}.\n\nA mill by a river.`, { question: "mill river" });
   const row = view.rankedHtml(long.W, long.r).split("\n")[Array.from(long.r.order).indexOf(0)];
   assert.ok(row.endsWith("…</p>" + row.slice(row.indexOf('<span class="pr-score">'))) && decode(row.match(/<p class="pr-text">([\s\S]*?)<\/p>/)[1].replace(/<\/?mark[^>]*>/g, "")).split(/\s+/).length <= view.WORDS_SHOWN + 1, "a passage of 800 words is written out whole in the ranking");
+});
+
+// /play/guess/, the third play, in the same frame: reached from the other plays and from the sitemap and llms.txt; its
+// dial, its buttons and its steps as its modules have them; and the game it opens with, written into the page when
+// the site was built, held against the play run here. Which passage the game hides is not in the page.
+const GUESS_STEPS = ["LEX-SPLIT", "LEX-PORTER", "SEED-STREAMS", "BITS-SET", "STAT-INFORMATION-GAIN"];
+const GUESS_HOLDS = { draw: true, counts: true, gains: true, choice: true, line: true };
+async function guessOn(text, opts = {}) {
+  const fw = await import("@fastwsp/fastwsp");
+  const { read: readWords, RULES } = await import("../src/play/words.js");
+  const guess = await import("../src/play/guess.js");
+  const rules = Object.fromEntries(Object.entries(RULES).map(([k, url]) => [k, read(`public${url}`)]));
+  const W = readWords(fw, rules, text, undefined, guess.asks(opts));
+  return { fw, guess, W, r: guess.run(fw, W, guess.settle(W, { ...guess.DEFAULTS, ...opts })) };
+}
+test("Ask to guess is a page of its own in the playground's frame: its dial, its buttons, its steps, and the game it opens with, as a fresh count gives it, the hidden passage untold", async () => {
+  const path = "/play/guess/", h = html[path];
+  assert.ok(h, `no ${path}`);
+  const { PIECES } = await import("../src/notebook/tiling.js");
+  const view = await import("../src/play/guess-view.js");
+  const { MOST: TEXT_MOST } = await import("../src/play/store.js");
+  const { SHOWN } = await import("../src/play/words.js");
+  const { guess, W, r } = await guessOn(PIECES.join("\n\n"));
+  const { SIZES, DEFAULTS, MOST, ended } = guess;
+  // reached: from the other plays, the sitemap and llms.txt; under Play in the header, and in its breadcrumb
+  assert.ok(read("dist/sitemap.xml").includes(`<loc>${SITE.url}${path}</loc>`), "the sitemap leaves Ask to guess out");
+  assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Ask to guess out");
+  assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Ask to guess's header does not mark the playground");
+  assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Ask to guess</span></li></ol></nav>'), "Ask to guess's breadcrumb is not FastWSP, Play, Ask to guess");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <strong aria-current="page">Ask to guess</strong></nav>'), "Ask to guess does not lead back to the other plays");
+  assert.match(h, /<h1>Ask to guess<\/h1>/);
+  // the dial offers what the play takes, set at its default; the buttons and the views are those its script looks for
+  const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
+  assert.deepEqual(options("pg-size"), SIZES.map((x) => ({ value: String(x), on: x === DEFAULTS.size })), "the passage's dial is not the play's sizes");
+  for (const [id, says, more] of [["pg-best", "Ask the best question", ""], ["pg-out", "Play it out", ' aria-pressed="false"'], ["pg-restart", "Start again", " disabled"], ["pg-hide", "Hide another", ""]])
+    assert.ok(h.includes(`<button type="button" class="pg-btn" id="${id}"${more}>${says}</button>`), `the page has no ${says} button as its script takes it`);
+  assert.deepEqual([...h.matchAll(/<button type="button" role="radio" data-view="([a-z]+)" aria-checked="(true|false)">([^<]+)<\/button>/g)].map((m) => m.slice(1)), [["text", "true", "the text"], ["worth", "false", "the questions"], ["game", "false", "the game"]], "the views are not the text, the questions and the game");
+  const script = read("src/play/guess-page.js");
+  for (const [, id] of script.slice(script.indexOf("const ui = {"), script.indexOf("};", script.indexOf("const ui = {"))).matchAll(/\$\("(pg-[a-z-]+)"\)/g)) assert.ok(h.includes(` id="${id}"`), `the page's script looks for #${id}, which the page does not have`);
+  // the game the page opens with is the play run here, written by what the page writes it with: number 1, nothing asked
+  const c = guess.check(W, r);
+  assert.deepEqual(c, GUESS_HOLDS, "the game the page opens with does not hold against a second count");
+  assert.deepEqual([r.seed, r.size, r.rounds.length, ended(r)], [DEFAULTS.seed, DEFAULTS.size, 0, ""], "the page's first game is not the default one, with nothing asked");
+  const part = (re, what) => { const m = h.match(re); assert.ok(m, `the page has no ${what}`); return m[1].trim(); };
+  assert.equal(part(/<span class="pg-terms" id="pg-asked">([\s\S]*?)<\/span><\/p>/, "questions asked"), view.askedHtml(W, r), "the questions asked in the page are not the play's");
+  const [passages, drawn, tiles] = view.textHtml(W, r);
+  assert.equal(part(/<div id="pg-passages">([\s\S]*?)<\/div>/, "text"), passages, "the text in the page, a passage a span, is not the play's");
+  assert.deepEqual([drawn, tiles], ["", r.N], "the text built in is not drawn whole");
+  assert.ok(h.includes(`<ol class="gb" id="pg-board" role="img" data-n="${view.boardSize(tiles)}" aria-label="${esc(view.boardSays(r, tiles))}">${view.boardHtml(tiles)}</ol>`), "the board in the page is not a tile for each passage");
+  assert.equal(part(/<tbody id="pg-rows">([\s\S]*?)<\/tbody>/, "game table"), view.gameRowsHtml(W, r), "the game's table in the page is not the play's");
+  assert.ok(h.includes(`<div class="pg-answer" id="pg-answer" aria-live="polite">${view.answerHtml(W, r, { ok: true, ...c })}\n<p class="pg-proof pg-built">Counted when this page was built.`), "the answer in the page is not the play's, or does not say when it was counted");
+  assert.ok(h.includes(`<span class="pg-marked" id="pg-left">${esc(view.leftSays(r))}</span>`) && h.includes(`<span class="pg-marked" id="pg-game">game ${r.seed}</span>`), "the page does not say how many passages are possible, or which game it is");
+  // the text itself, word for word and in order: a paragraph a <p>, a sentence a numbered passage, every term a word to press
+  const paras = []; let s0 = 0; for (const n of W.paragraphs) { paras.push(W.sentences.slice(s0, s0 + n).join(" ")); s0 += n; }
+  assert.deepEqual([...passages.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => decode(m[1].replace(/<sup class="gn">\d+<\/sup>/g, "").replace(/<[^>]+>/g, ""))), paras, "the text's paragraphs in the page are not its sentences");
+  assert.deepEqual([...passages.matchAll(/<span class="gp" data-p="(\d+)"><sup class="gn">(\d+)<\/sup>/g)].map((m) => [+m[1], +m[2]]), Array.from({ length: r.N }, (_, p) => [p, p + 1]), "the passages are not numbered in the text's order");
+  const pressed = [...passages.matchAll(/<span class="pw" data-t="(\d+)">([^<]*)<\/span>/g)].map((m) => +m[1]);
+  assert.deepEqual(pressed, Array.from(W.term).filter((t, w) => t >= 0 && W.at[w] >= 0), "the words to press in the text are not its terms, in order");
+  // which passage is hidden is not written: no passage is marked as it, and nothing names its number
+  const frame = h.slice(h.indexOf('<div class="pg"'), h.indexOf('<section class="sec play-sec"'));
+  assert.doesNotMatch(frame, /class="gp[^"]* it"|class="[^"]*\bout\b|pg-it|hidden (?:one|passage) is number/, "the page tells which passage its first game hides, or rules one out, before a question is asked");
+  // what the prose says of this game is this game
+  const a = r.yes[r.pick], own = r.line.length;
+  assert.ok(Math.abs(r.bits[0].lo - Math.log2(r.N)) < 1e-9 && h.includes(`Telling ${r.N} passages apart takes log<sub>2</sub> ${r.N} bits, ${r.bits[0].lo.toFixed(2)} here`), "the bits the page says the text takes are not the count's");
+  assert.ok(h.includes(`the best word is <b>${esc(W.shown[r.pick])}</b>: ${a} of the ${r.N} sentences hold it, and asking is worth ${r.splits.lo[r.splits.a.indexOf(a)].toFixed(3)} bits.`), "the best first question the page names is not the count's");
+  assert.deepEqual([own, r.line[own - 1].left], [5, 1], "fastwsp's own first game is no longer what the page's words say");
+  assert.ok(h.includes("as fastwsp asks its best every time, here five questions, against") && h.includes(`A game is ${MOST} questions at most.`), "the page does not say how long fastwsp's own game is, or how long a game may be");
+  assert.ok(h.includes(`up to ${TEXT_MOST.toLocaleString("en-GB")} characters`) && h.includes(`draws its first ${SHOWN.sentences} sentences`) && h.includes(`lists its ${SHOWN.terms} commonest terms`), "the page does not say how much of a long text it takes and shows");
+  // no inline style, which the site's policy would not apply
+  assert.doesNotMatch(frame, /\sstyle="/, "the frame carries an inline style");
+  playHolds(h, path, GUESS_STEPS, "Ask to guess");
+});
+
+test("Ask to guess, on the text built in: the draw is the library's and its rule's, every game counted again without the library, a game asked in parts is the game asked whole, its edges, and a wrong result caught", async () => {
+  const { PIECES } = await import("../src/notebook/tiling.js");
+  const view = await import("../src/play/guess-view.js");
+  const { passages } = await import("../src/play/find.js");
+  const text = PIECES.join("\n\n");
+  const { fw, guess, W, r } = await guessOn(text);
+  const { SIZES, DEFAULTS, MOST, SEEDS, STREAM, holders, hiddenOf, plainDraw, settle, left, ended, outAt, run, again, check } = guess;
+  const { Seed } = fw.ground.seed, { splitGain, informationGain } = fw.measure.stat;
+  const T = W.terms.length;
+  // the draw: the library's, and the same by the rule it states, in plain whole numbers
+  for (const seed of [0, 1, 2, 7, 999_999, 2 ** 31, 2 ** 40 + 5]) {
+    const s = new Seed(seed);
+    for (let k = 0; k < 6; k++) assert.equal(BigInt.asUintN(64, s.draw(STREAM, k)), plainDraw(seed, STREAM, k), `seed ${seed}, draw ${k}: the plain draw is not the library's`);
+    assert.notEqual(BigInt.asUintN(64, s.draw("another stream", 0)), plainDraw(seed, STREAM, 0), "another stream draws the same");
+    s.free();
+  }
+  // a draw past the largest multiple of N is passed over, so no passage is likelier than another
+  const lim = ((1n << 64n) / 34n) * 34n, fed = [lim, lim + 5n, 34n * 1000n + 7n];
+  assert.deepEqual(hiddenOf((k) => fed[k], 34), { hidden: 7, draws: 3 }, "a draw past the largest multiple of N is not passed over");
+  assert.deepEqual(hiddenOf(() => -(1n << 63n) + 3n, 34), hiddenOf(() => (1n << 63n) + 3n, 34), "a draw given as a signed number is not read as its 64 bits");
+  const hid = new Set(); for (let seed = 0; seed < 400; seed++) hid.add(hiddenOf((k) => plainDraw(seed, STREAM, k), 34).hidden);
+  assert.equal(hid.size, 34, "400 games do not hide every one of 34 passages");
+  // each term's passages, as the text has them
+  for (const size of SIZES) {
+    const first = passages(W, size), H = holders(W, first), N = first.length - 1;
+    for (let t = 0; t < T; t++) {
+      const mine = []; for (let p = 0; p < N; p++) if (Array.from(W.term.subarray(W.first[first[p]], W.first[first[p + 1]])).includes(t)) mine.push(p);
+      assert.deepEqual(Array.from(H.into.subarray(H.at[t], H.at[t + 1])), mine, `size ${size}: the passages that hold ${W.shown[t]}`);
+    }
+  }
+  // a game's options as a text has them: its number, each question a term of the text once, twenty at most
+  assert.deepEqual(settle(W, { size: 7, seed: -1, asked: [3, 3, T, -1, 2.5, "4", 5] }), { size: DEFAULTS.size, seed: DEFAULTS.seed, asked: [3, 5] });
+  assert.deepEqual(settle(W, { size: 0, seed: SEEDS - 1, asked: Array.from({ length: 30 }, (_, i) => i) }), { size: 0, seed: SEEDS - 1, asked: Array.from({ length: MOST }, (_, i) => i) });
+  assert.equal(settle(W, { seed: SEEDS }).seed, DEFAULTS.seed, "a game's number past the last is taken");
+  // game 1, nothing asked: what the first state must be, by hand
+  assert.deepEqual([r.N, left(r), ended(r), r.rounds.length, r.bits.length], [34, 34, "", 0, 1]);
+  assert.deepEqual(Array.from(r.alive), Array.from({ length: 34 }, (_, p) => p));
+  const near = (a, n) => Math.min(a, n - a), most = Math.max(...Array.from(r.yes, (a) => near(a, 34)));
+  assert.deepEqual([...r.best].sort((x, y) => x - y), [...new Set(Array.from(r.yes).filter((a) => near(a, 34) === most))].sort((x, y) => x - y), "the best splits are not those nearest half");
+  assert.equal(r.pick, Array.from(r.yes).findIndex((a) => near(a, 34) === most), "the question asked is not the first of the best in the text");
+  // a question's worth is the information gain of its answer, each passage a class of its own: the library's own
+  // gain of that table is the split's, exactly
+  for (const t of [r.pick, 0, 5]) {
+    const holds = new Set(r.into.subarray(r.at[t], r.at[t + 1])), table = [Array.from({ length: 34 }, (_, p) => +holds.has(p)), Array.from({ length: 34 }, (_, p) => +!holds.has(p))];
+    const whole = informationGain(table), split = splitGain([holds.size, 34 - holds.size]);
+    assert.deepEqual([whole.order(split), whole.equals(split)], [0, true], `${W.shown[t]}: the gain of its table is not its split's`);
+    const i = r.splits.a.indexOf(r.yes[t]), iv = split.gain;
+    assert.deepEqual([r.splits.lo[i], r.splits.hi[i]], [iv.lo, iv.hi], `${W.shown[t]}: the worth the play gives is not the library's`);
+    iv.free(); whole.free(); split.free();
+  }
+  // every game, over each way to cut the text: counted again in plain numbers, fastwsp's own game ending as it should,
+  // and the game played by its own questions the same game
+  const lengths = new Set();
+  for (const size of SIZES) for (let seed = 0; seed < 40; seed++) {
+    const g = run(fw, W, settle(W, { size, seed })), what = `size ${size}, game ${seed}`;
+    assert.deepEqual(check(W, g), GUESS_HOLDS, `${what} does not hold against a second count`);
+    const last = g.line.length ? g.line[g.line.length - 1].left : g.N;
+    assert.ok(last === 1 || g.line.length === MOST || run(fw, W, settle(W, { size, seed, asked: g.line.map((x) => x.t) })).pick < 0, `${what}: fastwsp's own game stops before it must`);
+    assert.ok(g.line.every((x, i) => x.tied && x.left < x.n && (i === 0 ? x.n === g.N : x.n === g.line[i - 1].left)), `${what}: a question of fastwsp's own is not a best one, or rules nothing out`);
+    const played = run(fw, W, settle(W, { size, seed, asked: g.line.map((x) => x.t) }));
+    assert.deepEqual([played.rounds, played.line, played.bits], [g.line, g.line, g.lineBits], `${what}: played by fastwsp's own questions it is another game`);
+    assert.deepEqual(check(W, played), GUESS_HOLDS, `${what}, played out, does not hold against a second count`);
+    if (size === 1) lengths.add(g.line.length);
+    // when each passage fell: the first question whose answer it does not share with the hidden one
+    const out = outAt(played);
+    for (let p = 0; p < g.N; p++) {
+      const q = played.rounds.findIndex((x) => Array.from(g.into.subarray(g.at[x.t], g.at[x.t + 1])).includes(p) !== Array.from(g.into.subarray(g.at[x.t], g.at[x.t + 1])).includes(g.hidden));
+      assert.equal(out[p], q + 1, `${what}: passage ${p} fell at another question`);
+    }
+    assert.deepEqual(Array.from(out).flatMap((q, p) => (q ? [] : [p])), Array.from(played.alive), `${what}: the passages never ruled out are not the possible ones`);
+  }
+  assert.ok(lengths.size > 3, "forty games on sentences are all much the same length");
+  // a game asked a question at a time, each on the game as it stood, is the game asked whole; so is one asked by words
+  const asked = [W.shown.indexOf("tides"), W.shown.indexOf("loaf"), r.pick, W.shown.indexOf("water"), 0];
+  assert.ok(asked.every((t) => t >= 0), "the words this test asks are not terms of the text");
+  const whole = run(fw, W, settle(W, { asked }));
+  let stood = r;
+  for (const t of asked) stood = { ...stood, ...again(fw, { ...stood, ask: [t] }, {}) };
+  const twos = { ...r, ...again(fw, { ...r, ask: asked.slice(0, 2) }, {}) }, rest = { ...twos, ...again(fw, { ...twos, ask: [asked[1], ...asked.slice(2), asked[0], T + 3] }, {}) };
+  for (const key of ["asked", "rounds", "bits", "alive", "yes", "splits", "best", "multiplied", "pick"]) {
+    assert.deepEqual(stood[key], whole[key], `asked a question at a time, the game's ${key} is another`);
+    assert.deepEqual(rest[key], whole[key], `asked in two parts, a question twice and one that is no term among them, the game's ${key} is another`);
+  }
+  assert.deepEqual(check(W, stood), GUESS_HOLDS, "a game asked in parts does not hold against a second count");
+  const byWords = await guessOn(text, { ask: `Tides, the LOAF ${W.shown[r.pick]} zzz water loaf` });
+  assert.deepEqual(byWords.r.asked, asked.slice(0, 4), "a game asked by a link's words is not the game asked by its terms");
+  // fastwsp's own game forks from the game asked at the first question that is not its own, and stands whatever is asked after
+  assert.deepEqual([whole.line, whole.lineBits], [r.line, r.lineBits], "fastwsp's own game changes with the questions asked");
+  // a question that tells nothing is still a question: its worth is 0 and nothing falls
+  const none = run(fw, W, settle(W, { asked: [asked[0], asked[0] === 0 ? 1 : asked[0]] }));
+  assert.equal(none.rounds.length, 1, "a term asked twice is two questions");
+  // the edges: one passage; passages no word tells apart; the questions used up
+  const one = await guessOn("The cat sat on the mat and looked at the moon.");
+  assert.deepEqual([one.r.N, ended(one.r), one.r.pick, one.r.line.length, one.r.bits[0].lo, check(one.W, one.r)], [1, "found", -1, 0, 0, GUESS_HOLDS]);
+  assert.match(view.answerHtml(one.W, one.r, undefined), /The text is one passage here, so there is nothing to guess\./);
+  assert.equal(view.leftSays(one.r), "one passage, nothing to guess");
+  const pairs = await guessOn("The cat sat. The cat sat. The dog ran. The dog ran.", { ask: "cat dog" });
+  assert.deepEqual([pairs.r.N, left(pairs.r), ended(pairs.r), pairs.r.pick, pairs.r.line.length, check(pairs.W, pairs.r)], [4, 2, "stuck", -1, 1, GUESS_HOLDS]);
+  assert.match(view.answerHtml(pairs.W, pairs.r, undefined), /<b>2<\/b> passages are left that no word tells apart: they hold the same terms\. The hidden one is number <b>\d<\/b>\.<\/p>\n<blockquote class="pg-it">/);
+  assert.match(view.leftSays(pairs.r), /^2 possible · 1\.00 bits to find · no word tells them apart$/);
+  const lone = Array.from({ length: 40 }, (_, i) => `Word${"abcdefghijklmnopqrstuvwxyz"[i % 26]}${"ab"[Math.floor(i / 26)]}zz stands alone.`).join(" ");
+  const forty = await guessOn(lone, { seed: 5 }), spent = run(fw, forty.W, settle(forty.W, { seed: 5, asked: forty.r.line.map((x) => x.t) }));
+  assert.deepEqual([forty.r.N, forty.r.line.length, ended(spent), left(spent) > 1, check(forty.W, spent)], [40, MOST, "spent", true, GUESS_HOLDS], "forty passages with a word each are not twenty questions that leave some possible");
+  assert.match(view.answerHtml(forty.W, spent, undefined), /All 20 questions are asked, and <b>\d+<\/b> of 40 passages are still possible\./);
+  // the hidden passage is told only once the game is over
+  for (const g of [r, whole]) assert.doesNotMatch(view.answerHtml(W, g, undefined), /pg-it|is number/, "the answer tells the hidden passage while the game goes on");
+  const over = run(fw, W, settle(W, { asked: r.line.map((x) => x.t) }));
+  assert.equal(ended(over), "found");
+  // a game found takes no more questions, whatever a link goes on to ask
+  const more = [...W.terms.keys()].filter((t) => !over.asked.includes(t)).slice(0, 3), past = run(fw, W, settle(W, { asked: [...over.asked, ...more] }));
+  assert.deepEqual([past.asked, ended(past), check(W, past)], [over.asked, "found", GUESS_HOLDS], "a question is asked of a game already found");
+  assert.ok(view.answerHtml(W, over, undefined).includes(`<p class="pg-said">Found in <b>${over.rounds.length} questions</b>: the hidden passage is number <b>${over.hidden + 1}</b> of 34.</p>\n<blockquote class="pg-it"><b>${over.hidden + 1}</b> ${esc(W.sentences[over.hidden])}</blockquote>`), "a game found does not name and quote the hidden passage");
+  // a wrong result is caught, each kind by its own count
+  const bad = (change, verdict, what) => { const g = structuredClone(whole); change(g); assert.equal(check(W, g)[verdict], false, `${what} is not caught`); };
+  bad((g) => { g.hidden = (g.hidden + 1) % g.N; }, "draw", "another passage hidden than the game's number draws");
+  bad((g) => { g.draws++; }, "draw", "a draw too many");
+  bad((g) => { g.yes[g.pick]++; }, "counts", "a wrong count of the possible that hold a term");
+  bad((g) => { g.alive = g.alive.slice(1); }, "counts", "a possible passage left out");
+  bad((g) => { g.rounds[1].left--; }, "counts", "a wrong count of the passages a question left");
+  bad((g) => { g.rounds[0].answer ^= 1; }, "counts", "a wrong answer");
+  bad((g) => { g.into[g.at[3]] = (g.into[g.at[3]] + 1) % g.N; }, "counts", "a term's passage moved");
+  bad((g) => { g.splits.lo[0] += 0.001; g.splits.hi[0] += 0.001; }, "gains", "a worth a thousandth off");
+  bad((g) => { g.rounds[2].lo -= 0.01; g.rounds[2].hi -= 0.01; }, "gains", "a question's worth a hundredth off");
+  bad((g) => { g.bits[1] = { lo: g.bits[1].lo + 0.01, hi: g.bits[1].hi + 0.01 }; }, "gains", "the bits left a hundredth off");
+  bad((g) => { g.pick = (g.pick + 1) % T; }, "choice", "another question picked than the first of the best");
+  bad((g) => { g.best = [g.splits.a[0]]; }, "choice", "a split given as best that is not");
+  bad((g) => { g.rounds[0].tied = !g.rounds[0].tied; }, "choice", "a question wrongly said to be as good as the best");
+  bad((g) => { g.line.pop(); g.lineBits.pop(); }, "line", "fastwsp's own game cut short");
+  bad((g) => { const [x, y] = g.line; g.line[0] = { ...y, n: x.n }; }, "line", "fastwsp's own game asking another question than its best");
+  // what is written is escaped: a text's own marks are words, never markup
+  const evil = await guessOn('The <img src=x onerror=alert(1)> tide & the "moon" rise. A <b>bold</b> moon sets.\n\nThe <i>tide</i> turns twice.', { ask: "tide moon" });
+  for (const out of [view.textHtml(evil.W, evil.r)[0], view.askedHtml(evil.W, evil.r), view.gameRowsHtml(evil.W, evil.r), view.answerHtml(evil.W, evil.r, { ok: false, why: "<i>x</i>" }), view.boardHtml(3)]) {
+    assert.doesNotMatch(out, /<img|<b>bold|<i>|onerror=alert\(1\)>/, "a text's markup is written into the page as markup");
+    for (const [tag] of out.matchAll(/<\/?([a-z]+)[^>]*>/g)) assert.match(tag, /^<\/?(?:li|span|p|b|small|sup|tr|td|blockquote)\b/, `the play writes a ${tag}`);
+  }
+  const kept = view.textHtml(evil.W, evil.r)[0];
+  assert.ok(kept.includes("The &lt;<span") && kept.includes("(1)&gt; <span") && kept.includes("&amp; the &quot;<span"), "a text's own marks are not written as its words");
+  assert.deepEqual([...kept.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => decode(m[1].replace(/<sup class="gn">\d+<\/sup>/g, "").replace(/<[^>]+>/g, ""))), ['The <img src=x onerror=alert(1)> tide & the "moon" rise. A <b>bold</b> moon sets.', "The <i>tide</i> turns twice."], "a text's own marks are not kept as its words");
+  // a long text is drawn as far as the page draws one, with a tile for each passage drawn
+  const long = await guessOn(Array.from({ length: 900 }, (_, i) => `The river${i % 7} turns mill${i % 11} and wheel${i % 13} today.`).join(" "));
+  const [, said, count] = view.textHtml(long.W, long.r);
+  assert.deepEqual([long.r.N, count, view.boardSize(count), check(long.W, long.r)], [900, 400, "many", GUESS_HOLDS]);
+  assert.match(said, /^The first [\d,]+ of the text's [\d,]+ words are drawn; the play counts them all\.$/);
+  assert.match(view.boardSays(long.r, count), /900 still possible, 0 ruled out; the first 400 of 900 are drawn\.$/);
 });
 
 // a control character in a page is a parse error in HTML, and once was a TeX command eaten by an escape: \rfloor
