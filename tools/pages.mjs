@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tex } from "./tex.mjs";
-import { SITE, esc, slug, cap, md, plain, named, personId, workId, firstName, crumbs, crumbsLd, meta, highlight, words, said, stackMap } from "./site.mjs";
+import { SITE, esc, slug, cap, md, plain, named, personId, workId, firstName, crumbs, crumbsLd, meta, highlight, words, said, stackMap, creditLine } from "./site.mjs";
 import { playgrounds } from "./playgrounds.mjs";
 import { portraitOf } from "./portraits.mjs";
 import { FIGURE, figureOf } from "./figures.mjs";
@@ -869,8 +869,14 @@ function licensesPage() {
   const legal = (s) => `<pre class="legal" tabindex="0"><code>${esc(s)}</code></pre>`;
   const body = `<header class="page-head">
   <h1>Licences and notices</h1>
-  <p class="lede">What this site serves that others wrote, each under the licence it was published with and with its notice word for word, and this site's own licence.</p>
+  <p class="lede">This site's own licence, and what it serves that others wrote, each under the licence it was published with and with its notice word for word.</p>
 </header>
+<section class="sec" id="this-site" aria-labelledby="this-site-h">
+  <h2 id="this-site-h">This site</h2>
+  <p>fastwsp.com is © ${SITE.rights.year} ${SITE.rights.holder}. What it writes and draws, its pages on the algorithms and the people, its guide notes, its diagrams, charts, cards and runs, is licensed under the ${SITE.rights.licenceName} licence, <a href="${SITE.rights.licenceUrl}" rel="license noopener">${SITE.rights.licence}</a>. Share it and adapt it, for any purpose, commercial too, on one condition: credit ${SITE.rights.holder}, fastwsp.com and the FastWSP project, with the copyright and the licence, and say if you changed it.</p>
+  ${creditLine("credit-line")}
+  <p>Its code, <a href="${SITE.site}" rel="noopener">FastWSP/io</a>, is under the Apache License 2.0 (<a href="#apache-2-0">below</a>), with its own notice, as is fastwsp itself. What the site shows of fastwsp word for word, its design, its docs and examples, its notebooks and the scores it publishes as data, is the library's, under the library's licence. A portrait or figure credited to its author keeps the licence it is credited with. The works each algorithm rests on are credited on <a href="/people/">the people page</a> and in fastwsp's <a href="${SITE.repo}/blob/v${esc(V)}/ATTRIBUTIONS.md" rel="noopener">attributions</a>.</p>
+</section>
 <section class="sec" id="fastwsp" aria-labelledby="fastwsp-h">
   <h2 id="fastwsp-h">fastwsp ${esc(fw.version)}</h2>
   <p>The npm package <code>${esc(fw.name)}</code> ${esc(fw.version)}: the library's WebAssembly build and the JavaScript round it, served from this site to the pages that run the library. Under the Apache License 2.0 (<a href="#apache-2-0">below</a>). Its notice:</p>
@@ -890,16 +896,12 @@ function licensesPage() {
   <h2 id="fonts-h">Fonts</h2>
   <p>${fonts.map(([n]) => n).join(" and ")}, served from this site, under the SIL Open Font License 1.1: ${fonts.map(([n, f]) => `<a href="/fonts/${f}">${esc(n)}'s licence</a>`).join(" and ")}.</p>
 </section>
-<section class="sec" id="this-site" aria-labelledby="this-site-h">
-  <h2 id="this-site-h">This site</h2>
-  <p>Its source, <a href="${SITE.site}" rel="noopener">FastWSP/io</a>, is under the Apache License 2.0, with its own notice. The scores it publishes as data are the library's, under the library's licence. The works each algorithm rests on are credited on <a href="/people/">the people page</a> and in fastwsp's <a href="${SITE.repo}/blob/v${esc(V)}/ATTRIBUTIONS.md" rel="noopener">attributions</a>.</p>
-</section>
 <section class="sec" id="apache-2-0" aria-labelledby="apache-2-0-h">
   <h2 id="apache-2-0-h">The Apache License 2.0</h2>
   <p>As fastwsp ${esc(fw.version)} ships it.</p>
   ${legal(apache)}
 </section>`;
-  write(path, page({ path, title: `Licences and notices: fastwsp, Babylon.js, Vite and the fonts | ${SITE.name}`, description: `The licences and notices of what fastwsp.com serves: fastwsp ${fw.version} and Babylon.js ${by.version} under the Apache License 2.0, Vite's helpers under the MIT License, and the fonts under the SIL Open Font License.`, trail, section: "", body }));
+  write(path, page({ path, title: `Licences and notices: fastwsp, Babylon.js, Vite and the fonts | ${SITE.name}`, description: `fastwsp.com's own licence, its content ${SITE.rights.licence} and its code ${SITE.rights.code}, and the licences and notices of what it serves: fastwsp ${fw.version} and Babylon.js ${by.version} under the Apache License 2.0, Vite's helpers under the MIT License, and the fonts under the SIL Open Font License.`, trail, section: "", body }));
 }
 
 function notFound() {
@@ -935,7 +937,7 @@ mkdirSync(join(root, "public"), { recursive: true });
 writeFileSync(join(root, "public/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map((p) => `  <url><loc>${SITE.url}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(root, "public/llms.txt"), `# ${SITE.name}: ${SITE.long}
 
-> ${SITE.tagline} ${SITE.lede} The library is fastwsp ${V}: Rust (crates.io), Python (PyPI) and WebAssembly (npm), Apache-2.0, by ${SITE.author.name} (${SITE.author.url}).
+> ${SITE.tagline} ${SITE.lede} The library is fastwsp ${V}: Rust (crates.io), Python (PyPI) and WebAssembly (npm), Apache-2.0, by ${SITE.author.name} (${SITE.author.url}). This site's content is © ${SITE.rights.year} ${SITE.rights.holder}, free to use under ${SITE.rights.licence} (${SITE.rights.licenceUrl}) if you credit ${SITE.rights.holder}, fastwsp.com and the FastWSP project, for example "${SITE.rights.credit}"; its code, like fastwsp's, is under ${SITE.rights.code}.
 
 Every algorithm has a page: what it does (from the library's own documentation), which published method it computes, if any, and how fastwsp's relates to it, the people whose credit it rests on, its WSPDS (the Weight-Space Programming Determinism Score, 0 to 100, where 100 is deterministic; ${SITE.url}/wspds/), the same call in Rust, Python and JavaScript; on ${DOC_HERE.size} of them the library's own example from its documentation as well, in all three, its JavaScript to run again in the reader's browser with every assert checked; its place in the notebook, and a playground where it has one.
 
@@ -948,7 +950,7 @@ Every algorithm has a page: what it does (from the library's own documentation),
 - [${SC_TITLE}](${SITE.url}/notebook/scaffold/): fastwsp's second notebook, as stored at ${V}: ${SC.laws.length} laws of how its algorithms rest on one another, each naming the test that holds it in the library's gate; shown with its stored output, and run again in the reader's browser at a button, through fastwsp's WebAssembly build, each cell checked character for character against what Python printed
 - [LLD: the design of fastwsp](${SITE.url}/lld/): the library's low-level design, its design authority, read at ${V} and taken apart into pages to read through: its laws, its names, how each algorithm is scored and how the ${caps.length} rest on one another, and the design of the hard parts, a page for each (${SITE.url}/lld/6-1/ to ${SITE.url}/lld/6-${LLD.paths.filter((p) => /^\/lld\/6-/.test(p)).length}/); every heading keeps the anchor it has on GitHub, every section it cites and every algorithm it names is linked
 - [The lab](${SITE.url}/lab/): a full-screen world with a place for each of several algorithms
-- [Licences](${SITE.url}/licenses/): the licences and notices of what the site serves
+- [Licences](${SITE.url}/licenses/): this site's own licence and how to credit it, and the licences and notices of what it serves
 - [Source of the library](${SITE.repo})
 - [Source of this site](${SITE.site})
 

@@ -1883,6 +1883,220 @@
       "says": [
         "the answer must be a [`Recipe`], a program whose length does not grow with P, which the host reads as data and realizes."
       ]
+    },
+    "GRAPH-ROWS": {
+      "math": [
+        {
+          "tex": "P_{uv} = \\frac{w_{uv}}{\\operatorname{total}(u)},\\qquad \\operatorname{total}(u) = \\sum_v w_{uv}",
+          "is": "an edge's share, exactly: its whole weight over its row's total"
+        },
+        {
+          "tex": "\\sum_v P_{uv} = 1 \\;\\text{ or }\\; 0",
+          "is": "a row of no weight has no shares: what reaches it goes no further, so P is substochastic"
+        },
+        {
+          "tex": "w_{uv} = q_{uv} \\cdot \\operatorname{lcm}_{v} \\operatorname{den}(q_{uv})",
+          "is": "exact weights made whole: each row scaled by the least common multiple of its denominators, every share kept"
+        }
+      ],
+      "says": [
+        "The share of an edge is its weight over its row's total, so the rows read as a matrix `P` with `P[u][v] = w / total(u)`, exactly. A row of no weight has no shares: what reaches it goes no further, so `P` is substochastic.",
+        "each row is scaled by the least common multiple of its denominators."
+      ]
+    },
+    "GRAPH-PROPAGATE": {
+      "math": [
+        {
+          "tex": "x_0 = v,\\qquad x_{t+1} = d\\,x_t P + (1 - d)\\,v",
+          "is": "a fixed number of steps of the walk that restarts at v with probability 1 − d"
+        },
+        {
+          "tex": "X_{0,w} = \\bigl\\lfloor 2^{62}\\, v_w \\bigr\\rfloor",
+          "is": "the start, in whole units of 2⁻⁶²"
+        },
+        {
+          "tex": "R_w = \\bigl\\lfloor (1 - d)\\, X_{0,w} \\bigr\\rfloor",
+          "is": "the restart, the same each step"
+        },
+        {
+          "tex": "X_{t+1,w} = R_w + \\sum_{u \\to w} \\Bigl\\lfloor \\frac{\\lfloor d\\, X_{t,u} \\rfloor\\, w_{uw}}{T_u} \\Bigr\\rfloor",
+          "is": "each step in whole units: the split by d and every share floored, Tᵤ the row's total"
+        },
+        {
+          "tex": "2^{62}\\, x_{t,w} \\in \\bigl[\\, X_{t,w},\\; X_{t,w} + \\sigma \\,\\bigr]",
+          "is": "σ, one slack for all, counts what every floor removed, so each true value lies between the ends"
+        }
+      ],
+      "says": [
+        "**Propagation** is `x₀ = v`, `x_{t+1} = d·x_t·P + (1 − d)·v`, row vectors, for a fixed number of steps: the walk that restarts at `v` with probability `1 − d` at each step, stopped after `steps` steps.",
+        "Nothing is ever rounded up, and mass that a floor removes would only have added to the values, so each true value lies in `[lower, lower + slack]`, one slack for all."
+      ]
+    },
+    "RANK-PAGERANK": {
+      "math": [
+        {
+          "tex": "x = d\\,x P + (1 - d)\\,v",
+          "is": "the personalised PageRank of the restart v, a row vector, iterated from x₀ = v in doubles"
+        },
+        {
+          "tex": "\\delta = \\lVert x_{t+1} - x_t \\rVert_1,\\qquad \\lVert x_{t+1} - \\pi \\rVert_1 \\le \\frac{d\\,\\delta}{1 - d}",
+          "is": "each step's change bounds how far the iterate is from the PageRank: the bound says when to try a proof"
+        },
+        {
+          "tex": "r = (1 - d)\\,v + d\\,x P - x",
+          "is": "the residual of the iterate, in outward-rounded intervals for the exact shares and d"
+        },
+        {
+          "tex": "\\lvert \\pi_u - x_u \\rvert \\le \\rho = \\frac{\\lVert r \\rVert_1}{1 - d}",
+          "is": "the radius it proves around every estimate"
+        },
+        {
+          "tex": "x_u - x_w > 2\\rho \\;\\Rightarrow\\; \\pi_u > \\pi_w",
+          "is": "an order is proved where two estimates are more than twice the radius apart; the rest of the top k are given as groups"
+        }
+      ],
+      "says": [
+        "The personalised PageRank of `restart` over `rows`, `x = d·x·P + (1 − d)·v`, its top `k` proved in order or given as groups (RANK-PAGERANK).",
+        "Each step's change `δ` bounds the new iterate's distance from the PageRank by `d·δ / (1 − d)`"
+      ]
+    },
+    "BITS-SET": {
+      "math": [
+        {
+          "tex": "W_j = \\sum_{m \\in S,\\ \\lfloor m/64 \\rfloor = j} 2^{\\,m \\bmod 64}",
+          "is": "a set of members below n as words of 64 bits: member m is bit m mod 64 of word ⌊m/64⌋"
+        },
+        {
+          "tex": "0 \\le j < \\lceil n/64 \\rceil",
+          "is": "⌈n/64⌉ words, 8 bytes for every 64 members the set may hold"
+        },
+        {
+          "tex": "\\lvert S \\rvert = \\sum_j \\operatorname{popcount}(W_j)",
+          "is": "its size, exactly: the bits past n in the last word are always 0"
+        },
+        {
+          "tex": "\\lvert S \\cap T \\rvert = \\sum_j \\operatorname{popcount}(W_j \\cap V_j)",
+          "is": "the size of two sets' meeting, counted word by word without building it"
+        }
+      ],
+      "says": [
+        "A set of members below `n` is held as `⌈n/64⌉` words of 64 bits, member `m` as bit `m mod 64` of word `⌊m/64⌋`: 8 bytes for every 64 members it may hold, whatever it holds.",
+        "The bits past `n` in the last word are always 0, so a set's size is the sum of its words' population counts, exactly."
+      ]
+    },
+    "STAT-INFORMATION-GAIN": {
+      "math": [
+        {
+          "tex": "H = -\\sum_j p_j \\log_2 p_j,\\qquad p_j = \\frac{c_j}{N}",
+          "is": "Shannon's entropy of the classes' shares: cⱼ items of class j, N in all"
+        },
+        {
+          "tex": "\\operatorname{gain}(A) = I - E(A),\\qquad E(A) = \\sum_i \\frac{n_i}{N}\\, H_i",
+          "is": "Quinlan's gain: the entropy before, less its expectation once the value is known; nᵢ items have value i, Hᵢ the entropy of its row"
+        },
+        {
+          "tex": "N \\cdot \\operatorname{gain} = \\log_2 \\frac{N^N \\prod_{i,j} c_{ij}^{\\,c_{ij}}}{\\prod_j c_j^{\\,c_j} \\prod_i n_i^{\\,n_i}}",
+          "is": "held exactly as a sum of k · log₂ k terms, so two gains compare exactly; each 0⁰ is 1"
+        },
+        {
+          "tex": "\\operatorname{IV} = \\log_2 N - \\sum_i \\frac{n_i}{N} \\log_2 n_i",
+          "is": "the split information: the gain of a split with each item its own class"
+        }
+      ],
+      "says": [
+        "Shannon's (1948, §6) entropy, `H = −Σ p·log₂ p`, of the classes' shares, and of each value's row; Quinlan's (1986, §4) gain, `gain(A) = I − E(A)`, over any number of classes.",
+        "```text\nN · gain = log₂( N^N · Π c_ij^c_ij / (Π c_j^c_j · Π n_i^n_i) )\n```",
+        "`gain = log₂ N − Σ (n_i/N) · log₂ n_i`, the entropy of the split itself."
+      ]
+    },
+    "RANK-PRECISION-AT-K": {
+      "math": [
+        {
+          "tex": "P@k = \\frac{\\#\\{\\, i \\le k : G_i > 0 \\,\\}}{k}",
+          "is": "the relevant among the first k, over k, exactly: a document is relevant when its gain is above 0"
+        },
+        {
+          "tex": "G_i = 0 \\quad (i > n)",
+          "is": "a ranking of n documents shorter than k counts its missing places as not relevant"
+        }
+      ],
+      "says": [
+        "The precision of a ranking after its first `k` documents (RANK-PRECISION-AT-K): the relevant among them, over `k`, exactly.",
+        "A ranking shorter than `k` counts its missing places as not relevant, so precision at `k` divides by `k` for every ranking."
+      ]
+    },
+    "RANK-AVERAGE-PRECISION": {
+      "math": [
+        {
+          "tex": "\\operatorname{AP} = \\frac{1}{R} \\sum_{G_i > 0} \\frac{j_i}{i}",
+          "is": "the precision at each relevant document, jᵢ relevant among the first i, summed, over R"
+        },
+        {
+          "tex": "R = \\#\\{\\, i : G_i > 0 \\,\\}",
+          "is": "the relevant documents retrieved; or, when the recall base is given, every relevant document of the topic, one not retrieved counting precision 0"
+        },
+        {
+          "tex": "S = \\sum_{G_i > 0} \\Bigl\\lfloor 2^s\\, \\frac{j_i}{i} \\Bigr\\rfloor \\;\\le\\; 2^s \\sum_{G_i > 0} \\frac{j_i}{i} \\;\\le\\; S + c",
+          "is": "certified: each precision at 2ˢ, floored; c of them were not exact"
+        },
+        {
+          "tex": "s = 125 - \\operatorname{bits}(m)",
+          "is": "for m relevant documents, so the sum fits 126 bits"
+        }
+      ],
+      "says": [
+        "the precision after each relevant document, summed, over the relevant documents retrieved when `recall_base` is `None`, or over `recall_base`, every relevant document of the topic, when it is given, a relevant document not retrieved counting precision 0.",
+        "so the real sum at `2^s` lies in `[S, S + c]`; `s` is `125 − bits(m)` for `m` relevant documents, so the sum fits 126 bits."
+      ]
+    },
+    "RANK-DCG": {
+      "math": [
+        {
+          "tex": "\\operatorname{CG}[i] = \\sum_{j \\le i} G_j",
+          "is": "the cumulated gain at every rank, exactly"
+        },
+        {
+          "tex": "\\operatorname{DCG}[i] = \\operatorname{CG}[i]\\quad (i < b)",
+          "is": "before rank b, no discount"
+        },
+        {
+          "tex": "\\operatorname{DCG}[i] = \\operatorname{DCG}[i-1] + \\frac{G_i}{\\log_b i}",
+          "is": "from rank b on, discounted by a logarithm of base b, so no rank is raised by its discount"
+        },
+        {
+          "tex": "\\frac{G_i\\, r_b}{r_i + 2} \\;\\le\\; \\frac{G_i \\log_2 b}{\\log_2 i} \\;\\le\\; \\frac{G_i\\,(r_b + 2)}{r_i}",
+          "is": "each term not at a power of b, r the logarithms at 48 places; at i = bʲ a term is G/j exactly"
+        },
+        {
+          "tex": "\\operatorname{DCG}[i] \\in \\Bigl[\\, \\frac{L_i}{2^s},\\; \\frac{U_i}{2^s} \\,\\Bigr]",
+          "is": "the two ends summed as whole numbers at 2ˢ, each term's floored and ceiled; s starts at 62"
+        }
+      ],
+      "says": [
+        "`DCG[i] = CG[i]` for `i < b`, and `DCG[i − 1] + G[i] / log_b i` from `i = b` on, so no rank is raised by its discount.",
+        "A term at `i = b^j` is `G / j` exactly; any other is `G · log₂ b / log₂ i`, its two logarithms by [`log2_fixed`] at 48 places, so the term lies between `G · r_b / (r_i + 2)` and `G · (r_b + 2) / r_i`"
+      ]
+    },
+    "RANK-NDCG": {
+      "math": [
+        {
+          "tex": "\\operatorname{nCG}[i] = \\frac{\\operatorname{CG}[i]}{\\operatorname{CG}_I[i]}",
+          "is": "the cumulated gain over the ideal's, exactly, rank by rank"
+        },
+        {
+          "tex": "\\operatorname{nDCG}[i] = \\frac{\\operatorname{DCG}[i]}{\\operatorname{DCG}_I[i]} \\in \\Bigl[\\, \\frac{\\operatorname{lo}_i}{\\operatorname{hi}_{I,i}},\\; \\frac{\\operatorname{hi}_i}{\\operatorname{lo}_{I,i}} \\,\\Bigr]",
+          "is": "the quotient of two intervals that hold the DCGs, rounded outward, so it holds the real value"
+        },
+        {
+          "tex": "G_I = (g_1 \\ge g_2 \\ge \\dots \\ge g_R,\\ 0,\\ 0,\\ \\dots)",
+          "is": "the ideal: every relevant document of the topic with its gain, highest first, then zeros"
+        }
+      ],
+      "says": [
+        "`CG[i]` over the ideal's `CG_I[i]`, exactly, component by component (Järvelin & Kekäläinen 2002, §2.3, eq. 5).",
+        "The ideal is the recall base's gains, every relevant document of the topic with its gain, sorted highest first, then zeros.",
+        "the quotient of the two intervals rounded outward, so it holds the real value."
+      ]
     }
   }
 }

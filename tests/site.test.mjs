@@ -633,6 +633,33 @@ test("a credited work whose author is a body, not people, is named and anchored 
   for (const w of L.works.filter((w) => w.people.length)) assert.equal(workId(w), `${personId(w.people[0])}-${w.year}`);
 });
 
+// whose the site is (the owner's ruling, 2026-12-22): its content is Peter Styk's, free to use under CC BY 4.0 with credit
+// to Peter Styk, fastwsp.com and the FastWSP project; its code, like fastwsp's, under Apache-2.0. Every page says so in its
+// footer, the home page in a section of its own with the line to credit it by, /licenses/ first, and the repository and
+// llms.txt in the same words
+test("every page says whose the site is, and the home page and /licenses/ give the line to credit it by", () => {
+  const R = SITE.rights;
+  assert.equal(R.credit, `© ${R.year} ${R.holder} · fastwsp.com · the FastWSP project · ${R.licence}`);
+  assert.equal(R.licenceUrl, "https://creativecommons.org/licenses/by/4.0/");
+  const foot = `<p class="foot-small foot-rights">© ${R.year} ${R.holder}. What this site writes and draws is free to use under <a href="${R.licenceUrl}" rel="noopener">${R.licence}</a>, crediting ${R.holder}, fastwsp.com and the FastWSP project: <a href="/#credit">how</a>. The code is under ${R.code}.</p>`;
+  for (const u of pages.filter((u) => u !== "/lab/")) assert.ok(html[u].includes(foot), `${u}: the footer does not say whose the site is`);
+  // the lab is a world to the window's edges, with no footer: its link to the licences says it, and its data
+  assert.ok(html["/lab/"].includes(`href="/licenses/" title="© ${R.year} ${R.holder}: free to use under ${R.licence}, crediting ${R.holder}, fastwsp.com and the FastWSP project; the code under ${R.code}.`), "the lab does not say whose it is");
+  for (const u of ["/", "/lab/"]) { const d = ldOf(html[u]).find((x) => x.copyrightHolder); assert.deepEqual(d && [d.license, d.copyrightYear, d.copyrightHolder.name, d.creditText], [R.licenceUrl, R.year, R.holder, R.credit], `${u}: its data does not say whose it is`); }
+  const line = `<figure class="credit-line" id="credit-line"><figcaption>Credit it like this</figcaption><pre><code>${esc(R.credit)}</code></pre></figure>`;
+  const home = html["/"], sec = home.slice(home.indexOf('<section class="home-sec credit-sec" id="credit"'), home.indexOf("</section>", home.indexOf('id="credit"')));
+  assert.ok(sec.includes('<h2 id="credit-h">Free to use, with credit</h2>') && sec.includes(line), "the home page has no credit section, or not its line");
+  assert.ok(sec.includes("Name Peter Styk, fastwsp.com and the FastWSP project") && sec.includes(`<a href="${R.licenceUrl}" rel="license noopener">${R.licence}</a>`) && sec.includes("Apache License 2.0"));
+  const lic = html["/licenses/"];
+  assert.ok(lic.indexOf('id="this-site"') > 0 && lic.indexOf('id="this-site"') < lic.indexOf('id="fastwsp"'), "/licenses/ does not begin with this site's own licence");
+  assert.ok(lic.includes(line) && lic.includes(`under the ${R.licenceName} licence, <a href="${R.licenceUrl}" rel="license noopener">${R.licence}</a>`), "/licenses/ does not give the site's licence and its line");
+  const llms = read("public/llms.txt");
+  assert.ok(llms.includes(`free to use under ${R.licence} (${R.licenceUrl}) if you credit ${R.holder}, fastwsp.com and the FastWSP project, for example "${R.credit}"`), "llms.txt does not say how to credit the site");
+  for (const [file, needs] of [["LICENSE-CONTENT.md", [R.credit, R.licenceName, R.licenceUrl, "Apache License 2.0"]], ["NOTICE", ["Creative Commons Attribution 4.0 International", "LICENSE-CONTENT.md", "Apache License, Version 2.0"]], ["README.md", [R.credit, "LICENSE-CONTENT.md"]]])
+    for (const n of needs) assert.ok(read(file).includes(n), `${file} does not say ${n}`);
+  assert.match(read("LICENSE"), /Apache License\s+Version 2\.0, January 2004/);
+});
+
 // the tiling run scores its cuts against the sample's seams by Pk and WindowDiff, and the page counts every probe again:
 // its count, probe by probe, gives what fastwsp gives, from change to change, on every segmentation of short texts and
 // on random ones of long texts, at every probe; and the sample's seams are the gaps nearest where its passages begin

@@ -1,7 +1,9 @@
 fastwsp.com
 Copyright 2026 Peter Styk (https://styk.tv)
 
-Licensed under the Apache License, Version 2.0. See the LICENSE file.
+The site's code is licensed under the Apache License, Version 2.0. See the LICENSE file.
+The site's content, what it writes and draws, is licensed under the Creative Commons Attribution 4.0 International
+licence (CC BY 4.0): credit Peter Styk, fastwsp.com and the FastWSP project. See LICENSE-CONTENT.md.
 
 The site serves, from its own origin, the work of others under their own licences:
 - fastwsp, the npm package @fastwsp/fastwsp: Copyright 2026 Peter Styk, Apache License 2.0;

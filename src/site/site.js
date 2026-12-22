@@ -192,6 +192,8 @@ const copier = (bar, code) => {
   bar.append(b);
   return b;
 };
+// the line to credit the site by
+for (const f of $$(".credit-line")) copier($("figcaption", f), () => $("code", f));
 for (const ed of $$(".editor")) {
   const b = copier($(".ed-tabs", ed), () => $(".ed-panel.on .ed-code code", ed));
   const sync = () => { b.hidden = !$(".ed-panel.on .ed-code", ed); };

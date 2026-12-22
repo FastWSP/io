@@ -78,6 +78,9 @@ Run the first three after a version bump.
 
 ## Licence
 
-Apache License 2.0 (`LICENSE`, `NOTICE`). The site serves fastwsp and Babylon.js, both under the Apache License 2.0,
-two helpers of Vite under the MIT License, and the fonts Inter and Space Grotesk under the SIL Open Font License;
+The site's content is © 2026 Peter Styk under CC BY 4.0 (`LICENSE-CONTENT.md`): use it for any purpose, crediting Peter
+Styk, fastwsp.com and the FastWSP project, for example `© 2026 Peter Styk · fastwsp.com · the FastWSP project · CC BY 4.0`.
+Its code is under the Apache License 2.0 (`LICENSE`, `NOTICE`), as is fastwsp itself. The site serves fastwsp and
+Babylon.js, both under the Apache License 2.0, two helpers of Vite under the MIT License, and the fonts Inter and Space
+Grotesk under the SIL Open Font License;
 their licences and notices are at [fastwsp.com/licenses/](https://fastwsp.com/licenses/).

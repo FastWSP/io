@@ -1191,3 +1191,25 @@ test('beside each page of the design, the list of its sections finds by name, by
 	await q.press('Enter');
 	await expect(page).toHaveURL(/\/lld\/6-27\/$/);
 });
+
+// whose the site is: the line to credit it by, on the home page and /licenses/, copies whole at its button, and fits the
+// window; every page's footer says it too
+test('the line to credit the site by has a copy button that copies it whole, and fits a phone', async ({ page, context }) => {
+	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+	for (const [url, w] of [['/', 320], ['/licenses/', 1366]]) {
+		await page.setViewportSize({ width: w, height: 800 });
+		await page.goto(url + '#credit-line');
+		const box = page.locator('#credit-line');
+		const line = (await box.locator('code').textContent()).trim();
+		expect(line).toBe('© 2026 Peter Styk · fastwsp.com · the FastWSP project · CC BY 4.0');
+		const b = box.locator('figcaption button.copy');
+		await expect(b).toHaveText('copy');
+		await b.click();
+		await expect(b).toHaveText('copied');
+		expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(line);
+		const fit = await box.evaluate((e) => ({ right: e.getBoundingClientRect().right, scrolls: e.querySelector('pre').scrollWidth - e.querySelector('pre').clientWidth }));
+		expect(fit.right).toBeLessThanOrEqual(w);
+		expect(fit.scrolls).toBeLessThanOrEqual(0);
+		await expect(page.locator('.foot-rights')).toContainText('crediting Peter Styk, fastwsp.com and the FastWSP project');
+	}
+});

@@ -22,7 +22,19 @@ export const SITE = {
   pypi: "https://pypi.org/project/fastwsp/",
   npm: "https://www.npmjs.com/package/@fastwsp/fastwsp",
   author: { name: "Peter Styk", url: "https://styk.tv", linkedin: "https://www.linkedin.com/in/peterstyk", discord: "https://discord.gg/sTbfxV9xyU" },
+  // whose the site is, and on what terms (the owner's ruling, 2026-12-22): its content is Peter Styk's, free to use under
+  // CC BY 4.0 if Peter Styk, fastwsp.com and the FastWSP project are credited; its code, like fastwsp's, under Apache-2.0
+  rights: {
+    holder: "Peter Styk", year: 2026,
+    licence: "CC BY 4.0", licenceName: "Creative Commons Attribution 4.0 International",
+    licenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+    code: "Apache-2.0", codeUrl: "https://www.apache.org/licenses/LICENSE-2.0",
+    credit: "© 2026 Peter Styk · fastwsp.com · the FastWSP project · CC BY 4.0",
+  },
 };
+
+// the line to credit the site by, to copy (site.js gives it a copy button)
+export const creditLine = (id = "") => `<figure class="credit-line"${id ? ` id="${id}"` : ""}><figcaption>Credit it like this</figcaption><pre><code>${esc(SITE.rights.credit)}</code></pre></figure>`;
 
 // the policy every page carries: nothing from another origin, ever. fonts and the lab's frame come from this site
 export const CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'";
@@ -157,6 +169,7 @@ export const footer = (version) => `<footer class="site-foot">
     <p class="foot-k">Made by</p>
     <p class="foot-name"><a href="${SITE.author.url}" rel="author">${SITE.author.name}</a></p>
     <p class="foot-what">fastwsp, its notebook and this site. Talk about weight-space programming, or follow what comes next.</p>
+    <p class="foot-small foot-rights">© ${SITE.rights.year} ${SITE.rights.holder}. What this site writes and draws is free to use under <a href="${SITE.rights.licenceUrl}" rel="noopener">${SITE.rights.licence}</a>, crediting ${SITE.rights.holder}, fastwsp.com and the FastWSP project: <a href="/#credit">how</a>. The code is under ${SITE.rights.code}.</p>
     <p class="foot-links"><a href="${SITE.author.url}" rel="me">styk.tv</a><a href="${SITE.author.linkedin}" rel="me noopener">LinkedIn</a><a href="${SITE.author.discord}" rel="noopener">Discord</a><a href="https://github.com/FastWSP" rel="noopener">GitHub</a></p>
   </div>
   <div class="foot-lib">
@@ -232,6 +245,9 @@ const DOCRAN = (L) => {
 };
 const home = {
   count: (L) => String(L.capabilities.length),
+  // whose the site is and how to credit it (SITE.rights)
+  credit: () => creditLine("credit-line"),
+  licence: () => `<a href="${SITE.rights.licenceUrl}" rel="license noopener">${SITE.rights.licence}</a>`,
   // the library's own examples the home page runs: how many, their asserts in all, and a square for each
   docCount: (L) => String(DOCRAN(L).length),
   docAsserts: (L) => String(DOCRAN(L).reduce((n, d) => n + d.a, 0)),

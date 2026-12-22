@@ -510,6 +510,7 @@
 /run/docs/arm-random-search.mjs
 /run/docs/arm-reference.mjs
 /run/docs/arm-trained.mjs
+/run/docs/bits-set.mjs
 /run/docs/block-value.mjs
 /run/docs/bound-branch-and-bound.mjs
 /run/docs/bound-interval.mjs
@@ -543,6 +544,8 @@
 /run/docs/fault-varam.mjs
 /run/docs/gate-spot-check.mjs
 /run/docs/gate-validity.mjs
+/run/docs/graph-propagate.mjs
+/run/docs/graph-rows.mjs
 /run/docs/grow-deeper-tanh.mjs
 /run/docs/grow-net2deeper.mjs
 /run/docs/grow-net2wider.mjs
@@ -571,7 +574,12 @@
 /run/docs/oracle-rescore.mjs
 /run/docs/oracle-run-bytes.mjs
 /run/docs/protocol-run.mjs
+/run/docs/rank-average-precision.mjs
 /run/docs/rank-bm25.mjs
+/run/docs/rank-dcg.mjs
+/run/docs/rank-ndcg.mjs
+/run/docs/rank-pagerank.mjs
+/run/docs/rank-precision-at-k.mjs
 /run/docs/read-decision-list.mjs
 /run/docs/read-general.mjs
 /run/docs/read-grade.mjs
@@ -596,6 +604,7 @@
 /run/docs/socket-zero-feedback.mjs
 /run/docs/stat-cohen-kappa.mjs
 /run/docs/stat-gains.mjs
+/run/docs/stat-information-gain.mjs
 /run/docs/stat-offer.mjs
 /run/docs/stat-optimizers-curse.mjs
 /run/docs/stat-permutation-test.mjs
