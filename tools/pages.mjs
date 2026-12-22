@@ -13,11 +13,12 @@ import { portraitOf } from "./portraits.mjs";
 import { FIGURE, figureOf } from "./figures.mjs";
 import { LIVE } from "./live.mjs";
 import { notebook as notebookHtml } from "./ipynb.mjs";
+import { chainsCurrent } from "./chains.mjs";
 import { runs as runnable, docRuns } from "./run.mjs";
 import { examples as docExamples } from "./docs.mjs";
 import { lldPlan, lldPages } from "./lld-pages.mjs";
 import { cardOf } from "./og.mjs";
-import { BOX, layout, stackAround } from "../src/site/stack-layout.js";
+import { scaffold, verify, markup, stackAround } from "../src/site/stack-layout.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const L = JSON.parse(readFileSync(join(root, "src/data/library.json"), "utf8"));
@@ -37,6 +38,8 @@ const NB = `${SITE.repo}/blob/v${V}/FASTWSP-NOTEBOOK.ipynb`;
 const COLAB = `https://colab.research.google.com/github/FastWSP/fastwsp/blob/v${V}/FASTWSP-NOTEBOOK.ipynb`;
 const caps = L.capabilities;
 const byCode = Object.fromEntries(caps.map((c) => [c.code, c]));
+// the rules that light each algorithm's chain on a map, one a code: written by tools/chains.mjs, or the build stops
+if (!chainsCurrent()) throw new Error("the chains in src/site/site.css are not the library's: run npm run chains");
 const stratum = Object.fromEntries(L.strata.map((t) => [t.name, t]));
 const MEANS = {   // what each band means (the library's design, §4.2), and each part's levels (§4.1)
   Law: "exact, cheap and general: a failure is a bug", Proof: "exact or certified, but costlier or narrower", Bound: "guaranteed within a declared error or class",
@@ -180,17 +183,17 @@ const stChips = (codes, kind) => codes.map((x) => stChip(x, kind)).join("");
 // the map of how it stacks, to move through (src/site/stack-explore.js redraws it and moves it): drawn here first, so
 // it is there before the script runs, and without it; its boxes link to their algorithms' pages
 const SX = stackAround(byCode);
+// what the map shows, said under it; src/site/stack-explore.js says it again as the map moves
+const sxSay = (floor) => `This one, edged in colour; under it all it rests on, over it, dashed, those resting on it directly. A line runs from each down to what it rests on directly and ends in a dot where it lands${floor ? "; a bar across the foot is one that three or more rest on" : ""}. Point at a box to light its paths; choose one to move the map onto it.`;
 const stackExplorer = (c) => {
-  const v = SX.around(c.code), L = layout(byCode, v.all, v.edges), H = L.H + (v.more ? 22 : 0);
-  const kind = (x) => (x === c.code ? "self" : v.over.includes(x) ? "over" : "under");
-  const levels = L.rows.map((r, k) => (r.length ? `<text class="sm-level" x="0" y="${L.levelY(L.top - k)}">level ${L.top - k}</text>` : "")).join("");
-  const edges = v.edges.map(([a, b]) => `<path class="sx-edge" d="${L.path([a, b])}" data-a="${a}" data-b="${b}"/>`).join("");
-  const boxes = v.all.map((x) => { const p = L.place.get(x); return `<a href="/algorithms/${slug(x)}/#stack" class="sx-node ${kind(x)}" data-code="${x}" transform="translate(${p.x} ${p.y})"><title>${esc(byCode[x].name)}, level ${byCode[x].level}</title><rect x="0" y="0" width="${p.w}" height="${BOX.NH}" rx="6"/><text x="${p.w / 2}" y="16" text-anchor="middle">${x}</text></a>`; }).join("");
-  const more = v.more ? `<text class="sx-more" x="${BOX.LW}" y="${L.H + 14}">and ${v.more} more rest on it directly: every one is in the list below</text>` : "";
+  const v = SX.around(c.code), s = scaffold(byCode, v.all, v.edges), H = s.H;
+  verify(byCode, v.all, s);
+  const m = markup(byCode, v.all, s, { cls: (x) => (x === c.code ? "self" : v.over.includes(x) ? "over" : "under") });
   return `<figure class="sx" data-code="${c.code}">
       <p class="sx-bar" hidden>In the middle now: <b class="sx-at"></b> <a class="sx-open" href="/algorithms/${slug(c.code)}/#stack">Open its page</a> <button type="button" class="linkish sx-home">Back to ${c.code}</button></p>
-      <div class="sm-scroll"><svg class="sm-svg sx-svg${L.W > 520 ? " wide" : ""}" viewBox="0 0 ${L.W} ${H}" width="${L.W}" height="${H}" role="group" aria-label="How ${c.code} stacks: what it rests on below it, what rests on it directly above"><g class="sx-back">${levels}${edges}${more}</g>${boxes}</svg></div>
-      <figcaption class="sx-say" aria-live="polite">This one in the middle, filled: what it rests on below, outlined, and what rests on it directly above, dashed. Point at a box to light its paths; choose one to move the map onto it.</figcaption>
+      <div class="sm-scroll"><svg class="sm-svg sx-svg scaf${s.W > 520 ? " wide" : ""}" viewBox="0 0 ${s.W} ${H}" width="${s.W}" height="${H}" role="group" aria-label="How ${c.code} stacks: what it rests on below it, what rests on it directly above"><g class="sx-back">${m.back}</g>${m.boxes}</svg></div>
+      <p class="sx-more"${v.more ? "" : " hidden"}>${v.more ? `And ${v.more} more rest on it directly: every one is in the list below.` : ""}</p>
+      <figcaption class="sx-say" aria-live="polite">${sxSay([...s.place.values()].some((p) => p.floor))}</figcaption>
     </figure>`;
 };
 const stackSection = (c) => {
@@ -837,7 +840,7 @@ function scaffoldPage() {
   <ol>${SC.laws.map((l) => `<li><a href="#law-${l.n}">${esc(cap(l.claim))}</a> <span class="nb-held">${esc(l.path)}::${esc(l.test)}</span></li>`).join("")}</ol>
 </nav>
 <article class="sec nb-doc">
-${notebookHtml(SC, { repo: SITE.repo, codes: new Set(caps.map((c) => c.code)), local: (h) => { const [f, a] = h.split("#"); return f === LP.D.file ? (a ? LP.at.get(a) ?? null : "/lld/") : null; }, mapOf: (codes) => `<div class="nb-map"><p class="nb-map-h">How the algorithms these laws name stack</p>${stackMap(L, codes, { named: "named by a law above", caption: "Filled, what the laws above name; outlined, what those rest on, a row a level." })}</div>` })}
+${notebookHtml(SC, { repo: SITE.repo, codes: new Set(caps.map((c) => c.code)), local: (h) => { const [f, a] = h.split("#"); return f === LP.D.file ? (a ? LP.at.get(a) ?? null : "/lld/") : null; }, mapOf: (codes) => `<div class="nb-map"><p class="nb-map-h">How the algorithms these laws name stack</p>${stackMap(L, codes, { named: "named by a law above", caption: "Edged in colour, what the laws above name; the rest, what those rest on, a row a level." })}</div>` })}
 </article>`;
   const description = `fastwsp's second notebook, at ${V}: ${SC.laws.length} laws of how its algorithms rest on one another, from Parnas's levels and the transitive reduction to symmetry, intervals and folds, run again in your browser.`;
   // an article on the notebook at the tag, about the algorithms its laws name

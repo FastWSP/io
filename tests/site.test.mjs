@@ -435,6 +435,71 @@ test("each algorithm's page says the published method it computes and how, in th
   assert.ok(html["/algorithms/"].includes(`${caps.filter((c) => c.works.length).length} rest on the credit of people named with them, and ${n("as published") + n("extended")} of those compute a published method, ${n("as published")} as published and ${n("extended")} with a departure;`), "the index counts the published methods wrongly");
 });
 
+// A map of how algorithms stack, read back from the page alone, without the code that drew it (src/site/stack-layout.js):
+// its boxes, where each stands and what classes it carries, and its lines, each a group with what it says rests on what
+// and the path and dots it draws. `said` is every pair a line joins
+const readMap = (svg) => {
+  const boxes = [...svg.matchAll(/<a href="\/algorithms\/([a-z0-9-]+)\/#stack" class="([^"]*)" data-code="([A-Z0-9-]+)" transform="translate\(([\d.]+) ([\d.]+)\)"><title>([^<]*)<\/title><rect width="([\d.]+)" height="([\d.]+)"/g)]
+    .map((m) => ({ slug: m[1], cls: m[2].split(" "), code: m[3], x: +m[4], y: +m[5], title: decode(m[6]), w: +m[7], h: +m[8] }));
+  const nets = [...svg.matchAll(/<g class="sx-net ([^"]*)" data-from="([^"]*)" data-to="([^"]*)"><path d="([^"]*)"\/>((?:<circle [^>]*\/>)*)<\/g>/g)]
+    .map((m) => ({ cls: m[1].split(" "), from: m[2].split(" "), to: m[3].split(" "), d: m[4], dots: [...m[5].matchAll(/<circle class="sx-(land|join)" cx="([\d.]+)" cy="([\d.]+)"/g)].map((d) => ({ k: d[1], x: +d[2], y: +d[3] })) }));
+  return { boxes, nets, said: nets.flatMap((n) => n.from.flatMap((a) => n.to.map((b) => [a, b]))) };
+};
+// what a map must be, whatever drew it: its lines say each edge `want` holds once and nothing else, and each says only
+// what the library declares; each line is one piece, leaving the foot of each box it is from and landing, with a dot,
+// on the head of each it is to; no line touches another's or crosses a box; the boxes stand a row a level, the highest
+// at the top; a floor, as wide as the drawing, is one three or more land on; and each box and line carries c-X for
+// each X on whose chain it lies, which the stylesheet lights
+const checkMap = (svg, by, want, where) => {
+  const { boxes, nets, said } = readMap(svg), at = new Map(boxes.map((b) => [b.code, b])), k = ([a, b]) => `${a} ${b}`;
+  assert.ok(boxes.length >= 1 && boxes.length === (svg.match(/class="sx-node/g) || []).length, `${where}: a box is drawn that cannot be read`);
+  assert.equal(nets.length, (svg.match(/class="sx-net/g) || []).length, `${where}: a line is drawn that cannot be read`);
+  assert.deepEqual(said.map(k).sort(), want.map(k).sort(), `${where}: the lines do not say the tree's edges, each once`);
+  for (const [a, b] of said) assert.ok(by[a].rests_on.includes(b), `${where}: a line says ${a} rests on ${b}`);
+  const segs = nets.map((n) => [...n.d.matchAll(/M([\d.]+) ([\d.]+)([VH])([\d.]+)/g)].map((m) => (m[3] === "H" ? { x0: Math.min(+m[1], +m[4]), x1: Math.max(+m[1], +m[4]), y0: +m[2], y1: +m[2] } : { x0: +m[1], x1: +m[1], y0: Math.min(+m[2], +m[4]), y1: Math.max(+m[2], +m[4]) })));
+  nets.forEach((n, i) => assert.equal(segs[i].length, (n.d.match(/M/g) || []).length, `${where}: a line from ${n.from} has a step that is not a right angle`));
+  const on = (p, q) => p.x >= q.x0 - 0.05 && p.x <= q.x1 + 0.05 && p.y >= q.y0 - 0.05 && p.y <= q.y1 + 0.05;
+  const ends = (q) => [{ x: q.x0, y: q.y0 }, { x: q.x1, y: q.y1 }];
+  nets.forEach((n, i) => {
+    // one piece: every step joined to the first through steps that touch
+    const joined = new Set([0]);
+    for (let grew = true; grew;) { grew = false; segs[i].forEach((q, j) => { if (!joined.has(j) && [...joined].some((t) => ends(q).some((p) => on(p, segs[i][t])) || ends(segs[i][t]).some((p) => on(p, q)))) { joined.add(j); grew = true; } }); }
+    assert.equal(joined.size, segs[i].length, `${where}: the line from ${n.from} is in pieces`);
+    for (const a of n.from) { const b = at.get(a); assert.ok(segs[i].some((q) => ends(q).some((p) => Math.abs(p.y - (b.y + b.h)) < 0.06 && p.x > b.x && p.x < b.x + b.w)), `${where}: the line from ${a} does not leave its foot`); }
+    for (const t of n.to) { const b = at.get(t); assert.ok(n.dots.some((d) => d.k === "land" && Math.abs(d.y - b.y) < 0.06 && d.x > b.x && d.x < b.x + b.w) && segs[i].some((q) => ends(q).some((p) => Math.abs(p.y - b.y) < 0.06 && p.x > b.x && p.x < b.x + b.w)), `${where}: the line from ${n.from} does not land on ${t} with a dot`); }
+    assert.equal(n.dots.filter((d) => d.k === "land").length, n.to.length, `${where}: the line from ${n.from} lands where it says nothing`);
+    for (let j = 0; j < nets.length; j++) if (j !== i) for (const q of segs[i]) for (const p of ends(q)) for (const o of segs[j]) assert.ok(!on(p, o), `${where}: the line from ${n.from} touches the one from ${nets[j].from}`);
+    for (const q of segs[i]) for (const b of boxes) assert.ok(!(q.x1 > b.x + 0.05 && q.x0 < b.x + b.w - 0.05 && q.y1 > b.y + 0.05 && q.y0 < b.y + b.h - 0.05), `${where}: the line from ${n.from} crosses ${b.code}`);
+  });
+  // rows: one level a row, the higher above; a floor, its own row under its level's boxes, as wide as every row
+  const right = Math.max(...boxes.map((b) => b.x + b.w)), left = Math.min(...boxes.map((b) => b.x));
+  for (const a of boxes) for (const b of boxes) {
+    const la = by[a.code].level, lb = by[b.code].level;
+    if (la > lb) assert.ok(a.y + a.h < b.y, `${where}: ${a.code}, level ${la}, is not above ${b.code}, level ${lb}`);
+    if (la === lb && !a.cls.includes("floor") && !b.cls.includes("floor")) assert.equal(a.y, b.y, `${where}: ${a.code} and ${b.code} share a level and not a row`);
+  }
+  for (const b of boxes.filter((x) => x.cls.includes("floor"))) {
+    assert.ok(Math.abs(b.x - left) < 0.06 && Math.abs(b.x + b.w - right) < 0.06, `${where}: the floor ${b.code} is not as wide as the drawing`);
+    assert.ok(said.filter(([, t]) => t === b.code).length >= 3, `${where}: ${b.code} is a floor that fewer than three rest on`);
+  }
+  // the chains: X is on Y's where X is Y, or under Y, or over Y, by what the lines say; a line, where it joins a pair on
+  // a path through Y
+  const under = (c, acc = new Set()) => { for (const [a, b] of said) if (a === c && !acc.has(b)) { acc.add(b); under(b, acc); } return acc; };
+  const dn = new Map(boxes.map((b) => [b.code, under(b.code)]));
+  for (const b of boxes) {
+    assert.ok(b.cls.includes(`n-${b.code}`), `${where}: ${b.code}'s box is not named for the stylesheet`);
+    const want = boxes.filter((y) => y.code === b.code || dn.get(y.code).has(b.code) || dn.get(b.code).has(y.code)).map((y) => `c-${y.code}`).sort();
+    assert.deepEqual(b.cls.filter((x) => x.startsWith("c-")).sort(), want, `${where}: ${b.code}'s box lies on other chains than it does`);
+    assert.ok(b.title.startsWith(`${b.code}: ${by[b.code].name}. `) && b.title.includes(`${by[b.code].band} · ${by[b.code].cds}`) && b.title.includes(by[b.code].rests_on.length ? `Rests on ${by[b.code].rests_on.join(", ")}.` : "Rests on no other algorithm.") && b.title.includes(by[b.code].credit ? `Credit: ${by[b.code].credit}.` : "Written for fastwsp."), `${where}: ${b.code}'s title does not say its name, band, score, what it rests on and its credit`);
+    assert.equal(b.slug, b.code.toLowerCase(), `${where}: ${b.code} links elsewhere`);
+  }
+  for (const n of nets) {
+    const want = boxes.filter((y) => n.from.some((a) => a === y.code || dn.get(y.code).has(a)) || n.to.some((t) => t === y.code || dn.get(t).has(y.code))).map((y) => `c-${y.code}`).sort();
+    assert.deepEqual(n.cls.filter((x) => x.startsWith("c-")).sort(), want, `${where}: the line from ${n.from} lies on other chains than it does`);
+  }
+  return { boxes, nets, said };
+};
+
 test("how the algorithms stack is the library's: each level is the one its index publishes, and each page draws every edge it declares", () => {
   // since 0.8.2 the registry declares what each capability rests on, carries and is checked by (§5.9 of the design),
   // and the index's CSV gives its level; tools/library.mjs computes the level from the declarations, and this holds
@@ -493,22 +558,20 @@ test("how the algorithms stack is the library's: each level is the one its index
   assert.ok(nb.length >= 3, "the notebook's live runs name no algorithm");
   for (const [, s, n, k] of nb) assert.equal(+k, byCode[s.toUpperCase()].level, `the notebook gives ${n} level ${k}`);
   assert.doesNotMatch(html["/notebook/"], /<!--uses:/, "a uses marker is left in the notebook");
-  // how each run's algorithms stack, drawn under it (and under the home page's tool): those it calls filled, all they
-  // rest on outlined, each in the row of its level, a line for each edge of the tree and none that a longer path implies
+  // how each run's algorithms stack, drawn under it (and under the home page's tool): those it calls edged in colour,
+  // and all they rest on, each in the row of its level, a line for each edge of the tree and none that a longer path
+  // implies (checkMap)
   const maps = (page) => [...page.matchAll(/<figure class="stack-map">[\s\S]*?<\/figure>/g)].map((m) => m[0]);
   const reachOf = (c, s = new Set()) => { for (const r of byCode[c].rests_on) if (!s.has(r)) { s.add(r); reachOf(r, s); } return s; };
   const check = (map, calls, where) => {
-    const nodes = [...map.matchAll(/<a href="\/algorithms\/([a-z0-9-]+)\/#stack" class="sm-node( called)?" data-code="([A-Z0-9-]+)"><title>[^<]*<\/title><rect x="[\d.]+" y="(\d+)"/g)].map((m) => ({ code: m[3], called: !!m[2], y: +m[4], slug: m[1] }));
     const all = new Set(calls); for (const c of calls) for (const r of reachOf(c)) all.add(r);
-    assert.deepEqual(nodes.map((n) => n.code).sort(), [...all].sort(), `${where}: the map's algorithms are not those called and all they rest on`);
-    const top = Math.max(...nodes.map((n) => byCode[n.code].level));
-    for (const n of nodes) {
-      assert.equal(n.called, calls.includes(n.code), `${where}: ${n.code} is ${n.called ? "" : "not "}filled`);
-      assert.equal(n.y, 8 + (top - byCode[n.code].level) * 58, `${where}: ${n.code} is not in the row of level ${byCode[n.code].level}`);
-      assert.equal(n.slug, n.code.toLowerCase(), `${where}: ${n.code} links elsewhere`);
+    const tree = [...all].flatMap((a) => byCode[a].rests_on.filter((b) => !byCode[a].rests_on.some((o) => o !== b && reachOf(o).has(b))).map((b) => [a, b]));
+    const { boxes } = checkMap(map, byCode, tree, where);
+    assert.deepEqual(boxes.map((n) => n.code).sort(), [...all].sort(), `${where}: the map's algorithms are not those called and all they rest on`);
+    for (const n of boxes) {
+      assert.ok(n.cls.includes("sm-node"), `${where}: ${n.code} is not a run's box`);
+      assert.equal(n.cls.includes("called"), calls.includes(n.code), `${where}: ${n.code} is ${n.cls.includes("called") ? "" : "not "}edged as called`);
     }
-    const tree = [...all].flatMap((a) => byCode[a].rests_on.filter((b) => !byCode[a].rests_on.some((o) => o !== b && reachOf(o).has(b))));
-    assert.equal((map.match(/class="sm-edge"/g) || []).length, tree.length, `${where}: the map's lines are not the tree's edges`);
   };
   const runs = [...html["/notebook/"].matchAll(/<p class="live-uses">It calls ([\s\S]*?)<\/p>\s*(<figure class="stack-map">[\s\S]*?<\/figure>)/g)];
   assert.equal(runs.length, (html["/notebook/"].match(/<div class="live-run" id="run-/g) || []).length, "a notebook run has no map of how it stacks under what it calls");
@@ -542,16 +605,16 @@ test("each algorithm's page draws the map of how it stacks to move through: it, 
     assert.ok(fig, `${c.code} has no map of how it stacks`);
     assert.equal(fig[1], c.code);
     const v = around(c.code);
-    const boxes = [...fig[0].matchAll(/<a href="\/algorithms\/([a-z0-9-]+)\/#stack" class="sx-node (self|over|under)" data-code="([A-Z0-9-]+)"/g)];
-    assert.deepEqual(boxes.map((m) => m[3]).sort(), [...v.all].sort(), `${c.code}: the map's boxes are not it, all it rests on and those on it directly`);
-    for (const [, slug, kind, code] of boxes) {
-      assert.equal(slug, code.toLowerCase(), `${c.code}: ${code} links elsewhere`);
-      assert.equal(kind, code === c.code ? "self" : v.over.includes(code) ? "over" : "under", `${c.code}: ${code} is drawn as ${kind}`);
+    const { boxes } = checkMap(fig[0], byCode, v.edges, c.code);
+    assert.deepEqual(boxes.map((b) => b.code).sort(), [...v.all].sort(), `${c.code}: the map's boxes are not it, all it rests on and those on it directly`);
+    for (const b of boxes) {
+      const kind = b.code === c.code ? "self" : v.over.includes(b.code) ? "over" : "under";
+      assert.equal(b.cls.filter((x) => ["self", "over", "under"].includes(x)).join(" "), kind, `${c.code}: ${b.code} is not drawn as ${kind}`);
     }
     for (const x of v.over) assert.ok(byCode[x].rests_on.includes(c.code), `${c.code}: ${x}, drawn over it, does not rest on it`);
     assert.equal(v.over.length + v.more, up.get(c.code).length);
-    assert.equal((fig[0].match(/class="sx-edge"/g) || []).length, v.edges.length, `${c.code}: the map's lines are not its tree's edges`);
-    if (v.more) assert.match(fig[0], new RegExp(`and ${v.more} more rest on it directly`), `${c.code}: the ones left out are not counted`);
+    if (v.more) assert.match(fig[0], new RegExp(`<p class="sx-more">And ${v.more} more rest on it directly: every one is in the list below.</p>`), `${c.code}: the ones left out are not counted`);
+    else assert.match(fig[0], /<p class="sx-more" hidden><\/p>/, `${c.code}: a count of those left out where none is`);
     assert.match(page, /<script type="module" crossorigin src="\/assets\/stack-explore-[\w-]+\.js">/, `${c.code}'s page does not load the map's script`);
     drawn++;
   }
@@ -1336,20 +1399,32 @@ test("the home page's claim that it stacks links the second notebook's laws, cou
   assert.ok(html["/notebook/"].includes(`<a href="${SITE.repo}/tree/v${pin}/examples/live" rel="noopener">its live example</a>`), "the notebook page does not link the library's live example at the tag");
 });
 
-test("under each cell of the second notebook whose laws name algorithms, a map of how they stack: those named filled, and everything they rest on", () => {
+// the chains a map lights: the rules are written by tools/chains.mjs, one a code, and stay as the library has them; the
+// stylesheet served carries each, and the faint rest under them
+test("the stylesheet lights each algorithm's chain on a map of how they stack: a rule a code, written as the library has them", async () => {
+  const { chainsCurrent, chainRules } = await import("../tools/chains.mjs");
+  assert.ok(chainsCurrent(), "the chains in src/site/site.css are not the library's: run npm run chains");
+  assert.equal(chainRules(caps.map((c) => c.code)).split("\n").filter(Boolean).length, caps.length);
+  const css = readdirSync(join(dist, "assets")).filter((f) => f.endsWith(".css")).map((f) => readFileSync(join(dist, "assets", f), "utf8")).join("\n");
+  for (const c of caps) assert.ok(css.includes(`.scaf:has(.n-${c.code}:hover,.n-${c.code}:focus-visible) .c-${c.code}{opacity:1;--on:var(--accent);--on-w:2}`), `the stylesheet served does not light ${c.code}'s chain`);
+  assert.ok(css.includes(".scaf:has(.sx-node:hover,.sx-node:focus-visible) :where(.sx-node,.sx-net){opacity:.3}"), "the stylesheet served does not set the rest faint");
+  assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{[^}]*\.sx-net[^}]*\{transition:none\}/, "the maps move for a reader who asks for no motion");
+});
+
+test("under each cell of the second notebook whose laws name algorithms, a map of how they stack: those named edged in colour, and everything they rest on", () => {
   const h = html["/notebook/scaffold/"], by = Object.fromEntries(caps.map((c) => [c.code, c]));
   const parts = h.split(/(?=<div class="nb-cell" data-cell=")/).slice(1).map((p) => p.split(/<div class="nb-md">|<\/article>/)[0]);
   let maps = 0;
   for (const part of parts) {
     const i = +/^<div class="nb-cell" data-cell="(\d+)">/.exec(part)[1];
     const named = [...new Set(SC.laws.filter((l) => new RegExp(`^law ${l.n} `, "m").test(SC.cells[i].output || "")).flatMap((l) => l.codes))];
-    const nodes = [...part.matchAll(/<a href="\/algorithms\/[a-z0-9-]+\/#stack" class="sm-node( called)?" data-code="([A-Z0-9-]+)">/g)];
+    const nodes = [...part.matchAll(/<a href="\/algorithms\/[a-z0-9-]+\/#stack" class="[^"]*\bsm-node( called)?" data-code="([A-Z0-9-]+)"/g)];
     if (!named.length) { assert.equal(nodes.length, 0, `cell ${i} names no algorithm, yet draws a map`); continue; }
     maps += 1;
     const all = new Set(), go = (c) => { if (all.has(c)) return; all.add(c); by[c].rests_on.forEach(go); };
     named.forEach(go);
     assert.deepEqual(nodes.map((m) => m[2]).sort(), [...all].sort(), `cell ${i}'s map is not what its laws name and all they rest on`);
-    assert.deepEqual(nodes.filter((m) => m[1]).map((m) => m[2]).sort(), [...named].sort(), `cell ${i}'s map fills other than what its laws name`);
+    assert.deepEqual(nodes.filter((m) => m[1]).map((m) => m[2]).sort(), [...named].sort(), `cell ${i}'s map edges other than what its laws name`);
   }
   assert.equal(maps, 6, "a cell whose laws name algorithms draws no map");
 });

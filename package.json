@@ -9,6 +9,7 @@
     "library": "node tools/library.mjs",
     "wspds": "node tools/wspds.mjs",
     "scaffold": "node tools/scaffold.mjs",
+    "chains": "node tools/chains.mjs",
     "lld": "node tools/lld.mjs",
     "og": "node tools/og.mjs",
     "tiles": "node tools/tiles.mjs",

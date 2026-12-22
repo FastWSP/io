@@ -31,11 +31,11 @@ export default defineConfig({
   plugins: [
     { name: "fastwsp-frame", transformIndexHtml: { order: "pre", handler: (html) => frame(html, library, PG) } },
     // how the algorithms stack, for the map on each algorithm's page (src/site/stack-explore.js): a code, its name, its
-    // level and what it rests on, from the library's own record
+    // level, what it rests on, its band and score and its credit, from the library's own record
     {
       name: "stack-graph",
       resolveId: (id) => (id === "virtual:stack-graph" ? "\0virtual:stack-graph" : null),
-      load: (id) => (id === "\0virtual:stack-graph" ? `export default ${JSON.stringify(Object.fromEntries(library.capabilities.map((c) => [c.code, { n: c.name, l: c.level, r: c.rests_on }])))};` : null),
+      load: (id) => (id === "\0virtual:stack-graph" ? `export default ${JSON.stringify(Object.fromEntries(library.capabilities.map((c) => [c.code, { n: c.name, l: c.level, r: c.rests_on, b: c.band, s: c.cds, k: c.credit }])))};` : null),
     },
     // each algorithm's JavaScript example as its page runs it in a Worker, at /run/<slug>.mjs, and each of the library's
     // own examples in its docs, at /run/docs/<slug>.mjs (tools/run.mjs): written into the build, and served the same way

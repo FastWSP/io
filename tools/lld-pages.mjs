@@ -153,7 +153,7 @@ ${side(p)}
     <p class="lld-from">From fastwsp's design, <a href="${esc(D.source)}#${esc(h.anchor)}" rel="noopener">FASTWSP-SPEC-LLD.md at v${esc(V)}</a>, word for word: its design authority, by ${esc(SITE.author.name)}, under the Apache License 2.0.</p>
   </header>
   ${guide(h)}
-  ${named.length ? `<div class="lld-map"><p class="nb-map-h">How the algorithms this part designs stack</p>${stackMap(L, named, { named: "designed in this part", caption: "Filled, what this part designs; outlined, what those rest on, a row a level." })}</div>` : ""}
+  ${named.length ? `<div class="lld-map"><p class="nb-map-h">How the algorithms this part designs stack</p>${stackMap(L, named, { named: "designed in this part", caption: "Edged in colour, what this part designs; the rest, what those rest on, a row a level." })}</div>` : ""}
   <div class="lld-doc">
 ${render(h.line + 1, p.to, h.level)}
   </div>

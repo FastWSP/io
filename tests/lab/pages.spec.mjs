@@ -348,9 +348,11 @@ test('an algorithm\'s map of how it stacks lights a box\'s paths and moves onto 
 	const rat = fig.locator('.sx-node[data-code="NUM-RATIONAL"]');
 	await rat.hover();
 	await expect(fig.locator('.sx-say')).toContainText('NUM-RATIONAL: Exact rationals. Level 0');
-	await expect(fig.locator('svg')).toHaveClass(/lighting/);
-	await expect(fig.locator('.sx-node[data-code="SEED-STREAMS"]')).not.toHaveClass(/lit/);
-	await expect(rat).toHaveClass(/lit/);
+	// the stylesheet lights its chain, all resting on it, and sets the rest faint
+	await expect(fig.locator('.sx-node[data-code="SEED-STREAMS"]')).toHaveCSS('opacity', '0.3');
+	await expect(rat).toHaveCSS('opacity', '1');
+	await expect(fig.locator('.sx-node[data-code="NET-VALUE"]')).toHaveCSS('opacity', '1');
+	await expect(fig.locator('.sx-net.c-NUM-RATIONAL path').first()).toHaveCSS('stroke-width', '2px');
 	await rat.click();
 	await expect(fig).toHaveAttribute('data-centre', 'NUM-RATIONAL');
 	await expect(fig.locator('.sx-node.self')).toHaveAttribute('data-code', 'NUM-RATIONAL');
@@ -369,6 +371,81 @@ test('an algorithm\'s map of how it stacks lights a box\'s paths and moves onto 
 	await expect(fig).toHaveAttribute('data-centre', 'SEED-STREAMS');
 	await expect(fig.locator('.sx-node[data-code="SEED-STREAMS"]')).toBeFocused();
 	expect(errors).toEqual([]);
+});
+
+// a map of how algorithms stack, where no script runs for it (under a part of the design, here PageRank's, a page
+// that holds still under the pointer): a box pointed at, or reached by
+// the keyboard, lights its chain by the stylesheet alone, every box and line the drawing marks as on it at full strength
+// and in colour, the rest faint; nothing moves for a reader who asks for no motion
+test('a map of how algorithms stack lights the chain of the box pointed at or reached by keys, by the stylesheet alone', async ({ page }) => {
+	await page.goto('/lld/6-34/');
+	const map = page.locator('figure.stack-map').first();
+	await map.scrollIntoViewIfNeeded();
+	const codes = await map.locator('.sx-node').evaluateAll((bs) => bs.map((b) => b.dataset.code));
+	const onOf = (x) => map.locator(`.sx-node.c-${x}`).evaluateAll((bs) => bs.map((b) => b.dataset.code));
+	// a box whose chain leaves some out, so that the faint can be seen
+	let x = null, on = [];
+	for (const c of codes) { on = await onOf(c); if (on.length < codes.length) { x = c; break; } }
+	expect(x, 'every box on the map is on every chain').not.toBeNull();
+	const lit = async (c, chain) => {
+		for (const y of codes) await expect(map.locator(`.sx-node[data-code="${y}"]`)).toHaveCSS('opacity', chain.includes(y) ? '1' : '0.3');
+		const nets = map.locator('.sx-net');
+		for (let i = 0; i < await nets.count(); i++) {
+			const n = nets.nth(i), lights = (await n.getAttribute('class')).split(' ').includes(`c-${c}`);
+			await expect(n).toHaveCSS('opacity', lights ? '1' : '0.3');
+			await expect(n.locator('path')).toHaveCSS('stroke-width', lights ? '2px' : '1.25px');
+		}
+	};
+	await map.locator(`.sx-node[data-code="${x}"]`).hover();
+	await lit(x, on);
+	await page.mouse.move(0, 0);
+	for (const y of codes) await expect(map.locator(`.sx-node[data-code="${y}"]`)).toHaveCSS('opacity', '1');
+	// by keys: the box after the first, reached by Tab
+	await map.locator('.sx-node').first().focus();
+	await page.keyboard.press('Tab');
+	const k = codes[1];
+	await expect(map.locator(`.sx-node[data-code="${k}"]`)).toBeFocused();
+	await lit(k, await onOf(k));
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await expect(map.locator('.sx-net').first()).toHaveCSS('transition-duration', '0s');
+	await expect(map.locator('.sx-node').first()).toHaveCSS('transition-duration', '0s');
+});
+
+// every box a map of how algorithms stack can draw, set as the drawing sets it (src/site/stack-layout.js) in the page's
+// own fonts: each algorithm's box, and each floor any algorithm's page draws, its code, name and band and score each
+// inside its frame with room to spare, and none over another
+test('every box on a map of how algorithms stack holds its words: its code, its name, its band and score, floors too', async ({ page }) => {
+	const S = await import('../../src/site/stack-layout.js');
+	const by = Object.fromEntries(LIB.capabilities.map((c) => [c.code, c]));
+	const { around } = S.stackAround(by), all = [];
+	for (const c of LIB.capabilities) all.push({ code: c.code, p: { w: S.BOX.W, h: S.BOX.H, floor: false } });
+	const floors = new Set();
+	for (const c of LIB.capabilities) {
+		const v = around(c.code), s = S.scaffold(by, v.all, v.edges);
+		for (const [code, p] of s.place) if (p.floor && !floors.has(`${code} ${p.w}`)) { floors.add(`${code} ${p.w}`); all.push({ code, p }); }
+	}
+	expect(floors.size, 'no page draws a floor').toBeGreaterThan(5);
+	let y = 0;
+	const svg = all.map(({ code, p }) => { const g = `<g class="sx-node" data-code="${code}" data-floor="${p.floor}" transform="translate(0 ${y})">${S.boxInner(by, code, p)}</g>`; y += p.h + 10; return g; }).join('');
+	await page.goto('/algorithms/');
+	const bad = await page.evaluate(async ([markup, H, W]) => {
+		await document.fonts.ready;
+		const host = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+		host.setAttribute('class', 'scaf'); host.setAttribute('width', W); host.setAttribute('height', H);
+		host.innerHTML = markup;
+		document.querySelector('main').append(host);
+		const out = [];
+		for (const g of host.querySelectorAll('.sx-node')) {
+			const r = g.querySelector('rect').getBBox(), t = [...g.querySelectorAll('text')].map((e) => ({ cls: e.getAttribute('class'), b: e.getBBox() }));
+			for (const { cls, b } of t) if (b.x < r.x + 5 || b.x + b.width > r.x + r.width - 5 || b.y < r.y + 2 || b.y + b.height > r.y + r.height - 2) out.push(`${g.dataset.code}${g.dataset.floor === 'true' ? ' (floor)' : ''}: its ${cls} leaves its frame`);
+			for (const p of t) for (const q of t) if (p !== q && p.b.x < q.b.x + q.b.width && q.b.x < p.b.x + p.b.width && p.b.y < q.b.y + q.b.height - 1 && q.b.y < p.b.y + p.b.height - 1) out.push(`${g.dataset.code}: its ${p.cls} runs into its ${q.cls}`);
+			const dot = g.querySelector('circle'), band = t.find((x) => x.cls === 'sx-band');
+			if (dot && band) { const c = dot.getBBox(); if (c.x + c.width > band.b.x - 2 || c.x < r.x + 4) out.push(`${g.dataset.code}: its band's dot runs into its band`); }
+		}
+		host.remove();
+		return [...new Set(out)];
+	}, [svg, y, Math.max(...all.map((a) => a.p.w))]);
+	expect(bad).toEqual([]);
 });
 
 // a run on the page of the algorithm it is about: the same run as in the notebook, its button on that page, and that

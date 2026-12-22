@@ -5,7 +5,7 @@ import { TILE, tileOf } from "./tiles.mjs";
 import { SAMPLE, QUESTION, SLOTS, programs } from "../src/text/text.js";
 import * as agree from "../src/text/agree.js";
 import { LIVE } from "./live.mjs";
-import { BOX, layout, reacher, direct } from "../src/site/stack-layout.js";
+import { scaffold, verify, markup, reacher, direct } from "../src/site/stack-layout.js";
 import { digests } from "./run.mjs";
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
@@ -289,27 +289,24 @@ const home = {
   people: (L) => L.works.filter((w) => w.credited.length).sort((a, b) => a.year - b.year).map((w) => `<li><a href="/people/#${workId(w)}"><span class="yr">${w.year}</span> ${esc(w.people.length > 3 ? `${w.people[0].family} et al.` : w.people.map((p) => p.family).join(w.people.length > 2 ? ", " : " & "))}</a></li>`).join(""),
 };
 
-// How a run's algorithms stack (<!--stack:CODE CODE-->): those it calls, filled, and all they rest on, outlined, a row a
-// level, the highest at the top; a line from each to what it rests on directly, the edges a longer path implies left
-// out (as on each algorithm's page). Laid out at build: the rows in order of the codes, then each node moved toward
-// the mean place of those it joins, twice down and up, to cross fewer lines.
-// `named` says what the filled boxes are to the page: those a run calls, by default, or those a notebook's laws name
-export function stackMap(L, codes, { named = "called by this run", caption = "Filled, what it calls; outlined, what those rest on, a row a level." } = {}) {
+// How a run's algorithms stack (<!--stack:CODE CODE-->): those it calls, edged in colour, and all they rest on, a row a
+// level, the highest at the top; a line from each down to what it rests on directly, the edges a longer path implies
+// left out (as on each algorithm's page), drawn at right angles and ending in a dot where it lands. Laid out at build by
+// src/site/stack-layout.js, which the map on each algorithm's page draws with too; the build checks what the drawing says
+// against what the library declares, and stops if the two differ.
+// `named` says what the edged boxes are to the page: those a run calls, by default, or those a notebook's laws name
+export function stackMap(L, codes, { named = "called by this run", caption = "Edged in colour, what it calls; the rest, what those rest on, a row a level." } = {}) {
   const by = Object.fromEntries(L.capabilities.map((c) => [c.code, c]));
   for (const c of codes) if (!by[c]) throw new Error(`<!--stack:${codes.join(" ")}-->: the library has no ${c}`);
   const seen = [], go = (c) => { if (seen.includes(c)) return; seen.push(c); for (const r of by[c].rests_on || []) go(r); };
   codes.forEach(go);
   const reachOf = reacher(by);
   const edges = seen.flatMap((a) => direct(by, reachOf, a).map((b) => [a, b]));
-  const { rows, top, place, W, H, path, levelY } = layout(by, seen, edges);
-  const NH = BOX.NH;
-  const lines = edges.map((e) => `<path class="sm-edge" d="${path(e)}"/>`).join("");
-  const labels = rows.map((_, k) => `<text class="sm-level" x="0" y="${levelY(top - k)}">level ${top - k}</text>`).join("");
-  const nodes = seen.map((c) => {
-    const p = place.get(c), called = codes.includes(c);
-    return `<a href="/algorithms/${slug(c)}/#stack" class="sm-node${called ? " called" : ""}" data-code="${c}"><title>${esc(by[c].name)}, level ${by[c].level}${called ? `, ${named}` : ""}</title><rect x="${p.x}" y="${p.y}" width="${p.w}" height="${NH}" rx="6"/><text x="${p.x + p.w / 2}" y="${p.y + 16}" text-anchor="middle">${c}</text></a>`;
-  }).join("");
-  return `<figure class="stack-map"><div class="sm-scroll"><svg class="sm-svg${W > 520 ? " wide" : ""}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="How these algorithms stack: ${esc(codes.join(", "))}, and what they rest on, level by level">${labels}${lines}${nodes}</svg></div><figcaption>${caption} A line joins each to what it rests on directly. <a href="/algorithms/?order=level">Every algorithm by level</a>.</figcaption></figure>`;
+  const s = scaffold(by, seen, edges);
+  verify(by, seen, s);
+  const m = markup(by, seen, s, { cls: (c) => `sm-node${codes.includes(c) ? " called" : ""}`, note: (c) => (codes.includes(c) ? named : "") });
+  const floor = [...s.place.values()].some((p) => p.floor);
+  return `<figure class="stack-map"><div class="sm-scroll"><svg class="sm-svg scaf${s.W > 520 ? " wide" : ""}" viewBox="0 0 ${s.W} ${s.H}" width="${s.W}" height="${s.H}" role="group" aria-label="How these algorithms stack: ${esc(codes.join(", "))}, and what they rest on, level by level">${m.back}${m.boxes}</svg></div><figcaption>${caption} A line runs from each down to what it rests on directly and ends in a dot where it lands${floor ? "; a bar across the foot is one that three or more rest on" : ""}. Point at a box to light its paths. <a href="/algorithms/?order=level">Every algorithm by level</a>.</figcaption></figure>`;
 }
 
 // a page in the frame: <!--frame:head-->, <!--frame:head:bare-->, <!--frame:header:SECTION-->, <!--frame:footer-->,

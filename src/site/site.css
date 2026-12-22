@@ -286,42 +286,180 @@ a.st:hover { border-color: var(--accent); color: var(--accent); }
 .live-act .btn:disabled, .live-top .btn:disabled { opacity: 0.55; cursor: progress; }
 .live-status { font-size: 13.5px; color: var(--label); }
 .live-run.running .live-status { color: var(--fg); }
-/* how a run's algorithms stack (tools/site.mjs stackMap): filled, those it calls; outlined, what they rest on */
+/* how algorithms stack, drawn as a scaffold (src/site/stack-layout.js): under each run (tools/site.mjs stackMap), those
+   it calls edged in colour, and on each algorithm's page, to move through (src/site/stack-explore.js) */
 .stack-map { margin: 4px 0 16px; max-width: 880px; }
 .sm-scroll { overflow-x: auto; overflow-y: hidden; }
 .sm-svg { display: block; max-width: 100%; height: auto; }
 /* a wide map is set smaller to fit, down to a size still read, then scrolls */
 .sm-svg.wide { min-width: 520px; }
-.sm-node rect { fill: var(--card); stroke: var(--rule2); stroke-width: 1; }
-.sm-node text { fill: var(--fg); font: 600 11px var(--mono); }
-.sm-node.called rect { fill: var(--accent); stroke: var(--accent); }
-.sm-node.called text { fill: var(--on-accent); }
-.sm-node:hover rect, .sm-node:focus-visible rect { stroke: var(--fg); stroke-width: 2; }
-.sm-node.here rect { stroke: var(--fg); stroke-width: 2.5; }
-.sm-edge { fill: none; stroke: var(--label); stroke-width: 1.25; opacity: 0.55; }
 .sm-level { fill: var(--label); font: 11.5px var(--sans); }
 .stack-map figcaption { font-size: 12.5px; color: var(--label); margin-top: 4px; }
-/* the map on each algorithm's page, to move through (src/site/stack-explore.js) */
+.scaf .sx-node rect { fill: var(--card); stroke: var(--rule2); stroke-width: 1; }
+.scaf .sx-node.floor rect { fill: var(--wash); }
+.scaf .sx-node text { pointer-events: none; }
+.scaf .sx-code { fill: var(--label); font: 500 9px var(--mono); letter-spacing: 0.04em; }
+.scaf .sx-name { fill: var(--fg); font: 600 12px var(--sans); }
+.scaf .sx-band { fill: var(--label); font: 10px var(--sans); }
+.scaf .sx-node circle.bd-law { fill: var(--law); } .scaf .sx-node circle.bd-proof { fill: var(--proof); }
+.scaf .sx-node circle.bd-bound { fill: var(--bound); } .scaf .sx-node circle.bd-trial { fill: var(--trial); }
+.scaf .sx-node circle.bd-frontier { fill: var(--frontier); }
+.scaf .sx-node.self rect, .scaf .sx-node.called rect { stroke: var(--accent); stroke-width: 2; }
+.scaf .sx-node.over rect { stroke-dasharray: 4 3; stroke: var(--label); }
+.scaf .sx-node:hover rect, .scaf .sx-node:focus-visible rect { stroke: var(--fg); stroke-width: 2; stroke-dasharray: none; }
+.scaf .sx-node.here rect { stroke: var(--fg); stroke-width: 2.5; }
+.sx-net path { fill: none; stroke: var(--on, var(--label)); stroke-width: var(--on-w, 1.25); stroke-linejoin: round; }
+.sx-net circle { fill: var(--on, var(--label)); }
+.scaf .sx-node, .sx-net { outline: none; transition: opacity 0.2s; }
+/* a box pointed at, or with focus, lights its chain, all it rests on and all resting on it, by the rules below; the
+   rest go faint */
+.scaf:has(.sx-node:hover, .sx-node:focus-visible) :where(.sx-node, .sx-net) { opacity: 0.3; }
+/* the map on each algorithm's page, to move through */
 .sx { margin: 6px 0 14px; max-width: 1000px; }
 .sx-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-size: 14px; margin: 0 0 8px; padding: 6px 10px; background: var(--wash); border-radius: 8px; }
 .sx-bar[hidden] { display: none; }
 .sx-at { font-weight: 600; }
 .sx-say { font-size: 13.5px; color: var(--body); min-height: 1.5em; margin-top: 6px; max-width: 820px; }
-.sx-node { cursor: pointer; transition: transform 0.45s ease, opacity 0.25s; outline: none; }
-.sx-node rect { fill: var(--card); stroke: var(--rule2); stroke-width: 1; }
-.sx-node text { fill: var(--fg); font: 600 11px var(--mono); pointer-events: none; }
-.sx-node.self rect { fill: var(--accent); stroke: var(--accent); }
-.sx-node.self text { fill: var(--on-accent); }
-.sx-node.over rect { stroke-dasharray: 4 3; stroke: var(--label); }
-.sx-node:hover rect, .sx-node:focus-visible rect { stroke: var(--fg); stroke-width: 2; stroke-dasharray: none; }
-.sx-edge { fill: none; stroke: var(--label); stroke-width: 1.25; opacity: 0.55; transition: opacity 0.2s, stroke 0.2s; }
-.sx-svg.lighting .sx-node:not(.lit) { opacity: 0.3; }
-.sx-svg.lighting .sx-edge { opacity: 0.12; }
-.sx-svg.lighting .sx-edge.lit { opacity: 1; stroke: var(--accent); stroke-width: 2; }
-.sx-more { fill: var(--label); font: 12px var(--sans); }
-.sx .fresh { animation: sx-in 0.5s ease both; }
+.sx .sx-node { cursor: pointer; transition: transform 0.45s ease, opacity 0.2s; }
+.sx-more { font-size: 13px; color: var(--label); margin: 4px 0 0; }
+.sx-more[hidden] { display: none; }
+.sx .fresh { animation: sx-in 0.5s ease backwards; }
 @keyframes sx-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .sx-node { transition: none; } .sx .fresh { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .scaf .sx-node, .sx-net, .sx .sx-node { transition: none; } .sx .fresh { animation: none; } }
+/* each algorithm's chain: written by tools/chains.mjs */
+.scaf:has(.n-NUM-RATIONAL:hover, .n-NUM-RATIONAL:focus-visible) .c-NUM-RATIONAL { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-NUM-INTERVAL:hover, .n-NUM-INTERVAL:focus-visible) .c-NUM-INTERVAL { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-NUM-FLOAT:hover, .n-NUM-FLOAT:focus-visible) .c-NUM-FLOAT { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-NUM-LOG2-FIXED:hover, .n-NUM-LOG2-FIXED:focus-visible) .c-NUM-LOG2-FIXED { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-NUM-COS-FIXED:hover, .n-NUM-COS-FIXED:focus-visible) .c-NUM-COS-FIXED { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-SEED-STREAMS:hover, .n-SEED-STREAMS:focus-visible) .c-SEED-STREAMS { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-NET-VALUE:hover, .n-NET-VALUE:focus-visible) .c-NET-VALUE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-NET-FORWARD:hover, .n-NET-FORWARD:focus-visible) .c-NET-FORWARD { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-NET-REJECT-OPTION:hover, .n-NET-REJECT-OPTION:focus-visible) .c-NET-REJECT-OPTION { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-NET-SCALED:hover, .n-NET-SCALED:focus-visible) .c-NET-SCALED { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-TEXT-GRAMMAR:hover, .n-TEXT-GRAMMAR:focus-visible) .c-TEXT-GRAMMAR { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-TEXT-LENGTH:hover, .n-TEXT-LENGTH:focus-visible) .c-TEXT-LENGTH { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-EDIT-PROGRAM:hover, .n-EDIT-PROGRAM:focus-visible) .c-EDIT-PROGRAM { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-EDIT-DIFF:hover, .n-EDIT-DIFF:focus-visible) .c-EDIT-DIFF { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-EDIT-PROJECT:hover, .n-EDIT-PROJECT:focus-visible) .c-EDIT-PROJECT { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-GATE-VALIDITY:hover, .n-GATE-VALIDITY:focus-visible) .c-GATE-VALIDITY { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-GATE-SPOT-CHECK:hover, .n-GATE-SPOT-CHECK:focus-visible) .c-GATE-SPOT-CHECK { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-BLOCK-VALUE:hover, .n-BLOCK-VALUE:focus-visible) .c-BLOCK-VALUE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-LEX-SPLIT:hover, .n-LEX-SPLIT:focus-visible) .c-LEX-SPLIT { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-LEX-PORTER:hover, .n-LEX-PORTER:focus-visible) .c-LEX-PORTER { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-LEX-HASHING:hover, .n-LEX-HASHING:focus-visible) .c-LEX-HASHING { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-LEX-TEXTTILING:hover, .n-LEX-TEXTTILING:focus-visible) .c-LEX-TEXTTILING { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-LEX-TEXTTILING-DEPTH:hover, .n-LEX-TEXTTILING-DEPTH:focus-visible) .c-LEX-TEXTTILING-DEPTH { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-VEC-INT8:hover, .n-VEC-INT8:focus-visible) .c-VEC-INT8 { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-LP-SIMPLEX:hover, .n-LP-SIMPLEX:focus-visible) .c-LP-SIMPLEX { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-GRAPH-ROWS:hover, .n-GRAPH-ROWS:focus-visible) .c-GRAPH-ROWS { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-GRAPH-PROPAGATE:hover, .n-GRAPH-PROPAGATE:focus-visible) .c-GRAPH-PROPAGATE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-BITS-SET:hover, .n-BITS-SET:focus-visible) .c-BITS-SET { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-COUNT-PARAMS:hover, .n-COUNT-PARAMS:focus-visible) .c-COUNT-PARAMS { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-COUNT-EDIT:hover, .n-COUNT-EDIT:focus-visible) .c-COUNT-EDIT { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-COUNT-COMPILED:hover, .n-COUNT-COMPILED:focus-visible) .c-COUNT-COMPILED { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-COUNT-SIGNATURE:hover, .n-COUNT-SIGNATURE:focus-visible) .c-COUNT-SIGNATURE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-COUNT-ROUNDING:hover, .n-COUNT-ROUNDING:focus-visible) .c-COUNT-ROUNDING { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-SYM-PERMUTE:hover, .n-SYM-PERMUTE:focus-visible) .c-SYM-PERMUTE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-SYM-RESCALE:hover, .n-SYM-RESCALE:focus-visible) .c-SYM-RESCALE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-SYM-SIGN-FLIP:hover, .n-SYM-SIGN-FLIP:focus-visible) .c-SYM-SIGN-FLIP { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-SYM-CANONICAL:hover, .n-SYM-CANONICAL:focus-visible) .c-SYM-CANONICAL { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-SYM-COPY:hover, .n-SYM-COPY:focus-visible) .c-SYM-COPY { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-TABLE-EXHAUSTIVE:hover, .n-TABLE-EXHAUSTIVE:focus-visible) .c-TABLE-EXHAUSTIVE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-TABLE-SAME-FUNCTION:hover, .n-TABLE-SAME-FUNCTION:focus-visible) .c-TABLE-SAME-FUNCTION { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-TABLE-AGREEMENT:hover, .n-TABLE-AGREEMENT:focus-visible) .c-TABLE-AGREEMENT { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-TABLE-SUPPORT:hover, .n-TABLE-SUPPORT:focus-visible) .c-TABLE-SUPPORT { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-TABLE-KEEP:hover, .n-TABLE-KEEP:focus-visible) .c-TABLE-KEEP { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-BUILD-STEP:hover, .n-BUILD-STEP:focus-visible) .c-BUILD-STEP { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-BUILD-MCCULLOCH-PITTS:hover, .n-BUILD-MCCULLOCH-PITTS:focus-visible) .c-BUILD-MCCULLOCH-PITTS { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-BUILD-PARITY:hover, .n-BUILD-PARITY:focus-visible) .c-BUILD-PARITY { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-BUILD-PRIORITY:hover, .n-BUILD-PRIORITY:focus-visible) .c-BUILD-PRIORITY { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-BUILD-DECISION-LIST:hover, .n-BUILD-DECISION-LIST:focus-visible) .c-BUILD-DECISION-LIST { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-BUILD-PIECEWISE:hover, .n-BUILD-PIECEWISE:focus-visible) .c-BUILD-PIECEWISE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-BUILD-SOFT-STEP:hover, .n-BUILD-SOFT-STEP:focus-visible) .c-BUILD-SOFT-STEP { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-BUILD-SYMMETRIC:hover, .n-BUILD-SYMMETRIC:focus-visible) .c-BUILD-SYMMETRIC { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-BUILD-TRUTH-TABLE:hover, .n-BUILD-TRUTH-TABLE:focus-visible) .c-BUILD-TRUTH-TABLE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-BUILD-RECIPE:hover, .n-BUILD-RECIPE:focus-visible) .c-BUILD-RECIPE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-GROW-SILENT-UNIT:hover, .n-GROW-SILENT-UNIT:focus-visible) .c-GROW-SILENT-UNIT { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-GROW-NET2WIDER:hover, .n-GROW-NET2WIDER:focus-visible) .c-GROW-NET2WIDER { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-GROW-NET2DEEPER:hover, .n-GROW-NET2DEEPER:focus-visible) .c-GROW-NET2DEEPER { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-GROW-DEEPER-TANH:hover, .n-GROW-DEEPER-TANH:focus-visible) .c-GROW-DEEPER-TANH { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-GROW-SILENT-INPUT:hover, .n-GROW-SILENT-INPUT:focus-visible) .c-GROW-SILENT-INPUT { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-DATA-RULE-TABLE:hover, .n-DATA-RULE-TABLE:focus-visible) .c-DATA-RULE-TABLE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-DATA-OBSERVED-TABLE:hover, .n-DATA-OBSERVED-TABLE:focus-visible) .c-DATA-OBSERVED-TABLE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-DATA-COUNT-THEN-COMPILE:hover, .n-DATA-COUNT-THEN-COMPILE:focus-visible) .c-DATA-COUNT-THEN-COMPILE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-DATA-EVERY-DRAW:hover, .n-DATA-EVERY-DRAW:focus-visible) .c-DATA-EVERY-DRAW { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-DATA-TWINS:hover, .n-DATA-TWINS:focus-visible) .c-DATA-TWINS { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-DATA-SPLIT:hover, .n-DATA-SPLIT:focus-visible) .c-DATA-SPLIT { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-DATA-TABLE-BYTES:hover, .n-DATA-TABLE-BYTES:focus-visible) .c-DATA-TABLE-BYTES { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-DATA-NAIVE-BAYES:hover, .n-DATA-NAIVE-BAYES:focus-visible) .c-DATA-NAIVE-BAYES { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-FAULT-VARAM:hover, .n-FAULT-VARAM:focus-visible) .c-FAULT-VARAM { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-FAULT-INVISIBLE:hover, .n-FAULT-INVISIBLE:focus-visible) .c-FAULT-INVISIBLE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-BOUND-INTERVAL:hover, .n-BOUND-INTERVAL:focus-visible) .c-BOUND-INTERVAL { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-BOUND-LINEAR-RELAXATION:hover, .n-BOUND-LINEAR-RELAXATION:focus-visible) .c-BOUND-LINEAR-RELAXATION { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-BOUND-BRANCH-AND-BOUND:hover, .n-BOUND-BRANCH-AND-BOUND:focus-visible) .c-BOUND-BRANCH-AND-BOUND { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-BOUND-SAFE-DECISION:hover, .n-BOUND-SAFE-DECISION:focus-visible) .c-BOUND-SAFE-DECISION { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-BOUND-UNIT-STATUS:hover, .n-BOUND-UNIT-STATUS:focus-visible) .c-BOUND-UNIT-STATUS { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-READ-DECISION-LIST:hover, .n-READ-DECISION-LIST:focus-visible) .c-READ-DECISION-LIST { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-READ-GRADE:hover, .n-READ-GRADE:focus-visible) .c-READ-GRADE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-READ-STRUCTURE:hover, .n-READ-STRUCTURE:focus-visible) .c-READ-STRUCTURE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-READ-POSITION:hover, .n-READ-POSITION:focus-visible) .c-READ-POSITION { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-READ-GENERAL:hover, .n-READ-GENERAL:focus-visible) .c-READ-GENERAL { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-SHRINK-DEAD:hover, .n-SHRINK-DEAD:focus-visible) .c-SHRINK-DEAD { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-SHRINK-MERGE:hover, .n-SHRINK-MERGE:focus-visible) .c-SHRINK-MERGE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-SHRINK-SILENT:hover, .n-SHRINK-SILENT:focus-visible) .c-SHRINK-SILENT { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-SHRINK-IDENTITY:hover, .n-SHRINK-IDENTITY:focus-visible) .c-SHRINK-IDENTITY { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-SHRINK-UNHEARD-INPUT:hover, .n-SHRINK-UNHEARD-INPUT:focus-visible) .c-SHRINK-UNHEARD-INPUT { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-ORACLE-BUDGET:hover, .n-ORACLE-BUDGET:focus-visible) .c-ORACLE-BUDGET { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-ORACLE-FREE-GATES:hover, .n-ORACLE-FREE-GATES:focus-visible) .c-ORACLE-FREE-GATES { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-ORACLE-HOST:hover, .n-ORACLE-HOST:focus-visible) .c-ORACLE-HOST { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-ORACLE-BATCH:hover, .n-ORACLE-BATCH:focus-visible) .c-ORACLE-BATCH { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-ORACLE-RESCORE:hover, .n-ORACLE-RESCORE:focus-visible) .c-ORACLE-RESCORE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-ORACLE-RUN-BYTES:hover, .n-ORACLE-RUN-BYTES:focus-visible) .c-ORACLE-RUN-BYTES { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-STAT-STANDARD-ERROR:hover, .n-STAT-STANDARD-ERROR:focus-visible) .c-STAT-STANDARD-ERROR { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-STAT-OPTIMIZERS-CURSE:hover, .n-STAT-OPTIMIZERS-CURSE:focus-visible) .c-STAT-OPTIMIZERS-CURSE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-STAT-OFFER:hover, .n-STAT-OFFER:focus-visible) .c-STAT-OFFER { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-STAT-WIDTH-DEPTH:hover, .n-STAT-WIDTH-DEPTH:focus-visible) .c-STAT-WIDTH-DEPTH { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-STAT-GAINS:hover, .n-STAT-GAINS:focus-visible) .c-STAT-GAINS { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-STAT-PREREGISTERED:hover, .n-STAT-PREREGISTERED:focus-visible) .c-STAT-PREREGISTERED { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-STAT-SELECTIVE:hover, .n-STAT-SELECTIVE:focus-visible) .c-STAT-SELECTIVE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-STAT-SELECTIVE-LEAN:hover, .n-STAT-SELECTIVE-LEAN:focus-visible) .c-STAT-SELECTIVE-LEAN { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-STAT-TWO-WAY-ANOVA:hover, .n-STAT-TWO-WAY-ANOVA:focus-visible) .c-STAT-TWO-WAY-ANOVA { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-STAT-PERMUTATION-TEST:hover, .n-STAT-PERMUTATION-TEST:focus-visible) .c-STAT-PERMUTATION-TEST { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-STAT-COHEN-KAPPA:hover, .n-STAT-COHEN-KAPPA:focus-visible) .c-STAT-COHEN-KAPPA { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-STAT-SCOTT-PI:hover, .n-STAT-SCOTT-PI:focus-visible) .c-STAT-SCOTT-PI { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-STAT-PK:hover, .n-STAT-PK:focus-visible) .c-STAT-PK { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-STAT-WINDOWDIFF:hover, .n-STAT-WINDOWDIFF:focus-visible) .c-STAT-WINDOWDIFF { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-STAT-INFORMATION-GAIN:hover, .n-STAT-INFORMATION-GAIN:focus-visible) .c-STAT-INFORMATION-GAIN { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-RANK-BM25:hover, .n-RANK-BM25:focus-visible) .c-RANK-BM25 { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-RANK-PAGERANK:hover, .n-RANK-PAGERANK:focus-visible) .c-RANK-PAGERANK { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-RANK-PRECISION-AT-K:hover, .n-RANK-PRECISION-AT-K:focus-visible) .c-RANK-PRECISION-AT-K { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-RANK-AVERAGE-PRECISION:hover, .n-RANK-AVERAGE-PRECISION:focus-visible) .c-RANK-AVERAGE-PRECISION { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-RANK-DCG:hover, .n-RANK-DCG:focus-visible) .c-RANK-DCG { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-RANK-NDCG:hover, .n-RANK-NDCG:focus-visible) .c-RANK-NDCG { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-LEDGER-HASH-CHAIN:hover, .n-LEDGER-HASH-CHAIN:focus-visible) .c-LEDGER-HASH-CHAIN { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-LEDGER-REPLAY:hover, .n-LEDGER-REPLAY:focus-visible) .c-LEDGER-REPLAY { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-ARM-NO-EDIT:hover, .n-ARM-NO-EDIT:focus-visible) .c-ARM-NO-EDIT { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-ARM-REFERENCE:hover, .n-ARM-REFERENCE:focus-visible) .c-ARM-REFERENCE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-ARM-PLACEBO:hover, .n-ARM-PLACEBO:focus-visible) .c-ARM-PLACEBO { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-ARM-RANDOM-SEARCH:hover, .n-ARM-RANDOM-SEARCH:focus-visible) .c-ARM-RANDOM-SEARCH { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-ARM-MAJORITY:hover, .n-ARM-MAJORITY:focus-visible) .c-ARM-MAJORITY { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-ARM-TRAINED:hover, .n-ARM-TRAINED:focus-visible) .c-ARM-TRAINED { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-REPAIR-VISIBLE:hover, .n-REPAIR-VISIBLE:focus-visible) .c-REPAIR-VISIBLE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-REPAIR-INVISIBLE:hover, .n-REPAIR-INVISIBLE:focus-visible) .c-REPAIR-INVISIBLE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-REPAIR-BY-READING:hover, .n-REPAIR-BY-READING:focus-visible) .c-REPAIR-BY-READING { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-REPAIR-PERCEPTRON:hover, .n-REPAIR-PERCEPTRON:focus-visible) .c-REPAIR-PERCEPTRON { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-REPAIR-WINNOW:hover, .n-REPAIR-WINNOW:focus-visible) .c-REPAIR-WINNOW { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-CHOOSE-BEST-OF-K:hover, .n-CHOOSE-BEST-OF-K:focus-visible) .c-CHOOSE-BEST-OF-K { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-TASK-PROBLEMS:hover, .n-TASK-PROBLEMS:focus-visible) .c-TASK-PROBLEMS { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-PROTOCOL-RUN:hover, .n-PROTOCOL-RUN:focus-visible) .c-PROTOCOL-RUN { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-SOCKET-PROGRAMMER:hover, .n-SOCKET-PROGRAMMER:focus-visible) .c-SOCKET-PROGRAMMER { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-SOCKET-ZERO-FEEDBACK:hover, .n-SOCKET-ZERO-FEEDBACK:focus-visible) .c-SOCKET-ZERO-FEEDBACK { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-SOCKET-BUDGETED:hover, .n-SOCKET-BUDGETED:focus-visible) .c-SOCKET-BUDGETED { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-SOCKET-RECIPE:hover, .n-SOCKET-RECIPE:focus-visible) .c-SOCKET-RECIPE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-SOCKET-READER:hover, .n-SOCKET-READER:focus-visible) .c-SOCKET-READER { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-SOCKET-HEALTHY:hover, .n-SOCKET-HEALTHY:focus-visible) .c-SOCKET-HEALTHY { opacity: 1; --on: var(--accent); --on-w: 2; }
+/* end of the chains */
 .st-list summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--accent); margin: 4px 0 8px; }
 .try-stack { margin-top: 22px; max-width: 1100px; }
 .try-stack h3 { font-size: 17px; margin: 0 0 6px; }
