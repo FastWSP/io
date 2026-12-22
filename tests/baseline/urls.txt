@@ -468,6 +468,7 @@
 /people/zhao-song/
 /people/zhewei-wei/
 /play/
+/play/find/
 /robots.txt
 /run/arm-majority.mjs
 /run/arm-no-edit.mjs

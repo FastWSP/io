@@ -7,8 +7,9 @@
 
 export const RULES = { splitter: "/text/lex-splitter.txt", porter: "/text/lex-porter-1980.txt", stop: "/text/stop-english.txt" };
 // how much of a text the page shows, however long the text: a play counts all of it; the page draws its first
-// sentences, as far as this many of them or this many words, whichever comes sooner, and lists this many terms
-export const SHOWN = { sentences: 400, words: 12000, terms: 200 };
+// sentences, as far as this many of them or this many words, whichever comes sooner, lists this many terms, and
+// where a play ranks passages, lists this many of them
+export const SHOWN = { sentences: 400, words: 12000, terms: 200, passages: 50 };
 
 // the stop list: the word stop-words, then the words, with any space between them
 export function stopList(text) {
@@ -43,6 +44,8 @@ export function locate(sentence, words) {
 //   terms       each term's stem; shown, the word it is most often written as; count, how often it occurs
 //   asked       for each word of `ask`, the term it is in this text, or -1: a word typed by a visitor, read as the
 //               text's own words are
+//   phrases     for each of `ask` taken as a run of words, each word with its term: -1 a word that is no term (the
+//               stop list holds it, or it is one character), -2 a term this text does not hold
 export function read(fw, rules, text, step = (code, fn) => fn(), ask = []) {
   const { lex } = fw.ground;
   const [splitter, porter] = step("read", () => [lex.Splitter.read(rules.splitter), lex.SuffixRules.read(rules.porter)]);
@@ -81,10 +84,11 @@ export function read(fw, rules, text, step = (code, fn) => fn(), ask = []) {
       const w = splitter.words(String(word))[0];
       return w && counts(w) ? index.get(porter.stem(plain(w))) ?? -1 : -1;
     });
+    const phrases = ask.map((phrase) => splitter.words(String(phrase)).map((w) => [w, counts(w) ? index.get(porter.stem(plain(w))) ?? -2 : -1]));
     return {
       paragraphs: paragraphs.map((p) => p.length), sentences, first: Uint32Array.from(first),
       term: Int32Array.from(term), at: Int32Array.from(at), len: Uint16Array.from(len),
-      terms, shown, count: Uint32Array.from(count), asked,
+      terms, shown, count: Uint32Array.from(count), asked, phrases,
     };
   } finally {
     splitter.free?.(); porter.free?.();

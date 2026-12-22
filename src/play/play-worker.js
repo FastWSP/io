@@ -4,7 +4,8 @@
 // ran, how long it took and what the module's memory is. The text comes in the message (the one built in) or is read
 // here from the browser's private file system (one a visitor loaded). Nothing leaves the browser.
 //
-// From the page:  { play, text | name, opts }     opts.seed a word, or none for the text's commonest term
+// From the page:  { play, text | name, opts }     the play run on a text: what opts holds is the play's own
+//                 { play, again, opts }           a part of the play run again on what the last run gave, no text read
 // To the page:
 //   { type: "ready", version, memory }            the package loaded, its module instantiated
 //   { type: "step", code, ms, memory }            one call into fastwsp done
@@ -16,8 +17,11 @@ import init from "fastwsp-glue";
 import { read, RULES } from "./words.js";
 import { textOf, MOST } from "./store.js";
 import * as lights from "./lights.js";
+import * as find from "./find.js";
 
-const PLAYS = { lights };
+// a play: asks(opts), what it has read beside the text; settle(W, opts), its options as this text has them;
+// run(fw, W, opts, step); and again(fw, part, opts, step) where a part of it can be run again
+const PLAYS = { lights, find };
 // the glue's init gives back the instance the package already made: its memory is the module's own
 const wasm = await init();
 const memory = () => wasm.memory.buffer.byteLength;
@@ -34,20 +38,21 @@ onmessage = async ({ data }) => {
     const play = PLAYS[data.play];
     if (!play) throw new Error(`no play is called ${data.play}`);
     const t0 = performance.now();
-    const [splitter, porter, stop, text] = await Promise.all([get(RULES.splitter), get(RULES.porter), get(RULES.stop), data.name ? textOf(data.name) : data.text]);
-    if (text.length > MOST) throw new Error(`the text is ${text.length.toLocaleString("en-GB")} characters, and the playground takes ${MOST.toLocaleString("en-GB")}`);
     const step = (code, fn) => {
       const t = performance.now(), out = fn();
       if (code !== "read") postMessage({ type: "step", code, ms: performance.now() - t, memory: memory() });
       return out;
     };
-    const W = read(fw, { splitter, porter, stop }, text, step, data.opts.seed ? [data.opts.seed] : []);
+    if (data.again) {
+      if (!play.again) throw new Error(`no part of ${data.play} is run again`);
+      return postMessage({ type: "done", result: play.again(fw, data.again, data.opts, step), total: performance.now() - t0, memory: memory() });
+    }
+    const [splitter, porter, stop, text] = await Promise.all([get(RULES.splitter), get(RULES.porter), get(RULES.stop), data.name ? textOf(data.name) : data.text]);
+    if (text.length > MOST) throw new Error(`the text is ${text.length.toLocaleString("en-GB")} characters, and the playground takes ${MOST.toLocaleString("en-GB")}`);
+    const W = read(fw, { splitter, porter, stop }, text, step, play.asks(data.opts));
     if (!W.terms.length) throw new Error("the text has no word that counts as a term");
     postMessage({ type: "words", W, chars: text.length, bytes: new TextEncoder().encode(text).length });
-    // the seed: the word asked for where the text has it, or the term the text holds most
-    let seed = W.asked[0] ?? -1;
-    if (seed < 0) seed = W.count.reduce((best, c, t) => (c > W.count[best] ? t : best), 0);
-    const result = play.run(fw, W, { ...data.opts, seed }, step);
+    const result = play.run(fw, W, play.settle(W, data.opts), step);
     postMessage({ type: "done", result, total: performance.now() - t0, memory: memory() });
   } catch (e) {
     postMessage({ type: "error", message: e?.message || String(e) });

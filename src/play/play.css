@@ -164,3 +164,90 @@ ol.pg-steps { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: step
   .pg-ico { order: -1; margin-left: 0; }
   .pg-ctl-t output { min-width: 0; }
 }
+
+/* from one play to the next, in the bar */
+.pg-play a { font: 600 13.5px/1.2 var(--display); color: var(--label); text-decoration: none; padding: 3px 8px; border: 1px solid var(--rule2); border-radius: 6px; white-space: nowrap; }
+.pg-play a:hover { color: var(--accent); border-color: var(--accent); }
+.pg-play strong { white-space: nowrap; }
+
+/* Find and score (/play/find/): the question, a word a chip */
+.pg-terms { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; }
+.pg-h .pt { margin-left: 0; padding: 2px 7px; border-radius: 5px; font: 13px/1.3 var(--sans); color: var(--label); }
+.pg-h .pt.on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.pg-h .pt.out { padding: 2px 1px; white-space: nowrap; cursor: help; }
+.pg-h .pt.miss { border: 1px dashed var(--rule2); text-decoration: line-through; }
+.pg-h .pt.none { font-style: italic; padding-left: 0; }
+.pg-ctl-q { flex: 1 1 300px; min-width: 0; }
+.pg-ask { flex: 1; min-width: 0; font: inherit; font-size: 15px; color: var(--fg); background: var(--card); border: 1px solid var(--rule2); border-radius: 7px; padding: 6px 9px; }
+.pg-ctl select#pg-topic { max-width: 240px; min-width: 0; }
+/* on a narrow screen a dial of this row is no wider than the row: its select gives way */
+.pg-asking > .pg-ctl { min-width: 0; max-width: 100%; }
+.pg-marked { font-size: 13px; color: var(--label); white-space: nowrap; }
+.pg-ctl sub { font-size: 0.75em; }
+
+/* the ranked passages: its rank, its mark, its words, its score with a bar of its share of the highest */
+.pg-ranked { list-style: none; margin: 0; padding: 0; }
+.pr { display: grid; grid-template-columns: 22px 36px minmax(0, 1fr) 56px; gap: 2px 9px; align-items: start; padding: 9px 12px 9px 7px; border-top: 1px solid var(--rule); border-left: 3px solid transparent; }
+.pr:first-child, .pr.cut + .pr { border-top: 0; }
+.pr[data-g="1"], .pr[data-g="2"] { border-left-color: var(--good); }
+.pr.hot { background: var(--wash); }
+/* the line under the first k */
+.pr.cut { border-bottom: 2px solid var(--label); padding-bottom: 5px; }
+.pr.cut::after { content: "the first k end here"; grid-column: 1 / -1; justify-self: end; margin-top: 3px; font: 600 10.5px/1.2 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--label); }
+.pr-at { font: 600 13px/28px var(--mono); color: var(--label); text-align: right; font-variant-numeric: tabular-nums; }
+.pr-mark { width: 36px; height: 28px; padding: 0; border: 1px solid var(--rule2); border-radius: 6px; background: var(--card); color: var(--good); font: 700 13px/1 var(--sans); letter-spacing: -1px; cursor: pointer; }
+.pr-mark:hover { border-color: var(--good); }
+[data-g="1"] > .pr-mark, [data-g="2"] > .pr-mark { border-color: var(--good); background: color-mix(in srgb, var(--good) 13%, var(--card)); }
+.pr-text { margin: 0; padding-top: 2px; font-size: 15px; line-height: 1.55; color: var(--body); overflow-wrap: anywhere; }
+.pr.none .pr-text { color: var(--label); }
+/* a word of the question, where a passage holds it */
+.pq { background: none; color: var(--fg); font-weight: 700; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.pr-score { display: grid; gap: 5px; justify-items: end; padding-top: 4px; }
+.pr-score b { font: 600 13px/1.2 var(--mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+.pr.none .pr-score b { color: var(--dim); }
+.pr-score svg { width: 100%; height: 4px; border-radius: 2px; background: var(--rule); }
+.pr-score rect { fill: var(--accent); }
+.pg-ranking .pg-more { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--rule); }
+.pg-ranking .pg-more:empty { display: none; }
+
+/* the text in its own order: the same rows, with no rank before them and each one's rank under its score; a
+   paragraph's first passage stands apart from the paragraph before */
+.pg-inorder .pr { grid-template-columns: 36px minmax(0, 1fr) 60px; }
+.pg-inorder .pr.para { margin-top: 12px; border-top: 1px solid var(--rule2); }
+.pr-rank { font: 11px/1.2 var(--sans); color: var(--label); white-space: nowrap; }
+
+/* the scores: two measures after each rank */
+.pg-chart .pg-s1 { stroke: var(--act1); stroke-width: 2; }
+.pg-chart .pg-s2 { stroke: var(--act2); stroke-width: 2; }
+.pg-chart .pg-d1 { fill: var(--act1); }
+.pg-chart .pg-d2 { fill: var(--act2); }
+.pg-kline { stroke: var(--label); stroke-width: 1; stroke-dasharray: 4 3; }
+.pg-hit { fill: var(--good); }
+.pg-scores .pg-lab { cursor: default; }
+.pg-key { display: inline-block; width: 15px; height: 3px; margin: 0 5px 0 1px; border-radius: 2px; vertical-align: middle; }
+.pg-key1 { background: var(--act1); }
+.pg-key2 { background: var(--act2); }
+.pg-none { margin: 34px 18px; text-align: center; font-size: 14px; color: var(--label); }
+@media (max-width: 760px) {
+  /* a field a finger types in is 16px, or the phone zooms the page to it */
+  .pg-ask { font-size: 16px; }
+  .pr { grid-template-columns: 20px 36px minmax(0, 1fr); padding-right: 10px; }
+  .pg-inorder .pr { grid-template-columns: 36px minmax(0, 1fr); }
+  .pr-score { grid-column: -2; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; justify-items: stretch; gap: 8px; padding-top: 0; }
+  .pr-text { font-size: 15.5px; }
+}
+@media (max-width: 760px) {
+  /* the bar's first line is the plays themselves; the question and its button share a line */
+  .pg-play .pg-k { display: none; }
+  .pg-ctl-q { flex-basis: 190px; }
+}
+@media (max-width: 480px) {
+  /* on a phone the question's box takes the line: its name is kept for a screen reader, and the box says what it is for */
+  .pg-ctl-q > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 420px) {
+  /* a narrow phone: the row's gaps give way to the passage's words */
+  .pr { grid-template-columns: 16px 34px minmax(0, 1fr); gap: 2px 6px; padding: 8px 8px 8px 3px; }
+  .pg-inorder .pr { grid-template-columns: 34px minmax(0, 1fr); }
+  .pr-mark { width: 34px; }
+}

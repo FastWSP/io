@@ -1202,38 +1202,20 @@ test("each algorithm's card carries its name, its people and their years, every 
 // /play/: one frame, written whole into the page (the text built in, the play's steps, each an algorithm with its rule
 // and its people, and how they stack), so it reads before any script runs, and is reached from every page
 const PLAY_STEPS = ["LEX-SPLIT", "LEX-PORTER", "GRAPH-ROWS", "GRAPH-PROPAGATE", "RANK-PAGERANK"];
-test("the playground is a page of its own: its frame, the text built in, its play's steps each with its rule and people, and how they stack", async () => {
-  const h = html["/play/"];
-  assert.ok(h, "no /play/");
+// what every play's page holds, whichever play it is: its steps, in the order it takes them, each an algorithm of the
+// library with its rule and its people; how they stack; what it tells a search engine; the rules it reads by; and its
+// script with its three Workers
+function playHolds(h, path, CODES, what) {
   const F = json("src/data/formulas.json").formulas;
-  const { PIECES } = await import("../src/notebook/tiling.js");
-  const { D, WINDOWS, KS, DEFAULTS } = await import("../src/play/lights.js");
-  const { MOST } = await import("../src/play/store.js");
   const byCode = Object.fromEntries(caps.map((c) => [c.code, c]));
-  // reached: from the header of every page that has the site's (the lab is a world of its own), the sitemap and llms.txt
-  const headed = content.filter((u) => html[u].includes('<nav class="site-nav"'));
-  assert.ok(headed.length >= content.length - 1, "more than one page has no header of the site's");
-  for (const u of headed) assert.match(html[u], /<nav class="site-nav" aria-label="Site">[\s\S]*?<a href="\/play\/"(?: aria-current="page")?>Play<\/a>[\s\S]*?<\/nav>/, `${u}: its header does not lead to the playground`);
-  assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "the playground's own header does not mark it");
-  assert.ok(read("dist/sitemap.xml").includes(`<loc>${SITE.url}/play/</loc>`), "the sitemap leaves the playground out");
-  assert.ok(read("dist/llms.txt").includes(`](${SITE.url}/play/)`), "llms.txt leaves the playground out");
-  // the text built in, as the Worker is handed it: a paragraph a passage, word for word
-  const view = (h.match(/<div class="pg-view pg-text" id="pg-view-text"[^>]*>([\s\S]*?)<\/div>/) || [])[1] || "";
-  assert.deepEqual([...view.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => decode(m[1])), PIECES, "the text in the page is not the text the play is run on");
-  // the dials offer what the play takes, set at its defaults
-  const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
-  assert.deepEqual(options("pg-window"), WINDOWS.map((w) => ({ value: String(w), on: w === DEFAULTS.window })), "the window's dial is not the play's windows");
-  assert.deepEqual(options("pg-k"), KS.map((k) => ({ value: String(k), on: k === DEFAULTS.k })), "the top k's dial is not the play's");
-  assert.ok(h.includes(`<input type="range" id="pg-d" min="0" max="${D.length - 1}" step="1" value="${D.indexOf(DEFAULTS.d)}"`) && h.includes(`<output id="pg-d-out" for="pg-d">${DEFAULTS.d}</output>`), "the d dial is not the play's stops, at its default");
-  assert.ok(h.includes(`up to ${MOST.toLocaleString("en-GB")} characters`), "the page does not say the most it takes of a text");
   // the play's steps, in order: each an algorithm of the library, linked, with its rule as its own page typesets it
   // (or none where it has none) and the people it is credited to, each to be found on the people page
   const tx = (x) => [...x.matchAll(/<annotation encoding="application\/x-tex">([^<]*)<\/annotation>/g)].map((m) => m[1]);
   const steps = (h.match(/<ol class="pg-steps">([\s\S]*?)<\/ol>\s*<\/aside>/) || [, ""])[1].split('<li data-code="').slice(1);
-  assert.deepEqual(steps.map((x) => x.slice(0, x.indexOf('"'))), PLAY_STEPS, "the play's steps are not its five algorithms, in the order it takes them");
+  assert.deepEqual(steps.map((x) => x.slice(0, x.indexOf('"'))), CODES, `${what}: its steps are not its algorithms, in the order it takes them`);
   steps.forEach((x, i) => {
-    const c = caps.find((k) => k.code === PLAY_STEPS[i]);
-    assert.ok(c, `the library has no ${PLAY_STEPS[i]}`);
+    const c = caps.find((k) => k.code === CODES[i]);
+    assert.ok(c, `the library has no ${CODES[i]}`);
     assert.ok(x.includes(`<a href="/algorithms/${slug(c)}/">${esc(cap(c.name))}</a> <span class="pg-ms" data-ms="${c.code}"></span>`), `${c.code}: its step does not link to its page by its name, with a place for its time`);
     assert.match(x, /<p class="pg-does">[^<]{30,}<\/p>/, `${c.code}: its step does not say what it does here`);
     const page = html[`/algorithms/${slug(c)}/`], box = (page.match(/<figure class="formula-box"[\s\S]*?<\/figure>/) || [""])[0];
@@ -1250,32 +1232,61 @@ test("the playground is a page of its own: its frame, the text built in, its pla
   });
   // how they stack: one map, of the five and all they rest on, the five edged
   const maps = [...h.matchAll(/<figure class="stack-map">[\s\S]*?<\/figure>/g)].map((m) => m[0]);
-  assert.equal(maps.length, 1, "the playground does not draw how its algorithms stack, once");
+  assert.equal(maps.length, 1, `${what} does not draw how its algorithms stack, once`);
   const reachOf = (c, seen = new Set()) => { for (const r of byCode[c].rests_on) if (!seen.has(r)) { seen.add(r); reachOf(r, seen); } return seen; };
-  const all = new Set(PLAY_STEPS); for (const c of PLAY_STEPS) for (const r of reachOf(c)) all.add(r);
+  const all = new Set(CODES); for (const c of CODES) for (const r of reachOf(c)) all.add(r);
   const tree = [...all].flatMap((a) => byCode[a].rests_on.filter((b) => !byCode[a].rests_on.some((o) => o !== b && reachOf(o).has(b))).map((b) => [a, b]));
-  const { boxes } = checkMap(maps[0], byCode, tree, "the playground");
-  assert.deepEqual(boxes.map((n) => n.code).sort(), [...all].sort(), "the playground's map is not its algorithms and all they rest on");
-  for (const n of boxes) assert.equal(n.cls.includes("called"), PLAY_STEPS.includes(n.code), `the playground's map: ${n.code} is ${n.cls.includes("called") ? "" : "not "}edged as called`);
+  const { boxes } = checkMap(maps[0], byCode, tree, what);
+  assert.deepEqual(boxes.map((n) => n.code).sort(), [...all].sort(), `${what}: its map is not its algorithms and all they rest on`);
+  for (const n of boxes) assert.equal(n.cls.includes("called"), CODES.includes(n.code), `${what}: on its map ${n.code} is ${n.cls.includes("called") ? "" : "not "}edged as called`);
   // what it tells a search engine: an application, free, about its five algorithms
   const app = ldOf(h).find((b) => b["@type"] === "WebApplication");
-  assert.ok(app && app.url === `${SITE.url}/play/` && app.isAccessibleForFree === true && app.softwareVersion === pin, "the playground does not say it is an application, free, at the pinned version");
-  assert.deepEqual(app.about.map((a) => a.termCode), PLAY_STEPS);
-  for (const a of app.about) assert.ok(isServed(new URL(a.url).pathname), `the playground is about ${a.url}, which is not served`);
+  assert.ok(app && app.url === SITE.url + path && app.isAccessibleForFree === true && app.softwareVersion === pin, `${what} does not say it is an application, free, at the pinned version`);
+  assert.deepEqual(app.about.map((a) => a.termCode), CODES);
+  for (const a of app.about) assert.ok(isServed(new URL(a.url).pathname), `${what} is about ${a.url}, which is not served`);
   // the rules and the list it reads are served, and the page links to each
   for (const file of ["lex-splitter.txt", "lex-porter-1980.txt", "stop-english.txt"]) {
     assert.ok(isServed(`/text/${file}`), `/text/${file} is not served`);
-    assert.ok(h.includes(`href="/text/${file}"`), `the playground does not link to /text/${file}`);
+    assert.ok(h.includes(`href="/text/${file}"`), `${what} does not link to /text/${file}`);
   }
   // its script and its three Workers are built: the page's bundle names each Worker's file, and each is served
   const script = (h.match(/<script type="module" crossorigin src="(\/assets\/play\/[^"]+\.js)"/) || [])[1];
-  assert.ok(script && isServed(script), "the playground loads no script of its own");
-  const bundle = read(`dist${script}`);
+  assert.ok(script && isServed(script), `${what} loads no script of its own`);
+  // the page's script and every part of it another play shares
+  const parts = new Set([script]);
+  for (const p of parts) for (const [, rel] of read(`dist${p}`).matchAll(/(?:from|import)\s*"(\.{1,2}\/[^"]+\.js)"/g)) parts.add(new URL(rel, `http://x${p}`).pathname);
+  const bundle = [...parts].map((p) => read(`dist${p}`)).join("\n");
   for (const w of ["play-worker", "check-worker", "store-worker"]) {
     const file = (bundle.match(new RegExp(`/assets/${w}-[A-Za-z0-9_-]+\\.js`)) || [])[0];
-    assert.ok(file && isServed(file), `the playground's script does not start its ${w}, or the file is not served`);
+    assert.ok(file && isServed(file), `${what}: its script does not start its ${w}, or the file is not served`);
   }
   assert.ok(!/fastwsp_bg|WebAssembly\.instantiate/.test(read(`dist${(bundle.match(/\/assets\/check-worker-[A-Za-z0-9_-]+\.js/) || [])[0]}`)), "the Worker that counts again loads fastwsp");
+}
+test("the playground is a page of its own: its frame, the text built in, its play's steps each with its rule and people, and how they stack", async () => {
+  const h = html["/play/"];
+  assert.ok(h, "no /play/");
+  const { PIECES } = await import("../src/notebook/tiling.js");
+  const { D, WINDOWS, KS, DEFAULTS } = await import("../src/play/lights.js");
+  const { MOST } = await import("../src/play/store.js");
+  // reached: from the header of every page that has the site's (the lab is a world of its own), the sitemap and llms.txt
+  const headed = content.filter((u) => html[u].includes('<nav class="site-nav"'));
+  assert.ok(headed.length >= content.length - 1, "more than one page has no header of the site's");
+  for (const u of headed) assert.match(html[u], /<nav class="site-nav" aria-label="Site">[\s\S]*?<a href="\/play\/"(?: aria-current="page")?>Play<\/a>[\s\S]*?<\/nav>/, `${u}: its header does not lead to the playground`);
+  assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "the playground's own header does not mark it");
+  // the plays, from one to the next: this one marked, the others linked, each a page that is served
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <strong aria-current="page">What lights up</strong> <a href="/play/find/">Find and score</a></nav>'), "the playground does not lead from its first play to its second");
+  assert.ok(read("dist/sitemap.xml").includes(`<loc>${SITE.url}/play/</loc>`), "the sitemap leaves the playground out");
+  assert.ok(read("dist/llms.txt").includes(`](${SITE.url}/play/)`), "llms.txt leaves the playground out");
+  // the text built in, as the Worker is handed it: a paragraph a passage, word for word
+  const view = (h.match(/<div class="pg-view pg-text" id="pg-view-text"[^>]*>([\s\S]*?)<\/div>/) || [])[1] || "";
+  assert.deepEqual([...view.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => decode(m[1])), PIECES, "the text in the page is not the text the play is run on");
+  // the dials offer what the play takes, set at its defaults
+  const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
+  assert.deepEqual(options("pg-window"), WINDOWS.map((w) => ({ value: String(w), on: w === DEFAULTS.window })), "the window's dial is not the play's windows");
+  assert.deepEqual(options("pg-k"), KS.map((k) => ({ value: String(k), on: k === DEFAULTS.k })), "the top k's dial is not the play's");
+  assert.ok(h.includes(`<input type="range" id="pg-d" min="0" max="${D.length - 1}" step="1" value="${D.indexOf(DEFAULTS.d)}"`) && h.includes(`<output id="pg-d-out" for="pg-d">${DEFAULTS.d}</output>`), "the d dial is not the play's stops, at its default");
+  assert.ok(h.includes(`up to ${MOST.toLocaleString("en-GB")} characters`), "the page does not say the most it takes of a text");
+  playHolds(h, "/play/", PLAY_STEPS, "the playground");
 });
 
 // the play as its Worker runs it, run here in Node on the text built in: the library's result, then the same counted
@@ -1368,6 +1379,190 @@ test("the playground's play, on the text built in: every word found where it sta
   assert.equal(plainText("plain.txt", "# kept as it is *here*"), "# kept as it is *here*");
   assert.equal(nameOf("../../etc/my notes: one.txt"), "etc-my notes- one.txt");
   assert.equal(nameOf("..."), "text");
+});
+
+// /play/find/, the second play, in the same frame: reached from the first play and from the sitemap and llms.txt; its
+// dials, its questions and its steps as its modules have them; and the ranking it opens with, written into the page
+// when the site was built, held against the play run here
+const FIND_STEPS = ["LEX-SPLIT", "LEX-PORTER", "RANK-BM25", "RANK-PRECISION-AT-K", "RANK-DCG", "RANK-AVERAGE-PRECISION", "RANK-NDCG"];
+async function findOn(text, opts = {}, ask = null) {
+  const fw = await import("@fastwsp/fastwsp");
+  const { read: readWords, RULES } = await import("../src/play/words.js");
+  const find = await import("../src/play/find.js");
+  const rules = Object.fromEntries(Object.entries(RULES).map(([k, url]) => [k, read(`public${url}`)]));
+  const W = readWords(fw, rules, text, undefined, find.asks(ask ?? opts));
+  return { fw, find, W, r: find.run(fw, W, find.settle(W, { ...find.DEFAULTS, ...opts })) };
+}
+test("Find and score is a page of its own in the playground's frame: its dials, its questions, its steps, and the ranking it opens with, as a fresh count gives it", async () => {
+  const path = "/play/find/", h = html[path];
+  assert.ok(h, `no ${path}`);
+  const { PIECES } = await import("../src/notebook/tiling.js");
+  const { TOPICS, marksOf } = await import("../src/play/topics.js");
+  const { termsHtml, rankedHtml, textHtml, answerHtml } = await import("../src/play/find-view.js");
+  const { MOST } = await import("../src/play/store.js");
+  const { SHOWN } = await import("../src/play/words.js");
+  const { find, W, r } = await findOn(PIECES.join("\n\n"), { question: TOPICS[0].q, marks: marksOf(TOPICS[0]) });
+  const { SIZES, K1, B, KS, DEFAULTS, CURVE } = find;
+  // reached: from the first play, the sitemap and llms.txt; under Play in the header, and in its breadcrumb
+  assert.ok(read("dist/sitemap.xml").includes(`<loc>${SITE.url}${path}</loc>`), "the sitemap leaves Find and score out");
+  assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Find and score out");
+  assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Find and score's header does not mark the playground");
+  assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Find and score</span></li></ol></nav>'), "Find and score's breadcrumb is not FastWSP, Play, Find and score");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <strong aria-current="page">Find and score</strong></nav>'), "Find and score does not lead back to the first play");
+  assert.match(h, /<h1>Find and score<\/h1>/);
+  // the dials offer what the play takes, set at its defaults
+  const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2], says: decode(m[3]) }));
+  assert.deepEqual(options("pg-size").map(({ value, on }) => ({ value, on })), SIZES.map((x) => ({ value: String(x), on: x === DEFAULTS.size })), "the passage's dial is not the play's sizes");
+  assert.deepEqual(options("pg-k").map(({ value, on }) => ({ value, on })), KS.map((k) => ({ value: String(k), on: k === DEFAULTS.k })), "the top k's dial is not the play's");
+  for (const [id, stops, at] of [["pg-k1", K1, DEFAULTS.k1], ["pg-b", B, DEFAULTS.b]])
+    assert.ok(h.includes(`<input type="range" id="${id}" min="0" max="${stops.length - 1}" step="1" value="${stops.indexOf(at)}"`) && h.includes(`<output id="${id}-out" for="${id}">${at}</output>`), `the ${id} dial is not the play's stops, at its default`);
+  // the questions the text comes with, the first asked, and one of a visitor's own
+  assert.deepEqual(options("pg-topic"), [...TOPICS.map((t, i) => ({ value: String(i + 1), on: i === 0, says: t.q })), { value: "own", on: false, says: "A question of your own" }], "the questions offered are not the text's own");
+  assert.ok(h.includes(`<input type="search" id="pg-ask" class="pg-ask" value="${esc(TOPICS[0].q)}" placeholder="Ask the text a question"`), "the question asked at first is not the first of the text's own");
+  // every mark of every question is on a sentence the text has, and each question finds one of its own marked
+  // sentences by its words
+  for (const t of TOPICS) {
+    const t2 = await findOn(PIECES.join("\n\n"), { question: t.q, marks: marksOf(t) });
+    for (const [s, g] of Object.entries(t.marks)) assert.ok(+s < t2.W.sentences.length && (g === 1 || g === 2), `"${t.q}" marks sentence ${s} with ${g}`);
+    assert.equal(Object.values(t.marks).filter((g) => g === 2).length, 1, `"${t.q}" does not mark one sentence as answering it best`);
+    assert.equal(t2.r.relevant, Object.keys(t.marks).length, `"${t.q}": not every mark is counted`);
+    assert.ok(Array.from(t2.r.gains).some((g, i) => g > 0 && t2.r.scores[i] !== "0"), `"${t.q}" finds none of the sentences marked for it`);
+    assert.ok(t2.r.query.length >= 2, `"${t.q}" asks with fewer than two terms of the text`);
+  }
+  // the ranking the page opens with is the play run here, written by what the page writes it with: the question's
+  // words, the passages in order with their marks and scores, the same in the text's order, and the answer
+  const c = find.check(W, r);
+  assert.deepEqual([c.scores, c.order, c.measures], [true, true, true], "the ranking the page opens with does not hold against a second count");
+  const part = (re, what) => { const m = h.match(re); assert.ok(m, `the page has no ${what}`); return m[1].trim(); };
+  assert.equal(part(/<span class="pg-terms" id="pg-terms">([\s\S]*?)<\/span><\/p>/, "question in words"), termsHtml(W, r), "the question's words in the page are not the play's");
+  assert.equal(part(/<ol class="pg-ranked" id="pg-ranked">([\s\S]*?)<\/ol>/, "ranking"), rankedHtml(W, r), "the ranking in the page is not the play's");
+  const rank = new Uint32Array(r.N); r.order.forEach((p, i) => { rank[p] = i; });
+  const [inorder, drawn] = textHtml(W, r, rank);
+  assert.equal(part(/<ol class="pg-ranked pg-inorder" id="pg-inorder">([\s\S]*?)<\/ol>/, "text in its own order"), inorder, "the text in the page, a passage a row, is not the play's");
+  assert.equal(drawn, "", "the text built in is not drawn whole");
+  assert.ok(h.includes(`<div class="pg-answer" id="pg-answer" aria-live="polite">${answerHtml(W, r, { ok: true, ...c })}\n<p class="pg-proof pg-built">Counted when this page was built.`), "the answer in the page is not the play's, or does not say when it was counted");
+  assert.ok(h.includes(`<span class="pg-marked" id="pg-marked">${r.relevant} passages marked</span>`), "the page does not say how many passages are marked");
+  // the text itself, word for word and in order, a sentence a row
+  const rows = [...inorder.matchAll(/<p class="pr-text">([\s\S]*?)<\/p>/g)].map((m) => decode(m[1].replace(/<\/?mark[^>]*>/g, "")));
+  assert.deepEqual(rows, W.sentences, "the text's rows are not its sentences");
+  assert.equal((inorder.match(/class="pr para/g) || []).length, PIECES.length - 1, "a paragraph does not open apart from the one before");
+  // what the prose says of this ranking is this ranking
+  const at = Array.from(r.gains).flatMap((g, i) => (g > 0 ? [i + 1] : []));
+  assert.ok(h.includes(`${r.relevant} sentences are marked, and BM25 puts them at ranks ${at.slice(0, -1).join(", ")} and ${at[at.length - 1]} of ${r.N}: one of them shares no word with the question`), "the page's account of the first question's marks is not the count's");
+  assert.equal(Array.from(r.gains).filter((g, i) => g > 0 && r.scores[i] === "0").length, 1, "the page says one marked sentence shares no word with the question, and that is not so");
+  assert.ok(h.includes(`here ${r.precision}. `) && h.includes(`here ${r.ap.exact}. `) && h.includes(`${r.ndcg.lo[r.k - 1].toFixed(4)} at ${r.k}, where 1 could not be better`), "the measures the page quotes are not the count's");
+  assert.ok(h.includes(`up to ${MOST.toLocaleString("en-GB")} characters`) && h.includes(`lists the first ${SHOWN.passages} of the ranking`) && h.includes(`at the first ${CURVE} ranks`), "the page does not say how much of a long text it takes and shows");
+  // no inline style, which the site's policy would not apply
+  assert.doesNotMatch(h.slice(h.indexOf('<div class="pg"')), /\sstyle="/, "the frame carries an inline style");
+  playHolds(h, path, FIND_STEPS, "Find and score");
+});
+
+test("Find and score, on the text built in: passages never cross a paragraph, every ranking counted again without the library over every dial, the measures as worked by hand, and a wrong result caught", async () => {
+  const { PIECES } = await import("../src/notebook/tiling.js");
+  const { TOPICS, marksOf } = await import("../src/play/topics.js");
+  const view = await import("../src/play/find-view.js");
+  const text = PIECES.join("\n\n");
+  const { fw, find, W } = await findOn(text, { question: TOPICS[0].q });
+  const { SIZES, K1, B, KS, DEFAULTS, CURVE, passages, documents, gainsOf, settle, score, run, again, check } = find;
+  // the passages: every sentence in one, in order, none across a paragraph's end; a paragraph is one passage at size 0
+  const ends = new Set(); let s = 0; for (const n of W.paragraphs) { s += n; ends.add(s); }
+  for (const size of SIZES) {
+    const first = passages(W, size);
+    assert.equal(first[0], 0); assert.equal(first[first.length - 1], W.sentences.length);
+    for (let p = 0; p + 1 < first.length; p++) {
+      assert.ok(first[p + 1] > first[p], `size ${size}: an empty passage`);
+      assert.ok(first[p + 1] - first[p] <= (size || Infinity), `size ${size}: a passage of ${first[p + 1] - first[p]} sentences`);
+      for (let x = first[p] + 1; x < first[p + 1]; x++) assert.ok(!ends.has(x), `size ${size}: a passage runs past a paragraph's end`);
+    }
+    if (!size) assert.equal(first.length - 1, PIECES.length, "a paragraph is not one passage");
+    const docs = documents(W, first);
+    assert.deepEqual(docs.flat(), Array.from(W.term).filter((t) => t >= 0), `size ${size}: the passages' terms are not the text's, in order`);
+  }
+  // a passage is worth the most any of its sentences is marked
+  const marks = marksOf(TOPICS[0]);
+  assert.deepEqual(Array.from(gainsOf(marks, passages(W, 0))), [0, 2, 0, 0]);
+  assert.deepEqual(Array.from(gainsOf(null, passages(W, 0))), [0, 0, 0, 0]);
+  assert.deepEqual(Array.from(gainsOf(Uint8Array.of(9), passages(W, 1))).slice(0, 2), [2, 0], "a mark is worth more than 2");
+  // the question as the text has it: its terms as often as asked, a common word and a stranger told apart
+  const asked = (await findOn(text, { question: "Why do the TIDES follow a zebra's moon, tides?" })).W.phrases[0];
+  assert.deepEqual(asked.map(([w, t]) => [w, t < 0 ? t : W.terms[t]]), [["why", -1], ["do", -1], ["the", -1], ["tides", "tide"], ["follow", "follow"], ["a", -1], ["zebra's", -2], ["moon", "moon"], ["tides", "tide"]]);
+  const settled = settle((await findOn(text, { question: "Why do the TIDES follow a zebra's moon, tides?" })).W, {});
+  assert.deepEqual(settled.query.map((t) => W.terms[t]), ["tide", "follow", "moon", "tide"]);
+  // a text just loaded: with no question, the two terms it holds most; with one, the question
+  const none = (await findOn(text, { question: "" })).W, top2 = [...W.terms.keys()].sort((x, y) => W.count[y] - W.count[x] || x - y).slice(0, 2);
+  assert.deepEqual(settle(none, { start: true }).words, top2.map((t) => [W.shown[t], t]));
+  assert.deepEqual(settle(none, {}).query, [], "with no question and no start, something is asked");
+  assert.deepEqual(settle(W, { start: true }).words, W.phrases[0], "a question asked is set aside for the commonest terms");
+  // the measures, worked by hand: gains 2 0 1 0 1 down the ranking, k 3
+  const m = score(fw, [2, 0, 1, 0, 1], 3);
+  assert.equal(m.precision, "2/3"); assert.deepEqual(m.precisions, ["1", "1/2", "2/3", "1/2", "3/5"]);
+  assert.equal(m.ap.exact, "34/45"); assert.equal(m.relevant, 3); assert.deepEqual(m.cg, [2, 2, 3, 3, 4]);
+  assert.deepEqual(m.ncg, ["1", "2/3", "3/4", "3/4", "1"]);
+  const dcg = 2 + 1 / Math.log2(3) + 1 / Math.log2(5), ideal = 2 + 1 + 1 / Math.log2(3);
+  assert.ok(m.dcg.lo[4] <= dcg + 1e-12 && dcg <= m.dcg.hi[4] + 1e-12 && m.dcg.hi[4] - m.dcg.lo[4] < 1e-12, "the discounted gain worked by hand is not enclosed");
+  assert.ok(m.ndcg.lo[4] <= dcg / ideal + 1e-12 && dcg / ideal <= m.ndcg.hi[4] + 1e-12 && Math.abs(m.ndcg.lo[4] - 0.8432) < 1e-4, "nDCG worked by hand is not enclosed");
+  const nothing = score(fw, [0, 0, 0], 3);
+  assert.deepEqual([nothing.precision, nothing.relevant, nothing.ap, nothing.ncg, nothing.ndcg], ["0", 0, null, null, null], "with nothing marked, a measure that divides by the marks is given");
+  // the play, over every dial and every question the text comes with: counted again without the library
+  let runs = 0, worst = 0;
+  for (const [ti, t] of TOPICS.entries()) for (const size of SIZES) for (const k1 of ti ? [DEFAULTS.k1] : K1) for (const b of ti ? [DEFAULTS.b] : B) for (const k of size === DEFAULTS.size ? KS : [DEFAULTS.k]) {
+    const { W: Wt, r } = await findOn(text, { question: t.q, marks: marksOf(t), size, k1, b, k }), where = `"${t.q}", size ${size}, k1 ${k1}, b ${b}, k ${k}`, c = check(Wt, r);
+    runs++;
+    assert.ok(c.scores, `${where}: a score is not within its fixed point of the score counted again (the worst ${c.worst / 2 ** -r.f} units under)`);
+    assert.ok(c.order, `${where}: the order given is not the order counted again`);
+    assert.ok(c.measures, `${where}: a measure is not what the marks give`);
+    worst = Math.max(worst, c.worst / 2 ** -r.f);
+    assert.equal(r.order.length, r.N); assert.equal(new Set(r.order).size, r.N, `${where}: a passage is ranked twice`);
+    assert.equal(r.precisions.length, Math.min(r.N, CURVE));
+    assert.equal(r.parts.length, Math.min(r.N, 50)); assert.ok(r.parts.every((p) => p.length === r.distinct.length));
+    // each term's own part of a score: the parts, each as often as its term is asked, are the score but for their floors
+    r.parts.forEach((p, i) => {
+      const sum = r.distinct.reduce((n, term, j) => n + Number(p[j]) * r.query.filter((x) => x === term).length, 0);
+      assert.ok(Math.abs(sum - Number(r.scores[i])) <= 6 * r.query.length, `${where}: rank ${i + 1}'s parts come to ${sum} and its score is ${r.scores[i]}`);
+    });
+  }
+  assert.ok(runs >= 60, "the dials were hardly turned");
+  assert.ok(worst > 0 && worst <= 3 * 6, `the furthest a score lay under the real one was ${worst} units`);
+  // a part run again is the play run whole with the other marks: the ranking stands, the measures are the new marks'
+  const { r } = await findOn(text, { question: TOPICS[0].q, marks: marksOf(TOPICS[0]) });
+  const other = Uint8Array.from(marksOf(TOPICS[0])); other[10] = 1; other[14] = 0;
+  const whole = (await findOn(text, { question: TOPICS[0].q, marks: other, k: 10 })).r, worthNow = gainsOf(other, r.first);
+  const part = again(fw, { gains: Array.from(r.order, (p) => worthNow[p]) }, { k: 10 });
+  for (const key of Object.keys(part)) assert.deepEqual(part[key], whole[key], `a part run again gives another ${key} than the whole play`);
+  assert.deepEqual(check(W, { ...r, ...part }) && [check(W, { ...r, ...part }).scores, check(W, { ...r, ...part }).order, check(W, { ...r, ...part }).measures], [true, true, true]);
+  // a wrong result is caught, each kind by its own count
+  const turned = Uint32Array.from(r.order); [turned[0], turned[1]] = [turned[1], turned[0]];
+  assert.equal(check(W, { ...r, order: turned }).scores, false, "two passages turned round under their scores are not caught");
+  const swapped = [...r.scores]; [swapped[0], swapped[1]] = [swapped[1], swapped[0]];
+  assert.equal(check(W, { ...r, order: turned, scores: swapped }).order, false, "two places turned round with their scores are not caught");
+  const raised = [...r.scores]; raised[3] = String(BigInt(raised[3]) + 100n);
+  assert.equal(check(W, { ...r, scores: raised }).scores, false, "a score 100 units over is not caught");
+  const lowered = [...r.scores]; lowered[3] = String(BigInt(lowered[3]) - 100n);
+  assert.equal(check(W, { ...r, scores: lowered }).scores, false, "a score 100 units under is not caught");
+  assert.equal(check(W, { ...r, precision: "3/5" }).measures, false, "a wrong precision is not caught");
+  assert.equal(check(W, { ...r, ap: { ...r.ap, exact: "2/3" } }).measures, false, "a wrong average precision is not caught");
+  const off = { lo: Float64Array.from(r.ndcg.lo), hi: Float64Array.from(r.ndcg.hi) }; off.lo[4] += 0.01; off.hi[4] += 0.01;
+  assert.equal(check(W, { ...r, ndcg: off }).measures, false, "an nDCG a hundredth off is not caught");
+  const cg = [...r.cg]; cg[2]++;
+  assert.equal(check(W, { ...r, cg }).measures, false, "a wrong cumulated gain is not caught");
+  const forgot = Uint8Array.from(r.gains); forgot[0] = 0;
+  assert.equal(check(W, { ...r, gains: forgot }).measures, false, "measures of other marks than those given are not caught");
+  assert.equal(check(W, { ...r, holds: r.holds.map((n) => n + 1) }).scores, false, "a wrong count of the passages holding a term is not caught");
+  // a lead is proved where it is more than the fixed point could hide, and only there
+  const two = { ...r, scores: ["1000", "981", "981", "0"], N: 4 };
+  assert.deepEqual([0, 1, 2, 3].map((i) => view.proved(two, i)), [true, false, true, true], "a lead of 19 units is proved for six terms, or one of none");
+  // what is written is escaped: a text's own marks are words, never markup
+  const evil = await findOn('The <img src=x onerror=alert(1)> tide & the "moon" rise. A <b>bold</b> moon sets.\n\nThe tide turns.', { question: 'tide <b> "moon"' });
+  const rankOf = new Uint32Array(evil.r.N); evil.r.order.forEach((p, i) => { rankOf[p] = i; });
+  for (const out of [view.rankedHtml(evil.W, evil.r), view.textHtml(evil.W, evil.r, rankOf)[0], view.termsHtml(evil.W, evil.r), view.answerHtml(evil.W, evil.r, { ok: false, why: "<i>x</i>" })]) {
+    assert.doesNotMatch(out, /<img|<b>bold|<i>|onerror=alert\(1\)>/, "a text's markup is written into the page as markup");
+    for (const [tag] of out.matchAll(/<\/?([a-z]+)[^>]*>/g)) assert.match(tag, /^<\/?(?:li|span|button|p|b|svg|rect|small|mark|sup)\b/, `the play writes a ${tag}`);
+  }
+  assert.ok(view.rankedHtml(evil.W, evil.r).includes("&lt;img src=x onerror=alert(1)&gt;") && view.rankedHtml(evil.W, evil.r).includes("&amp; the &quot;"), "a text's own marks are not kept as its words");
+  // a long passage is written as far as its first words, and says it goes on
+  const long = await findOn(`${Array.from({ length: 400 }, (_, i) => `river${i % 7} mill`).join(" ")}.\n\nA mill by a river.`, { question: "mill river" });
+  const row = view.rankedHtml(long.W, long.r).split("\n")[Array.from(long.r.order).indexOf(0)];
+  assert.ok(row.endsWith("…</p>" + row.slice(row.indexOf('<span class="pr-score">'))) && decode(row.match(/<p class="pr-text">([\s\S]*?)<\/p>/)[1].replace(/<\/?mark[^>]*>/g, "")).split(/\s+/).length <= view.WORDS_SHOWN + 1, "a passage of 800 words is written out whole in the ranking");
 });
 
 // a control character in a page is a parse error in HTML, and once was a TeX command eaten by an escape: \rfloor

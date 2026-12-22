@@ -1,49 +1,44 @@
-// The playground (/play/): plays in word space. The frame is written by tools/pages.mjs, with the text built in; this
-// brings it to life. Each run starts a Worker (play-worker.js), which loads fastwsp, reads the text and runs the play,
-// and is closed when it is done; a second Worker, which loads nothing of fastwsp, counts the result again
-// (check-worker.js). A text a visitor loads is kept in the browser's private file system by a third (store-worker.js)
-// and read from there; where the browser has none, it is kept for this visit. Nothing leaves the browser.
-//
-// The first play, What lights up (lights.js): the text with each term lit by the share of a walk's time it holds,
-// from the word picked; the walk's first steps as they spread, then where it settles, its top k proved in order.
-import "./play.css";
-import { PIECES } from "../notebook/tiling.js";
+// What lights up, the playground's first play, on its page (/play/). The frame it stands in is every play's
+// (frame.js); this is what is this play's own: the text with each term lit by the share of a walk's time it holds,
+// from the word picked; the walk's first steps as they spread, then where it settles, its top k proved in order
+// (lights.js counts it, in the frame's Worker).
+import { frame, $, el, svg, num, pct, list, calm } from "./frame.js";
 import { D, DEFAULTS, WINDOWS, KS } from "./lights.js";
-import { plainText, SHOWN } from "./words.js";
-import { nameOf, MOST } from "./store.js";
+import { SHOWN } from "./words.js";
 import { ticks } from "../notebook/chart.js";
 
-const $ = (id) => document.getElementById(id);
-const NS = "http://www.w3.org/2000/svg";
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-const svg = (tag, attrs = {}, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; };
-const num = (x) => Math.round(x).toLocaleString("en-GB");
-const ms = (t) => (t < 1 ? `${t.toFixed(2)} ms` : t < 100 ? `${t.toFixed(1)} ms` : `${num(t)} ms`);
-const size = (b) => (b >= 2 ** 20 ? `${(b / 2 ** 20).toFixed(2)} MiB` : b >= 1024 ? `${(b / 1024).toFixed(1)} KiB` : `${b} bytes`);
-const pct = (v) => `${(100 * v).toFixed(v >= 0.1 ? 1 : 2)}%`;
-const list = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
-const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-const BUILT_IN = PIECES.join("\n\n"), BUILT_IN_SEED = "moon";
-const SESSION = "\u0000visit";                      // the select's value for a text kept for this visit only
-const DRAWN = SHOWN.sentences, WORDS = SHOWN.words, LISTED = SHOWN.terms, FRAME_MS = 70;   // sentences and words drawn, terms listed, a step's time on the screen
-const pg = $("pg");
+const BUILT_IN_SEED = "moon";
+const DRAWN = SHOWN.sentences, WORDS = SHOWN.words, FRAME_MS = 70;   // sentences and words drawn, a step's time on the screen
 const ui = {
-  text: $("pg-text"), load: $("pg-load"), file: $("pg-file"), forget: $("pg-forget"), window: $("pg-window"), d: $("pg-d"), dOut: $("pg-d-out"), k: $("pg-k"), full: $("pg-full"),
-  find: $("pg-find"), list: $("pg-list"), wordsNote: $("pg-words-note"), seed: $("pg-seed"), replay: $("pg-replay"), t: $("pg-t"), tOut: $("pg-t-out"),
-  view: { text: $("pg-view-text"), steps: $("pg-view-steps"), table: $("pg-view-table") }, chart: $("pg-chart"), rows: $("pg-rows"),
-  read: $("pg-read"), answer: $("pg-answer"), status: $("pg-status"), meta: $("pg-meta"),
+  window: $("pg-window"), d: $("pg-d"), dOut: $("pg-d-out"), k: $("pg-k"), list: $("pg-list"), seed: $("pg-seed"), replay: $("pg-replay"), t: $("pg-t"), tOut: $("pg-t-out"),
+  view: { text: $("pg-view-text"), steps: $("pg-view-steps"), table: $("pg-view-table") }, chart: $("pg-chart"), rows: $("pg-rows"), read: $("pg-read"), answer: $("pg-answer"),
 };
 
-// what is asked for, what came back, and what is on the screen
-const S = {
-  name: "", visit: null,                   // the text: "" the one built in, a name in the private file system, or SESSION
-  seed: BUILT_IN_SEED, window: DEFAULTS.window, d: DEFAULTS.d, k: DEFAULTS.k, view: "text",
-  W: null, key: null, r: null, c: null,   // the text read (and which text it is), the play's result, the second count
-  spans: [], lit: [], top: 1, place: new Map(),
-  at: 0, timer: 0, run: 0, worker: null, checker: null, hot: -1,
-  load: null, memory: 0, spent: {}, total: 0, chars: 0, bytes: 0, stored: true,
+// what the frame asks of this play
+const play = {
+  name: "lights",
+  walking: "Walking…",
+  listNote: "A number in a ring is a term's place around the word picked.",
+  ask: () => ({ seed: S.seed, window: S.window, d: S.d, k: S.k }),
+  onStart: () => clearTimeout(S.timer),
+  // a word of another text is not this text's: the play starts from the text's commonest term, or from the word built in
+  onText: () => { S.seed = S.name ? null : BUILT_IN_SEED; },
+  onWords: (fresh) => { if (fresh) { S.chart = null; S.hot = -1; ui.rows.replaceChildren(); ui.chart.replaceChildren(); ui.read.textContent = ""; drawText(); } },
+  onDone: done,
+  onCheck: drawAnswer,
+  onView: (view) => { if (view === "steps" && S.r) drawChart(); if (S.r) toAddress(); },
+  wordMark: (t) => { const place = S.r && t !== S.r.seed && S.place.get(t); return { pressed: !!S.r && t === S.r.seed, ring: place ? String(place.at) : null }; },
+  onList: () => { if (S.r) for (const b of ui.list.querySelectorAll(".pg-word")) b.style.setProperty("--lit", lit(valuesAt(S.at)[+b.dataset.t]).toFixed(3)); },
+  pick,
 };
+// S is the frame's state (the text chosen and read, the result, the second count, the view); this play keeps its own beside it
+const { S, run, drawList, begin } = frame(play);
+Object.assign(S, {
+  seed: BUILT_IN_SEED, window: DEFAULTS.window, d: DEFAULTS.d, k: DEFAULTS.k,   // what is asked for
+  spans: [], lit: [], top: 1, place: new Map(),                                 // what is on the screen
+  at: 0, timer: 0, hot: -1, chart: null,
+});
+let asked = "text";                                                             // the view the address asks for
 
 // ---------------------------------------------------------------- the address: a play on the text built in can be linked to
 function fromAddress() {
@@ -52,7 +47,7 @@ function fromAddress() {
   if (WINDOWS.includes(+q.get("within"))) S.window = +q.get("within");
   if (D.includes(q.get("d"))) S.d = q.get("d");
   if (KS.includes(+q.get("k"))) S.k = +q.get("k");
-  if (["text", "steps", "table"].includes(q.get("view"))) S.view = q.get("view");
+  if (["text", "steps", "table"].includes(q.get("view"))) asked = q.get("view");
 }
 function toAddress() {
   const u = new URL(location.href), set = (k, v, plain) => (v === plain ? u.searchParams.delete(k) : u.searchParams.set(k, v));
@@ -65,99 +60,8 @@ function toAddress() {
   history.replaceState(null, "", u);
 }
 
-// ---------------------------------------------------------------- the texts kept
-// one message to the store's Worker, which is closed once it has answered
-const store = (message) => new Promise((done) => {
-  const w = new Worker(new URL("./store-worker.js", import.meta.url), { type: "module" });
-  const end = (said) => { w.terminate(); done(said); };
-  w.onmessage = ({ data }) => end(data);
-  w.onerror = (e) => end({ ok: false, why: e.message || "the store's Worker stopped" });
-  w.postMessage(message);
-});
-async function texts(select = S.name) {
-  const said = await store({ op: "list" });
-  S.stored = said.ok;
-  const kept = said.ok ? said.texts : [];
-  ui.text.replaceChildren(new Option("Four passages, built in", ""), ...kept.map((t) => new Option(`${t.name} · ${size(t.bytes)}`, t.name)), ...(S.visit ? [new Option(`${S.visit.name} · this visit only`, SESSION)] : []));
-  S.name = [...ui.text.options].some((o) => o.value === select) ? select : "";
-  ui.text.value = S.name;
-  ui.forget.hidden = !S.name;
-}
-async function take(file) {
-  if (!file) return;
-  status(`Reading ${file.name}…`);
-  let text;
-  try {
-    text = plainText(file.name, await file.text(), (html) => new DOMParser().parseFromString(html, "text/html"));
-  } catch (e) {
-    return refuse(`${file.name} could not be read: ${e.message}`);
-  }
-  if (!text.trim()) return refuse(`${file.name} holds no text.`);
-  if (text.length > MOST) return refuse(`${file.name} holds ${num(text.length)} characters, and the playground takes ${num(MOST)}.`);
-  const name = nameOf(file.name), said = await store({ op: "put", name, text });
-  if (said.ok) await texts(name);
-  else { S.visit = { name, text }; await texts(SESSION); }
-  S.seed = null; S.key = null;
-  run();
-}
-async function forget() {
-  if (S.name === SESSION) S.visit = null;
-  else await store({ op: "remove", name: S.name });
-  await texts("");
-  S.seed = BUILT_IN_SEED;
-  run();
-}
-
-// ---------------------------------------------------------------- a run
-function status(text) { ui.status.textContent = text; }
-function fail(why) {
-  S.worker?.terminate(); S.worker = null;
-  pg.removeAttribute("aria-busy");
-  status("Stopped.");
-  ui.answer.replaceChildren(el("p", "pg-stopped", why));
-}
-// a file that could not be taken: said above the answer that stands, the play on the screen left as it is
-function refuse(why) {
-  ui.answer.querySelector(".pg-stopped")?.remove();
-  ui.answer.prepend(el("p", "pg-stopped", why));
-  status(S.r ? "That file was not taken; the play shown is the one before." : "That file was not taken.");
-}
-function run() {
-  S.worker?.terminate(); S.checker?.terminate(); clearTimeout(S.timer);
-  const id = ++S.run, w = (S.worker = new Worker(new URL("./play-worker.js", import.meta.url), { type: "module" }));
-  S.spent = {}; S.c = null;
-  const started = performance.now();
-  pg.setAttribute("aria-busy", "true");
-  status("Loading fastwsp…");
-  for (const li of pg.querySelectorAll(".pg-steps > li")) li.classList.remove("ran");
-  w.onmessage = ({ data: m }) => {
-    if (id !== S.run) return;
-    if (m.type === "ready") {
-      // from the Worker's start to its word that the module stands: fetched (or taken from the cache), compiled, begun
-      S.load = { version: m.version, ms: performance.now() - started };
-      status(`fastwsp ${m.version} ready in ${ms(S.load.ms)}. Reading the text…`);
-      const text = S.name === SESSION ? { text: S.visit.text } : S.name ? { name: S.name } : { text: BUILT_IN };
-      w.postMessage({ play: "lights", ...text, opts: { seed: S.seed, window: S.window, d: S.d, k: S.k } });
-    } else if (m.type === "step") {
-      const s = (S.spent[m.code] ||= { ms: 0, calls: 0 });
-      s.ms += m.ms; s.calls++;
-      S.memory = m.memory;
-      pg.querySelector(`.pg-steps > li[data-code="${m.code}"]`)?.classList.add("ran");
-    } else if (m.type === "words") {
-      const key = `${S.name}\u0000${m.chars}\u0000${m.W.term.length}`;
-      S.W = m.W; S.chars = m.chars; S.bytes = m.bytes;
-      if (key !== S.key) { S.key = key; S.r = null; S.chart = null; S.hot = -1; ui.rows.replaceChildren(); ui.chart.replaceChildren(); ui.read.textContent = ""; drawText(); drawList(); }
-      status("Walking…");
-    } else if (m.type === "done") {
-      w.terminate(); S.worker = null;
-      S.r = m.result; S.total = m.total; S.memory = m.memory;
-      done();
-    } else if (m.type === "error") fail(m.message);
-  };
-  w.onerror = (e) => { if (id === S.run) fail(e.message || "the Worker stopped."); };
-}
-
-// the play came back: everything is drawn from it, the steps are played, and the second count is asked for
+// ---------------------------------------------------------------- a run done
+// the play came back: everything is drawn from it and the steps are played (the frame asks for the second count)
 function done() {
   const { W, r } = S;
   S.seed = W.shown[r.seed];
@@ -169,17 +73,11 @@ function done() {
   ui.seed.textContent = S.seed;
   ui.t.max = r.ts.length; ui.t.disabled = false; ui.replay.disabled = false;
   for (const [t, spans] of S.spans.entries()) for (const sp of spans) { sp.classList.toggle("seed", t === r.seed); sp.classList.toggle("top", S.place.has(t) && t !== r.seed); }
-  drawList(); drawTable(); drawTimes(); drawAnswer();
+  drawList(); drawTable(); drawAnswer();
   S.chart = null;
   if (S.view === "steps") drawChart();
-  pg.removeAttribute("aria-busy");
   toAddress();
-  play(calm ? r.ts.length : 0);
-  // the second count, in a Worker that never loads fastwsp
-  const id = S.run, c = (S.checker = new Worker(new URL("./check-worker.js", import.meta.url), { type: "module" }));
-  c.onmessage = ({ data }) => { c.terminate(); if (id === S.run) { S.c = data; drawAnswer(); } };
-  c.onerror = (e) => { c.terminate(); if (id === S.run) { S.c = { ok: false, why: e.message || "its Worker stopped" }; drawAnswer(); } };
-  c.postMessage({ play: "lights", W, result: r });
+  steps(calm ? r.ts.length : 0);
 }
 
 // ---------------------------------------------------------------- the steps in time
@@ -194,7 +92,7 @@ function show(f) {
   markChart();
   if (S.hot >= 0) readout(S.hot);
 }
-function play(from = 0) {
+function steps(from = 0) {
   clearTimeout(S.timer);
   const last = S.r.ts.length;
   const tick = (f) => { show(f); if (f < last) S.timer = setTimeout(() => tick(f + 1), FRAME_MS); };
@@ -245,30 +143,6 @@ function light(values) {
     for (const sp of S.spans[t]) sp.style.setProperty("--lit", v.toFixed(3));
   }
   for (const b of ui.list.querySelectorAll(".pg-word")) b.style.setProperty("--lit", lit(values[+b.dataset.t]).toFixed(3));
-}
-
-// ---------------------------------------------------------------- the words, to pick one from
-function drawList() {
-  const W = S.W, asked = ui.find.value.trim().toLowerCase();
-  let terms = [...W.terms.keys()];
-  if (asked) terms = terms.filter((t) => W.shown[t].includes(asked) || W.terms[t].includes(asked));
-  terms.sort((a, b) => W.count[b] - W.count[a] || a - b);
-  const all = terms.length;
-  ui.list.replaceChildren(...terms.slice(0, LISTED).map((t) => {
-    const li = el("li"), b = el("button", "pg-word");
-    b.type = "button"; b.dataset.t = t;
-    b.setAttribute("aria-pressed", S.r && t === S.r.seed ? "true" : "false");
-    b.append(el("span", "pg-w", W.shown[t]));
-    const place = S.r && t !== S.r.seed && S.place.get(t);
-    if (place) b.append(el("span", "pg-place", String(place.at)));
-    b.append(el("span", "pg-n", `×${W.count[t]}`));
-    li.append(b);
-    return li;
-  }));
-  ui.wordsNote.textContent = asked
-    ? `${num(all)} of the text's ${num(W.terms.length)} terms${all > LISTED ? `, the first ${LISTED} listed` : ""}.`
-    : `${num(W.terms.length)} terms among ${num(W.term.length)} words in ${num(W.sentences.length)} sentences${all > LISTED ? `: the ${LISTED} commonest are listed, and Find reaches the rest` : ""}. A number in a ring is a term's place around the word picked.`;
-  if (S.r) for (const b of ui.list.querySelectorAll(".pg-word")) b.style.setProperty("--lit", lit(valuesAt(S.at)[+b.dataset.t]).toFixed(3));
 }
 
 // ---------------------------------------------------------------- the table: where the walk settles
@@ -391,16 +265,6 @@ function hot(t) {
   readout(t);
   markChart();
 }
-function drawTimes() {
-  for (const out of pg.querySelectorAll(".pg-ms")) {
-    const s = S.spent[out.dataset.ms];
-    out.textContent = s ? (s.calls > 1 ? `${s.calls} calls, ${ms(s.ms)}` : ms(s.ms)) : "";
-  }
-  const inside = Object.values(S.spent).reduce((n, s) => n + s.ms, 0), calls = Object.values(S.spent).reduce((n, s) => n + s.calls, 0);
-  const where = S.name === SESSION ? "kept for this visit only" : S.name ? "read from the private file system" : "built in";
-  status(`Done in ${ms(S.total)}: ${ms(inside)} inside fastwsp over ${calls} calls.`);
-  ui.meta.textContent = `fastwsp ${S.load.version}, ready in ${ms(S.load.ms)} · its module's memory ${size(S.memory)} · the text ${size(S.bytes)}, ${where} · the Worker closed`;
-}
 function drawAnswer() {
   const { W, r, c } = S, name = (v) => W.shown[v];
   const others = r.groups.map((g) => g.filter((v) => v !== r.seed)).filter((g) => g.length);
@@ -428,15 +292,6 @@ function pick(t) {
   S.seed = S.W.shown[t];             // a word as written: the Worker reads it as it reads the text
   run();
 }
-function setView(view) {
-  S.view = view;
-  pg.dataset.view = view;
-  for (const b of pg.querySelectorAll(".pg-seg [data-view]")) b.setAttribute("aria-checked", b.dataset.view === view ? "true" : "false");
-  for (const k in ui.view) ui.view[k].hidden = k !== view;
-  if (view === "steps" && S.r) drawChart();
-  if (S.r) toAddress();
-}
-
 for (const where of [ui.view.text, ui.list, ui.rows]) {
   where.addEventListener("click", (e) => { const w = e.target.closest("[data-t]"); if (w && (w.matches(".pw, .pg-word, .pg-pick") || w.closest(".pg-word"))) pick(+w.dataset.t); });
   where.addEventListener("pointerover", (e) => { const w = e.target.closest("[data-t]"); if (w) hot(+w.dataset.t); });
@@ -446,37 +301,15 @@ ui.view.text.addEventListener("pointerleave", () => hot(-1));
 ui.chart.addEventListener("pointermove", overChart);
 ui.chart.addEventListener("pointerdown", overChart);
 ui.chart.addEventListener("click", (e) => { const l = e.target.closest(".pg-lab"); if (l) pick(+l.dataset.t); });
-ui.find.addEventListener("input", () => S.W && drawList());
-ui.find.addEventListener("keydown", (e) => { if (e.key === "Enter") { const b = ui.list.querySelector(".pg-word"); if (b) pick(+b.dataset.t); } });
 ui.window.addEventListener("change", () => { S.window = +ui.window.value; run(); });
 ui.k.addEventListener("change", () => { S.k = +ui.k.value; run(); });
 ui.d.addEventListener("input", () => { ui.dOut.textContent = D[+ui.d.value]; });
 ui.d.addEventListener("change", () => { S.d = D[+ui.d.value]; run(); });
 ui.t.addEventListener("input", () => { clearTimeout(S.timer); if (S.r) show(+ui.t.value); });
-ui.replay.addEventListener("click", () => S.r && play(0));
-for (const b of pg.querySelectorAll(".pg-seg [data-view]")) b.addEventListener("click", () => setView(b.dataset.view));
-pg.querySelector(".pg-seg").addEventListener("keydown", (e) => {
-  const views = ["text", "steps", "table"], step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-  if (!step) return;
-  e.preventDefault();
-  const next = views[(views.indexOf(S.view) + step + views.length) % views.length];
-  setView(next);
-  pg.querySelector(`.pg-seg [data-view="${next}"]`).focus();
-});
-ui.text.addEventListener("change", () => { S.name = ui.text.value; ui.forget.hidden = !S.name; S.seed = S.name ? null : BUILT_IN_SEED; run(); });
-ui.load.addEventListener("click", () => ui.file.click());
-ui.file.addEventListener("change", () => { const f = ui.file.files[0]; ui.file.value = ""; take(f); });
-ui.forget.addEventListener("click", forget);
-pg.addEventListener("dragover", (e) => { e.preventDefault(); pg.classList.add("drop"); });
-pg.addEventListener("dragleave", (e) => { if (!pg.contains(e.relatedTarget)) pg.classList.remove("drop"); });
-pg.addEventListener("drop", (e) => { e.preventDefault(); pg.classList.remove("drop"); take(e.dataTransfer?.files?.[0]); });
-if (pg.requestFullscreen) { ui.full.hidden = false; ui.full.addEventListener("click", () => (document.fullscreenElement ? document.exitFullscreen() : pg.requestFullscreen())); }
+ui.replay.addEventListener("click", () => S.r && steps(0));
 new ResizeObserver(() => { if (S.view === "steps" && S.r) requestAnimationFrame(drawChart); }).observe(ui.view.steps);
 
 // ---------------------------------------------------------------- begin
 fromAddress();
 ui.window.value = String(S.window); ui.k.value = String(S.k); ui.d.value = String(D.indexOf(S.d)); ui.dOut.textContent = S.d;
-setView(S.view);
-ui.answer.replaceChildren(el("p", "", "Loading the play…"));
-await texts("");
-run();
+await begin(asked);

@@ -17,6 +17,15 @@ export const MAX_STEPS = 10000;
 // the steps drawn: every one up to 32; past a great many joins, fewer of them, since each is counted from the start
 export const stepsFor = (joins) => (joins > 200000 ? [0, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32] : Array.from({ length: 33 }, (_, t) => t));
 
+// what the Worker asks the text's reader to read beside the text: the word to start from
+export const asks = (opts) => (opts.seed ? [opts.seed] : []);
+// the seed as this text has it: the word asked for where the text has it, or the term the text holds most
+export function settle(W, opts) {
+  let seed = W.asked[0] ?? -1;
+  if (seed < 0) seed = W.count.reduce((best, c, t) => (c > W.count[best] ? t : best), 0);
+  return { ...opts, seed };
+}
+
 // the joins: for each pair of different terms within `window` words in a sentence, one count each way
 export function joins(W, window) {
   const n = W.terms.length, seen = new Map();

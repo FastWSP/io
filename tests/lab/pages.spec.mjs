@@ -1307,7 +1307,7 @@ const LLD = json('../../src/data/lld.json');
 test('the design\'s pages and the site\'s top pages are no wider than the window, their formulas fit, and the menu shows all seven in one line', async ({ page }) => {
 	test.setTimeout(240000);
 	const parts = LLD.headings.filter((h) => h.level === 3 && /^6\.\d+ /.test(h.title)).map((h) => `/lld/${h.title.split(' ')[0].replace('.', '-')}/`);
-	const paths = ['/', '/algorithms/', '/wspds/', '/people/', '/notebook/', '/notebook/scaffold/', '/play/', '/licenses/', '/lld/', ...Array.from({ length: 12 }, (_, k) => `/lld/${k}/`), ...parts];
+	const paths = ['/', '/algorithms/', '/wspds/', '/people/', '/notebook/', '/notebook/scaffold/', '/play/', '/play/find/', '/licenses/', '/lld/', ...Array.from({ length: 12 }, (_, k) => `/lld/${k}/`), ...parts];
 	expect(parts.length).toBeGreaterThanOrEqual(33);
 	const bad = [];
 	for (const path of paths) {
@@ -1319,6 +1319,27 @@ test('the design\'s pages and the site\'s top pages are no wider than the window
 			const nav = await page.evaluate(() => { const n = document.querySelector('.site-nav'); return { items: n.querySelectorAll('a').length, over: n.scrollWidth - n.clientWidth }; });
 			if (nav.items !== 7 || nav.over > 0) bad.push(`${path} at ${w} px: the menu has ${nav.items} items, ${nav.over} px of them out of sight`);
 			if (path.startsWith('/lld/')) for (const [i, l] of (await measure(page)).entries()) if (l.past > 0.5 || l.scrolls > 1 || l.clips > 0) bad.push(`${path} formula ${i + 1} at ${w} px: ${l.past.toFixed(1)} px past its place, ${l.scrolls} scrolled, ${l.clips} cut`);
+		}
+	}
+	expect(bad, bad.join('\n')).toEqual([]);
+});
+
+// A page that takes the window's whole width (the playground's plays, the map of every algorithm) begins its
+// breadcrumb where it begins itself, on a screen however wide: once the breadcrumb kept the narrow pages' measure and
+// stood in from the left edge of all under it.
+test('on a page as wide as the window the breadcrumb begins where the page does, at every width', async ({ page }) => {
+	const bad = [];
+	for (const path of ['/play/', '/play/find/', '/algorithms/stack/']) {
+		await page.goto(path);
+		expect(await page.evaluate(() => document.body.classList.contains('wide-page')), `${path} is a page as wide as the window`).toBe(true);
+		for (const w of [390, 1024, 1366, 1680, 1920, 2560]) {
+			await page.setViewportSize({ width: w, height: 900 });
+			const m = await page.evaluate(() => {
+				const left = (e) => e.getBoundingClientRect().left;
+				return { crumbs: left(document.querySelector('.crumbs ol')), page: left(document.querySelector('main .page-head') || document.querySelector('main > *')), wide: document.documentElement.scrollWidth - innerWidth };
+			});
+			if (Math.abs(m.crumbs - m.page) > 1) bad.push(`${path} at ${w} px: the breadcrumb begins at ${m.crumbs.toFixed(1)} and the page at ${m.page.toFixed(1)}`);
+			if (m.wide > 0) bad.push(`${path} at ${w} px: ${m.wide} px wider than the window`);
 		}
 	}
 	expect(bad, bad.join('\n')).toEqual([]);

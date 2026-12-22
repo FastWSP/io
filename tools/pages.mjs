@@ -22,7 +22,10 @@ import { scaffold, verify, markup, stackAround } from "../src/site/stack-layout.
 import { PIECES } from "../src/notebook/tiling.js";
 import { D as PLAY_D, WINDOWS as PLAY_WINDOWS, KS as PLAY_KS, DEFAULTS as PLAY_DEFAULTS } from "../src/play/lights.js";
 import { MOST as PLAY_MOST } from "../src/play/store.js";
-import { SHOWN as PLAY_SHOWN } from "../src/play/words.js";
+import { SHOWN as PLAY_SHOWN, RULES as PLAY_RULE_FILES, read as playRead } from "../src/play/words.js";
+import * as find from "../src/play/find.js";
+import { TOPICS as FIND_TOPICS, marksOf as findMarks } from "../src/play/topics.js";
+import { termsHtml, rankedHtml, textHtml, answerHtml } from "../src/play/find-view.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const L = JSON.parse(readFileSync(join(root, "src/data/library.json"), "utf8"));
@@ -906,10 +909,12 @@ ${notebookHtml(SC, { repo: SITE.repo, codes: new Set(caps.map((c) => c.code)), l
 
 // ---------------------------------------------------------------- the playground: plays in word space
 // One frame (src/play/): the dials across its top, the text's words at its left, the picture in its middle and the
-// play's steps at its right, each step an algorithm with its rule. The frame and the text built in are written here,
-// so the page reads whole before any script runs; src/play/play.js brings it to life.
-const PLAY = "/play/";
-// the first play's steps, in the order it takes them: the algorithm, and what it does here
+// play's steps at its right, each step an algorithm with its rule. Each play has a page of its own in that frame. The
+// frame and the text built in are written here, so a page reads whole before any script runs; src/play/frame.js and
+// the play's own page script bring it to life.
+const PLAY = "/play/", PLAY_FIND = "/play/find/";
+const PLAYS = [[PLAY, "What lights up"], [PLAY_FIND, "Find and score"]];
+// each play's steps, in the order it takes them: the algorithm, and what it does here
 const LIGHTS = [
   ["LEX-SPLIT", "The text into paragraphs, sentences and words, by the splitter's rules."],
   ["LEX-PORTER", "Each word into its stem, by Porter's rules: tides and tide are one term."],
@@ -917,55 +922,49 @@ const LIGHTS = [
   ["GRAPH-PROPAGATE", "The walk's first steps from the word picked, in whole numbers, every floor counted: the lights spreading."],
   ["RANK-PAGERANK", "Where the walk settles: its top k proved in order, or given as a group where two cannot be told apart."],
 ];
-function playPage() {
-  const path = PLAY, trail = [["FastWSP", "/"], ["Play", path]];
-  const steps = LIGHTS.map(([code, does]) => { const c = caps.find((x) => x.code === code); if (!c) throw new Error(`the playground names ${code}, which the library does not hold`); return { c, does }; });
-  const codes = steps.map((s) => s.c.code);
-  const most = PLAY_MOST.toLocaleString("en-GB");
-  const body = `<header class="page-head play-head">
-  <p class="kicker">fastwsp ${esc(V)} · the playground</p>
-  <h1>Play in word space</h1>
-  <p class="lede">A text, taken apart into its words by rules you can read, and a play on those words that fastwsp runs in your browser and proves as far as it says. Pick a word and watch what lights up around it. Load a text of your own to play on: it stays in your browser.</p>
-</header>
-<div class="pg" id="pg" data-view="text">
+const FIND = [
+  ["LEX-SPLIT", "The text into paragraphs, sentences and words, by the splitter's rules. A passage is a sentence, a few of them, or a paragraph."],
+  ["LEX-PORTER", "Each word of the text and of the question into its stem, so tides in the question finds tide in the text."],
+  ["RANK-BM25", "Every passage scored for the question's terms, in whole numbers at 2³²: a rare term counts for more, each repeat for less, and a long passage is held to its length."],
+  ["RANK-PRECISION-AT-K", "Of the first k passages, the share that are marked: an exact fraction."],
+  ["RANK-DCG", "The marks' gain cumulated down the ranking, and the same with each rank's gain divided by the logarithm of its rank."],
+  ["RANK-AVERAGE-PRECISION", "The precision at each marked passage, averaged over all that are marked: one number for the whole order."],
+  ["RANK-NDCG", "Both gains over what the best order of the same marks would give: 1 is an order that could not be better."],
+];
+const playSteps = (list) => list.map(([code, does]) => { const c = caps.find((x) => x.code === code); if (!c) throw new Error(`the playground names ${code}, which the library does not hold`); return { c, does }; });
+// The frame, as every play's page has it. What is a play's own: its dials, what its list of words is for, the title
+// over its picture, its views (the first one shown), the row under the title, the views' panes, the answer the page
+// opens with, and its steps.
+function playFrame({ path, dials, hint, title, views, row, panes, answer, steps }) {
+  return `<div class="pg" id="pg" data-view="${views[0][0]}">
   <div class="pg-bar">
-    <p class="pg-play"><span class="pg-k">The play</span> <strong>What lights up</strong></p>
+    <nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> ${PLAYS.map(([p, n]) => (p === path ? `<strong aria-current="page">${esc(n)}</strong>` : `<a href="${p}">${esc(n)}</a>`)).join(" ")}</nav>
     <label class="pg-ctl"><span>Text</span><select id="pg-text"><option value="">Four passages, built in</option></select></label>
     <button type="button" class="pg-btn" id="pg-load">Load a text…</button><input type="file" id="pg-file" class="pg-file" accept=".txt,.text,.md,.markdown,.html,.htm,text/plain,text/markdown,text/html" tabindex="-1" aria-hidden="true">
     <button type="button" class="pg-btn" id="pg-forget" hidden>Forget it</button>
-    <label class="pg-ctl"><span>Joined within</span><select id="pg-window">${PLAY_WINDOWS.map((w) => `<option value="${w}"${w === PLAY_DEFAULTS.window ? " selected" : ""}>${w} words</option>`).join("")}</select></label>
-    <label class="pg-ctl"><span>Walks on <i>d</i></span><input type="range" id="pg-d" min="0" max="${PLAY_D.length - 1}" step="1" value="${PLAY_D.indexOf(PLAY_DEFAULTS.d)}" list="pg-d-stops"><output id="pg-d-out" for="pg-d">${PLAY_DEFAULTS.d}</output></label>
-    <datalist id="pg-d-stops">${PLAY_D.map((d, i) => `<option value="${i}" label="${d}"></option>`).join("")}</datalist>
-    <label class="pg-ctl"><span>Top <i>k</i></span><select id="pg-k">${PLAY_KS.map((k) => `<option${k === PLAY_DEFAULTS.k ? " selected" : ""}>${k}</option>`).join("")}</select></label>
+    ${dials}
     <button type="button" class="pg-ico" id="pg-full" aria-label="Full screen" title="Full screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
   <aside class="pg-words" aria-labelledby="pg-words-h">
-    <p class="pg-h" id="pg-words-h">The words <span>pick one to start from</span></p>
+    <p class="pg-h" id="pg-words-h">The words <span>${hint}</span></p>
     <input type="search" id="pg-find" class="pg-find" placeholder="Find a word" aria-label="Find a word of the text" autocomplete="off" spellcheck="false">
     <ol class="pg-list" id="pg-list"></ol>
     <p class="pg-note" id="pg-words-note">The text's terms, the commonest first, are listed here once the page has read it.</p>
   </aside>
   <section class="pg-stage" aria-labelledby="pg-title">
     <div class="pg-stage-head">
-      <p class="pg-h pg-title" id="pg-title">What lights up around <b id="pg-seed">a word</b></p>
+      <p class="pg-h pg-title" id="pg-title">${title}</p>
       <div class="pg-seg" role="radiogroup" aria-label="What is shown">
-        <button type="button" role="radio" data-view="text" aria-checked="true">the text</button><button type="button" role="radio" data-view="steps" aria-checked="false">the steps</button><button type="button" role="radio" data-view="table" aria-checked="false">the table</button>
+        ${views.map(([v, label], i) => `<button type="button" role="radio" data-view="${v}" aria-checked="${i === 0}">${label}</button>`).join("")}
       </div>
     </div>
-    <div class="pg-time">
-      <button type="button" class="pg-btn pg-replay" id="pg-replay" disabled>Play the steps</button>
-      <label class="pg-ctl pg-ctl-t"><span>Step</span><input type="range" id="pg-t" min="0" max="32" step="1" value="32" disabled><output id="pg-t-out" for="pg-t">–</output></label>
-    </div>
-    <div class="pg-view pg-text" id="pg-view-text" tabindex="0" role="group" aria-label="The text, each term lit by the share of the walk's time it holds">
-${PIECES.map((p) => `      <p>${esc(p)}</p>`).join("\n")}
-    </div>
-    <div class="pg-view pg-steps" id="pg-view-steps" hidden><svg id="pg-chart" class="pg-chart" role="img" aria-labelledby="pg-chart-cap"></svg><p class="pg-cap" id="pg-chart-cap">Each term's share of the walk after each of its first steps, the top k named at the right; the word picked holds the rest and is not drawn.</p></div>
-    <div class="pg-view pg-table" id="pg-view-table" hidden><table><thead><tr><th scope="col">Place</th><th scope="col">Term</th><th scope="col" class="n">Share of the walk</th><th scope="col" class="n pg-wide">In the text</th><th scope="col" class="n pg-wide">Joined to</th></tr></thead><tbody id="pg-rows"></tbody></table></div>
+${row}
+${panes}
     <p class="pg-read" id="pg-read" aria-live="polite"></p>
   </section>
   <section class="pg-found" aria-labelledby="pg-found-h">
     <p class="pg-h" id="pg-found-h">What it found <span>and how far it is proved</span></p>
-    <div class="pg-answer" id="pg-answer" aria-live="polite"><p>This page needs JavaScript, WebAssembly and Web Workers to run the play. The text it plays on is beside this, and the rules it follows are below.</p></div>
+    <div class="pg-answer" id="pg-answer" aria-live="polite">${answer}</div>
   </section>
   <aside class="pg-maths" aria-labelledby="pg-maths-h">
     <p class="pg-h" id="pg-maths-h">The play, step by step <span>each an algorithm of fastwsp</span></p>
@@ -979,30 +978,142 @@ ${steps.map(({ c, does }) => `      <li data-code="${c.code}">
     </ol>
   </aside>
   <p class="pg-foot"><span id="pg-status" role="status">Not run yet.</span><span class="pg-meta" id="pg-meta">fastwsp ${esc(V)}</span></p>
-</div>
+</div>`;
+}
+// what every play's page says of the rules it reads by, of its stack, and of a text of the reader's own
+const PLAY_RULES = `The text is read by rules, not by a model. A splitter's rules cut it into sentences and words, Porter's rules of 1980 take each word to its stem, and a list of common words (the, of, and) says which words are left out. All three are plain files this page serves, and you can read them: <a href="/text/lex-splitter.txt">the splitter's rules</a>, <a href="/text/lex-porter-1980.txt">Porter's rules</a> and <a href="/text/stop-english.txt">the stop list</a>. fastwsp holds no language of its own.`;
+const playStack = (codes) => `<section class="sec play-sec" aria-labelledby="pl-stack">
+  <h2 id="pl-stack">How its algorithms stack</h2>
+  <p>The play calls ${words(codes.length)} of fastwsp's ${caps.length} algorithms. Each rests on others, down to exact rationals.</p>
+  ${stackMap(L, codes, { named: "called by this play", caption: "Edged in colour, what the play calls; the rest, what those rest on, a row a level." })}
+</section>`;
+const PLAY_KEPT = `Load a text file, a Markdown file or a saved web page, or drop one on the frame. The page takes its words as plain text and keeps them in your browser's private file system, and every play after reads them from there; the text is still there on your next visit, until you forget it. Where a browser offers no private file system, as some private windows do not, the text is kept for the visit. Nothing is sent anywhere, and a word of your text is never put in the page's address.`;
+const playLd = ({ path, title, description, steps }) => [{ "@context": "https://schema.org", "@type": "WebApplication", name: title, url: SITE.url + path, description, inLanguage: "en", isAccessibleForFree: true,
+  applicationCategory: "EducationalApplication", operatingSystem: "Any", browserRequirements: "JavaScript, WebAssembly and Web Workers", softwareVersion: V,
+  author: { "@type": "Person", name: SITE.author.name, url: SITE.author.url, sameAs: [SITE.author.linkedin] },
+  about: steps.map(({ c }) => ({ "@type": "DefinedTerm", name: name(c), termCode: c.code, url: `${SITE.url}/algorithms/${slug(c.code)}/`, inDefinedTermSet: `${SITE.url}/algorithms/` })) }];
+
+function playPage() {
+  const path = PLAY, trail = [["FastWSP", "/"], ["Play", path]];
+  const steps = playSteps(LIGHTS), codes = steps.map((s) => s.c.code);
+  const most = PLAY_MOST.toLocaleString("en-GB");
+  const body = `<header class="page-head play-head">
+  <p class="kicker">fastwsp ${esc(V)} · the playground</p>
+  <h1>Play in word space</h1>
+  <p class="lede">A text, taken apart into its words by rules you can read, and a play on those words that fastwsp runs in your browser and proves as far as it says. Pick a word and watch what lights up around it. Load a text of your own to play on: it stays in your browser.</p>
+</header>
+${playFrame({
+    path, steps, hint: "pick one to start from",
+    dials: `<label class="pg-ctl"><span>Joined within</span><select id="pg-window">${PLAY_WINDOWS.map((w) => `<option value="${w}"${w === PLAY_DEFAULTS.window ? " selected" : ""}>${w} words</option>`).join("")}</select></label>
+    <label class="pg-ctl"><span>Walks on <i>d</i></span><input type="range" id="pg-d" min="0" max="${PLAY_D.length - 1}" step="1" value="${PLAY_D.indexOf(PLAY_DEFAULTS.d)}" list="pg-d-stops"><output id="pg-d-out" for="pg-d">${PLAY_DEFAULTS.d}</output></label>
+    <datalist id="pg-d-stops">${PLAY_D.map((d, i) => `<option value="${i}" label="${d}"></option>`).join("")}</datalist>
+    <label class="pg-ctl"><span>Top <i>k</i></span><select id="pg-k">${PLAY_KS.map((k) => `<option${k === PLAY_DEFAULTS.k ? " selected" : ""}>${k}</option>`).join("")}</select></label>`,
+    title: `What lights up around <b id="pg-seed">a word</b>`,
+    views: [["text", "the text"], ["steps", "the steps"], ["table", "the table"]],
+    row: `    <div class="pg-time">
+      <button type="button" class="pg-btn pg-replay" id="pg-replay" disabled>Play the steps</button>
+      <label class="pg-ctl pg-ctl-t"><span>Step</span><input type="range" id="pg-t" min="0" max="32" step="1" value="32" disabled><output id="pg-t-out" for="pg-t">–</output></label>
+    </div>`,
+    panes: `    <div class="pg-view pg-text" id="pg-view-text" tabindex="0" role="group" aria-label="The text, each term lit by the share of the walk's time it holds">
+${PIECES.map((p) => `      <p>${esc(p)}</p>`).join("\n")}
+    </div>
+    <div class="pg-view pg-steps" id="pg-view-steps" hidden><svg id="pg-chart" class="pg-chart" role="img" aria-labelledby="pg-chart-cap"></svg><p class="pg-cap" id="pg-chart-cap">Each term's share of the walk after each of its first steps, the top k named at the right; the word picked holds the rest and is not drawn.</p></div>
+    <div class="pg-view pg-table" id="pg-view-table" hidden><table><thead><tr><th scope="col">Place</th><th scope="col">Term</th><th scope="col" class="n">Share of the walk</th><th scope="col" class="n pg-wide">In the text</th><th scope="col" class="n pg-wide">Joined to</th></tr></thead><tbody id="pg-rows"></tbody></table></div>`,
+    answer: `<p>This page needs JavaScript, WebAssembly and Web Workers to run the play. The text it plays on is beside this, and the rules it follows are below.</p>`,
+  })}
 <section class="sec play-sec" aria-labelledby="pl-what">
   <h2 id="pl-what">What you are looking at</h2>
-  <p>The text is read by rules, not by a model. A splitter's rules cut it into sentences and words, Porter's rules of 1980 take each word to its stem, and a list of common words (the, of, and) says which words are left out. All three are plain files this page serves, and you can read them: <a href="/text/lex-splitter.txt">the splitter's rules</a>, <a href="/text/lex-porter-1980.txt">Porter's rules</a> and <a href="/text/stop-english.txt">the stop list</a>. fastwsp holds no language of its own.</p>
+  <p>${PLAY_RULES}</p>
   <p>Two terms are joined when they stand within a few words of each other in one sentence, once for each time they do. From the word you pick, a walk follows a join with chance <i>d</i>, more often where two terms stand together more often, and otherwise goes back to the word. The share of its time the walk spends on a term is that term's personalised PageRank, and the terms it spends most on are what lights up.</p>
   <p>The walk's first steps are counted in whole numbers at a scale of 2<sup>62</sup>. Every rounding is a floor, and the floors are counted, so each value drawn is known to lie at the true one or just under it. Where the walk settles is iterated in doubles and comes with a proved distance from the true PageRank. The top <i>k</i> are given in order only where that distance cannot change the order: two terms it cannot tell apart are given as one group, never split by a rounding.</p>
   <p>With what it found, the page counts the whole play again in plain JavaScript numbers, with nothing of fastwsp's, and says whether the two agree. Each run happens in a Web Worker of its own, closed when it is done, and the line at the foot of the frame says how much memory fastwsp's module held.</p>
 </section>
-<section class="sec play-sec" aria-labelledby="pl-stack">
-  <h2 id="pl-stack">How its algorithms stack</h2>
-  <p>The play calls ${words(codes.length)} of fastwsp's ${caps.length} algorithms. Each rests on others, down to exact rationals.</p>
-  ${stackMap(L, codes, { named: "called by this play", caption: "Edged in colour, what the play calls; the rest, what those rest on, a row a level." })}
-</section>
+${playStack(codes)}
 <section class="sec play-sec" aria-labelledby="pl-own">
   <h2 id="pl-own">A text of your own</h2>
-  <p>Load a text file, a Markdown file or a saved web page, or drop one on the frame. The page takes its words as plain text and keeps them in your browser's private file system, and every play after reads them from there; the text is still there on your next visit, until you forget it. Where a browser offers no private file system, as some private windows do not, the text is kept for the visit. Nothing is sent anywhere, and a word of your text is never put in the page's address.</p>
+  <p>${PLAY_KEPT}</p>
   <p>A text may be up to ${most} characters. The play counts all of it; the page draws its first ${PLAY_SHOWN.sentences} sentences, or its first ${PLAY_SHOWN.words.toLocaleString("en-GB")} words where those come sooner, and lists its ${PLAY_SHOWN.terms} commonest terms, with the rest a search away.</p>
 </section>`;
   const description = `A playground for words, run by fastwsp ${V} in your browser: pick a word of a text and watch what lights up around it, by personalised PageRank with its order proved. Load a text of your own; it stays in your browser.`;
-  const ld = [{ "@context": "https://schema.org", "@type": "WebApplication", name: "Play in word space", url: SITE.url + path, description, inLanguage: "en", isAccessibleForFree: true,
-    applicationCategory: "EducationalApplication", operatingSystem: "Any", browserRequirements: "JavaScript, WebAssembly and Web Workers", softwareVersion: V,
-    author: { "@type": "Person", name: SITE.author.name, url: SITE.author.url, sameAs: [SITE.author.linkedin] },
-    about: steps.map(({ c }) => ({ "@type": "DefinedTerm", name: name(c), termCode: c.code, url: `${SITE.url}/algorithms/${slug(c.code)}/`, inDefinedTermSet: `${SITE.url}/algorithms/` })) }];
-  write(path, page({ path, title: `Play in word space: what lights up around a word | ${SITE.name}`, description, type: "website", ld, trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/play.js"] }));
+  write(path, page({ path, title: `Play in word space: what lights up around a word | ${SITE.name}`, description, type: "website", ld: playLd({ path, title: "Play in word space", description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/lights-page.js"] }));
+}
+
+// The second play. The ranking the page opens with, for the first of the text's own questions, is counted here as
+// the page's Worker counts it, and written by what the page writes it with (src/play/find-view.js): the page reads
+// whole before any script runs, and a test holds what is written against a fresh count.
+function findPage() {
+  const path = PLAY_FIND, trail = [["FastWSP", "/"], ["Play", PLAY], ["Find and score", path]];
+  const steps = playSteps(FIND), codes = steps.map((s) => s.c.code);
+  const most = PLAY_MOST.toLocaleString("en-GB");
+  const rules = Object.fromEntries(Object.entries(PLAY_RULE_FILES).map(([k, url]) => [k, readFileSync(join(root, "public", url), "utf8")]));
+  const first = FIND_TOPICS[0];
+  const W = playRead(api, rules, PIECES.join("\n\n"), undefined, find.asks({ question: first.q }));
+  const r = find.run(api, W, find.settle(W, { ...find.DEFAULTS, question: first.q, marks: findMarks(first) }));
+  const counted = find.check(W, r);
+  if (!(counted.scores && counted.order && counted.measures)) throw new Error("Find and score: the ranking the page opens with is not what a second count gives");
+  const n = Math.min(r.k, r.ndcg.lo.length), rank = new Uint32Array(r.N);
+  r.order.forEach((p, i) => { rank[p] = i; });
+  const [inorder, drawn] = textHtml(W, r, rank);
+  // what the page says of the first question's marks is held here: one marked sentence shares no word with it
+  if (Array.from(r.gains).filter((g, i) => g > 0 && r.scores[i] === "0").length !== 1) throw new Error("Find and score: the page says one marked sentence of its first question scores 0, and that is no longer so");
+  const body = `<header class="page-head play-head">
+  <p class="kicker">fastwsp ${esc(V)} · the playground</p>
+  <h1>Find and score</h1>
+  <p class="lede">Ask a text a question. fastwsp ranks the text's passages for the question's words, by BM25 in whole numbers, and scores the ranking against the passages you mark as answering it: how many of the first few are right, and how near the order is to the best one. It runs in your browser, on the text built in or on one of your own.</p>
+</header>
+${playFrame({
+    path, steps, hint: "press one to ask with it",
+    dials: `<label class="pg-ctl"><span>A passage is</span><select id="pg-size">${find.SIZES.map((s) => `<option value="${s}"${s === find.DEFAULTS.size ? " selected" : ""}>${s === 0 ? "a paragraph" : s === 1 ? "a sentence" : `${s} sentences`}</option>`).join("")}</select></label>
+    <label class="pg-ctl"><span>Repeats count <i>k</i><sub>1</sub></span><input type="range" id="pg-k1" min="0" max="${find.K1.length - 1}" step="1" value="${find.K1.indexOf(find.DEFAULTS.k1)}"><output id="pg-k1-out" for="pg-k1">${find.DEFAULTS.k1}</output></label>
+    <label class="pg-ctl"><span>Length counts <i>b</i></span><input type="range" id="pg-b" min="0" max="${find.B.length - 1}" step="1" value="${find.B.indexOf(find.DEFAULTS.b)}"><output id="pg-b-out" for="pg-b">${find.DEFAULTS.b}</output></label>
+    <label class="pg-ctl"><span>Top <i>k</i></span><select id="pg-k">${find.KS.map((k) => `<option${k === find.DEFAULTS.k ? " selected" : ""}>${k}</option>`).join("")}</select></label>`,
+    title: `Passages found for <span class="pg-terms" id="pg-terms">${termsHtml(W, r)}</span>`,
+    views: [["ranking", "the ranking"], ["scores", "the scores"], ["text", "the text"]],
+    row: `    <div class="pg-time pg-asking">
+      <label class="pg-ctl pg-ctl-q"><span>Question</span><input type="search" id="pg-ask" class="pg-ask" value="${esc(first.q)}" placeholder="Ask the text a question" maxlength="300" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
+      <button type="button" class="pg-btn" id="pg-go">Find</button>
+      <label class="pg-ctl" id="pg-topic-ctl"><span>Ready-made</span><select id="pg-topic">${FIND_TOPICS.map((t, i) => `<option value="${i + 1}"${i ? "" : " selected"}>${esc(t.q)}</option>`).join("")}<option value="own">A question of your own</option></select></label>
+      <span class="pg-marked" id="pg-marked">${r.relevant} passages marked</span>
+      <button type="button" class="pg-btn" id="pg-clear" aria-label="Clear the marks">Clear</button>
+    </div>`,
+    panes: `    <div class="pg-view pg-ranking" id="pg-view-ranking" tabindex="0" role="group" aria-label="The text's passages, the highest score first, each with its mark">
+      <ol class="pg-ranked" id="pg-ranked">
+${rankedHtml(W, r)}
+      </ol>
+      <p class="pg-more" id="pg-more"></p>
+    </div>
+    <div class="pg-view pg-steps pg-scores" id="pg-view-scores" tabindex="0" role="group" aria-label="The ranking's measures after each rank; the arrow keys move along the ranks" hidden><svg id="pg-chart" class="pg-chart" role="img" aria-labelledby="pg-chart-cap"></svg><p class="pg-none" id="pg-chart-none" hidden>Nothing is marked yet. Tick the passages that answer the question, in the ranking or in the text, and the measures are drawn here.</p><p class="pg-cap" id="pg-chart-cap"><span class="pg-key pg-key1"></span>Precision after each rank, the share marked so far, and <span class="pg-key pg-key2"></span>nDCG, the gain so far over the best order's. A dot under the axis is a marked passage, a larger one a passage marked twice.</p></div>
+    <div class="pg-view pg-ranking" id="pg-view-text" tabindex="0" role="group" aria-label="The text in its own order, a passage a row, each with its mark, its score and its rank" hidden>
+      <ol class="pg-ranked pg-inorder" id="pg-inorder">
+${inorder}
+      </ol>
+      <p class="pg-more" id="pg-drawn">${esc(drawn)}</p>
+    </div>`,
+    answer: `${answerHtml(W, r, { ok: true, ...counted })}
+<p class="pg-proof pg-built">Counted when this page was built. With JavaScript, WebAssembly and Web Workers, your browser runs the play itself, on any question and on a text of your own.</p>`,
+  })}
+<section class="sec play-sec" aria-labelledby="pl-what">
+  <h2 id="pl-what">What you are looking at</h2>
+  <p>${PLAY_RULES}</p>
+  <p>The text is cut into passages: a sentence each, two or three, or a whole paragraph. A passage's score for a question is BM25: for each of the question's terms the passage holds, a weight that is greater the fewer passages hold the term, times a count of the term in the passage that grows more slowly with each repeat (by <i>k</i><sub>1</sub>) and is held against the passage's length (by <i>b</i>). The passages are listed by score, the highest first; where two score the same, the one that comes first in the text stands first.</p>
+  <p>fastwsp counts each score in whole numbers at a scale of 2<sup>32</sup>, and says how far under the real score it may lie: at most three units for each term of the question, and never over. So a lead of more than that between two passages is a proved order of their real scores, and the page says which leads are smaller. A term most passages hold can count against a passage: its weight is below zero, and so may a score be.</p>
+  <p>With what it found, the page counts the whole play again in plain JavaScript numbers, with nothing of fastwsp's, and says whether the two agree: every score, the order, and every measure. Each run happens in a Web Worker of its own, closed when it is done, and the line at the foot of the frame says how much memory fastwsp's module held.</p>
+</section>
+<section class="sec play-sec" aria-labelledby="pl-marks">
+  <h2 id="pl-marks">Marking what counts</h2>
+  <p>A ranking is only as good as it is useful, and that takes a reader. Tick a passage that answers the question; tick it again where it answers it best, and once more to take the mark off. The text built in comes with four questions, and for each the sentences this site judged to answer it, by reading them. For the first, ${r.relevant} sentences are marked, and BM25 puts them at ranks ${said(Array.from(r.gains).flatMap((g, i) => (g > 0 ? [String(i + 1)] : [])))} of ${r.N}: one of them shares no word with the question, and no count of words can find it.</p>
+  <p>The marks say what you want to know, not how you worded it. Reword the question, or move a dial, and the marks stay while the ranking changes: the measures then say whether the new ranking is better. Precision at <i>k</i> is the share of the first <i>k</i> passages that are marked, here ${esc(r.precision)}. Average precision takes the precision at each marked passage and averages over all that are marked, here ${esc(r.ap.exact ?? `about ${r.ap.lo.toFixed(4)}`)}. The cumulated gain adds a passage's marks down the ranking, and nDCG divides each rank's gain by the logarithm of its rank and sets the sum against the best order of the same marks: ${r.ndcg.lo[n - 1].toFixed(4)} at ${n}, where 1 could not be better.</p>
+  <p>Changing a mark or <i>k</i> runs the measures alone again, on the ranking that stands; a new question, a passage's size, <i>k</i><sub>1</sub> or <i>b</i> runs the whole play.</p>
+</section>
+${playStack(codes)}
+<section class="sec play-sec" aria-labelledby="pl-own">
+  <h2 id="pl-own">A text of your own</h2>
+  <p>${PLAY_KEPT}</p>
+  <p>A text of your own has no questions with it, so the play begins with the two terms the text holds most, and with nothing marked: ask what you like, and mark what answers it. Your marks hold until you choose another text or leave the page. A text may be up to ${most} characters. The play ranks every passage of it; the page lists the first ${PLAY_SHOWN.passages} of the ranking, draws the text's first ${PLAY_SHOWN.sentences} sentences, or its first ${PLAY_SHOWN.words.toLocaleString("en-GB")} words where those come sooner, and gives each measure at the first ${find.CURVE} ranks.</p>
+</section>`;
+  const title = "Find and score";
+  const description = `Ask a text a question, in your browser: fastwsp ${V} ranks its passages by BM25 in whole numbers and scores the ranking against the passages you mark, by precision at k, average precision and nDCG. Load a text of your own; it stays in your browser.`;
+  write(path, page({ path, title: `Find and score: rank a text's passages for a question | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/find-page.js"] }));
 }
 
 // ---------------------------------------------------------------- the licences of what this site serves
@@ -1077,6 +1188,7 @@ ORDER.forEach(personPage);
 wspdsPage();
 scaffoldPage();
 playPage();
+findPage();
 // fastwsp's design, read at the pinned tag (tools/lld.mjs) and taken apart into pages (tools/lld-pages.mjs)
 const LLD = lldPages({ root, L, V, page, write, stackMap, plan: LP });
 licensesPage();
@@ -1090,7 +1202,7 @@ writeFileSync(join(root, "src/lab/registry.json"), JSON.stringify({ version: V, 
 writeFileSync(join(root, "src/lab/version.js"), `// written by tools/pages.mjs: the release of fastwsp this site pins\nexport const VERSION = ${JSON.stringify(V)};\n`);
 
 // for search engines and agents: every page in a sitemap, and the whole site in a few lines (llms.txt)
-const all = ["/", "/algorithms/", STACK_ALL, ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", PLAY, ...LLD.paths, "/lab/", "/licenses/"];
+const all = ["/", "/algorithms/", STACK_ALL, ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", PLAY, PLAY_FIND, ...LLD.paths, "/lab/", "/licenses/"];
 mkdirSync(join(root, "public"), { recursive: true });
 writeFileSync(join(root, "public/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map((p) => `  <url><loc>${SITE.url}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(root, "public/llms.txt"), `# ${SITE.name}: ${SITE.long}
@@ -1107,6 +1219,7 @@ Every algorithm has a page: what it does (from the library's own documentation),
 - [The notebook](${SITE.url}/notebook/): fastwsp measured live in Web Workers (forward passes exact, in floats and scaled; a fold of a million points through the private file system; observed tables growing; int8 vectors, every similarity within its bound; a linear program turned once round its polygon, every answer certified; a permutation test, every arrangement dealt; a text cut where its subject changes, by TextTiling, the cuts scored against where its passages really join by Pk and WindowDiff, or a text of the reader's own; a network bounded on a growing box three ways, by intervals, linear relaxation and branch and bound, the three ranges nested and every certificate checked; a network grown three ways and shrunk back, the same function at every step and the same network at the end; a network moved by its symmetries, by hand and at random, the same function at every step and one canonical form at the end; a rule list of the reader's own compiled two ways, both networks held to the list at every point; a network broken five ways and mended nine ways each, by three repairs that read its rule and six of the host's arms that never do, every held-out score and recovery counted again), each law set as maths with a map of how its algorithms stack, then the notebook's checks and repair puzzles, run in the browser
 - [${SC_TITLE}](${SITE.url}/notebook/scaffold/): fastwsp's second notebook, as stored at ${V}: ${SC.laws.length} laws of how its algorithms rest on one another, each naming the test that holds it in the library's gate; shown with its stored output, and run again in the reader's browser at a button, through fastwsp's WebAssembly build, each cell checked character for character against what Python printed
 - [Play in word space](${SITE.url}${PLAY}): a playground for words, run in the reader's browser in a Web Worker: a text (four passages built in, or a text, Markdown or HTML file of the reader's own, kept in the browser's private file system) is split and stemmed by rules served as plain files, its terms joined where they stand near each other, and from a word the reader picks, personalised PageRank's top k is proved in order or given as tie groups, the walk's first steps drawn as they spread; counted again on the page in plain numbers
+- [Find and score](${SITE.url}${PLAY_FIND}): the playground's second play, run in the reader's browser in a Web Worker: a question ranks the passages of a text (a sentence each, a few, or a paragraph) by BM25 in whole numbers at 2^32, each score at most three units a question term under the real one, so a lead of more is a proved order; the reader marks the passages that answer the question (the text built in comes with four questions and this site's own judgments), and the ranking is scored against the marks by precision at k, average precision, cumulated gain and nDCG, each drawn after every rank; counted again on the page in plain numbers; the page ships with its first ranking already counted
 - [LLD: the design of fastwsp](${SITE.url}/lld/): the library's low-level design, its design authority, read at ${V} and taken apart into pages to read through: its laws, its names, how each algorithm is scored and how the ${caps.length} rest on one another, and the design of the hard parts, a page for each (${SITE.url}/lld/6-1/ to ${SITE.url}/lld/6-${LLD.paths.filter((p) => /^\/lld\/6-/.test(p)).length}/); every heading keeps the anchor it has on GitHub, every section it cites and every algorithm it names is linked
 - [The lab](${SITE.url}/lab/): a full-screen world with a place for each of several algorithms
 - [Licences](${SITE.url}/licenses/): this site's own licence and how to credit it, and the licences and notices of what it serves
