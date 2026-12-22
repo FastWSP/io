@@ -1,0 +1,3 @@
+over the relevant retrieved: AP = 93/112, held in [8.303571428571428e-1, 8.303571428571429e-1]
+over a recall base of 4: AP = 93/112, held in [8.303571428571428e-1, 8.303571428571429e-1]
+over a recall base of 5: AP = 93/140, held in [6.642857142857143e-1, 6.642857142857144e-1]

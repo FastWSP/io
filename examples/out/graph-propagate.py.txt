@@ -1,0 +1,7 @@
+every floor counted: each true value lies in [lower, lower + 104], in units of 2^-62
+page 0: lower 1977849883592331086, about 0.428878
+page 1: lower 1120782067418973177, about 0.243031
+page 2: lower 1513054067416083622, about 0.328091
+page 3: lower 0, about 0.000000
+page 4: lower 0, about 0.000000
+the top 5, as groups the intervals do not separate: [[0], [2], [1], [3, 4]]

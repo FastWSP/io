@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tex } from "./tex.mjs";
-import { SITE, esc, slug, cap, md, plain, named, personId, crumbs, crumbsLd, meta, highlight, words, said, stackMap } from "./site.mjs";
+import { SITE, esc, slug, cap, md, plain, named, personId, workId, firstName, crumbs, crumbsLd, meta, highlight, words, said, stackMap } from "./site.mjs";
 import { playgrounds } from "./playgrounds.mjs";
 import { portraitOf } from "./portraits.mjs";
 import { FIGURE, figureOf } from "./figures.mjs";
@@ -313,7 +313,7 @@ const write = (path, html) => {
 // a person's name, linked to the people page
 const peopleLine = (c, { big = false } = {}) => {
   if (!c.works.length) return `<span class="own">written for fastwsp</span>`;
-  return worksOf(c).map((w) => `<a class="who" href="/people/#${personId(w.people[0])}-${w.year}">${esc(named(w.people.length > 4 ? [w.people[0]] : w.people))}${w.people.length > 4 ? " et al." : ""}</a> <span class="yr">${w.year}</span>`).join(big ? '<span class="sep">·</span>' : "; ");
+  return worksOf(c).map((w) => `<a class="who" href="/people/#${workId(w)}">${esc(w.people.length ? named(w.people.length > 4 ? [w.people[0]] : w.people) : w.org)}${w.people.length > 4 ? " et al." : ""}</a> <span class="yr">${w.year}</span>`).join(big ? '<span class="sep">·</span>' : "; ");
 };
 const badge = (c) => `<span class="band" title="WSPDS ${c.cds} of 100 · ${esc(c.band)}: ${esc(MEANS[c.band])}">${pie(c.cds)}${esc(c.band)} <b>${c.cds}</b></span>`;
 const PLAYMARK = { place: "a place of its own", scene: "a scene in the lab", tool: "a tool on the bench" };
@@ -473,7 +473,7 @@ ${switcher(c)}
     ${relationLine(c) ? `<p class="relation">${relationLine(c)}</p>` : ""}
     ${works.length ? works.map((w) => `<div class="credit${figureByWork.has(w) ? " has-fig" : ""}">
       ${figureImg(w)}
-      <p class="credit-who">${namedLinks(w.people)} <span class="yr">${w.year}</span></p>
+      <p class="credit-who">${w.people.length ? namedLinks(w.people) : esc(w.org)} <span class="yr">${w.year}</span></p>
       ${workTitle(w)}
       ${workNote(w)}
       ${figureCap(w)}
@@ -574,7 +574,7 @@ ${t.modules.map((m) => { const mine = list.filter((c) => c.module === m); return
 // every entry is named by a credited work, or nothing is built.
 const PEOPLE = JSON.parse(readFileSync(join(root, "src/data/people.json"), "utf8")).people;
 const DRAWN = JSON.parse(readFileSync(join(root, "src/data/portraits.json"), "utf8")).people;
-const CREDITED = L.works.filter((w) => w.credited.length).sort((a, b) => a.year - b.year || a.people[0].family.localeCompare(b.people[0].family));
+const CREDITED = L.works.filter((w) => w.credited.length).sort((a, b) => a.year - b.year || firstName(a).localeCompare(firstName(b)));
 const who = new Map();   // personId -> the entry, with the credited works in the order of the timeline
 for (const w of CREDITED) for (const p of w.people) {
   const id = personId(p), e = PEOPLE[id];
@@ -623,10 +623,10 @@ function peoplePage() {
   <p class="note"><a href="#everyone">Everyone, A to Z</a> · ${faces} with a photo from Wikimedia Commons, credited on their page</p>
 </header>
 <ol class="timeline">
-${credited.map((w) => `<li class="credit" id="${personId(w.people[0])}-${w.year}">
+${credited.map((w) => `<li class="credit" id="${workId(w)}">
   <p class="yr">${w.year}</p>
   <div>
-    <ul class="credit-people">${w.people.map((p, i) => `<li id="${personId(p)}-${w.year}-${i}">${chip(personOf(p))}</li>`).join("")}</ul>
+    ${w.people.length ? `<ul class="credit-people">${w.people.map((p, i) => `<li id="${personId(p)}-${w.year}-${i}">${chip(personOf(p))}</li>`).join("")}</ul>` : `<p class="credit-org">${esc(w.org)}</p>`}
     <p class="credit-title">${esc(w.title)}</p>
     ${workNote(w)}
     ${algos(w)}
@@ -664,7 +664,7 @@ function personPage(q, i) {
 <section class="sec" aria-labelledby="works-h">
   <h2 id="works-h">${q.works.length === 1 ? "The work" : "The works"} <span class="sub">as fastwsp credits ${q.works.length === 1 ? "it" : "them"}</span></h2>
   <ol class="timeline">
-  ${q.works.map((w) => { const others = w.people.map(personOf).filter((x) => x !== q); return `<li class="credit" id="${personId(w.people[0])}-${w.year}">
+  ${q.works.map((w) => { const others = w.people.map(personOf).filter((x) => x !== q); return `<li class="credit" id="${workId(w)}">
     <p class="yr">${w.year}</p>
     <div>
       ${workTitle(w)}
@@ -693,6 +693,10 @@ const RELEASE_NOTES = {
   "0.8.8": "adds FASTWSP-SCAFFOLD.ipynb",
   "0.8.9": "one CSV, CAPABILITIES.csv; an example on every capability; the docs.rs front page",
   "0.8.10": "STAT-PK and STAT-WINDOWDIFF, each E, 40·25·20·15 = 100 (Law); mean CDS 87.1 → 87.3",
+  "0.8.11": "GRAPH-ROWS, GRAPH-PROPAGATE and RANK-PAGERANK: a weighted graph held by its rows, propagation in integers at 2^62 with every floor counted, and personalised PageRank's top k, its order proved",
+  "0.8.12": "BITS-SET and STAT-INFORMATION-GAIN: sets as ⌈n/64⌉ words, and the attribute of the largest information gain chosen exactly, a tie given whole",
+  "0.8.13": "an information gain built in about a quarter of the time, every bit of it the same",
+  "0.8.14": "RANK-PRECISION-AT-K, RANK-AVERAGE-PRECISION, RANK-DCG and RANK-NDCG: exact where a fraction holds the value, enclosed in an interval where it cannot",
 };
 function wspdsPage() {
   const path = "/wspds/";

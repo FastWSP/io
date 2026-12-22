@@ -28,13 +28,15 @@ const check = process.argv.includes("--check");
 const L = JSON.parse(readFileSync(join(root, "src", "data", "library.json"), "utf8"));
 const pin = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).dependencies["@fastwsp/fastwsp"];
 
-// each capability's example: the fenced code under its docs' "# Example" heading, the hidden lines kept
+// each capability's example: the fenced code under its docs' "# Example" heading, the hidden lines kept; where more
+// than one of its entries gives one (0.8.14's RANK-DCG, on each of its two functions), the first entry's, which is
+// the capability's own
 export function examples(lib = L) {
   const out = [];
   for (const c of lib.capabilities) for (const d of c.docs || []) {
     const after = d.doc.split(/^#+ Examples?\s*$/m)[1];
     const m = after && /^```(\w*)[^\n]*\n([\s\S]*?)^```\s*$/m.exec(after);
-    if (m && (!m[1] || m[1] === "rust")) out.push({ slug: c.code.toLowerCase(), code: c.code, entry: d.entry, rust: m[2].replace(/\s+$/, "") });
+    if (m && (!m[1] || m[1] === "rust")) { out.push({ slug: c.code.toLowerCase(), code: c.code, entry: d.entry, rust: m[2].replace(/\s+$/, "") }); break; }
   }
   return out;
 }
@@ -51,7 +53,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (langs.includes("rs")) {
     // the docs' Rust, a function each: rustdoc's hidden lines shown again ("# x" is x), the whole run in a closure so
     // its ? and its last line, Ok::<(), E>(()), work as they do in the doc test
-    const fn = (e) => `fn ${e.slug.replace(/-/g, "_")}() -> Result<(), String> {\n    let r = (|| {\n${e.rust.split("\n").map((l) => "        " + l.replace(/^(\s*)#(?: |$)/, "$1")).join("\n")}\n    })();\n    r.map_err(|e| format!("{e:?}"))\n}`;
+    // an example that ends without its Ok::<(), E>(()), panicking where it fails (.unwrap()), is given one
+    const ended = (rust) => (/^\s*#?\s*Ok(::<[^>]*>)?\(\(\)\)\s*$/m.test(rust.split("\n").filter((l) => l.trim()).at(-1)) ? rust : `${rust}\nOk::<(), fastwsp::Error>(())`);
+    const fn = (e) => `fn ${e.slug.replace(/-/g, "_")}() -> Result<(), String> {\n    let r = (|| {\n${ended(e.rust).split("\n").map((l) => "        " + l.replace(/^(\s*)#(?: |$)/, "$1")).join("\n")}\n    })();\n    r.map_err(|e| format!("{e:?}"))\n}`;
     const src = `// written by tools/docs.mjs from the library's docs, each capability's example; not kept\n#![allow(unused)]\n\n${all.map(fn).join("\n\n")}\n\nfn main() {\n    let all: &[(&str, fn() -> Result<(), String>)] = &[${all.map((e) => `("${e.slug}", ${e.slug.replace(/-/g, "_")})`).join(", ")}];\n    let mut bad = 0;\n    for (name, f) in all {\n        match std::panic::catch_unwind(*f) {\n            Ok(Ok(())) => println!("ok {name}"),\n            Ok(Err(e)) => { bad += 1; println!("error {name}: {e}"); }\n            Err(_) => { bad += 1; println!("panicked {name}"); }\n        }\n    }\n    if bad > 0 { std::process::exit(1); }\n}\n`;
     writeFileSync(join(root, "examples", "rust", "examples", "_docs.rs"), src);
     const b = run("cargo", ["build", "--quiet", "--example", "_docs"], join(root, "examples", "rust"));

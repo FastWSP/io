@@ -1,0 +1,7 @@
+after 101 steps each estimate is proved within 6.11e-15 of the true PageRank
+page 0: about 0.428878
+page 1: about 0.243031
+page 2: about 0.328091
+page 3: about 0.000000
+page 4: about 0.000000
+the top 5 in order: [[0], [2], [1], [3, 4]]; every place decided: no, a tie is given whole

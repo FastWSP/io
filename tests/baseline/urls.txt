@@ -9,6 +9,7 @@
 /algorithms/arm-random-search/
 /algorithms/arm-reference/
 /algorithms/arm-trained/
+/algorithms/bits-set/
 /algorithms/block-value/
 /algorithms/bound-branch-and-bound/
 /algorithms/bound-interval/
@@ -46,6 +47,8 @@
 /algorithms/fault-varam/
 /algorithms/gate-spot-check/
 /algorithms/gate-validity/
+/algorithms/graph-propagate/
+/algorithms/graph-rows/
 /algorithms/ground/
 /algorithms/grow-deeper-tanh/
 /algorithms/grow-net2deeper/
@@ -81,7 +84,12 @@
 /algorithms/oracle-rescore/
 /algorithms/oracle-run-bytes/
 /algorithms/protocol-run/
+/algorithms/rank-average-precision/
 /algorithms/rank-bm25/
+/algorithms/rank-dcg/
+/algorithms/rank-ndcg/
+/algorithms/rank-pagerank/
+/algorithms/rank-precision-at-k/
 /algorithms/read-decision-list/
 /algorithms/read-general/
 /algorithms/read-grade/
@@ -107,6 +115,7 @@
 /algorithms/socket-zero-feedback/
 /algorithms/stat-cohen-kappa/
 /algorithms/stat-gains/
+/algorithms/stat-information-gain/
 /algorithms/stat-offer/
 /algorithms/stat-optimizers-curse/
 /algorithms/stat-permutation-test/
@@ -216,6 +225,9 @@
 /lld/6-31/
 /lld/6-32/
 /lld/6-33/
+/lld/6-34/
+/lld/6-35/
+/lld/6-36/
 /lld/6-4/
 /lld/6-5/
 /lld/6-6/
@@ -263,6 +275,7 @@
 /people/chongli-qin/
 /people/christine-h-flood/
 /people/clark-barrett/
+/people/claude-shannon/
 /people/d-levan/
 /people/dara-varam/
 /people/david-atienza-s.webp
@@ -278,6 +291,7 @@
 /people/david-stafford/
 /people/dennis-gross/
 /people/dmitry-kalenichenko/
+/people/donna-harman/
 /people/donnie-henderson/
 /people/doug-lea/
 /people/duane-boning-s.webp
@@ -311,6 +325,7 @@
 /people/j-zico-kolter-s.webp
 /people/j-zico-kolter.webp
 /people/j-zico-kolter/
+/people/jaana-kekalainen/
 /people/jacob-cohen/
 /people/james-e-smith/
 /people/jana-hutter/
@@ -330,6 +345,7 @@
 /people/josh-reini/
 /people/julie-beth-lovins/
 /people/kai-xiao/
+/people/kalervo-jarvelin/
 /people/kamal-nigam/
 /people/ke-yi/
 /people/kilian-weinberger/
@@ -340,6 +356,7 @@
 /people/landon-curt-noll/
 /people/laurent-dinh/
 /people/lawrence-d-jackel/
+/people/lawrence-page/
 /people/lev-pevzner/
 /people/luca-daniel/
 /people/luke-zettlemoyer/
@@ -376,6 +393,7 @@
 /people/pushmeet-kohli/
 /people/r-e-howard/
 /people/r-l-anderson/
+/people/rajeev-motwani/
 /people/raman-arora/
 /people/ramon-e-moore/
 /people/ran-el-yaniv/
@@ -397,6 +415,7 @@
 /people/rosalind-tanner-s.webp
 /people/rosalind-tanner.webp
 /people/rosalind-tanner/
+/people/ross-quinlan/
 /people/rudy-bunel/
 /people/ruslan-salakhutdinov-s.webp
 /people/ruslan-salakhutdinov.webp
@@ -408,6 +427,7 @@
 /people/samy-bengio/
 /people/sebastian-halskov/
 /people/semil-eminovic/
+/people/sergey-brin/
 /people/seymour-papert-s.webp
 /people/seymour-papert.webp
 /people/seymour-papert/
@@ -417,7 +437,9 @@
 /people/stephen-robertson/
 /people/stuart-haber/
 /people/sven-gowal/
+/people/taher-h-haveliwala/
 /people/taraneh-aminosharieh-najafi/
+/people/terry-winograd/
 /people/teruo-sunaga/
 /people/tianqi-chen/
 /people/tim-dettmers/
@@ -451,6 +473,7 @@
 /run/arm-random-search.mjs
 /run/arm-reference.mjs
 /run/arm-trained.mjs
+/run/bits-set.mjs
 /run/block-value.mjs
 /run/bound-branch-and-bound.mjs
 /run/bound-interval.mjs
@@ -603,6 +626,8 @@
 /run/fault-varam.mjs
 /run/gate-spot-check.mjs
 /run/gate-validity.mjs
+/run/graph-propagate.mjs
+/run/graph-rows.mjs
 /run/grow-deeper-tanh.mjs
 /run/grow-net2deeper.mjs
 /run/grow-net2wider.mjs
@@ -630,7 +655,12 @@
 /run/oracle-rescore.mjs
 /run/oracle-run-bytes.mjs
 /run/protocol-run.mjs
+/run/rank-average-precision.mjs
 /run/rank-bm25.mjs
+/run/rank-dcg.mjs
+/run/rank-ndcg.mjs
+/run/rank-pagerank.mjs
+/run/rank-precision-at-k.mjs
 /run/read-decision-list.mjs
 /run/read-general.mjs
 /run/read-grade.mjs
@@ -655,6 +685,7 @@
 /run/socket-zero-feedback.mjs
 /run/stat-cohen-kappa.mjs
 /run/stat-gains.mjs
+/run/stat-information-gain.mjs
 /run/stat-offer.mjs
 /run/stat-optimizers-curse.mjs
 /run/stat-permutation-test.mjs
@@ -742,6 +773,10 @@
 /wspds/wspds-0.8.0.csv
 /wspds/wspds-0.8.1.csv
 /wspds/wspds-0.8.10.csv
+/wspds/wspds-0.8.11.csv
+/wspds/wspds-0.8.12.csv
+/wspds/wspds-0.8.13.csv
+/wspds/wspds-0.8.14.csv
 /wspds/wspds-0.8.2.csv
 /wspds/wspds-0.8.3.csv
 /wspds/wspds-0.8.4.csv

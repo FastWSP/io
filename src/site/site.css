@@ -638,6 +638,8 @@ html:root[data-theme="dark"] .work-fig img { filter: brightness(0.86); }
 .credit-algos a { display: inline-flex; max-width: 100%; min-width: 0; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--rule2); text-decoration: none; font-size: 14px; font-weight: 600; }
 .credit-algos .pie { flex: none; margin-left: 6px; }
 .credit-people { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+/* a work whose author is a body, not people: its name where the people would stand, without a page of its own */
+.credit-org { margin: 0 0 8px; font-weight: 600; font-size: 14.5px; color: var(--fg); }
 /* a chip's own box, so one that begins with a photo sits on no text baseline and its row is no taller than the rest */
 .credit-people > li, .az > li { display: flex; }
 .credit-people > li { scroll-margin-top: 80px; }

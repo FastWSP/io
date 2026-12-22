@@ -1,9 +1,9 @@
 {
- "version": "0.8.10",
+ "version": "0.8.14",
  "sources": {
-  "crate": "fastwsp 0.8.10 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.8.10/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.8.10 (PyPI)"
+  "crate": "fastwsp 0.8.14 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.8.14/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.8.14 (PyPI)"
  },
  "strata": [
   {
@@ -20,7 +20,9 @@
     "block",
     "lex",
     "vec",
-    "lp"
+    "lp",
+    "graph",
+    "bits"
    ]
   },
   {
@@ -229,6 +231,14 @@
    "stratum": "ground",
    "doc": "`lp`: linear programs, exact and certified.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LP-SIMPLEX linear programs, exact and certified: [`maximize`], [`verify`], [`Solution`], [`Row`], implemented\n\nA linear program here is `max g · x` subject to rows `a_r · x ≤ β_r`, with `x` free in Qⁿ.\nIts dual is `min Σ u_r β_r` subject to `Σ u_r a_r = g`, `u ≥ 0`. Each may be feasible or not,\nand both may be infeasible (Dantzig 1963, §6-3). [`maximize`] tells the cases apart and gives\neach answer with what proves it:\n- **optimal**: a point `x` that meets every row, and multipliers `u ≥ 0` with `Σ u_r a_r = g`\n  and `g · x = Σ u_r β_r`. Every point that meets the rows has `g · x ≤ Σ u_r β_r` (weak\n  duality), so no point does better;\n- **unbounded**: a point `x` that meets every row, and a ray along which every row stays met,\n  `a_r · ray ≤ 0`, and the objective grows, `g · ray > 0`;\n- **infeasible**: multipliers `y ≥ 0` with `Σ y_r a_r = 0` and `Σ y_r β_r < 0`, so the rows,\n  added with them, say `0 ≤ Σ y_r β_r < 0` (Farkas), whether or not the dual is feasible.\n\n[`verify`] checks an answer's certificate against the rows alone, exactly.\n\n**The method** is the simplex method in exact rationals, on the dual: two phases as Dantzig\n(1963, §5-2) sets them out, each right side made non-negative, one artificial variable a\nrow, Phase I minimizing their sum, artificials left at zero pivoted out and a row with no\nreal entry deleted as redundant. The pivot is Bland's Rule I (1977): the entering column is\nthe first with a negative reduced cost, and among the rows tied at the least ratio the\nleaving one is that whose basic variable has the least index, so the method cannot cycle.\nEvery pivot is exact, so the ties are exact and the theorem holds as stated. The point `x`\nsolves the rows the final basis holds tight; where they do not fix every coordinate, the free\nones are 0, and every such point is optimal."
   },
+  "graph": {
+   "stratum": "ground",
+   "doc": "`graph`: weighted rows, held exactly and compactly; a fixed number of propagation steps along\nthem, in integers, every floor counted.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- GRAPH-ROWS weighted rows, held exactly and compactly: [`Rows`], implemented\n- GRAPH-PROPAGATE a fixed number of propagation steps in integers, every floor counted: [`propagate`], [`Propagated`], [`SCALE_BITS`], implemented\n\n**Rows.** A graph of `n` nodes is held by its rows: for each node the nodes it points to, each\nwith a whole weight, and the row's total. The share of an edge is its weight over its row's\ntotal, so the rows read as a matrix `P` with `P[u][v] = w / total(u)`, exactly. A row of no\nweight has no shares: what reaches it goes no further, so `P` is substochastic. The rows come\nin as values (whatever counted them, co-occurrence in a window or links between pages, is the\ncaller's); nothing language-specific is here.\n\n**Propagation** is `x₀ = v`, `x_{t+1} = d·x_t·P + (1 − d)·v`, row vectors, for a fixed number of\nsteps: the walk that restarts at `v` with probability `1 − d` at each step, stopped after\n`steps` steps. It is the iteration by which Page, Brin, Motwani & Winograd (1998, §2.6, §6)\ncompute PageRank, with `v` the source of rank, and it is done here in integers at scale `2^62`:\nevery split by `d`, every share and the restart are floored, and what every floor removes is\ncounted. A row's shares sum to its total, so what one row loses to its floors is exactly what\nit spread less what it gave, a whole number; the split by `d` loses a remainder over `d`'s\ndenominator, counted exactly; the restart loses less than a unit a start node a step, counted\nas a unit. Nothing is ever rounded up, and mass that a floor removes would only have added\nto the values, so each true value lies in `[lower, lower + slack]`, one slack for all."
+  },
+  "bits": {
+   "stratum": "ground",
+   "doc": "`bits`: sets of members below `n`, held as bitsets and counted exactly.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- BITS-SET sets as bitsets, counted exactly: [`Bits`], [`Members`], [`MAX_MEMBERS`], implemented\n\n**A set as words.** A set of members below `n` is held as `⌈n/64⌉` words of 64 bits, member\n`m` as bit `m mod 64` of word `⌊m/64⌋`: 8 bytes for every 64 members it may hold, whatever it\nholds. The bits past `n` in the last word are always 0, so a set's size is the sum of its\nwords' population counts, exactly. Two sets of one `n` meet, join and differ word by word,\nand the size of their meeting is counted without building it ([`Bits::intersection_count`]): a\ncandidate set and a set of those with one value of an attribute give the count an attribute's\nvalue holds among the candidates in one pass over the words. Members are whatever the caller\nnumbers them; nothing is read into them."
+  },
   "count": {
    "stratum": "law",
    "doc": "`count`: parameter-count law; edit size and share; compiled-size law; written-network signature; rounding law.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- COUNT-PARAMS parameter-count law: [`params`], implemented\n- COUNT-EDIT edit size and share: [`edit_size`], [`edit_share`], implemented\n- COUNT-COMPILED compiled-size law: [`compiled_size`], [`Layout`], implemented\n- COUNT-SIGNATURE written-network signature: [`signature`], implemented\n- COUNT-ROUNDING rounding law: [`rounding_shift`], implemented"
@@ -275,11 +285,11 @@
   },
   "stat": {
    "stratum": "measure",
-   "doc": "`stat`: standard error and paired SE; false gain from choosing; offer and choice; width against depth; four gains; success rules fixed before a run; coverage and risk of a classifier that may abstain; the lean of a classifier that may abstain, and answers that never came; the two-way analysis of variance; the permutation test; two coders' agreement beyond chance; a segmentation against a reference.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- STAT-STANDARD-ERROR standard error and paired SE: [`se`], [`se_paired`], [`se_variance`], [`se_paired_variance`], implemented\n- STAT-OPTIMIZERS-CURSE false gain from choosing: [`selection_gain`], implemented\n- STAT-OFFER offer and choice: [`offer`], [`random_pick`], [`random_pick_cases`], implemented\n- STAT-WIDTH-DEPTH width against depth: [`width`], [`depth`], implemented\n- STAT-GAINS four gains: [`gains`], [`Gains`], implemented\n- STAT-PREREGISTERED success rules fixed before a run: [`SuccessRule`], [`judge`], [`Evidence`], [`Verdict`], [`above`], [`Bits`], [`TAGS`], [`CONDITIONS`], implemented\n- STAT-SELECTIVE coverage and risk of a classifier that may abstain: [`selective`], [`Selective`], [`SelectiveFold`], [`selective_paired`], [`SelectivePairedFold`], implemented\n- STAT-SELECTIVE-LEAN the lean of a classifier that may abstain, and answers that never came: [`selective_lean`], [`SelectiveLean`], [`SelectiveLeanFold`], [`selective_lean_paired`], [`SelectiveLeanPaired`], [`PairOrder`], [`Reply`], [`reply`], implemented\n- STAT-TWO-WAY-ANOVA the two-way analysis of variance, one value a cell: [`two_way`], [`TwoWay`], [`TwoWayFold`], implemented\n- STAT-PERMUTATION-TEST the permutation test within blocks, dealt and judged without a call: [`Permutations`], [`PValue`], implemented\n- STAT-COHEN-KAPPA two coders' agreement beyond chance, each coder's own distribution: [`inter_coder`], [`InterCoder`], [`InterCoderFold`], implemented\n- STAT-SCOTT-PI two coders' agreement beyond chance, one distribution for both: [`inter_coder`], [`InterCoder`], [`InterCoderFold`], implemented\n- STAT-PK Pk: a segmentation against a reference, by a probe of k units: [`segment_probes`], [`SegmentProbes`], implemented\n- STAT-WINDOWDIFF WindowDiff: boundaries counted against a reference's in a probe of k units: [`segment_probes`], [`SegmentProbes`], implemented\n\nThe laws of NB §8, in exact arithmetic wherever the law is rational. The probabilities of\noffer, choice, width and depth are exact, and so are the squares of the standard errors; a\nstandard error itself is a square root, and is a float. The false gain from choosing is\nmeasured by simulation on the stream `stat.selection`, and the gain it measures is exact. The\nfour gains of a run are read from the host's record of it, and are exact.\n\nTwo more measure how a score depends on what was varied. Fisher's (1925) two-way analysis of\nvariance splits a table's variation, rows such as seeds by columns such as arms, into the part\nthat follows the rows, the part that follows the columns and the remainder, exactly. A\npermutation test within blocks judges whether a statistic is larger than its arrangements\ngive by chance, with Phipson and Smyth's (2010) p-value: the crate deals the arrangements and\njudges, and the caller, who computes the statistic, is never called.\n\nTwo more compare two readings of the same items. Cohen's kappa and Scott's pi say how far two coders agree\nbeyond chance, and Pk and WindowDiff how far a segmentation of a text agrees with a reference one, by a probe\nof `k` units; every one is exact."
+   "doc": "`stat`: standard error and paired SE; false gain from choosing; offer and choice; width against depth; four gains; success rules fixed before a run; coverage and risk of a classifier that may abstain; the lean of a classifier that may abstain, and answers that never came; the two-way analysis of variance; the permutation test; two coders' agreement beyond chance; a segmentation against a reference.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- STAT-STANDARD-ERROR standard error and paired SE: [`se`], [`se_paired`], [`se_variance`], [`se_paired_variance`], implemented\n- STAT-OPTIMIZERS-CURSE false gain from choosing: [`selection_gain`], implemented\n- STAT-OFFER offer and choice: [`offer`], [`random_pick`], [`random_pick_cases`], implemented\n- STAT-WIDTH-DEPTH width against depth: [`width`], [`depth`], implemented\n- STAT-GAINS four gains: [`gains`], [`Gains`], implemented\n- STAT-PREREGISTERED success rules fixed before a run: [`SuccessRule`], [`judge`], [`Evidence`], [`Verdict`], [`above`], [`Bits`], [`TAGS`], [`CONDITIONS`], implemented\n- STAT-SELECTIVE coverage and risk of a classifier that may abstain: [`selective`], [`Selective`], [`SelectiveFold`], [`selective_paired`], [`SelectivePairedFold`], implemented\n- STAT-SELECTIVE-LEAN the lean of a classifier that may abstain, and answers that never came: [`selective_lean`], [`SelectiveLean`], [`SelectiveLeanFold`], [`selective_lean_paired`], [`SelectiveLeanPaired`], [`PairOrder`], [`Reply`], [`reply`], implemented\n- STAT-TWO-WAY-ANOVA the two-way analysis of variance, one value a cell: [`two_way`], [`TwoWay`], [`TwoWayFold`], implemented\n- STAT-PERMUTATION-TEST the permutation test within blocks, dealt and judged without a call: [`Permutations`], [`PValue`], implemented\n- STAT-COHEN-KAPPA two coders' agreement beyond chance, each coder's own distribution: [`inter_coder`], [`InterCoder`], [`InterCoderFold`], implemented\n- STAT-SCOTT-PI two coders' agreement beyond chance, one distribution for both: [`inter_coder`], [`InterCoder`], [`InterCoderFold`], implemented\n- STAT-PK Pk: a segmentation against a reference, by a probe of k units: [`segment_probes`], [`SegmentProbes`], implemented\n- STAT-WINDOWDIFF WindowDiff: boundaries counted against a reference's in a probe of k units: [`segment_probes`], [`SegmentProbes`], implemented\n- STAT-INFORMATION-GAIN information gain, chosen exactly, a tie given whole: [`information_gain`], [`split_gain`], [`InformationGain`], [`choose`], [`Choice`], [`ChoiceFold`], [`GAIN_WHOLE_BITS`], implemented\n\nThe laws of NB §8, in exact arithmetic wherever the law is rational. The probabilities of\noffer, choice, width and depth are exact, and so are the squares of the standard errors; a\nstandard error itself is a square root, and is a float. The false gain from choosing is\nmeasured by simulation on the stream `stat.selection`, and the gain it measures is exact. The\nfour gains of a run are read from the host's record of it, and are exact.\n\nTwo more measure how a score depends on what was varied. Fisher's (1925) two-way analysis of\nvariance splits a table's variation, rows such as seeds by columns such as arms, into the part\nthat follows the rows, the part that follows the columns and the remainder, exactly. A\npermutation test within blocks judges whether a statistic is larger than its arrangements\ngive by chance, with Phipson and Smyth's (2010) p-value: the crate deals the arrangements and\njudges, and the caller, who computes the statistic, is never called.\n\nTwo more compare two readings of the same items. Cohen's kappa and Scott's pi say how far two coders agree\nbeyond chance, and Pk and WindowDiff how far a segmentation of a text agrees with a reference one, by a probe\nof `k` units; every one is exact.\n\nOne more chooses among attributes by what their values tell of a class: Quinlan's (1986) gain in Shannon's\n(1948) entropy, over any number of classes. The gain is held as a sum of `k · log₂ k` terms of whole counts, so\ntwo gains compare exactly and a tie is given whole; its values in bits are enclosures."
   },
   "rank": {
    "stratum": "measure",
-   "doc": "`rank`: documents scored against a query by BM25, from the counts of a collection.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- RANK-BM25 BM25 relevance in fixed point, from a collection folded by its counts: [`Collection`], implemented\n\n**Documents arrive as term indices.** A document is the indices of its terms, in any order,\neach once for each time it occurs. Which words are terms, which are stop words left out, and\nhow a word finds its index (a place in a `Vocabulary`, a hashed slot, a stem) is the caller's\n(`ground::lex`); nothing language-specific is here.\n\n**The collection is a fold.** [`Collection`] keeps what BM25 reads of a collection and nothing\nelse: the number of documents `N`, their summed length `L` (so the average length is `L / N`),\nand for each term the number of documents `n` that contain it. Its memory is in the distinct\nterms. Folds add and merge: the empty collection is merge's identity, merging commutes and\nassociates, and adding a document is merging a collection of that one document, so any order\nof the same documents gives the same collection.\n\n**The score** is BM25 as Robertson & Zaragoza (2009) give it, their equation 3.15 with the\nweight of equation 3.3, summed over the query's terms: for a term of `tf` occurrences in a\ndocument of length `dl`,\n\n```text\nw = log((N − n + 0.5) / (n + 0.5)) · tf / (k1·((1 − b) + b·dl/avdl) + tf),   avdl = L / N\n```\n\nA term repeated in the query counts again (their §3.5.1). The logarithm is in base 2, and each\nterm's weight is taken at `2^f` and floored, so a score is a whole number: see\n[`Collection::bm25`] for what that floor keeps."
+   "doc": "`rank`: documents scored against a query by BM25, from the counts of a collection, the nodes of\nweighted rows by personalised PageRank, and a ranking measured by the gains of its documents.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- RANK-BM25 BM25 relevance in fixed point, from a collection folded by its counts: [`Collection`], implemented\n- RANK-PAGERANK personalised PageRank's top k, its order proved or given as groups: [`pagerank`], [`PageRank`], implemented\n- RANK-PRECISION-AT-K the share of a ranking's first k places that hold a relevant document: [`precision_at_k`], implemented\n- RANK-AVERAGE-PRECISION average precision, exact where it fits and always enclosed: [`average_precision`], [`AveragePrecision`], implemented\n- RANK-DCG cumulated gain, and discounted cumulated gain enclosed: [`cumulated_gain`], [`discounted_cumulated_gain`], implemented\n- RANK-NDCG cumulated gains over the ideal's, from a recall base: [`normalized_cumulated_gain`], [`normalized_discounted_cumulated_gain`], implemented\n\n**Documents arrive as term indices.** A document is the indices of its terms, in any order,\neach once for each time it occurs. Which words are terms, which are stop words left out, and\nhow a word finds its index (a place in a `Vocabulary`, a hashed slot, a stem) is the caller's\n(`ground::lex`); nothing language-specific is here.\n\n**The collection is a fold.** [`Collection`] keeps what BM25 reads of a collection and nothing\nelse: the number of documents `N`, their summed length `L` (so the average length is `L / N`),\nand for each term the number of documents `n` that contain it. Its memory is in the distinct\nterms. Folds add and merge: the empty collection is merge's identity, merging commutes and\nassociates, and adding a document is merging a collection of that one document, so any order\nof the same documents gives the same collection.\n\n**The score** is BM25 as Robertson & Zaragoza (2009) give it, their equation 3.15 with the\nweight of equation 3.3, summed over the query's terms: for a term of `tf` occurrences in a\ndocument of length `dl`,\n\n```text\nw = log((N − n + 0.5) / (n + 0.5)) · tf / (k1·((1 − b) + b·dl/avdl) + tf),   avdl = L / N\n```\n\nA term repeated in the query counts again (their §3.5.1). The logarithm is in base 2, and each\nterm's weight is taken at `2^f` and floored, so a score is a whole number: see\n[`Collection::bm25`] for what that floor keeps.\n\n**PageRank** ranks the nodes of weighted rows ([`crate::ground::graph::Rows`]) by where a walk\nspends its time when at each step it follows an edge with probability `d`, in proportion to the\nedge's share of its row, and restarts from a distribution `v` otherwise:\n\n```text\nπ = d·π·P + (1 − d)·v,   so   π = (1 − d)·v·(I − dP)⁻¹\n```\n\nIn this form it is Haveliwala's equation 5 (2002), with `α = 1 − d` and `p = v`. The walk is\nPage, Brin, Motwani & Winograd's (1998): their source of rank `E` (Definition 1) is `v` here,\nand a single page for their personalised PageRank (§6); Brin & Page (1998) take `d` near 0.85.\nIt is computed, as they compute it, by iterating from `v`. Three departures:\nan edge's share is its weight over its row's total, not one over the row's length; a row of no\nweight passes nothing on, so what reaches it leaves the walk (no self-link is added and nothing\nis re-injected) and `π` sums to at most 1; and the iteration stops when the order of the top\n`k` is proved, not when a step falls below a tolerance.\n\n**The proof** (own): for any `x`, the residual `r = (1 − d)·v + d·x·P − x` gives\n`π − x = r·(I − dP)⁻¹ = Σ dᵏ·r·Pᵏ`, and no row of `P` sums past 1, so every `|π_u − x_u|` is at\nmost `‖r‖₁ / (1 − d)`. Iterating, the residual of `x_t` is `x_{t+1} − x_t`, so the bound is\nread from each step for free; the one judged is computed again in outward-rounded intervals\n([`crate::ground::num::Interval`]) for the exact shares and `d`, so it holds for them and not\nonly for their doubles. Two nodes are in order when their estimates differ by more than twice\nthat radius; nodes that are not are given together as a group, and an exact tie, as twins in\nthe rows give, is never broken by rounding.\n\n**A ranking is measured by its gains**: one whole number a document, in rank order, the\ncaller's judgement of it (their levels 0 to 3 are an example); a document is relevant when its\ngain is above 0. Precision at a cut-off and average precision are as Harman (1994, §4.2) and\nthe TREC appendix \"Common Evaluation Measures\" (NIST, 2007) give them, the earliest records of\nthem read; neither names an origin. Cumulated gain and its discounted form are Järvelin &\nKekäläinen's (2000), the discount as their 2002 paper changed it, and the normalized forms that\npaper's, over the ideal ranking of a recall base. Every value is exact or enclosed: a fraction,\nor an interval of doubles that holds the real value."
   },
   "ledger": {
    "stratum": "measure",
@@ -527,6 +537,25 @@
    "note": "Bulletin of Mathematical Biophysics, 5(4), 115–133. Threshold units for conjunction, disjunction and conjoined negation. `BUILD-MCCULLOCH-PITTS` is named after them; its stand-alone NOT, with a negative weight and a bias, is the later relative form of their absolute inhibition.",
    "credited": [
     "BUILD-MCCULLOCH-PITTS"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Shannon, C. E.",
+   "people": [
+    {
+     "family": "Shannon",
+     "given": "C. E."
+    }
+   ],
+   "year": 1948,
+   "when": null,
+   "title": "A Mathematical Theory of Communication",
+   "link": "https://doi.org/10.1002/j.1538-7305.1948.tb01338.x",
+   "note": "Bell System Technical Journal, 27(3), 379–423. Entropy, H = −K Σ pᵢ log pᵢ, the one measure meeting his three requirements (§6, Theorem 2), in bits when the base is 2 (§1, a word he credits to J. W. Tukey); the conditional entropy, never above the entropy (§6, properties 5 and 6). Credited in `STAT-INFORMATION-GAIN`.",
+   "credited": [
+    "STAT-INFORMATION-GAIN"
    ]
   },
   {
@@ -901,6 +930,25 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Quinlan, J. R.",
+   "people": [
+    {
+     "family": "Quinlan",
+     "given": "J. R."
+    }
+   ],
+   "year": 1986,
+   "when": null,
+   "title": "Induction of decision trees",
+   "link": "https://doi.org/10.1007/BF00116251",
+   "note": "Machine Learning, 1(1), 81–106. ID3's choice of an attribute by the information it gains, gain(A) = I(p, n) − E(A), for two classes (§4), its worked example on Table 1 (gains 0.246, 0.029, 0.151 and 0.048 bits), and the split information IV(A) (§7). Credited in `STAT-INFORMATION-GAIN`, extended: any number of classes, the gain held exactly as a sum of k·log₂k terms, so two gains compare exactly and a tie is given whole.",
+   "credited": [
+    "STAT-INFORMATION-GAIN"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Rivest, R. L.",
    "people": [
     {
@@ -1083,6 +1131,26 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Harman, D.",
+   "people": [
+    {
+     "family": "Harman",
+     "given": "D."
+    }
+   ],
+   "year": 1994,
+   "when": null,
+   "title": "Overview of the Second Text REtrieval Conference (TREC-2)",
+   "link": "https://www-nlpir.nist.gov/projects/irlib/pubs/sp500215/sp500215_text/01_007.txt",
+   "note": "In D. K. Harman (Ed.), The Second Text REtrieval Conference (TREC-2), NIST Special Publication 500-215. Its two single-value measures (§4.2): the non-interpolated average precision, the precision after each relevant document retrieved averaged over the relevant documents retrieved, and the precision after 100 documents. Credited in `RANK-PRECISION-AT-K` and `RANK-AVERAGE-PRECISION` as the earliest record of either that has been read; it names no earlier source for them, and none has been found.",
+   "credited": [
+    "RANK-PRECISION-AT-K",
+    "RANK-AVERAGE-PRECISION"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Hearst, M. A.",
    "people": [
     {
@@ -1098,6 +1166,84 @@
    "credited": [
     "LEX-TEXTTILING",
     "LEX-TEXTTILING-DEPTH"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Page, L., Brin, S., Motwani, R., & Winograd, T.",
+   "people": [
+    {
+     "family": "Page",
+     "given": "L."
+    },
+    {
+     "family": "Brin",
+     "given": "S."
+    },
+    {
+     "family": "Motwani",
+     "given": "R."
+    },
+    {
+     "family": "Winograd",
+     "given": "T."
+    }
+   ],
+   "year": 1998,
+   "when": null,
+   "title": "The PageRank Citation Ranking: Bringing Order to the Web",
+   "link": null,
+   "note": "Manuscript in progress. The draft read here is dated 29 January 1998 and prints no authors; they are named as Brin & Page (1998) cite it, their reference [7]. The rank of a page as where a walk goes that follows a link or turns to a source of rank E (Definition 1), computed by iterating from E (§2.6), and E a single page for a personalised PageRank (§6). Credited in `GRAPH-PROPAGATE`, extended: a fixed number of steps in integers at 2^62, every floor counted, so each value is enclosed exactly. Credited in `RANK-PAGERANK`, extended: an edge's share is its weight over its row's total, a row of no weight passes nothing on, and the order of the top k is proved or given as groups.",
+   "credited": [
+    "GRAPH-PROPAGATE",
+    "RANK-PAGERANK"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Brin, S., & Page, L.",
+   "people": [
+    {
+     "family": "Brin",
+     "given": "S."
+    },
+    {
+     "family": "Page",
+     "given": "L."
+    }
+   ],
+   "year": 1998,
+   "when": null,
+   "title": "The anatomy of a large-scale hypertextual Web search engine",
+   "link": "https://doi.org/10.1016/S0169-7552(98)00110-X",
+   "note": "Computer Networks and ISDN Systems, 30(1–7), 107–117. PageRank with the damping factor d (\"We usually set d to 0.85\", §2.1.1), and the variation that adds it to a single page or a group of pages, for personalisation (§2.1.2). Credited in `RANK-PAGERANK`.",
+   "credited": [
+    "RANK-PAGERANK"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Järvelin, K., & Kekäläinen, J.",
+   "people": [
+    {
+     "family": "Järvelin",
+     "given": "K."
+    },
+    {
+     "family": "Kekäläinen",
+     "given": "J."
+    }
+   ],
+   "year": 2000,
+   "when": null,
+   "title": "IR evaluation methods for retrieving highly relevant documents",
+   "link": "https://doi.org/10.1145/345508.345545",
+   "note": "Proceedings of the 23rd Annual International ACM SIGIR Conference, 41–48, read in its reprint in ACM SIGIR Forum 51(2), 2017, which keeps the original pages. Cumulated gain and discounted cumulated gain, with a logarithm of base b, and their worked example. Credited in `RANK-DCG`, whose discount at a base above 2 is their 2002 paper's.",
+   "credited": [
+    "RANK-DCG"
    ]
   },
   {
@@ -1122,6 +1268,66 @@
    "credited": [
     "STAT-PK",
     "STAT-WINDOWDIFF"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Haveliwala, T. H.",
+   "people": [
+    {
+     "family": "Haveliwala",
+     "given": "T. H."
+    }
+   ],
+   "year": 2002,
+   "when": null,
+   "title": "Topic-Sensitive PageRank",
+   "link": "https://doi.org/10.1145/511446.511513",
+   "note": "Proceedings of the 11th International Conference on World Wide Web, 517–526. Personalised PageRank in the form computed here, its equation 5, with α = 1 − d and the personalisation vector p = v. Credited in `GRAPH-PROPAGATE` and `RANK-PAGERANK`.",
+   "credited": [
+    "GRAPH-PROPAGATE",
+    "RANK-PAGERANK"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Järvelin, K., & Kekäläinen, J.",
+   "people": [
+    {
+     "family": "Järvelin",
+     "given": "K."
+    },
+    {
+     "family": "Kekäläinen",
+     "given": "J."
+    }
+   ],
+   "year": 2002,
+   "when": null,
+   "title": "Cumulated gain-based evaluation of IR techniques",
+   "link": "https://doi.org/10.1145/582415.582418",
+   "note": "ACM Transactions on Information Systems, 20(4), 422–446. DCG with the ranks below the base undiscounted (§2.2), the ideal vector, the recall base sorted by gain (eq. 4), and the normalized vectors, each over the ideal's component by component (§2.3, eq. 5). Credited in `RANK-DCG` and `RANK-NDCG`, extended: the cumulated gains exact, and the discounted ones enclosed in intervals of doubles.",
+   "credited": [
+    "RANK-DCG",
+    "RANK-NDCG"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "NIST",
+   "people": [],
+   "org": "NIST",
+   "year": 2007,
+   "when": null,
+   "title": "Common Evaluation Measures",
+   "link": "https://trec.nist.gov/pubs/trec16/appendices/measures.pdf",
+   "note": "An appendix of The Sixteenth Text REtrieval Conference (TREC 2007), on the measures trec_eval reports. The file names no author and carries no date; the year rests on the address it is published at. Average precision over all the relevant documents, one never retrieved counting precision 0, with its worked example (93/112 exactly), and precision at document cut-offs. Credited in `RANK-AVERAGE-PRECISION`, for the form over all the relevant documents, and in `RANK-PRECISION-AT-K`.",
+   "credited": [
+    "RANK-PRECISION-AT-K",
+    "RANK-AVERAGE-PRECISION"
    ]
   },
   {
@@ -2377,8 +2583,8 @@
    ],
    "works": [
     5,
-    12,
-    16
+    13,
+    17
    ],
    "level": 1
   },
@@ -2484,7 +2690,7 @@
     }
    ],
    "works": [
-    20
+    21
    ],
    "level": 0
   },
@@ -2582,9 +2788,9 @@
     }
    ],
    "works": [
-    28,
-    46,
-    48
+    30,
+    55,
+    57
    ],
    "level": 0
   },
@@ -2769,8 +2975,8 @@
     }
    ],
    "works": [
-    10,
-    27
+    11,
+    29
    ],
    "level": 3
   },
@@ -2833,8 +3039,8 @@
     }
    ],
    "works": [
-    49,
-    51
+    58,
+    60
    ],
    "level": 3
   },
@@ -2894,7 +3100,7 @@
     }
    ],
    "works": [
-    66
+    75
    ],
    "level": 2
   },
@@ -2951,8 +3157,8 @@
     }
    ],
    "works": [
-    66,
-    67
+    75,
+    76
    ],
    "level": 3
   },
@@ -3014,7 +3220,7 @@
     }
    ],
    "works": [
-    66
+    75
    ],
    "level": 3
   },
@@ -3128,7 +3334,7 @@
     }
    ],
    "works": [
-    65
+    74
    ],
    "level": 4
   },
@@ -3183,7 +3389,7 @@
    ],
    "works": [
     1,
-    66
+    75
    ],
    "level": 3
   },
@@ -3407,8 +3613,8 @@
     }
    ],
    "works": [
-    17,
-    22
+    18,
+    23
    ],
    "level": 0
   },
@@ -3472,8 +3678,8 @@
     }
    ],
    "works": [
-    28,
-    44
+    30,
+    53
    ],
    "level": 0
   },
@@ -3525,7 +3731,7 @@
     }
    ],
    "works": [
-    32
+    35
    ],
    "level": 1
   },
@@ -3591,7 +3797,7 @@
     }
    ],
    "works": [
-    32
+    35
    ],
    "level": 1
   },
@@ -3644,7 +3850,7 @@
     }
    ],
    "works": [
-    61
+    70
    ],
    "level": 1
   },
@@ -3703,11 +3909,170 @@
     }
    ],
    "works": [
-    7,
-    15,
-    21
+    8,
+    16,
+    22
    ],
    "level": 1
+  },
+  {
+   "code": "GRAPH-ROWS",
+   "name": "weighted rows, held exactly and compactly",
+   "stratum": "ground",
+   "module": "graph",
+   "entry": [
+    "graph::Rows"
+   ],
+   "anchor": "ext 1.1",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "graph::Rows",
+     "doc": "A weighted graph held by its rows (GRAPH-ROWS): for each node the nodes it points to, in\nincreasing order, each with a whole weight, and the row's total. 20 bytes an edge and 20 a node.\n\nRepeated edges add; an edge of weight 0 is dropped; an edge from a node to itself is kept.\n\n# Example\n\n```\nuse fastwsp::ground::graph::Rows;\nuse fastwsp::ground::num::Rational;\n\n// Three nodes: 0 points to 1 twice as strongly as to 2; 1 points back to 0; 2 points nowhere.\nlet rows = Rows::from_counts(3, &[(0, 1, 2), (0, 2, 1), (1, 0, 5)]).unwrap();\nassert_eq!((rows.nodes(), rows.edges()), (3, 3));\nassert_eq!(rows.total(0), 3);\nassert_eq!(rows.share(0, 1).unwrap(), Rational::new(2, 3).unwrap());\nassert_eq!(rows.share(1, 0).unwrap(), Rational::ONE);\nassert_eq!(rows.total(2), 0); // a row of no weight: what reaches 2 goes no further\n\n// Exact weights: each row is scaled by the least common multiple of its denominators.\nlet half = Rational::new(1, 2).unwrap();\nlet same = Rows::from_weights(3, &[(0, 1, Rational::ONE), (0, 2, half), (1, 0, Rational::ONE)]).unwrap();\nassert_eq!(same.share(0, 1).unwrap(), Rational::new(2, 3).unwrap());\n```",
+     "sig": "pub struct Rows",
+     "python": true
+    }
+   ],
+   "works": [],
+   "level": 1
+  },
+  {
+   "code": "GRAPH-PROPAGATE",
+   "name": "a fixed number of propagation steps in integers, every floor counted",
+   "stratum": "ground",
+   "module": "graph",
+   "entry": [
+    "graph::propagate",
+    "graph::Propagated"
+   ],
+   "anchor": "ext 9.4",
+   "credit": "Page, Brin, Motwani & Winograd 1998; Haveliwala 2002",
+   "method": "the iteration that computes PageRank",
+   "relation": "extended",
+   "departure": "a fixed number of steps from the restart distribution v, in integers at 2^62: each split by d, each share and the restart floored and every floor counted, so each value lies exactly in [lower, lower + slack]; a row of no weight passes nothing on, where the draft re-injects the lost mass through E",
+   "status": "implemented",
+   "extension": true,
+   "cds": 82,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "GRAPH-ROWS"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "graph::propagate",
+     "doc": "`steps` steps of `x_{t+1} = d·x_t·P + (1 − d)·v` from `x₀ = v`, in integers at scale `2^62`,\nevery floor counted (GRAPH-PROPAGATE). `start` is `v`: pairs `(node, weight)` of exact\nnon-negative weights summing to 1. Refused: a node not below `n`, a negative weight, weights not\nsumming to 1, `d` outside `[0, 1]`; Overflow where a denominator of `d` or of `v` passes `2^64`,\nso every product stays in `u128`.\n\n# Example\n\n```\nuse fastwsp::ground::graph::{propagate, Rows};\nuse fastwsp::ground::num::Rational;\n\n// A path 0 → 1 → 2, restarting at 0, damping 1/2, two steps.\nlet rows = Rows::from_counts(3, &[(0, 1, 1), (1, 2, 1)]).unwrap();\nlet half = Rational::new(1, 2).unwrap();\nlet p = propagate(&rows, &[(0, Rational::ONE)], &half, 2).unwrap();\n// Exactly: x₂ = (1/2, 1/4, 1/4). Here every floor is exact, so the slack is 0.\nassert_eq!(p.lower(0).unwrap(), half);\nassert_eq!(p.upper(1).unwrap(), Rational::new(1, 4).unwrap());\nassert_eq!(p.slack().unwrap(), Rational::ZERO);\n// Nodes 1 and 2 are tied exactly, and are given as one group.\nassert_eq!(p.top(2), vec![vec![0], vec![1, 2]]);\n```",
+     "sig": "pub fn propagate(rows: &Rows, start: &[(usize, Rational)], d: &Rational, steps: u32) -> Result<Propagated, Error>",
+     "python": true
+    },
+    {
+     "entry": "graph::Propagated",
+     "doc": "The values of a fixed number of propagation steps (GRAPH-PROPAGATE): for each node a lower end\nin whole units of `2^-62`, and one slack for all, so each true value lies in\n`[lower, lower + slack]`.",
+     "sig": "pub struct Propagated",
+     "python": true
+    }
+   ],
+   "works": [
+    36,
+    40
+   ],
+   "level": 2
+  },
+  {
+   "code": "BITS-SET",
+   "name": "sets as bitsets, counted exactly",
+   "stratum": "ground",
+   "module": "bits",
+   "entry": [
+    "bits::Bits"
+   ],
+   "anchor": "ext 4.3",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "bits::Bits",
+     "doc": "A set of members below `n` (BITS-SET), held as `⌈n/64⌉` words.\n\n# Example\n\n```\nuse fastwsp::ground::bits::Bits;\n\n// Ten candidates; those with one value of an attribute, and those still in play.\nlet red = Bits::from_members(10, &[0, 2, 3, 7])?;\nlet left = Bits::from_members(10, &[2, 3, 4, 5, 7, 9])?;\nassert_eq!(left.intersection_count(&red)?, 3); // 2, 3 and 7, counted without building the set\nassert_eq!(left.intersection(&red)?.members().collect::<Vec<_>>(), vec![2, 3, 7]);\nassert_eq!(left.difference(&red)?.count(), 3); // 4, 5 and 9\nassert_eq!(left.union(&red)?.count(), 7);\n// A step that narrows the candidates in place, allocating nothing.\nlet mut alive = left.clone();\nalive.intersect_with(&red)?;\nassert_eq!(alive, left.intersection(&red)?);\nassert!(Bits::from_members(10, &[10]).is_err()); // 10 is not below 10\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Bits",
+     "python": true
+    }
+   ],
+   "works": [],
+   "level": 0
   },
   {
    "code": "COUNT-PARAMS",
@@ -4020,8 +4385,8 @@
     }
    ],
    "works": [
-    26,
-    31
+    28,
+    33
    ],
    "level": 2
   },
@@ -4076,8 +4441,8 @@
     }
    ],
    "works": [
-    49,
-    50
+    58,
+    59
    ],
    "level": 2
   },
@@ -4132,8 +4497,8 @@
     }
    ],
    "works": [
-    30,
-    31
+    32,
+    33
    ],
    "level": 2
   },
@@ -4190,8 +4555,8 @@
     }
    ],
    "works": [
-    31,
-    41
+    33,
+    50
    ],
    "level": 2
   },
@@ -4574,8 +4939,8 @@
     }
    ],
    "works": [
-    23,
-    47
+    24,
+    56
    ],
    "level": 0
   },
@@ -4707,7 +5072,7 @@
    ],
    "works": [
     6,
-    18
+    19
    ],
    "level": 2
   },
@@ -4762,7 +5127,7 @@
     }
    ],
    "works": [
-    24
+    25
    ],
    "level": 2
   },
@@ -4878,7 +5243,7 @@
     }
    ],
    "works": [
-    25
+    27
    ],
    "level": 3
   },
@@ -4933,8 +5298,8 @@
     }
    ],
    "works": [
-    42,
-    53
+    51,
+    62
    ],
    "level": 2
   },
@@ -5163,7 +5528,7 @@
     }
    ],
    "works": [
-    65
+    74
    ],
    "level": 5
   },
@@ -5976,7 +6341,7 @@
     }
    ],
    "works": [
-    36
+    45
    ],
    "level": 2
   },
@@ -6136,8 +6501,8 @@
     }
    ],
    "works": [
-    16,
-    55
+    17,
+    64
    ],
    "level": 2
   },
@@ -6193,10 +6558,10 @@
     }
    ],
    "works": [
-    56,
-    57,
-    58,
-    59
+    65,
+    66,
+    67,
+    68
    ],
    "level": 2
   },
@@ -6267,8 +6632,8 @@
     }
    ],
    "works": [
-    14,
-    54
+    15,
+    63
    ],
    "level": 3
   },
@@ -6380,8 +6745,8 @@
     }
    ],
    "works": [
-    52,
-    60
+    61,
+    69
    ],
    "level": 3
   },
@@ -6436,7 +6801,7 @@
     }
    ],
    "works": [
-    25
+    27
    ],
    "level": 1
   },
@@ -7447,7 +7812,7 @@
     }
    ],
    "works": [
-    43
+    52
    ],
    "level": 2
   },
@@ -7769,8 +8134,8 @@
     }
    ],
    "works": [
-    19,
-    45
+    20,
+    54
    ],
    "level": 1
   },
@@ -7869,10 +8234,10 @@
     }
    ],
    "works": [
-    10,
-    19,
-    27,
-    45
+    11,
+    20,
+    29,
+    54
    ],
    "level": 4
   },
@@ -7938,7 +8303,7 @@
     }
    ],
    "works": [
-    39
+    48
    ],
    "level": 1
   },
@@ -8000,7 +8365,7 @@
     }
    ],
    "works": [
-    40
+    49
    ],
    "level": 1
   },
@@ -8066,8 +8431,8 @@
     }
    ],
    "works": [
-    13,
-    34
+    14,
+    43
    ],
    "level": 1
   },
@@ -8133,8 +8498,8 @@
     }
    ],
    "works": [
-    9,
-    34
+    10,
+    43
    ],
    "level": 1
   },
@@ -8193,7 +8558,7 @@
     }
    ],
    "works": [
-    33
+    39
    ],
    "level": 1
   },
@@ -8252,9 +8617,99 @@
     }
    ],
    "works": [
-    33
+    39
    ],
    "level": 1
+  },
+  {
+   "code": "STAT-INFORMATION-GAIN",
+   "name": "information gain, chosen exactly, a tie given whole",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": [
+    "stat::information_gain",
+    "stat::split_gain",
+    "stat::InformationGain",
+    "stat::choose",
+    "stat::Choice",
+    "stat::ChoiceFold"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Shannon 1948; Quinlan 1986",
+   "method": "ID3's information gain",
+   "relation": "extended",
+   "departure": "over any number of classes by Shannon's entropy, where Quinlan's §4 takes two; N · gain held exactly as a sum of k · log₂ k terms, so two gains compare exactly, in fixed point where that settles it, else over a coprime base of the counts, else by multiplying out whole numbers of at most 2^20 bits, and refused beyond; a gain of 0 is known as 0 and never chosen; a tie is given whole; the choice is also a fold that holds only the best gain; the values in bits are enclosures; the split of each item its own class is his §7 split information IV(A)",
+   "status": "implemented",
+   "extension": true,
+   "cds": 82,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-INTERVAL",
+    "NUM-LOG2-FIXED"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "stat::information_gain",
+     "doc": "The gain of an attribute whose values split `N` items among classes (STAT-INFORMATION-GAIN):\n`table[i][j]` the items with value `i` and class `j`, whole counts. See [`InformationGain`].\n\nRefused: no rows, no classes, rows of different lengths, or no items; [`Error::Overflow`]\nwhere a count's sum passes `u64`.\n\n# Example\n\n```\nuse fastwsp::measure::stat::{choose, information_gain};\n\n// Quinlan (1986), Table 1: 14 Saturday mornings, 9 of class P and 5 of class N, by\n// outlook, temperature, humidity and windy, each value's row its (P, N) counts.\nlet outlook = information_gain(&[vec![2, 3], vec![4, 0], vec![3, 2]])?;\nlet temperature = information_gain(&[vec![2, 2], vec![4, 2], vec![3, 1]])?;\nlet humidity = information_gain(&[vec![3, 4], vec![6, 1]])?;\nlet windy = information_gain(&[vec![6, 2], vec![3, 3]])?;\n// He gives I = 0.940 bits, and gains 0.246, 0.029, 0.151 and 0.048.\nassert!((outlook.prior().lo() - 0.940).abs() < 0.001);\nassert!((outlook.gain().lo() - 0.2467).abs() < 0.0001);\nlet gains = [outlook, temperature, humidity, windy];\nassert_eq!(choose(&gains)?.unwrap().best(), &[0]); // outlook\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn information_gain(table: &[Vec<u64>]) -> Result<InformationGain, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::split_gain",
+     "doc": "The gain of a split of `N` items into parts of `counts`, each item its own class\n(STAT-INFORMATION-GAIN): `gain = log₂ N − Σ (n_i/N) · log₂ n_i`, the entropy of the split\nitself. It is [`information_gain`] of a table with a class for each item, and Quinlan's\n(1986, §7) split information `IV(A)`. Its prior is `log₂ N`; it is 0 exactly when one part\nholds every item.\n\nRefused: no items; [`Error::Overflow`] where the counts' sum passes `u64`.\n\n# Example\n\n```\nuse fastwsp::measure::stat::{choose, split_gain};\n\n// Eleven items split two ways: 4^4 · 3^3 and 3^3 · 2^2 · 2^2 · 2^2 · 2^2 are both 6,912, so\n// the two gains are equal exactly, and both are chosen.\nlet a = split_gain(&[4, 3, 1, 1, 1, 1])?;\nlet b = split_gain(&[3, 2, 2, 2, 2])?;\nassert_eq!(a.order(&b)?, std::cmp::Ordering::Equal);\nassert_eq!(choose(&[a, b])?.unwrap().best(), &[0, 1]);\nassert!(split_gain(&[11])?.is_zero());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn split_gain(counts: &[u64]) -> Result<InformationGain, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::InformationGain",
+     "doc": "What knowing an attribute's value tells of the classes of `N` items (STAT-INFORMATION-GAIN),\nin bits: the classes' entropy before ([`prior`](Self::prior)), its expectation once the value\nis known ([`posterior`](Self::posterior)), and the gain between them ([`gain`](Self::gain)).\n\nShannon's (1948, §6) entropy, `H = −Σ p·log₂ p`, of the classes' shares, and of each value's\nrow; Quinlan's (1986, §4) gain, `gain(A) = I − E(A)`, over any number of classes. With `N`\nitems, `c_j` a class's count, `n_i` a value's and `c_ij` a cell's (each `0^0` taken as 1):\n\n```text\nN · gain = log₂( N^N · Π c_ij^c_ij / (Π c_j^c_j · Π n_i^n_i) )\n```\n\nThe gain is held as that sum of `k · log₂ k` terms, exactly, so two gains compare exactly\n([`order`](Self::order)) and a gain of 0, the value and the class independent, is known as 0\n([`is_zero`](Self::is_zero)). The three values in bits are intervals of doubles that hold the\ntrue value: each term from [`log2_fixed`] at [`LOG2_FRAC_BITS`] places, within two units\nof its own, and the ends enclosed outward.",
+     "sig": "pub struct InformationGain",
+     "python": true
+    },
+    {
+     "entry": "stat::choose",
+     "doc": "The largest gain among `gains`, exactly (STAT-INFORMATION-GAIN): `None` when no gain is above\n0, and for no gains, since a split that tells nothing is not chosen. A [`ChoiceFold`] over the\ngains in order, refused as it is.",
+     "sig": "pub fn choose(gains: &[InformationGain]) -> Result<Option<Choice>, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::Choice",
+     "doc": "The largest of some gains, found exactly ([`choose`]).",
+     "sig": "pub struct Choice",
+     "python": true
+    },
+    {
+     "entry": "stat::ChoiceFold",
+     "doc": "The largest gain so far, given one gain at a time ([`choose`] as a fold): a gain's index is the\nnumber added before it. Only the best gain seen is held, its ties by index alone, so a choice\namong any number of attributes holds one gain's terms, and a caller may compute each gain, add\nit and let it go.",
+     "sig": "pub struct ChoiceFold",
+     "python": true
+    }
+   ],
+   "works": [
+    7,
+    26
+   ],
+   "level": 2
   },
   {
    "code": "RANK-BM25",
@@ -8305,9 +8760,309 @@
     }
    ],
    "works": [
-    35
+    44
    ],
    "level": 1
+  },
+  {
+   "code": "RANK-PAGERANK",
+   "name": "personalised PageRank's top k, its order proved or given as groups",
+   "stratum": "measure",
+   "module": "rank",
+   "entry": [
+    "rank::pagerank",
+    "rank::PageRank"
+   ],
+   "anchor": "ext 9.4",
+   "credit": "Page, Brin, Motwani & Winograd 1998; Brin & Page 1998; Haveliwala 2002",
+   "method": "personalized PageRank",
+   "relation": "extended",
+   "departure": "an edge's share is its weight over its row's total, not one over the row's length; a row of no weight passes nothing on, with no self-link and nothing re-injected, so the ranks sum to at most 1; iterated in doubles from v until the order of the top k is proved, a step no longer falls, or max_steps are taken, the bound ‖r‖₁/(1 − d) then computed in outward-rounded intervals for the exact shares and d; neighbours not apart by twice that radius are given as one group, so an exact tie is never broken",
+   "status": "implemented",
+   "extension": true,
+   "cds": 82,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-INTERVAL",
+    "GRAPH-ROWS"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "rank::pagerank",
+     "doc": "The personalised PageRank of `restart` over `rows`, `x = d·x·P + (1 − d)·v`, its top `k`\nproved in order or given as groups (RANK-PAGERANK).\n\n`restart` is `v`: pairs `(node, weight)` of exact non-negative weights summing to 1, repeated\nnodes adding. From `x₀ = v` it iterates in doubles. Each step's change `δ` bounds the new\niterate's distance from the PageRank by `d·δ / (1 − d)`; when that bound separates the top\n`k + 1`, or `δ` stops falling, or `max_steps` are taken, the residual of the iterate is\ncomputed in outward-rounded intervals, for the exact shares and `d`, and the order is judged\nwith the radius it proves. A judgement the running bound asked for that does not decide is\nmade once more when the iteration ends, so the residual is computed at most twice. Refused: `d` outside `(0, 1)`, a node not below `n`, a negative\nweight, weights not summing to 1.\n\n# Example\n\n```\nuse fastwsp::ground::graph::Rows;\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::rank::pagerank;\n\n// 0 points to 1 and 2 alike; each points back to 0, and 1 to 3 as well.\nlet rows = Rows::from_counts(4, &[(0, 1, 1), (0, 2, 1), (1, 0, 1), (1, 3, 1), (2, 0, 1)])?;\nlet (from_0, d) = ([(0, Rational::ONE)], Rational::new(17, 20)?);\n// 1 and 2 are reached alike, so their PageRanks are equal: one group, never split.\nlet pr = pagerank(&rows, &from_0, &d, 2, 1000)?;\nassert_eq!(pr.groups(), &[vec![0], vec![1, 2]]);\nassert!(!pr.decided());\n// 0 is proved first, and 3 last of all.\nlet pr = pagerank(&rows, &from_0, &d, 4, 1000)?;\nassert_eq!(pr.groups(), &[vec![0], vec![1, 2], vec![3]]);\nassert!(pr.estimate(3) + pr.radius() < pr.estimate(2) - pr.radius());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn pagerank(rows: &Rows, restart: &[(usize, Rational)], d: &Rational, k: usize, max_steps: u32) -> Result<PageRank, Error>",
+     "python": true
+    },
+    {
+     "entry": "rank::PageRank",
+     "doc": "Personalised PageRank's highest nodes, each order proved or given as a group (RANK-PAGERANK):\nthe estimates the iteration reached, the radius proved around every one of them, and the top\n`k` as groups.",
+     "sig": "pub struct PageRank",
+     "python": true
+    }
+   ],
+   "works": [
+    36,
+    37,
+    40
+   ],
+   "level": 2
+  },
+  {
+   "code": "RANK-PRECISION-AT-K",
+   "name": "the share of a ranking's first k places that hold a relevant document",
+   "stratum": "measure",
+   "module": "rank",
+   "entry": [
+    "rank::precision_at_k"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Harman 1994; NIST 2007",
+   "method": "precision at a document cut-off",
+   "relation": "extended",
+   "departure": "a document is relevant when its gain is above 0, and places past a ranking shorter than k hold none, so the share is always over k; an exact fraction",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "rank::precision_at_k",
+     "doc": "The precision of a ranking after its first `k` documents (RANK-PRECISION-AT-K): the relevant\namong them, over `k`, exactly. `gains` are the ranked documents' gains, the caller's whole\nnumbers in rank order, and a document is relevant when its gain is above 0. A ranking shorter\nthan `k` counts its missing places as not relevant, so precision at `k` divides by `k` for\nevery ranking.\n\nIt is the precision after a document cut-off that the TREC overviews average across topics:\nHarman (1994, §4.2) gives it after 100 documents, and the TREC appendix \"Common Evaluation\nMeasures\" at several cut-offs; neither names an origin.\n\nRefused with [`Error::OutsideDomain`] when `k` is 0.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::rank::precision_at_k;\n\n// Järvelin & Kekäläinen's (2000) gain vector: 3 of the first 5 are relevant.\nlet g = [3, 2, 3, 0, 0, 1, 2, 2, 3, 0];\nassert_eq!(precision_at_k(&g, 5)?, Rational::new(3, 5)?);\nassert_eq!(precision_at_k(&g, 20)?, Rational::new(7, 20)?); // the missing 10 are not relevant\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn precision_at_k(gains: &[u64], k: usize) -> Result<Rational, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    34,
+    42
+   ],
+   "level": 1
+  },
+  {
+   "code": "RANK-AVERAGE-PRECISION",
+   "name": "average precision, exact where it fits and always enclosed",
+   "stratum": "measure",
+   "module": "rank",
+   "entry": [
+    "rank::average_precision",
+    "rank::AveragePrecision"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Harman 1994; NIST 2007",
+   "method": "non-interpolated average precision",
+   "relation": "extended",
+   "departure": "one sum over two denominators: the relevant retrieved when no recall base is given, as Harman 1994 gives it, and all R relevant when it is, as the TREC appendix does; the exact fraction where the sum fits 128 bits, and always an interval of doubles that holds it, from each precision taken in fixed point at 2^s, s = 125 less the bits of the relevant count, floored and the floors counted; a document is relevant when its gain is above 0",
+   "status": "implemented",
+   "extension": true,
+   "cds": 87,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-INTERVAL"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "rank::average_precision",
+     "doc": "The average precision of a ranking (RANK-AVERAGE-PRECISION): the precision after each relevant\ndocument, summed, over the relevant documents retrieved when `recall_base` is `None`, or over\n`recall_base`, every relevant document of the topic, when it is given, a relevant document not\nretrieved counting precision 0. `gains` are as for [`precision_at_k`].\n\nHarman (1994, §4.2) averages over the relevant documents retrieved; the TREC appendix \"Common\nEvaluation Measures\" over all the relevant documents. Neither names an origin.\n\n**Exact and certified.** The sum of the precisions is a fraction whose denominator grows with\nthe ranks of the relevant documents, past `i128` on rankings of a hundred documents already;\n[`AveragePrecision::exact`] gives it where it fits. Each precision `j/i`, the `j`-th relevant\ndocument at rank `i`, is also taken at `2^s` and floored, `S` the sum of the floors and `c`\nthe number that were not exact, so the real sum at `2^s` lies in `[S, S + c]`; `s` is\n`125 − bits(m)` for `m` relevant documents, so the sum fits 126 bits. Its ends over `R` are\nfloored and ceiled, and [`AveragePrecision::bounds`] encloses them over `2^s` outward in\ndoubles: its width is below `(m + 2) · 2^-s / R`, at most `3n · 2^-s` of the value for a\nranking of `n` documents.\n\nRefused with [`Error::OutsideDomain`] when no recall base is given and no relevant document\nwas retrieved, when the recall base is 0, or when it is below the relevant documents\nretrieved.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::rank::average_precision;\n\n// The TREC appendix's example: relevant at ranks 1, 2, 4 and 7, four relevant in all.\nlet g = [1, 1, 0, 1, 0, 0, 1];\nlet ap = average_precision(&g, Some(4))?;\nassert_eq!(ap.exact(), Some(Rational::new(93, 112)?)); // (1 + 1 + 3/4 + 4/7) / 4\nassert!(ap.bounds().contains(&Rational::new(93, 112)?));\n// A fifth relevant document never retrieved.\nassert_eq!(average_precision(&g, Some(5))?.exact(), Some(Rational::new(93, 140)?));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn average_precision(gains: &[u64], recall_base: Option<u64>) -> Result<AveragePrecision, Error>",
+     "python": true
+    },
+    {
+     "entry": "rank::AveragePrecision",
+     "doc": "The average precision of a ranking ([`average_precision`]): exact where its fraction fits in\n`i128`, and always an interval of doubles that holds it.",
+     "sig": "pub struct AveragePrecision",
+     "python": true
+    }
+   ],
+   "works": [
+    34,
+    42
+   ],
+   "level": 2
+  },
+  {
+   "code": "RANK-DCG",
+   "name": "cumulated gain, and discounted cumulated gain enclosed",
+   "stratum": "measure",
+   "module": "rank",
+   "entry": [
+    "rank::cumulated_gain",
+    "rank::discounted_cumulated_gain"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Järvelin & Kekäläinen 2000; Järvelin & Kekäläinen 2002",
+   "method": "cumulated gain and discounted cumulated gain",
+   "relation": "extended",
+   "departure": "the discount of their 2002 paper, ranks below the base undiscounted, which at base 2 is their 2000 rule; the base a whole number of at least 2; the cumulated gain exact, and the discounted one an interval at every rank from a fixed-point sum at 2^s, s from 62 down only as the sum needs, a term at a power of the base exact and any other between ends from log2_fixed at 48 places",
+   "status": "implemented",
+   "extension": true,
+   "cds": 87,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-INTERVAL",
+    "NUM-LOG2-FIXED"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "rank::cumulated_gain",
+     "doc": "The cumulated gain of a ranking at every rank (RANK-DCG): `CG[i]` the sum of the first `i`\ngains, exactly. Järvelin & Kekäläinen's (2000; 2002, §2.1) CG.\n\nRefused with [`Error::Overflow`] where a sum passes `u64`.\n\n# Example\n\n```\nuse fastwsp::measure::rank::cumulated_gain;\n\n// Their example G' and CG'.\nlet g = [3, 2, 3, 0, 0, 1, 2, 2, 3, 0];\nassert_eq!(cumulated_gain(&g)?, [3, 5, 8, 8, 8, 9, 11, 13, 16, 16]);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn cumulated_gain(gains: &[u64]) -> Result<Vec<u64>, Error>",
+     "python": true
+    },
+    {
+     "entry": "rank::discounted_cumulated_gain",
+     "doc": "The discounted cumulated gain of a ranking at every rank (RANK-DCG), each in an interval of\ndoubles that holds it: Järvelin & Kekäläinen's (2002, §2.2) DCG with a logarithm of base `b`,\n`DCG[i] = CG[i]` for `i < b`, and `DCG[i − 1] + G[i] / log_b i` from `i = b` on, so no rank is\nraised by its discount. Their 2000 paper discounts every rank after the first, which is the\nsame at `b = 2`. A larger base discounts less, for a more patient reader.\n\nA term at `i = b^j` is `G / j` exactly; any other is `G · log₂ b / log₂ i`, its two logarithms\nby [`log2_fixed`] at 48 places, so the term lies between `G · r_b / (r_i + 2)` and\n`G · (r_b + 2) / r_i` (a `+ 2` dropped at a power of two, where the logarithm is exact). The\ntwo ends are summed as whole numbers in fixed point at `2^s`, each term's floored and ceiled,\nand each value is the two sums over `2^s`, enclosed. `s` starts at 62 and falls only as far as\nthe sum needs to stay below `2^126`, the sums rescaled outward when it does, so it falls only\nonce the DCG passes about `2^60` or a gain needs it. A value is widened by its logarithms,\nabout `2^-46` of it, and by at most one unit of `2^-s` for each discounted term, however long\nthe ranking; it is the tightest interval around a whole number until a discounted gain above\n0 enters, and the same on every platform.\n\nRefused with [`Error::OutsideDomain`] when `base` is below 2.\n\n# Example\n\n```\nuse fastwsp::measure::rank::discounted_cumulated_gain;\n\n// Their example G', base 2: they print DCG' = 3, 5, 6.89, 6.89, 6.89, 7.28, 7.99, 8.66, 9.61, 9.61.\nlet g = [3, 2, 3, 0, 0, 1, 2, 2, 3, 0];\nlet dcg = discounted_cumulated_gain(&g, 2)?;\nassert_eq!((dcg[0].lo(), dcg[0].hi()), (3.0, 3.0));\nassert!(dcg[2].lo() > 6.89 && dcg[2].hi() < 6.90); // 5 + 3 / log₂ 3 = 6.8928…\nassert!((dcg[9].lo() - 9.61).abs() < 0.005);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn discounted_cumulated_gain(gains: &[u64], base: u64) -> Result<Vec<Interval>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    38,
+    41
+   ],
+   "level": 2
+  },
+  {
+   "code": "RANK-NDCG",
+   "name": "cumulated gains over the ideal's, from a recall base",
+   "stratum": "measure",
+   "module": "rank",
+   "entry": [
+    "rank::normalized_cumulated_gain",
+    "rank::normalized_discounted_cumulated_gain"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Järvelin & Kekäläinen 2002",
+   "method": "normalized cumulated gain and normalized discounted cumulated gain",
+   "relation": "extended",
+   "departure": "the ideal vector is the caller's recall base, its gains highest first then zeros, to the ranking's length; the normalized cumulated gain an exact fraction at every rank, and the discounted one an interval holding the quotient of the two discounted vectors; refused when the recall base holds no gain above 0",
+   "status": "implemented",
+   "extension": true,
+   "cds": 87,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-INTERVAL",
+    "NUM-LOG2-FIXED"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "rank::normalized_cumulated_gain",
+     "doc": "The normalized cumulated gain of a ranking at every rank (RANK-NDCG): `CG[i]` over the ideal's\n`CG_I[i]`, exactly, component by component (Järvelin & Kekäläinen 2002, §2.3, eq. 5). The\nideal is the recall base's gains, every relevant document of the topic with its gain, sorted\nhighest first, then zeros. Where the ranking's relevant documents are documents of the recall\nbase, each once with its gain there, every value is in `[0, 1]`; nothing here can check that,\nand a gain past the recall base's gives a value above 1.\n\nRefused as [`cumulated_gain`] is, and with [`Error::OutsideDomain`] when the recall base holds\nno gain above 0.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::rank::normalized_cumulated_gain;\n\n// Their G' against their ideal I' = 3, 3, 3, 2, 2, 2, 1, 1, 1, 1: nCG'[2] = 5/6.\nlet g = [3, 2, 3, 0, 0, 1, 2, 2, 3, 0];\nlet n = normalized_cumulated_gain(&g, &[1, 2, 3, 1, 2, 3, 1, 2, 3, 1])?;\nassert_eq!((n[0], n[1], n[9]), (Rational::ONE, Rational::new(5, 6)?, Rational::new(16, 19)?));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn normalized_cumulated_gain(gains: &[u64], recall_base: &[u64]) -> Result<Vec<Rational>, Error>",
+     "python": true
+    },
+    {
+     "entry": "rank::normalized_discounted_cumulated_gain",
+     "doc": "The normalized discounted cumulated gain of a ranking at every rank (RANK-NDCG): `DCG[i]`\nover the ideal's `DCG_I[i]`, component by component (Järvelin & Kekäläinen 2002, §2.3, eq. 5),\neach as [`discounted_cumulated_gain`] gives it with the same `base`, and the quotient of the\ntwo intervals rounded outward, so it holds the real value. The ideal is as for\n[`normalized_cumulated_gain`]. nDCG at `k` is the `k`-th value.\n\nRefused as [`discounted_cumulated_gain`] and [`normalized_cumulated_gain`] are.\n\n# Example\n\n```\nuse fastwsp::ground::num::{Interval, Rational};\nuse fastwsp::measure::rank::normalized_discounted_cumulated_gain;\n\nlet g = [3, 2, 3, 0, 0, 1, 2, 2, 3, 0];\nlet n = normalized_discounted_cumulated_gain(&g, &[3, 3, 3, 2, 2, 2, 1, 1, 1, 1], 2)?;\nassert_eq!((n[0].lo(), n[0].hi()), (1.0, 1.0));\n// (3 + 2) / (3 + 3), both sums exact at base 2: the tightest interval around 5/6.\nassert_eq!(n[1], Interval::of(&Rational::new(5, 6)?));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn normalized_discounted_cumulated_gain(gains: &[u64], recall_base: &[u64], base: u64) -> Result<Vec<Interval>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    41
+   ],
+   "level": 2
   },
   {
    "code": "LEDGER-HASH-CHAIN",
@@ -8383,7 +9138,7 @@
     }
    ],
    "works": [
-    29
+    31
    ],
    "level": 0
   },
@@ -8674,8 +9429,8 @@
     }
    ],
    "works": [
-    8,
-    11
+    9,
+    12
    ],
    "level": 5
   },
@@ -9043,7 +9798,7 @@
     }
    ],
    "works": [
-    37
+    46
    ],
    "level": 5
   },
@@ -9107,7 +9862,7 @@
     }
    ],
    "works": [
-    38
+    47
    ],
    "level": 5
   },
@@ -9379,7 +10134,7 @@
     }
    ],
    "works": [
-    65
+    74
    ],
    "level": 6
   },
@@ -9431,7 +10186,7 @@
     }
    ],
    "works": [
-    65
+    74
    ],
    "level": 0
   },
@@ -9533,7 +10288,7 @@
     }
    ],
    "works": [
-    65
+    74
    ],
    "level": 0
   },
@@ -9649,7 +10404,7 @@
    ],
    "works": [
     3,
-    65
+    74
    ],
    "level": 0
   }

@@ -1,0 +1,6 @@
+200 documents in play, held as 4 words of 64 bits
+tide: in 67 documents, 67 of them still in play
+moon: in 40 documents, 14 of them still in play
+salt: in 10 documents, 9 of them still in play
+in play after all three: [15, 30, 45, 60, 90, 120, 150, 165, 180]
+tide or moon: 93; tide and not moon: 53

@@ -127,14 +127,16 @@ for (const block of md.split(/\n(?=- |#)/)) {
   if (lm) [, title, link, after] = lm;
   else { const t = rest.match(/^(.+?\.)\s+(.*)$/); title = t ? t[1].replace(/\.$/, "") : rest; after = t ? t[2] : ""; }
   const people = [...authors.matchAll(/(?:^|,\s*(?:&\s*)?)([^,&]+?),\s*((?:[A-Z][a-z]?\.\s*-?\s*)+)/g)].map((x) => ({ family: x[1].replace(/^&\s*/, "").trim(), given: x[2].trim() }));
-  works.push({ section, label: label || null, authors, people, year: +year, when: when.replace(/^,\s*/, "").trim() || null, title, link, note: after.trim(), credited: [] });
+  // a work whose author is a body, not people, "NIST (2007).": no person is read from it, and it is named, and credited,
+  // by the body's name
+  works.push({ section, label: label || null, authors, people, ...(people.length ? {} : { org: authors.trim() }), year: +year, when: when.replace(/^,\s*/, "").trim() || null, title, link, note: after.trim(), credited: [] });
 }
 // a capability's credit, "Chen, Goodfellow & Shlens 2015; …", names each work by its first author and its year
 for (const c of index.capabilities) {
   for (const part of c.credit ? c.credit.split(/;\s*/) : []) {
     const m = part.match(/^(.+?)\s+(\d{4})\b/);
     const first = m && m[1].split(/,|&| et al\./)[0].trim();
-    const hit = m && works.filter((w) => w.year === +m[2] && w.people[0] && w.people[0].family === first && !w.label);
+    const hit = m && works.filter((w) => w.year === +m[2] && (w.people[0] ? w.people[0].family : w.org) === first && !w.label);
     if (!hit || hit.length !== 1) throw new Error(`${c.code}: "${part}" names ${hit ? hit.length : 0} works in ATTRIBUTIONS.md`);
     if (!hit[0].credited.includes(c.code)) hit[0].credited.push(c.code);
   }

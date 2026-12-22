@@ -13,7 +13,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { served, baseline } from "./baseline.mjs";
-import { SITE, CSP, CARD_ALT, esc, cap, personId } from "../tools/site.mjs";
+import { SITE, CSP, CARD_ALT, esc, cap, personId, workId } from "../tools/site.mjs";
 import { PORTRAIT, portraitOf } from "../tools/portraits.mjs";
 import { FIGURE, figureOf } from "../tools/figures.mjs";
 import { tex, texTerms } from "../tools/tex.mjs";
@@ -610,6 +610,27 @@ test("the repair run's every number is counted again by the page's own code, and
   const mended = Object.fromEntries(FAULTS.map((f) => [f.id, steps.filter((s) => s.fault === f.id && s.right === 512).map((s) => s.way)]));
   assert.deepEqual(mended, { hot: ["visible", "reference"], bias: ["visible", "reference"], swap: ["invisible", "reading", "reference"], mirror: ["invisible", "reading", "reference"], cycle: ["reading", "reference"] });
   assert.deepEqual(FAULTS.map((f) => steps.find((s) => s.fault === f.id && s.way === "fault").invisible), [false, false, true, true, true], "the faults' visibility");
+});
+
+// a credited work whose author is a body, not people (NIST's appendix, 2007, at 0.8.14): it is named by the body's name
+// wherever a work's people would be, anchored on /people/ by that name and its year, and makes no page of a person
+test("a credited work whose author is a body, not people, is named and anchored by it, and makes no person's page", () => {
+  const orgs = L.works.filter((w) => w.org && w.credited.length);
+  assert.ok(orgs.some((w) => w.org === "NIST" && w.year === 2007 && w.credited.includes("RANK-AVERAGE-PRECISION")), "NIST's appendix is not read as a body's work");
+  for (const w of orgs) {
+    const id = workId(w);
+    assert.equal(id, `${w.org.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${w.year}`);
+    assert.deepEqual(w.people, [], `${w.org} ${w.year} has people`);
+    assert.ok(html["/people/"].includes(`<li class="credit" id="${id}">`) && html["/people/"].includes(`<p class="credit-org">${esc(w.org)}</p>`), `/people/ does not hold ${id}`);
+    for (const c of w.credited) {
+      const h = html[`/algorithms/${c.toLowerCase()}/`];
+      assert.ok(h.includes(`href="/people/#${id}">${esc(w.org)}</a>`), `${c}'s page does not name ${w.org} where its people would be`);
+      assert.ok(h.includes(`<p class="credit-who">${esc(w.org)} <span class="yr">${w.year}</span></p>`), `${c}'s credit does not name ${w.org}`);
+    }
+    assert.ok(!pages.some((u) => u === `/people/${id.replace(/-\d+$/, "")}/`), `${w.org} has a person's page`);
+  }
+  // and every work with people keeps the anchor it had: its first author's and its year
+  for (const w of L.works.filter((w) => w.people.length)) assert.equal(workId(w), `${personId(w.people[0])}-${w.year}`);
 });
 
 // the tiling run scores its cuts against the sample's seams by Pk and WindowDiff, and the page counts every probe again:

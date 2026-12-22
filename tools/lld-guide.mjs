@@ -3,7 +3,8 @@
 // work. The design's own words follow on each page unchanged; this only leads into them. Each § and each address here is checked by the site's
 // tests: a section the design no longer has, or a page the site no longer builds, fails the build. A chapter's title
 // here is what its page is called to a search engine and a link preview, in the words someone looking for it would
-// use; its heading on the page stays the design's own. A part of §6 is called by its own title, which names its subject.
+// use; its heading on the page stays the design's own. A part of §6 is called by its own title, which names its subject,
+// unless that is too long for a search result to show whole, where the guide names the same subject in fewer words.
 export const GUIDE = {
   "0": {
     title: "fastwsp in brief: one Rust crate, three languages, seven strata",
@@ -242,6 +243,22 @@ export const GUIDE = {
     asks: "How far does one segmentation of a text agree with another?",
     why: "Two measures move a probe of k units along the text and count the probes on which a hypothesis and a reference disagree: Pk where one puts the probe's two ends in one segment and the other in two, WindowDiff where the two count a different number of boundaries inside it. So every Pk penalty is a WindowDiff penalty. Both are exact shares of whole counts, k is the caller's, and the probes are counted from change to change, where a boundary enters or leaves one, so a long text costs what its boundaries cost. TextTiling's boundaries go in as they come out.",
     see: [["/algorithms/stat-windowdiff/#run", "TextTiling's cuts scored against where four passages really join, live"], ["/algorithms/stat-windowdiff/#code", "Pk and WindowDiff side by side, in Python, JavaScript and Rust"]],
+  },
+  "6.34": {
+    asks: "How is a graph ranked from one node, so that its order can be trusted?",
+    why: "A graph is held by its rows, each edge a whole weight over its row's total, so every share is exact and a row of no weight passes nothing on. The walk that restarts at a node is run two ways. In integers at 2^62, every split floored and every floor counted, so each true value lies in an interval of one known width. In doubles, stopped only when the order of the first k is proved by a bound read from the last step's change; nodes the bound cannot separate come as one group, so an exact tie is never broken.",
+    see: [["/algorithms/rank-pagerank/#code", "five pages ranked from one, in Python, JavaScript and Rust, a tie at 0 given whole"], ["/algorithms/graph-propagate/#code", "the same walk in integers, every value in its interval"]],
+  },
+  "6.35": {
+    title: "Bitsets, and the most informative attribute, chosen exactly", // the design's own runs past what a search shows
+    asks: "Which question about a set of items tells the most, and how is a tie found?",
+    why: "The items still in play are a set held as machine words, so a set's size and its meeting with another are counted a word at a time, and a set is narrowed in place. A question's information gain is held as whole counts and their logarithms, not as one rounded number: two gains are ordered by their intervals where those are apart, and exactly where they are not, so the largest is chosen without error and every question of a tie is handed back.",
+    see: [["/algorithms/stat-information-gain/#code", "fourteen Saturday mornings, four questions, and a tie found exactly"], ["/algorithms/bits-set/#code", "three words asked of 200 documents, the candidates narrowed in place"]],
+  },
+  "6.36": {
+    asks: "How good is a ranking, judged by the gains of what it puts first?",
+    why: "A ranking is its documents' gains in rank order. Precision at k is an exact fraction and the cumulated gain whole numbers; average precision is exact while its sum fits and is always held in a narrow interval. The discounted gains need logarithms, so each is an interval, summed in fixed point so that it is the same on every machine, and the normalised ones are those intervals over the ideal ranking's.",
+    see: [["/algorithms/rank-ndcg/#code", "a ranking against its ideal, rank by rank, nCG exact and nDCG enclosed"], ["/algorithms/rank-average-precision/#code", "the TREC appendix's example, 93/112 exactly"]],
   },
 };
 // §6's title counts its parts, as many as this guide opens, which a test holds to the design's own, in order

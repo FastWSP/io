@@ -1,0 +1,7 @@
+the class before any question: [9.40285958670622e-1, 9.402859586706364e-1] bits
+outlook: gain [2.4674981977442478e-1, 2.4674981977444715e-1] bits
+temperature: gain [2.9222565658943163e-2, 2.9222565658961943e-2] bits
+humidity: gain [1.5183550136232654e-1, 1.5183550136235244e-1] bits
+windy: gain [4.8127030408259684e-2, 4.812703040827695e-2] bits
+outlook, its values in another order: gain [2.4674981977442478e-1, 2.4674981977444715e-1] bits
+the largest gain: outlook, and outlook, its values in another order

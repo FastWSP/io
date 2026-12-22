@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { crc32 } from "node:zlib";
 import { createHash } from "node:crypto";
 import { lldPlan } from "./lld-pages.mjs";
+import { firstName } from "./site.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const L = JSON.parse(readFileSync(join(root, "src/data/library.json"), "utf8"));
@@ -101,7 +102,7 @@ export const cardData = (root) => {
 };
 const credited = (L) => L.works.filter((w) => w.credited.length).sort((a, b) => a.year - b.year);
 // as the site's credits name a work's people: up to three by name, more as the first et al.
-const who = (w) => { const f = w.people.map((p) => p.family); return f.length > 3 ? `${f[0]} et al.` : f.length < 3 ? f.join(" & ") : `${f.slice(0, -1).join(", ")} & ${f.at(-1)}`; };
+const who = (w) => { const f = w.people.length ? w.people.map((p) => p.family) : [w.org]; return f.length > 3 ? `${f[0]} et al.` : f.length < 3 ? f.join(" & ") : `${f.slice(0, -1).join(", ")} & ${f.at(-1)}`; };
 const CARD = {
   // the design: its contents, §6 open on a few of its parts
   lld: ({ L, plan }) => {
@@ -116,7 +117,7 @@ const CARD = {
   people: ({ L }) => {
     const ws = credited(L), first = ws[0].year, last = ws.at(-1).year;
     const pick = [["Fisher", 1925], ["McCulloch", 1943], ["Dantzig", 1951], ["Land", 1960], ["Porter", 1980], ["Haber", 1991], ["Chen", 2015], ["Dettmers", 2022]]
-      .map(([f, y]) => { const w = ws.find((x) => x.year === y && x.people[0].family === f); if (!w) throw new Error(`no credited work of ${f}, ${y}`); return w; });
+      .map(([f, y]) => { const w = ws.find((x) => x.year === y && firstName(x) === f); if (!w) throw new Error(`no credited work of ${f}, ${y}`); return w; });
     const inner = pick.map((w, k) => { const y = 178 + k * 22; return `<text x="712" y="${y}" class="${k === 1 ? "lnh" : "ln"}">${w.year}</text><text x="768" y="${y}" class="${k === 1 ? "lh" : "l"}">${esc(who(w))}</text>`; }).join("");
     const x = (yr) => 712 + ((yr - first) / (last - first)) * 396, seen = {};
     const dots = ws.map((w) => { const k = (seen[w.year] = (seen[w.year] || 0) + 1) - 1; return `<circle cx="${x(w.year).toFixed(1)}" cy="${372 - k * 7}" r="3" fill="${w.year === 1943 ? "#f5c242" : "#ece3d3"}"/>`; }).join("");

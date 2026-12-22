@@ -104,6 +104,11 @@ export const named = (people) => {
   return n.length < 2 ? n.join("") : `${n.slice(0, -1).join(", ")} & ${n[n.length - 1]}`;
 };
 export const personId = (p) => `${p.family}-${p.given.replace(/[^A-Za-z]/g, "")}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+// a credited work's anchor on /people/: its first author and its year; a work whose author is a body, not people
+// (NIST, 2007), the body's name and its year
+export const workId = (w) => `${w.people.length ? personId(w.people[0]) : w.org.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${w.year}`;
+// the name a work is sorted and found by: its first author's family name, or the body's
+export const firstName = (w) => (w.people.length ? w.people[0].family : w.org);
 
 const NAV = [
   ["algorithms", "/algorithms/", "Algorithms"],
@@ -265,7 +270,7 @@ const home = {
     const C = L.capabilities, n = C.length, mean = Math.round((C.reduce((a, c) => a + c.cds, 0) / n) * 10) / 10;
     return `<p class="wspds-mean"><b>${mean}</b> the mean of ${n} algorithms, out of 100</p><ul class="hbars">${L.bands.map((b) => { const k = C.filter((c) => c.band === b.name).length; return `<li><span class="hb-name"><span class="band"><i class="bd bd-${b.name.toLowerCase()}"></i>${b.name}</span></span><svg class="hb-bar" width="100%" height="14" role="img" aria-label="${b.name}: ${k} of ${n}"><rect class="bd-${b.name.toLowerCase()}" x="0" y="1" width="${Math.max(0.6, Math.round((k / n) * 1000) / 10)}%" height="12" rx="3"><title>${b.name}: ${k} of ${n}</title></rect></svg><span class="hb-n">${k}</span></li>`; }).join("")}</ul>`;
   },
-  people: (L) => L.works.filter((w) => w.credited.length).sort((a, b) => a.year - b.year).map((w) => `<li><a href="/people/#${personId(w.people[0])}-${w.year}"><span class="yr">${w.year}</span> ${esc(w.people.length > 3 ? `${w.people[0].family} et al.` : w.people.map((p) => p.family).join(w.people.length > 2 ? ", " : " & "))}</a></li>`).join(""),
+  people: (L) => L.works.filter((w) => w.credited.length).sort((a, b) => a.year - b.year).map((w) => `<li><a href="/people/#${workId(w)}"><span class="yr">${w.year}</span> ${esc(w.people.length > 3 ? `${w.people[0].family} et al.` : w.people.map((p) => p.family).join(w.people.length > 2 ? ", " : " & "))}</a></li>`).join(""),
 };
 
 // How a run's algorithms stack (<!--stack:CODE CODE-->): those it calls, filled, and all they rest on, outlined, a row a

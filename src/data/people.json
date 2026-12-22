@@ -165,6 +165,12 @@
    "credited": "B. Boser",
    "source": "https://proceedings.neurips.cc/paper/1989/hash/53c3bce66e43be4f209556518c2fcb54-Abstract.html"
   },
+  "brin-s": {
+   "name": "Sergey Brin",
+   "slug": "sergey-brin",
+   "credited": "S. Brin",
+   "source": "https://doi.org/10.1016/S0169-7552(98)00110-X"
+  },
   "brooks-sh": {
    "name": "Samuel H. Brooks",
    "slug": "samuel-h-brooks",
@@ -420,6 +426,18 @@
    "credited": "C. A. Hamm",
    "source": "https://arxiv.org/abs/2611.12066"
   },
+  "harman-d": {
+   "name": "Donna Harman",
+   "slug": "donna-harman",
+   "credited": "D. Harman",
+   "source": "https://en.wikipedia.org/wiki/Donna_Harman"
+  },
+  "haveliwala-th": {
+   "name": "Taher H. Haveliwala",
+   "slug": "taher-h-haveliwala",
+   "credited": "T. H. Haveliwala",
+   "source": "https://doi.org/10.1145/511446.511513"
+  },
   "hearst-ma": {
    "name": "Marti A. Hearst",
    "slug": "marti-a-hearst",
@@ -507,6 +525,12 @@
    "credited": "B. Jacob",
    "source": "https://arxiv.org/abs/1712.05877"
   },
+  "jarvelin-k": {
+   "name": "Kalervo Järvelin",
+   "slug": "kalervo-jarvelin",
+   "credited": "K. Järvelin",
+   "source": "https://doi.org/10.1145/582415.582418"
+  },
   "julian-k": {
    "name": "Kyle Julian",
    "slug": "kyle-julian",
@@ -524,6 +548,12 @@
    "slug": "guy-katz",
    "credited": "G. Katz",
    "source": "https://doi.org/10.1007/978-3-319-63387-9_5"
+  },
+  "kekalainen-j": {
+   "name": "Jaana Kekäläinen",
+   "slug": "jaana-kekalainen",
+   "credited": "J. Kekäläinen",
+   "source": "https://doi.org/10.1145/582415.582418"
   },
   "khattab-o": {
    "name": "Omar Khattab",
@@ -772,6 +802,12 @@
    "bio": "American mathematician who pioneered interval arithmetic.",
    "wikipedia": "https://en.wikipedia.org/wiki/Ramon_E._Moore"
   },
+  "motwani-r": {
+   "name": "Rajeev Motwani",
+   "slug": "rajeev-motwani",
+   "credited": "R. Motwani",
+   "source": "https://en.wikipedia.org/wiki/Rajeev_Motwani"
+  },
   "mukherjee-a": {
    "name": "Anirbit Mukherjee",
    "slug": "anirbit-mukherjee",
@@ -827,6 +863,12 @@
    "slug": "arnfried-ossen",
    "credited": "A. Ossen",
    "source": "https://doi.org/10.1023/A:1009657318698"
+  },
+  "page-l": {
+   "name": "Lawrence Page",
+   "slug": "lawrence-page",
+   "credited": "L. Page",
+   "source": "https://doi.org/10.1016/S0169-7552(98)00110-X"
   },
   "papert-s": {
    "name": "Seymour Papert",
@@ -909,6 +951,12 @@
    "slug": "chongli-qin",
    "credited": "C. Qin",
    "source": "https://arxiv.org/abs/1810.12715"
+  },
+  "quinlan-jr": {
+   "name": "Ross Quinlan",
+   "slug": "ross-quinlan",
+   "credited": "J. R. Quinlan",
+   "source": "https://en.wikipedia.org/wiki/Ross_Quinlan"
   },
   "reini-j": {
    "name": "Josh Reini",
@@ -1005,6 +1053,12 @@
    "slug": "william-a-scott",
    "credited": "W. A. Scott",
    "source": "https://doi.org/10.1086/266577"
+  },
+  "shannon-ce": {
+   "name": "Claude Shannon",
+   "slug": "claude-shannon",
+   "credited": "C. E. Shannon",
+   "source": "https://en.wikipedia.org/wiki/Claude_Shannon"
   },
   "shlens-j": {
    "name": "Jonathon Shlens",
@@ -1250,6 +1304,12 @@
    "slug": "robert-l-winkler",
    "credited": "R. L. Winkler",
    "source": "https://doi.org/10.1287/mnsc.1050.0451"
+  },
+  "winograd-t": {
+   "name": "Terry Winograd",
+   "slug": "terry-winograd",
+   "credited": "T. Winograd",
+   "source": "https://en.wikipedia.org/wiki/Terry_Winograd"
   },
   "wong-e": {
    "name": "Eric Wong",
