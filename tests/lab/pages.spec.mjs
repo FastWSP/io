@@ -242,7 +242,7 @@ test('the algorithms ordered by level: each in its level\'s group, the order kep
 	await expect(page.locator('#groups')).toBeHidden();
 	await expect(page).toHaveURL(/[?&]order=level\b/);
 	for (let k = 0; k <= top; k++) {
-		const hrefs = await page.locator(`#levels .group[data-level="${k}"] .acard a`).evaluateAll((as) => as.map((a) => a.getAttribute('href').split('/')[2]));
+		const hrefs = await page.locator(`#levels .group[data-level="${k}"] .acard a.acard-name`).evaluateAll((as) => as.map((a) => a.getAttribute('href').split('/')[2]));
 		expect(hrefs, `level ${k}`).toEqual(at(k));
 	}
 	// a find narrows the levels and hides a level left empty
@@ -258,7 +258,81 @@ test('the algorithms ordered by level: each in its level\'s group, the order kep
 	await expect(page).toHaveURL(/\/algorithms\/\?order=level#level-3$/);
 	await expect(page.locator('#sort')).toHaveValue('level');
 	await expect(page.locator('#level-3')).toBeInViewport();
-	await expect(page.locator(`#levels .group[data-level="3"] .acard a[href="/algorithms/${c.code.toLowerCase()}/"]`)).toBeVisible();
+	await expect(page.locator(`#levels .group[data-level="3"] .acard a.acard-name[href="/algorithms/${c.code.toLowerCase()}/"]`)).toBeVisible();
+});
+
+// an algorithm's card in the index: every line of its rule fitted to the card at every width (set no smaller than 0.6
+// of its size, scrolling inside itself only when set that small, never past the card); ‹ and › step through the lines,
+// one showing at a time, and the card keeps its height; the card opens its page, and its people and its level open
+// theirs
+test('each card in the index shows its rule a line at a time, fitted to the card at every width, and opens its page, its people and its level', async ({ page }) => {
+	const all = Object.values(F).reduce((n, f) => n + f.math.length, 0);
+	await page.goto('/algorithms/');
+	const bad = [];
+	for (const w of WIDTHS) {
+		await page.setViewportSize({ width: w, height: 900 });
+		const lines = await page.evaluate(async () => {
+			await document.fonts.ready;
+			await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+			return [...document.querySelectorAll('.acard.ix .ac-lines > li')].map((li) => {
+				const card = li.closest('.acard'), box = li.querySelector('.f-m'), ms = [...box.children], m = ms[0];
+				const b = box.getBoundingClientRect(), k = card.getBoundingClientRect();
+				const now = parseFloat(getComputedStyle(m).fontSize);
+				m.style.fontSize = ''; const full = parseFloat(getComputedStyle(m).fontSize); m.style.fontSize = `${now}px`;
+				const past = Math.max(0, ...ms.map((x) => { const r = x.getBoundingClientRect(); return Math.max(b.left - r.left, r.right - b.right); }));
+				return { code: card.querySelector('.acard-meta code').textContent, scale: now / full, past, scrolls: box.scrollWidth - box.clientWidth, out: Math.max(k.left - b.left, b.right - k.right), clips: box.scrollHeight - box.clientHeight };
+			});
+		});
+		expect(lines.length, `at ${w} px, the cards carry every line of every rule`).toBe(all);
+		lines.forEach((l) => {
+			const least = l.scale < 0.6 + 0.01;
+			if (l.scale < 0.6 - 1e-6) bad.push(`${l.code} at ${w} px: a line set at ${l.scale.toFixed(2)} of its size`);
+			if ((l.past > 0.5 || l.scrolls > 1) && !least) bad.push(`${l.code} at ${w} px: a line ${l.past.toFixed(1)} px past its place, set at ${l.scale.toFixed(2)}, which is not as small as it may be`);
+			if (l.out > 0.5) bad.push(`${l.code} at ${w} px: a line's box ${l.out.toFixed(1)} px past its card`);
+			if (l.clips > 0) bad.push(`${l.code} at ${w} px: a line cut ${l.clips} px above or below`);
+		});
+		const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+		if (wide > 0) bad.push(`the index at ${w} px is ${wide} px wider than the window`);
+	}
+	expect(bad, bad.join('\n')).toEqual([]);
+	// stepping through a rule of three lines, and round again
+	await page.setViewportSize({ width: 1366, height: 900 });
+	const code = 'NUM-RATIONAL', n = F[code].math.length, slug = code.toLowerCase();
+	const card = page.locator('.acard.ix', { has: page.locator(`a.acard-name[href="/algorithms/${slug}/"]`) });
+	const line = (k) => card.locator('.ac-lines > li').nth(k);
+	await card.scrollIntoViewIfNeeded();
+	await expect(card.locator('.ac-step')).toBeVisible();
+	await expect(card.locator('.ac-at')).toHaveText(`1 of ${n}`);
+	const tall = (await card.boundingBox()).height;
+	for (let k = 1; k <= n; k++) {
+		await card.locator('.ac-next').click();
+		const at = k % n;
+		await expect(card.locator('.ac-at')).toHaveText(`${at + 1} of ${n}`);
+		for (let j = 0; j < n; j++) await (j === at ? expect(line(j)).toBeVisible() : expect(line(j)).toBeHidden());
+		await expect(line(at).locator('.ac-is')).toHaveText(F[code].math[at].is);
+		expect(Math.abs((await card.boundingBox()).height - tall), 'the card changed its height').toBeLessThan(1);
+	}
+	await card.locator('.ac-prev').click();
+	await expect(card.locator('.ac-at')).toHaveText(`${n} of ${n}`);
+	await expect(line(n - 1)).toBeVisible();
+	// the card's level opens the map of all of them on its box
+	await card.locator('.ac-lv').click();
+	await expect(page).toHaveURL(new RegExp(`/algorithms/stack/#${slug}$`));
+	await expect(page.locator(`#${slug}`)).toBeInViewport();
+	// anywhere on the card that is not its own link opens the algorithm's page
+	await page.goto('/algorithms/');
+	const box = await card.boundingBox();
+	await page.mouse.click(box.x + box.width - 6, box.y + box.height - 6);
+	await expect(page).toHaveURL(new RegExp(`/algorithms/${slug}/$`));
+	// a card's people open the people page on them
+	await page.goto('/algorithms/');
+	const made = LIB.capabilities.find((c) => c.code === 'NUM-INTERVAL');
+	const who = page.locator('.acard.ix', { has: page.locator('a.acard-name[href="/algorithms/num-interval/"]') }).locator('a.who').first();
+	const id = (await who.getAttribute('href')).split('#')[1];
+	expect(made.works.length, 'the interval has its people').toBeGreaterThan(0);
+	await who.click();
+	await expect(page).toHaveURL(new RegExp(`/people/#${id}$`));
+	await expect(page.locator(`[id="${id}"]`)).toBeInViewport();
 });
 
 // the list of every algorithm beside each algorithm's page: a name a line or two at full width (a class of the same

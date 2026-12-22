@@ -111,8 +111,8 @@ main { max-width: var(--max); margin: 0 auto; padding: 18px clamp(16px, 3vw, 32p
 
 /* ── cards: a list of algorithms ── */
 .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-.acard a { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 14px 15px; border-radius: 12px; background: var(--card); border: 1px solid var(--rule); text-decoration: none; color: var(--body); transition: border-color 0.15s, transform 0.15s; }
-.acard a:hover { border-color: var(--accent); transform: translateY(-1px); }
+.acard:not(.ix) > a { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 14px 15px; border-radius: 12px; background: var(--card); border: 1px solid var(--rule); text-decoration: none; color: var(--body); transition: border-color 0.15s, transform 0.15s; }
+.acard:not(.ix) > a:hover { border-color: var(--accent); transform: translateY(-1px); }
 .acard-name { font: 500 17px/1.25 var(--display); color: var(--fg); }
 .acard-who { font-size: 14px; color: var(--people); font-weight: 600; }
 .acard-text { font-size: 14px; color: var(--body); }
@@ -120,6 +120,40 @@ main { max-width: var(--max); margin: 0 auto; padding: 18px clamp(16px, 3vw, 32p
 .acard-meta code { font-size: 11px; background: none; padding: 0; color: var(--label); }
 .acard-play { color: var(--fg); font-weight: 600; }
 .acard-play::before { content: "▶ "; color: var(--pie); }
+/* an algorithm's card: the card is the item, its name's link stretched over all of it; the people, the rule's steps
+   and the level sit above that and answer on their own */
+.acard.ix { position: relative; display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 14px 15px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--rule); color: var(--body); transition: border-color 0.15s, transform 0.15s; }
+.acard.ix:hover { border-color: var(--accent); transform: translateY(-1px); }
+.acard.ix:has(.acard-name:focus-visible) { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; }
+.acard.ix .acard-name { text-decoration: none; }
+.acard.ix .acard-name:focus-visible { outline: none; }
+.acard.ix .acard-name::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.acard.ix .acard-who a, .acard.ix .ac-lv, .ac-rule, .ac-more { position: relative; z-index: 1; }
+.acard.ix .acard-who { font-weight: 400; color: var(--label); }
+.acard.ix .who { color: var(--people); font-weight: 600; text-decoration: none; }
+.acard.ix .who:hover { text-decoration: underline; }
+.acard.ix .own { color: var(--label); }
+.ac-rule { margin: 1px 0 0; padding: 4px 10px 6px; border-radius: 8px; background: var(--wash); }
+.ac-lines { list-style: none; margin: 0; padding: 0; }
+/* stepping, every line takes the same place: the card is as tall as its tallest line and stays still. A card is
+   narrower than a page, so a line in it may be set as small as 0.6 of its size before it scrolls */
+.ac-rule.stepping .ac-lines { display: grid; grid-template-columns: minmax(0, 1fr); }
+.ac-rule.stepping .ac-lines > li { grid-area: 1 / 1; min-width: 0; }
+.ac-rule.stepping .ac-lines > li.off { visibility: hidden; }
+.ac-lines { --fit-least: 0.6; }
+.ac-lines .f-m math { font-size: 1.08em; }
+.ac-is { display: block; margin-top: 1px; font-size: 12.5px; line-height: 1.35; color: var(--label); }
+.ac-step { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin: 3px -4px -2px 0; font-size: 12px; color: var(--label); font-variant-numeric: tabular-nums; }
+.ac-step button { width: 26px; height: 24px; padding: 0; border: 1px solid var(--rule); border-radius: 6px; background: var(--card); color: var(--fg); font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1; cursor: pointer; }
+.ac-step button:hover { border-color: var(--accent); color: var(--accent); }
+.ac-step button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ac-at { min-width: 3.6em; text-align: center; }
+.ac-fw { margin: 0; font-size: 13px; color: var(--body); overflow-wrap: anywhere; }
+.ac-fw code { font-size: 12px; }
+.ac-k { color: var(--label); }
+.ac-more { color: var(--label); cursor: help; }
+.acard.ix .ac-lv { color: var(--label); }
+.acard.ix .ac-lv:hover { color: var(--accent); }
 .group { margin: 0 0 34px; }
 .group h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .group h2 a { color: var(--fg); text-decoration: none; }

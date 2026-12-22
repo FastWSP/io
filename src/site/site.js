@@ -245,24 +245,63 @@ addEventListener("keydown", (e) => {
   if (e.key === "/") { const q = $(".sw-q") || $("#q"); if (q) { e.preventDefault(); if (q.closest("details")) q.closest("details").open = true; q.focus(); } }
 });
 
-// a formula, in an algorithm's typeset rule or in its docs: one wider than its place is set smaller until it fits, never
-// below 0.7 of its size (past that it scrolls); one that fits keeps its size. Measured again when the window or the
-// fonts change.
+// a formula, in an algorithm's typeset rule, on its card or in its docs: one wider than its place is set smaller until it
+// fits, never below 0.7 of its size (0.6 on a card, the stylesheet's --fit-least; past that it scrolls); one that fits
+// keeps its size. A box that is not showing measures nothing and is left alone. Measured again when the window or the
+// fonts change, and when a box's own width changes, as when it shows. All the boxes are measured together, every size
+// set back first and every new one set after, so that a page of hundreds lays out twice, not twice for each
+const fit = (boxes) => {
+  boxes = boxes.filter((box) => box.children.length && box.clientWidth);
+  for (const box of boxes) for (const m of box.children) m.style.fontSize = "";
+  const sized = boxes.map((box) => {
+    // a long sum comes as several pieces that wrap as words do: they share one size, set by the widest
+    const ms = [...box.children];
+    // the room is inside the box's padding, which leaves space for a bar or bracket reaching past a line's start
+    const cs = getComputedStyle(box), have = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    // what a piece holds may reach past the piece's own box (a text in a formula, in Chrome): the box's scrolling width
+    // says how far it reaches
+    const size = parseFloat(getComputedStyle(ms[0]).fontSize), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    const need = Math.max(box.scrollWidth - pad, ...ms.map((m) => m.getBoundingClientRect().width));
+    const least = parseFloat(cs.getPropertyValue("--fit-least")) || 0.7;
+    return need > have ? [ms, Math.max(least * size, (size * have) / need - 0.5)] : null;
+  });
+  for (const x of sized) if (x) for (const m of x[0]) m.style.fontSize = `${x[1]}px`;
+};
 const rules = $$(".f-m, .tex");
 if (rules.length) {
-  const fit = () => {
-    for (const box of rules) {
-      // a long sum comes as several pieces that wrap as words do: they share one size, set by the widest
-      const ms = [...box.children];
-      for (const m of ms) m.style.fontSize = "";
-      // the room is inside the box's padding, which leaves space for a bar or bracket reaching past a line's start
-      const cs = getComputedStyle(box), have = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      const size = parseFloat(getComputedStyle(ms[0]).fontSize), need = Math.max(...ms.map((m) => m.getBoundingClientRect().width));
-      if (need > have) for (const m of ms) m.style.fontSize = `${Math.max(0.7 * size, (size * have) / need - 0.5)}px`;
-    }
-  };
+  // fitted in the next frame's turn (the same frame, for a change of the window's size), outside the observer's own
+  // turn, so that a box set smaller is never measured twice in one
+  const wide = new WeakMap(), due = new Set();
   let queued = false;
-  addEventListener("resize", () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; fit(); }); } });
-  document.fonts.ready.then(fit);
-  fit();
+  const later = (boxes) => {
+    for (const box of boxes) due.add(box);
+    if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; const now = [...due]; due.clear(); fit(now); }); }
+  };
+  const watch = new ResizeObserver((seen) => {
+    later(seen.filter((e) => { const w = Math.round(e.contentRect.width), was = wide.get(e.target); wide.set(e.target, w); return was !== w; }).map((e) => e.target));
+  });
+  fit(rules);
+  for (const box of rules) watch.observe(box);
+  addEventListener("resize", () => later(rules));
+  document.fonts.ready.then(() => later(rules));
+}
+
+// an algorithm's card shows its rule a line at a time, ‹ and › stepping through the rest: every line is in the page,
+// the first one showing. Stepping, every line is laid out in the same place and all but one are invisible, so each is
+// fitted to the card before it shows and the card keeps its height
+for (const rule of $$(".ac-rule")) {
+  const lines = [...rule.querySelectorAll(".ac-lines > li")], step = rule.querySelector(".ac-step");
+  if (!step || lines.length < 2) continue;
+  const at = step.querySelector(".ac-at");
+  let i = 0;
+  const show = (j) => {
+    i = (j + lines.length) % lines.length;
+    lines.forEach((li, k) => { li.hidden = false; li.classList.toggle("off", k !== i); });
+    at.textContent = `${i + 1} of ${lines.length}`;
+  };
+  show(0);
+  step.querySelector(".ac-prev").addEventListener("click", () => show(i - 1));
+  step.querySelector(".ac-next").addEventListener("click", () => show(i + 1));
+  rule.classList.add("stepping");
+  step.hidden = false;
 }

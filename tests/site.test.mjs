@@ -549,7 +549,7 @@ test("how the algorithms stack is the library's: each level is the one its index
   }
   // the index orders them by level: each card says its level, and each level has its group, with its count
   const idx = html["/algorithms/"];
-  for (const c of caps) assert.ok(idx.includes(`data-cds="${c.cds}" data-level="${c.level}" data-play=`) && new RegExp(`data-level="${c.level}"[^>]*>\\s*<a href="/algorithms/${slug(c)}/">`).test(idx), `the index does not give ${c.code}'s level`);
+  for (const c of caps) assert.ok(idx.includes(`data-cds="${c.cds}" data-level="${c.level}" data-play=`) && new RegExp(`data-level="${c.level}"[^>]*>\\s*<a href="/algorithms/${slug(c)}/" class="acard-name">`).test(idx), `the index does not give ${c.code}'s level`);
   for (let k = 0; k < levels; k++) {
     const n = caps.filter((c) => c.level === k).length;
     assert.match(idx, new RegExp(`<section class="group" data-level="${k}" aria-labelledby="level-${k}">\\s*<h2 id="level-${k}">Level ${k} <span class="q">[^<]*\\b(${n}|${["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][n]})\\b algorithms?, `, "i"), `the index has no group for level ${k} of ${n}`);
@@ -1144,6 +1144,60 @@ test("each typeset rule is MathML made at build time, beside the documentation's
   for (const u of pages) assert.doesNotMatch(html[u], /<math display="block"><semantics><mrow><mo(?: form="prefix")?>\+<\/mo>/, `${u}: a wrapped term's + is set as a sign, with no space after it`);
 });
 
+// ------------------------------------------------------------------------------------------- an algorithm's card
+// a card in the index says what the algorithm is called, who made it and when, its whole rule (a line showing, the
+// rest a step away but all in the page, as its own page typesets them), what fastwsp calls it, and its level on the
+// map of all of them; a stratum's page shows the very same cards
+test("each algorithm's card carries its name, its people and their years, every line of its rule, what fastwsp calls it and its level", () => {
+  const F = json("src/data/formulas.json").formulas;
+  const tx = (h) => [...h.matchAll(/<annotation encoding="application\/x-tex">([^<]*)<\/annotation>/g)].map((m) => m[1]);
+  const cardsOf = (h) => Object.fromEntries(h.split('<li class="acard ix"').slice(1).map((x) => x.split("</ul>")[0]).map((x) => [x.match(/<a href="\/algorithms\/([a-z0-9-]+)\/" class="acard-name">/)?.[1], x]));
+  const idx = cardsOf(html["/algorithms/"]), stackAll = html["/algorithms/stack/"], people = html["/people/"];
+  assert.equal(Object.keys(idx).length, caps.length, "the index does not hold a card for each algorithm");
+  for (const c of caps) {
+    const k = idx[slug(c)];
+    assert.ok(k, `the index has no card for ${c.code}`);
+    assert.ok(k.includes(`class="acard-name">${esc(cap(c.name))}</a>`), `${c.code}'s card does not give its name`);
+    // who made it, each linked to the people page, with the year of the work
+    const who = (k.match(/<span class="acard-who">([\s\S]*?)<\/span>\s*(?:<div class="ac-rule"|<p class="ac-fw")/) || [])[1];
+    assert.ok(who, `${c.code}'s card does not say who made it`);
+    if (!c.works.length) assert.equal(who, '<span class="own">written for fastwsp</span>', `${c.code}'s card does not say it was written for fastwsp`);
+    else {
+      const ids = [...who.matchAll(/<a class="who" href="\/people\/#([^"]+)">/g)].map((m) => m[1]);
+      assert.ok(ids.length, `${c.code}'s card names no one`);
+      for (const id of ids) assert.ok(people.includes(`id="${id}"`), `${c.code}'s card links to /people/#${id}, which is no one there`);
+      for (const y of c.credit.match(/\b(?:1[6-9]|20)\d\d\b/g) || []) assert.ok(who.includes(`<span class="yr">${y}</span>`), `${c.code}'s card does not give the year ${y}`);
+    }
+    // its rule: every line, as its own page typesets it, the first one showing
+    const f = F[c.code], page = html[`/algorithms/${slug(c)}/`];
+    if (!f) assert.ok(!k.includes('class="ac-rule"'), `${c.code} has no typed rule, yet its card shows one`);
+    else {
+      const rule = (k.match(/<div class="ac-rule">[\s\S]*?<\/ol>(?:<p class="ac-step"[\s\S]*?<\/p>)?<\/div>/) || [""])[0];
+      assert.ok(rule, `${c.code}'s card does not show its rule`);
+      const box = (page.match(/<figure class="formula-box"[\s\S]*?<\/figure>/) || [""])[0];
+      assert.deepEqual(tx(rule), tx(box), `${c.code}'s card does not carry every line of its rule as its page does`);
+      assert.equal((rule.match(/<math display="block">/g) || []).length, f.math.length, `${c.code}'s card does not typeset each line`);
+      f.math.forEach((m, i) => assert.ok(rule.includes(`<li${i ? " hidden" : ""}><div class="f-m"><math display="block">`) && rule.includes(`<span class="ac-is">${esc(m.is)}</span>`), `${c.code}'s card: line ${i + 1} is not there, or not as it should show`));
+      assert.equal((rule.match(/<li>/g) || []).length, 1, `${c.code}'s card shows more than one line at first`);
+      if (f.math.length > 1) assert.ok(rule.includes(`<p class="ac-step" hidden><button type="button" class="ac-prev"`) && rule.includes(`<span class="ac-at" aria-live="polite">1 of ${f.math.length}</span>`), `${c.code}'s card cannot step through its ${f.math.length} lines`);
+      else assert.ok(!rule.includes("ac-step"), `${c.code}'s card steps through one line`);
+    }
+    // what fastwsp calls it: the first two of its entries, and how many more
+    const fw = (k.match(/<p class="ac-fw"><span class="ac-k">In fastwsp<\/span> ([\s\S]*?)<\/p>/) || [])[1];
+    assert.ok(fw, `${c.code}'s card does not say what fastwsp calls it`);
+    assert.deepEqual([...fw.matchAll(/<code>([^<]*)<\/code>/g)].map((m) => decode(m[1])), c.entry.slice(0, 2), `${c.code}'s card does not give its entries`);
+    assert.equal(fw.includes(`and ${c.entry.length - 2} more`), c.entry.length > 2, `${c.code}'s card does not count its other entries`);
+    for (const e of c.entry) assert.ok(k.match(/data-find="([^"]*)"/)[1].includes(esc(e.toLowerCase())), `${c.code} cannot be found by ${e}`);
+    // its level, linking to where it stands on the map of all of them
+    assert.ok(k.includes(`<a class="ac-lv" href="/algorithms/stack/#${slug(c)}" title="Where it stands on the map of all ${caps.length}">level ${c.level}</a>`), `${c.code}'s card does not give its level on the map`);
+    assert.ok(stackAll.includes(`id="${slug(c)}"`), `the map of all has no box for ${c.code}'s card to land on`);
+  }
+  for (const t of L.strata) {
+    const mine = cardsOf(html[`/algorithms/${t.name}/`]);
+    for (const [s, k] of Object.entries(mine)) assert.equal(k.trimEnd(), idx[s].trimEnd(), `/algorithms/${t.name}/: the card for ${s} is not the index's`);
+  }
+});
+
 // a control character in a page is a parse error in HTML, and once was a TeX command eaten by an escape: \rfloor
 // written through a string that read \r as a carriage return
 test("no page carries a control character", () => {
@@ -1690,7 +1744,7 @@ test("each algorithm, each stratum and the second notebook tell search engines w
   // a stratum's collection lists its algorithms as the page shows them
   for (const t of L.strata) {
     const u = `/algorithms/${t.name}/`, h = html[u];
-    const shown = [...h.matchAll(/<li class="acard"[^>]*>\s*<a href="(\/algorithms\/[a-z0-9-]+\/)"/g)].map((m) => SITE.url + m[1]);
+    const shown = [...h.matchAll(/<li class="acard ix"[^>]*>\s*<a href="(\/algorithms\/[a-z0-9-]+\/)"/g)].map((m) => SITE.url + m[1]);
     const col = ldOf(h).find((b) => b["@type"] === "CollectionPage");
     assert.ok(col, `${u}: no CollectionPage`);
     assert.equal(shown.length, caps.filter((c) => c.stratum === t.name).length, `${u}: the cards are not read`);

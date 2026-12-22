@@ -497,7 +497,7 @@ ${switcher(c)}
     <ul class="nb-sc-laws">${lawsOf(c.code).map((l) => `<li><a href="/notebook/scaffold/#law-${l.n}">Law ${l.n}</a>: ${esc(l.claim)}. <span class="nb-held">Held by <code>${esc(l.path)}::${esc(l.test)}</code></span></li>`).join("")}</ul>` : `<p>How the algorithms rest on one another is fastwsp's second notebook: <a href="/notebook/scaffold/">${esc(SC_TITLE)}</a>.</p>`}
   </section>
   ${designSection(c)}
-  ${siblings.length ? `<section class="sec related" aria-labelledby="rel-h"><h2 id="rel-h">In the same module</h2><ul class="cards">${siblings.map(acard).join("")}</ul></section>` : ""}
+  ${siblings.length ? `<section class="sec related" aria-labelledby="rel-h"><h2 id="rel-h">In the same module</h2><ul class="cards">${siblings.map((s) => acard(s, { rule: false })).join("")}</ul></section>` : ""}
   <nav class="prevnext" aria-label="Previous and next">
     <a rel="prev" href="/algorithms/${slug(prev.code)}/"><span>Previous</span>${esc(name(prev))}</a>
     <a rel="next" href="/algorithms/${slug(next.code)}/"><span>Next</span>${esc(name(next))}</a>
@@ -507,15 +507,22 @@ ${switcher(c)}
   write(path, page({ path, title, description: seo(c), type: "article", ld, trail, section: "algorithms", body, bodyClass: "with-switcher", scripts: [...(c.rests_on.length || SX.up.get(c.code).length ? ["/src/site/stack-explore.js"] : []), ...(runs.length ? ["/src/notebook/live.js"] : []), ...(HERE.has(slug(c.code)) ? ["/src/site/run-here.js"] : []), ...(body.includes('class="dx-run"') ? ["/src/site/run-doc.js"] : [])] }));
 }
 
-// a card in a list of algorithms
-function acard(c) {
-  const play = playOf(c);
-  return `<li class="acard" data-band="${c.band}" data-stratum="${c.stratum}" data-year="${yearOf(c) || 9999}" data-cds="${c.cds}" data-level="${c.level}" data-play="${play ? 1 : 0}" data-find="${esc(`${c.name} ${c.code} ${c.credit} ${c.method} ${c.module}`.toLowerCase())}">
-    <a href="/algorithms/${slug(c.code)}/">
-      <span class="acard-name">${esc(name(c))}</span>
-      <span class="acard-who">${c.works.length ? esc(c.credit) : "written for fastwsp"}</span>
-      <span class="acard-meta">${badge(c)}<code>${esc(c.code)}</code>${play ? `<span class="acard-play">${esc(PLAYMARK[play.kind])}</span>` : ""}</span>
-    </a>
+// an algorithm's card in the index, on its stratum's page and beside its own: its name, who made it and when, its rule
+// typeset a line at a time (the reader steps through the lines; every line is in the page, for a search engine or an
+// agent to read whole), what it is called in fastwsp, and its band, score, code and level. The whole card opens its
+// page, while the people, the steps and the level answer on their own. Beside its own page a card leaves out its rule:
+// the page's rule is the one to read there
+const ENTRIES = 2;
+function acard(c, { rule: typed = true } = {}) {
+  const play = playOf(c), f = typed && F[c.code], more = c.entry.length - ENTRIES;
+  const calls = c.entry.slice(0, ENTRIES).map((e) => `<code>${esc(e)}</code>`).join(", ") + (more > 0 ? ` <span class="ac-more" title="${esc(c.entry.slice(ENTRIES).join(", "))}">and ${more} more</span>` : "");
+  const rule = f ? `<div class="ac-rule"><ol class="ac-lines" aria-label="Its rule, line by line">${f.math.map((m, i) => `<li${i ? " hidden" : ""}><div class="f-m">${mathml(m.tex)}</div><span class="ac-is">${esc(m.is)}</span></li>`).join("")}</ol>${f.math.length > 1 ? `<p class="ac-step" hidden><button type="button" class="ac-prev" aria-label="The line before">‹</button><span class="ac-at" aria-live="polite">1 of ${f.math.length}</span><button type="button" class="ac-next" aria-label="The next line">›</button></p>` : ""}</div>` : "";
+  return `<li class="acard ix" data-band="${c.band}" data-stratum="${c.stratum}" data-year="${yearOf(c) || 9999}" data-cds="${c.cds}" data-level="${c.level}" data-play="${play ? 1 : 0}" data-find="${esc(`${c.name} ${c.code} ${c.credit} ${c.method} ${c.module} ${c.entry.join(" ")}`.toLowerCase())}">
+    <a href="/algorithms/${slug(c.code)}/" class="acard-name">${esc(name(c))}</a>
+    <span class="acard-who">${peopleLine(c)}</span>
+    ${rule}
+    <p class="ac-fw"><span class="ac-k">In fastwsp</span> ${calls}</p>
+    <span class="acard-meta">${badge(c)}<code>${esc(c.code)}</code><a class="ac-lv" href="${STACK_ALL}#${slug(c.code)}" title="Where it stands on the map of all ${caps.length}">level ${c.level}</a>${play ? `<span class="acard-play">${esc(PLAYMARK[play.kind])}</span>` : ""}</span>
   </li>`;
 }
 
@@ -538,7 +545,7 @@ function indexPage() {
 <div id="groups">
 ${L.strata.map((t) => `<section class="group" data-stratum="${t.name}" aria-labelledby="g-${t.name}">
   <h2 id="g-${t.name}"><a href="/algorithms/${t.name}/">${t.name}</a> <span class="q">${esc(t.question)}</span></h2>
-  <ul class="cards">${caps.filter((c) => c.stratum === t.name).map(acard).join("")}</ul>
+  <ul class="cards">${caps.filter((c) => c.stratum === t.name).map((c) => acard(c)).join("")}</ul>
 </section>`).join("\n")}
 </div>
 <div id="levels" hidden>
@@ -597,7 +604,7 @@ function stratumPage(t) {
   <p class="lede big">${esc(t.question)}</p>
   <p>${list.length} algorithms. A stratum may use only the strata before it${before ? `: ${L.strata.slice(0, i).map((x) => `<a href="/algorithms/${x.name}/">${x.name}</a>`).join(", ")}` : ", and this is the first"}.</p>
 </header>
-${t.modules.map((m) => { const mine = list.filter((c) => c.module === m); return mine.length ? `<section class="group" aria-labelledby="m-${m}"><h2 id="m-${m}"><code>${t.name}::${m}</code></h2><ul class="cards">${mine.map(acard).join("")}</ul></section>` : ""; }).join("\n")}
+${t.modules.map((m) => { const mine = list.filter((c) => c.module === m); return mine.length ? `<section class="group" aria-labelledby="m-${m}"><h2 id="m-${m}"><code>${t.name}::${m}</code></h2><ul class="cards">${mine.map((c) => acard(c)).join("")}</ul></section>` : ""; }).join("\n")}
 <nav class="prevnext" aria-label="Previous and next stratum">${before ? `<a rel="prev" href="/algorithms/${before.name}/"><span>Before</span>${before.name}</a>` : "<span></span>"}${after ? `<a rel="next" href="/algorithms/${after.name}/"><span>After</span>${after.name}</a>` : ""}</nav>`;
   const description = `${t.question} The ${list.length} algorithms of fastwsp's ${t.name} stratum, with their people, guarantees and playgrounds.`;
   // a collection, its algorithms in the order shown, each by its address
