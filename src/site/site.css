@@ -69,6 +69,16 @@ h1 .was, h2 .was, h3 .was, h4 .was { display: block; scroll-margin-top: calc(var
 .site-nav a { color: var(--body); text-decoration: none; font-weight: 600; font-size: 14.5px; padding: 6px 10px; border-radius: 8px; }
 .site-nav a:hover { background: var(--wash); color: var(--fg); }
 .site-nav a[aria-current="page"] { color: var(--accent); background: var(--wash); }
+/* between a phone's layout and a wide one the seven places keep to one line: up to 1000 px the name's long form
+   makes way for them, and up to 760 px they take a line of their own under the name */
+@media (min-width: 641px) and (max-width: 1000px) {
+  .site-head { gap: 16px; }
+  .brand-long { display: none; }
+}
+@media (min-width: 641px) and (max-width: 760px) {
+  .site-head { flex-wrap: wrap; gap: 4px 12px; }
+  .site-nav { order: 3; width: 100%; flex-wrap: nowrap; }
+}
 .head-end { margin-left: auto; display: flex; gap: 4px; }
 .ico { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--label); cursor: pointer; }
 .ico:hover { color: var(--fg); background: var(--wash); }
@@ -1000,8 +1010,10 @@ html:root[data-theme="dark"] .place-tile .tile-dark { display: block; }
   .site-head { flex-wrap: wrap; gap: 4px 12px; padding: 8px 14px; position: static; }
   .brand-long { display: none; }
   .site-nav { order: 3; width: calc(100% + 16px); margin: 0 -8px; gap: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  /* all six in one line from 320 px: the type and the space between them shrink with the screen, never below 12.5 px */
-  .site-nav a { flex: none; padding: 6px clamp(3px, calc((100vw - 300px) / 13), 8px); font-size: clamp(12.5px, 3.6vw, 14px); }
+  /* all seven in one line from 320 px: the type shrinks with the screen, never below 12 px, and the space at each
+     name's sides is what the line has left over once the names are set: 22.9em is the seven names' own width, 14 px
+     what the line gives up to the page's edges and to rounding, and there are fourteen sides */
+  .site-nav a { flex: none; padding: 6px clamp(2px, calc((100vw - 14px - 22.9em) / 14), 8px); font-size: clamp(12px, 3.6vw, 14px); }
   .algo-tabs { top: 0; }
   .sw ul { columns: 1; }
   .sp { grid-template-columns: minmax(0, 1fr); gap: 6px; }

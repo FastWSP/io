@@ -127,6 +127,7 @@ const NAV = [
   ["wspds", "/wspds/", "WSPDS"],
   ["people", "/people/", "People"],
   ["notebook", "/notebook/", "Notebook"],
+  ["play", "/play/", "Play"],
   ["lld", "/lld/", "LLD"],
   ["lab", "/lab/", "Lab"],
 ];

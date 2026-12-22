@@ -13,6 +13,7 @@ tools/library/target/
 /public/wspds/
 /licenses/
 /notebook/scaffold/
+/play/
 /lld/
 /public/lld/
 examples/rust/target/

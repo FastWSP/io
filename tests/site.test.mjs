@@ -1198,6 +1198,178 @@ test("each algorithm's card carries its name, its people and their years, every 
   }
 });
 
+// ------------------------------------------------------------------------------------------- the playground
+// /play/: one frame, written whole into the page (the text built in, the play's steps, each an algorithm with its rule
+// and its people, and how they stack), so it reads before any script runs, and is reached from every page
+const PLAY_STEPS = ["LEX-SPLIT", "LEX-PORTER", "GRAPH-ROWS", "GRAPH-PROPAGATE", "RANK-PAGERANK"];
+test("the playground is a page of its own: its frame, the text built in, its play's steps each with its rule and people, and how they stack", async () => {
+  const h = html["/play/"];
+  assert.ok(h, "no /play/");
+  const F = json("src/data/formulas.json").formulas;
+  const { PIECES } = await import("../src/notebook/tiling.js");
+  const { D, WINDOWS, KS, DEFAULTS } = await import("../src/play/lights.js");
+  const { MOST } = await import("../src/play/store.js");
+  const byCode = Object.fromEntries(caps.map((c) => [c.code, c]));
+  // reached: from the header of every page that has the site's (the lab is a world of its own), the sitemap and llms.txt
+  const headed = content.filter((u) => html[u].includes('<nav class="site-nav"'));
+  assert.ok(headed.length >= content.length - 1, "more than one page has no header of the site's");
+  for (const u of headed) assert.match(html[u], /<nav class="site-nav" aria-label="Site">[\s\S]*?<a href="\/play\/"(?: aria-current="page")?>Play<\/a>[\s\S]*?<\/nav>/, `${u}: its header does not lead to the playground`);
+  assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "the playground's own header does not mark it");
+  assert.ok(read("dist/sitemap.xml").includes(`<loc>${SITE.url}/play/</loc>`), "the sitemap leaves the playground out");
+  assert.ok(read("dist/llms.txt").includes(`](${SITE.url}/play/)`), "llms.txt leaves the playground out");
+  // the text built in, as the Worker is handed it: a paragraph a passage, word for word
+  const view = (h.match(/<div class="pg-view pg-text" id="pg-view-text"[^>]*>([\s\S]*?)<\/div>/) || [])[1] || "";
+  assert.deepEqual([...view.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => decode(m[1])), PIECES, "the text in the page is not the text the play is run on");
+  // the dials offer what the play takes, set at its defaults
+  const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
+  assert.deepEqual(options("pg-window"), WINDOWS.map((w) => ({ value: String(w), on: w === DEFAULTS.window })), "the window's dial is not the play's windows");
+  assert.deepEqual(options("pg-k"), KS.map((k) => ({ value: String(k), on: k === DEFAULTS.k })), "the top k's dial is not the play's");
+  assert.ok(h.includes(`<input type="range" id="pg-d" min="0" max="${D.length - 1}" step="1" value="${D.indexOf(DEFAULTS.d)}"`) && h.includes(`<output id="pg-d-out" for="pg-d">${DEFAULTS.d}</output>`), "the d dial is not the play's stops, at its default");
+  assert.ok(h.includes(`up to ${MOST.toLocaleString("en-GB")} characters`), "the page does not say the most it takes of a text");
+  // the play's steps, in order: each an algorithm of the library, linked, with its rule as its own page typesets it
+  // (or none where it has none) and the people it is credited to, each to be found on the people page
+  const tx = (x) => [...x.matchAll(/<annotation encoding="application\/x-tex">([^<]*)<\/annotation>/g)].map((m) => m[1]);
+  const steps = (h.match(/<ol class="pg-steps">([\s\S]*?)<\/ol>\s*<\/aside>/) || [, ""])[1].split('<li data-code="').slice(1);
+  assert.deepEqual(steps.map((x) => x.slice(0, x.indexOf('"'))), PLAY_STEPS, "the play's steps are not its five algorithms, in the order it takes them");
+  steps.forEach((x, i) => {
+    const c = caps.find((k) => k.code === PLAY_STEPS[i]);
+    assert.ok(c, `the library has no ${PLAY_STEPS[i]}`);
+    assert.ok(x.includes(`<a href="/algorithms/${slug(c)}/">${esc(cap(c.name))}</a> <span class="pg-ms" data-ms="${c.code}"></span>`), `${c.code}: its step does not link to its page by its name, with a place for its time`);
+    assert.match(x, /<p class="pg-does">[^<]{30,}<\/p>/, `${c.code}: its step does not say what it does here`);
+    const page = html[`/algorithms/${slug(c)}/`], box = (page.match(/<figure class="formula-box"[\s\S]*?<\/figure>/) || [""])[0];
+    if (!F[c.code]) assert.ok(!x.includes('class="ac-rule"'), `${c.code} has no typed rule, yet its step shows one`);
+    else {
+      assert.deepEqual(tx(x), tx(box), `${c.code}: its step does not carry every line of its rule as its page does`);
+      assert.equal((x.match(/<li>/g) || []).length, 1, `${c.code}: its step shows more than one line of its rule at first`);
+    }
+    const who = (x.match(/<p class="pg-who"><code>([A-Z0-9-]+)<\/code> ([\s\S]*?)<\/p>/) || []);
+    assert.equal(who[1], c.code, `${c.code}: its step does not give its code`);
+    if (!c.works.length) assert.equal(who[2], '<span class="own">written for fastwsp</span>', `${c.code}: its step does not say it was written for fastwsp`);
+    else for (const [, id] of who[2].matchAll(/<a class="who" href="\/people\/#([^"]+)">/g)) assert.ok(html["/people/"].includes(`id="${id}"`), `${c.code}: its step links to /people/#${id}, which is no one there`);
+    if (c.works.length) assert.ok(/<a class="who" /.test(who[2]), `${c.code}: its step names no one`);
+  });
+  // how they stack: one map, of the five and all they rest on, the five edged
+  const maps = [...h.matchAll(/<figure class="stack-map">[\s\S]*?<\/figure>/g)].map((m) => m[0]);
+  assert.equal(maps.length, 1, "the playground does not draw how its algorithms stack, once");
+  const reachOf = (c, seen = new Set()) => { for (const r of byCode[c].rests_on) if (!seen.has(r)) { seen.add(r); reachOf(r, seen); } return seen; };
+  const all = new Set(PLAY_STEPS); for (const c of PLAY_STEPS) for (const r of reachOf(c)) all.add(r);
+  const tree = [...all].flatMap((a) => byCode[a].rests_on.filter((b) => !byCode[a].rests_on.some((o) => o !== b && reachOf(o).has(b))).map((b) => [a, b]));
+  const { boxes } = checkMap(maps[0], byCode, tree, "the playground");
+  assert.deepEqual(boxes.map((n) => n.code).sort(), [...all].sort(), "the playground's map is not its algorithms and all they rest on");
+  for (const n of boxes) assert.equal(n.cls.includes("called"), PLAY_STEPS.includes(n.code), `the playground's map: ${n.code} is ${n.cls.includes("called") ? "" : "not "}edged as called`);
+  // what it tells a search engine: an application, free, about its five algorithms
+  const app = ldOf(h).find((b) => b["@type"] === "WebApplication");
+  assert.ok(app && app.url === `${SITE.url}/play/` && app.isAccessibleForFree === true && app.softwareVersion === pin, "the playground does not say it is an application, free, at the pinned version");
+  assert.deepEqual(app.about.map((a) => a.termCode), PLAY_STEPS);
+  for (const a of app.about) assert.ok(isServed(new URL(a.url).pathname), `the playground is about ${a.url}, which is not served`);
+  // the rules and the list it reads are served, and the page links to each
+  for (const file of ["lex-splitter.txt", "lex-porter-1980.txt", "stop-english.txt"]) {
+    assert.ok(isServed(`/text/${file}`), `/text/${file} is not served`);
+    assert.ok(h.includes(`href="/text/${file}"`), `the playground does not link to /text/${file}`);
+  }
+  // its script and its three Workers are built: the page's bundle names each Worker's file, and each is served
+  const script = (h.match(/<script type="module" crossorigin src="(\/assets\/play\/[^"]+\.js)"/) || [])[1];
+  assert.ok(script && isServed(script), "the playground loads no script of its own");
+  const bundle = read(`dist${script}`);
+  for (const w of ["play-worker", "check-worker", "store-worker"]) {
+    const file = (bundle.match(new RegExp(`/assets/${w}-[A-Za-z0-9_-]+\\.js`)) || [])[0];
+    assert.ok(file && isServed(file), `the playground's script does not start its ${w}, or the file is not served`);
+  }
+  assert.ok(!/fastwsp_bg|WebAssembly\.instantiate/.test(read(`dist${(bundle.match(/\/assets\/check-worker-[A-Za-z0-9_-]+\.js/) || [])[0]}`)), "the Worker that counts again loads fastwsp");
+});
+
+// the play as its Worker runs it, run here in Node on the text built in: the library's result, then the same counted
+// again with nothing of the library's (the play's own check, which the page asks a second Worker for)
+test("the playground's play, on the text built in: every word found where it stands, every result counted again without the library, and a wrong result caught", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const { read: readWords, stopList, locate, plainText, RULES } = await import("../src/play/words.js");
+  const { run, check, joins, D, WINDOWS, KS, DEFAULTS } = await import("../src/play/lights.js");
+  const { nameOf } = await import("../src/play/store.js");
+  const { PIECES } = await import("../src/notebook/tiling.js");
+  const rules = Object.fromEntries(Object.entries(RULES).map(([k, url]) => [k, read(`public${url}`)]));
+  // the stop list: its first word says what it is; then words in lower case, none twice
+  const listed = rules.stop.trim().split(/\s+/).slice(1), stop = stopList(rules.stop);
+  assert.equal(rules.stop.trim().split(/\s+/)[0], "stop-words");
+  assert.equal(stop.size, listed.length, "the stop list holds a word twice");
+  for (const w of listed) assert.match(w, /^[a-z]+(?:'[a-z]+)?$/, `the stop list holds "${w}", which is no word in lower case`);
+  assert.throws(() => stopList("the of and"), /stop-words/);
+  // the text read
+  const W = readWords(fw, rules, PIECES.join("\n\n"), undefined, ["Tides", "the", "zebra", "moon's"]);
+  assert.deepEqual(W.paragraphs.length, PIECES.length, "a passage is not a paragraph");
+  assert.equal(W.first.length, W.sentences.length + 1);
+  assert.equal(W.first[W.sentences.length], W.term.length);
+  const porter = fw.ground.lex.SuffixRules.read(rules.porter);
+  for (let s = 0; s < W.sentences.length; s++) for (let i = W.first[s]; i < W.first[s + 1]; i++) {
+    assert.ok(W.at[i] >= 0, `a word of sentence ${s + 1} is not found where it stands`);
+    const written = W.sentences[s].slice(W.at[i], W.at[i] + W.len[i]).toLowerCase();
+    if (W.term[i] >= 0) {
+      assert.ok(!stop.has(written) && written.length >= 2, `"${written}" is a term, and the stop list holds it or it is one character`);
+      assert.equal(porter.stem(written.replace(/’/g, "'").replace(/'s$/, "")), W.terms[W.term[i]], `"${written}" is not under its stem`);
+    } else assert.ok(stop.has(written.replace(/’/g, "'")) || stop.has(written.replace(/['’]s$/, "")) || [...written.replace(/['’]s$/, "")].length < 2, `"${written}" is left out, and nothing says why`);
+  }
+  W.terms.forEach((stem, t) => {
+    assert.equal(W.count[t], W.term.filter((x) => x === t).length, `${stem} is counted wrongly`);
+    assert.equal(porter.stem(W.shown[t]), stem, `${stem} is shown as "${W.shown[t]}", which is another term`);
+  });
+  assert.equal(new Set(W.terms).size, W.terms.length, "a term is listed twice");
+  // a word asked for is read as the text's words are: found by its stem, a stop word and a stranger not at all
+  assert.deepEqual(W.asked, [W.terms.indexOf("tide"), -1, -1, W.terms.indexOf("moon")]);
+  assert.ok(W.terms.indexOf("tide") >= 0 && W.terms.indexOf("moon") >= 0, "the text built in has no tide or no moon to start from");
+  assert.equal(locate("İstanbul is far.", ["i̇stanbul", "is", "far"]), null, "a sentence whose lower case is longer is located all the same");
+  assert.deepEqual(locate("The Tide's high tide.", ["the", "tide's", "high", "tide"]), [0, 4, 11, 16]);
+  // the joins: each way once, a term never joined to itself, and a wider window never joins fewer
+  let before = 0;
+  for (const w of WINDOWS) {
+    const j = joins(W, w), n = W.terms.length, pairs = new Map(Array.from(j.from, (a, e) => [a * n + j.to[e], j.count[e]]));
+    assert.equal(pairs.size, j.from.length, `within ${w}: a join is listed twice`);
+    for (const [key, c] of pairs) { const a = Math.floor(key / n), b = key % n; assert.notEqual(a, b); assert.equal(pairs.get(b * n + a), c, `within ${w}: a join does not count the same both ways`); }
+    // counted here another way: every two words of a sentence, by how far apart they stand
+    const own = new Map();
+    for (let s = 0; s < W.sentences.length; s++) {
+      const ts = Array.from(W.term.slice(W.first[s], W.first[s + 1]));
+      ts.forEach((a, i) => ts.forEach((b, k) => { if (i !== k && Math.abs(i - k) <= w && a >= 0 && b >= 0 && a !== b) own.set(a * n + b, (own.get(a * n + b) || 0) + 1); }));
+    }
+    assert.deepEqual([...pairs].sort((x, y) => x[0] - y[0]), [...own].sort((x, y) => x[0] - y[0]), `within ${w}: the joins are not every two terms that near in a sentence`);
+    assert.ok(j.from.length >= before, `within ${w}: fewer joins than within less`);
+    before = j.from.length;
+  }
+  // the play, over the dials: what the library gives, counted again without it
+  const seeds = ["moon", "water", "dough", "queen", "stones", "wall"].map((w) => W.shown.indexOf(w));
+  assert.ok(seeds.every((t) => t >= 0), "a word the test starts from is not shown in the text");
+  let runs = 0;
+  for (const seed of seeds) for (const window of WINDOWS) for (const d of seed === seeds[0] ? D : [DEFAULTS.d]) for (const k of window === DEFAULTS.window ? KS : [DEFAULTS.k]) {
+    const r = run(fw, W, { seed, window, d, k }), where = `${W.shown[seed]}, within ${window}, d ${d}, top ${k}`, c = check(W, r);
+    runs++;
+    assert.ok(c.frames, `${where}: a step drawn is not within its slack of the walk counted again`);
+    assert.ok(c.estimates, `${where}: a share is ${c.worst} from the walk counted again, and ${r.radius} was proved`);
+    assert.ok(c.order, `${where}: the order given is not the order counted again`);
+    const given = r.groups.flat();
+    assert.equal(new Set(given).size, given.length, `${where}: a term is given twice`);
+    assert.ok(given.length >= k, `${where}: fewer than the top ${k} are given`);
+    assert.equal(r.decided, r.groups.every((g) => g.length === 1), `${where}: decided, and a group of more than one`);
+    assert.ok(r.frames[0].every((v, t) => v === (t === seed ? 1 : 0)), `${where}: before its first step the walk is not all on the word picked`);
+    assert.equal(r.frames.length, r.ts.length);
+    for (const [v, near] of Object.entries(r.near)) { assert.ok(near.length <= 6 && near.every(([u, n], i) => u !== +v && n >= 1 && (!i || near[i - 1][1] >= n)), `${where}: the terms ${W.shown[v]} stands with are not its commonest first`); assert.ok(near.length <= r.links[v]); }
+  }
+  assert.ok(runs >= 40, "the dials were hardly turned");
+  // a wrong result is caught, each kind by its own count: an order turned round, a share moved, a step moved
+  const r = run(fw, W, { seed: seeds[0], ...DEFAULTS });
+  assert.deepEqual(check(W, r) && [check(W, r).frames, check(W, r).estimates, check(W, r).order], [true, true, true]);
+  assert.equal(check(W, { ...r, groups: [r.groups[0], r.groups[2], r.groups[1], ...r.groups.slice(3)] }).order, false, "two places turned round are not caught");
+  assert.equal(check(W, { ...r, groups: r.groups.slice(0, -1) }).order, false, "a place left out is not caught");
+  const moved = Float64Array.from(r.estimates); moved[r.groups[1][0]] += r.radius + 1e-6;
+  assert.equal(check(W, { ...r, estimates: moved }).estimates, false, "a share moved past the proved distance is not caught");
+  const stepped = r.frames.map((f) => Float64Array.from(f)); stepped[5][r.groups[1][0]] += 1e-6;
+  assert.equal(check(W, { ...r, frames: stepped }).frames, false, "a step drawn too high is not caught");
+  assert.throws(() => run(fw, W, { seed: W.terms.length, ...DEFAULTS }), /seed/);
+  // a file's words as plain text: Markdown's marks off, its words kept
+  assert.equal(plainText("notes.md", "# The tide\n\nIt **rises** and _falls_, see [the moon](https://example.org/moon) and `pull`.\n\n---\n\n> Twice a day."),
+    "The tide.\n\nIt rises and falls, see the moon and pull.\n\nTwice a day.");
+  assert.equal(plainText("plain.txt", "# kept as it is *here*"), "# kept as it is *here*");
+  assert.equal(nameOf("../../etc/my notes: one.txt"), "etc-my notes- one.txt");
+  assert.equal(nameOf("..."), "text");
+});
+
 // a control character in a page is a parse error in HTML, and once was a TeX command eaten by an escape: \rfloor
 // written through a string that read \r as a carriage return
 test("no page carries a control character", () => {

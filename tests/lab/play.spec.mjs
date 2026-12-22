@@ -1,0 +1,624 @@
+// The playground (/play/): each thing a visitor can do there done, and what the page then shows held against the same
+// play run here from the same sources, in a real browser (the installed Chrome), against the site as built in dist/.
+//   npm run build && npm run test:lab
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import * as fw from '@fastwsp/fastwsp';
+import { read, plainText } from '../../src/play/words.js';
+import { run, D, DEFAULTS } from '../../src/play/lights.js';
+import { MOST, FOLDER } from '../../src/play/store.js';
+import { PIECES } from '../../src/notebook/tiling.js';
+
+const file = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+const RULES = { splitter: file('public/text/lex-splitter.txt'), porter: file('public/text/lex-porter-1980.txt'), stop: file('public/text/stop-english.txt') };
+const VERSION = JSON.parse(file('node_modules/@fastwsp/fastwsp/package.json')).version;
+const BUILT_IN = PIECES.join('\n\n');
+const num = (n) => n.toLocaleString('en-GB');
+const flat = (s) => s.replace(/\s+/g, ' ').trim();
+
+// The play as the page's Worker runs it, run here: from the word asked for where the text has it, else from the term
+// the text holds most. `rows` is what the table should say, a row a term, in the order proved.
+function played(text, { seed = null, window = DEFAULTS.window, d = DEFAULTS.d, k = DEFAULTS.k } = {}) {
+	const W = read(fw, RULES, text, undefined, seed ? [seed] : []);
+	let s = W.asked[0] ?? -1;
+	if (s < 0) s = W.count.reduce((best, c, t) => (c > W.count[best] ? t : best), 0);
+	const r = run(fw, W, { seed: s, window, d, k });
+	const rows = r.groups.flatMap((g) => g.map((v) => ({ term: W.shown[v], share: 100 * r.estimates[v], count: W.count[v], links: r.links[v], seed: v === s })));
+	return { W, r, seed: W.shown[s], rows, top: rows.filter((x) => !x.seed).map((x) => x.term) };
+}
+
+// a run is over once the frame is no longer busy and the second count has answered
+async function settled(page) {
+	await expect(page.locator('#pg')).not.toHaveAttribute('aria-busy', 'true');
+	await expect(page.locator('#pg-answer .pg-again.ok, #pg-answer .pg-again.no')).toHaveCount(1);
+}
+async function open(page, query = '') {
+	const errors = [], hosts = new Set();
+	page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()}: ${m.text()}`); });
+	page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+	page.on('request', (r) => hosts.add(new URL(r.url()).host));
+	await page.goto('/play/' + query);
+	await settled(page);
+	return { errors, hosts, host: new URL(page.url()).host };
+}
+const asked = (page) => Object.fromEntries(new URL(page.url()).searchParams);
+// the table as it stands: a row a term
+const table = (page) => page.locator('#pg-rows tr').evaluateAll((trs) => trs.map((tr) => ({
+	term: tr.querySelector('.pg-pick').textContent,
+	share: parseFloat(tr.querySelector('.pg-share').textContent),
+	count: +tr.children[tr.children.length - 2].textContent.replace('×', ''),
+	links: parseInt(tr.lastElementChild.textContent, 10),
+	seed: tr.classList.contains('seed'),
+})));
+// the page's play is the play run here: the word picked, the terms in their order, each one's share as far as it is
+// written (a place of decimals past 10%, two under), how often it stands in the text and how many terms it is joined to
+async function same(page, want, what) {
+	await expect(page.locator('#pg-seed'), `${what}: the word picked`).toHaveText(want.seed);
+	const got = await table(page);
+	expect(got.map((x) => x.term), `${what}: the terms, in order`).toEqual(want.rows.map((x) => x.term));
+	got.forEach((g, i) => {
+		const w = want.rows[i];
+		expect(Math.abs(g.share - w.share), `${what}: ${w.term}'s share, ${g.share}% for ${w.share}%`).toBeLessThanOrEqual(w.share >= 10 ? 0.0501 : 0.00501);
+		expect([g.count, g.links, g.seed], `${what}: ${w.term}'s count, joins and whether it is the word picked`).toEqual([w.count, w.links, w.seed]);
+	});
+	// the same two facts under each term, for a screen too narrow for their columns
+	await expect(page.locator('#pg-rows .pg-facts'), `${what}: each term's count and joins under it`).toHaveText(want.rows.map((w) => `×${w.count} in the text, joined to ${w.links} term${w.links === 1 ? '' : 's'}`));
+	// the answer in words: the word picked, then every other term in the order proved
+	const said = await page.locator('#pg-answer .pg-said').textContent();
+	expect(said.startsWith(`${want.seed} lights up `), `${what}: the answer begins with the word picked: ${said}`).toBe(true);
+	let at = want.seed.length;
+	for (const t of want.top) { const next = said.indexOf(t, at); expect(next, `${what}: ${t} in its place in the answer: ${said}`).toBeGreaterThan(-1); at = next + t.length; }
+	await expect(page.locator('#pg-answer .pg-proof'), `${what}: how far it is proved`).toContainText(`in ${want.r.steps} steps`);
+	await expect(page.locator('#pg-answer .pg-proof')).toContainText(`over ${num(want.r.nodes)} terms and ${num(want.r.joins)} joins`);
+	// counted again in plain numbers, by a Worker that holds nothing of fastwsp's: all three hold
+	await expect(page.locator('#pg-answer .pg-again.ok .pg-yes'), `${what}: the second count`).toHaveCount(3);
+	await expect(page.locator('#pg-answer .pg-not')).toHaveCount(0);
+}
+// each word marked in the text: its term and its light
+const lights = (page) => page.locator('#pg-view-text .pw').evaluateAll((ws) => ws.map((w) => [+w.dataset.t, +w.style.getPropertyValue('--lit'), w.className]));
+// the slider, moved as a visitor's keys move it
+async function stepTo(page, key) { await page.locator('#pg-t').focus(); await page.keyboard.press(key); }
+// the texts kept in the browser's private file system, each with what it holds
+const kept = (page) => page.evaluate(async (folder) => {
+	const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(folder, { create: true }), out = {};
+	for await (const [name, h] of dir.entries()) out[name] = await (await h.getFile()).text();
+	return out;
+}, FOLDER);
+async function load(page, name, text, mimeType = 'text/plain') {
+	await page.setInputFiles('#pg-file', { name, mimeType, buffer: Buffer.from(text, 'utf8') });
+}
+
+// a text of this test's own: a mill on a river
+const MILL = [
+	'The river turns the mill wheel, and the mill wheel turns the stone. The stone grinds the grain the farmers bring to the mill.',
+	'When the river runs low in a dry summer the wheel slows, and the miller waits for rain. Rain on the hills fills the river again.',
+	'A miller reads the river as a sailor reads the wind. The river tells the miller how much grain the stone will grind before dark.',
+].join('\n\n');
+
+test('the playground plays the text built in from the site alone: the play run here, lit in the text, counted again, its Workers closed', async ({ page }) => {
+	const { errors, hosts, host } = await open(page);
+	const want = played(BUILT_IN, { seed: 'moon' });
+	const { W, r } = want;
+	await same(page, want, 'the text built in, from moon');
+
+	// every Worker the run started is closed: the one that held fastwsp, the one that counted again, the store's
+	await expect.poll(() => page.workers().length, 'Workers left open').toBe(0);
+	// what it cost, said at the foot: every call into fastwsp counted, the module's memory, where the text was
+	const calls = 2 + 1 + r.ts.length + 1;
+	await expect(page.locator('#pg-status')).toHaveText(new RegExp(`^Done in [\\d.,]+ ms: [\\d.,]+ ms inside fastwsp over ${calls} calls\\.$`));
+	const meta = await page.locator('#pg-meta').textContent();
+	expect(meta).toMatch(new RegExp(`^fastwsp ${VERSION.replace(/\./g, '\\.')}, ready in [\\d.,]+ ms · its module's memory [\\d.]+ (KiB|MiB) · the text [\\d.]+ KiB, built in · the Worker closed$`));
+	const [, held, unit] = meta.match(/memory ([\d.]+) (KiB|MiB)/);
+	expect(unit === 'KiB' ? +held / 1024 : +held, 'the module\'s memory for the text built in, in MiB').toBeLessThan(3);
+	// each step of the play ran and says how long it took
+	const steps = await page.locator('.pg-steps > li').evaluateAll((lis) => lis.map((li) => [li.dataset.code, li.classList.contains('ran'), li.querySelector('.pg-ms').textContent]));
+	expect(steps.map((s) => s[0])).toEqual(['LEX-SPLIT', 'LEX-PORTER', 'GRAPH-ROWS', 'GRAPH-PROPAGATE', 'RANK-PAGERANK']);
+	for (const [code, ran, took] of steps) expect([code, ran, /^(\d+ calls, )?[\d.,]+ ms$/.test(took)], `${code} ran and is timed: ${took}`).toEqual([code, true, true]);
+	expect(steps[3][2]).toMatch(new RegExp(`^${r.ts.length} calls, `));
+
+	// the text as the play read it is the text built in, word for word, every term marked where it stands
+	const paragraphs = await page.locator('#pg-view-text p').allTextContents();
+	expect(paragraphs.map(flat)).toEqual(PIECES.map(flat));
+	const marks = await lights(page);
+	expect(marks.length, 'every word that is a term is marked').toBe(W.term.filter((t) => t >= 0).length);
+	expect(marks.map((m) => m[0]), 'each mark carries its word\'s term, in the text\'s order').toEqual([...W.term].filter((t) => t >= 0));
+	const texts = await page.locator('#pg-view-text .pw').allTextContents();
+	const written = [];
+	W.sentences.forEach((s, i) => { for (let w = W.first[i]; w < W.first[i + 1]; w++) if (W.term[w] >= 0) written.push(s.slice(W.at[w], W.at[w] + W.len[w])); });
+	expect(texts, 'each mark holds the word as written').toEqual(written);
+	expect(marks.filter((m) => m[2].includes('seed')).length, 'every place the word picked stands').toBe(W.count[r.seed]);
+	expect(new Set(marks.filter((m) => m[2].includes('seed')).map((m) => m[0]))).toEqual(new Set([r.seed]));
+	expect(new Set(marks.filter((m) => m[2].includes('top')).map((m) => m[0])), 'the terms underlined are the top k').toEqual(new Set(r.groups.flat().filter((v) => v !== r.seed)));
+
+	// the walk before its first step: all of it on the word picked, and nothing else lit
+	await stepTo(page, 'Home');
+	await expect(page.locator('#pg-t-out')).toHaveText(`0 of ${r.ts[r.ts.length - 1]}`);
+	for (const [t, light] of await lights(page)) expect([t, light], 'before the first step only the word picked is lit').toEqual([t, t === r.seed ? 1 : 0]);
+	// one step on: the terms joined to it, and no other
+	await page.keyboard.press('ArrowRight');
+	await expect(page.locator('#pg-t-out')).toHaveText(`1 of ${r.ts[r.ts.length - 1]}`);
+	const joined = new Set([r.seed]);
+	W.sentences.forEach((_, i) => { for (let a = W.first[i]; a < W.first[i + 1]; a++) for (let b = a + 1; b <= a + r.window && b < W.first[i + 1]; b++) { if (W.term[a] === r.seed && W.term[b] >= 0) joined.add(W.term[b]); if (W.term[b] === r.seed && W.term[a] >= 0) joined.add(W.term[a]); } });
+	for (const [t, light] of await lights(page)) expect([t, light > 0], `after one step ${W.shown[t]} is lit only if it stands within ${r.window} words of the word picked`).toEqual([t, joined.has(t)]);
+	// where it settles: brighter where the share is greater, the brightest term but the word picked in full, none where the walk never comes
+	await stepTo(page, 'End');
+	await expect(page.locator('#pg-t-out')).toHaveText(`settled, after ${r.steps}`);
+	const lit = new Map((await lights(page)).map(([t, light]) => [t, light]));
+	const byShare = [...lit.keys()].sort((a, b) => r.estimates[b] - r.estimates[a]);
+	for (let i = 1; i < byShare.length; i++) expect(lit.get(byShare[i]), `${W.shown[byShare[i]]} is no brighter than ${W.shown[byShare[i - 1]]}, whose share is greater`).toBeLessThanOrEqual(lit.get(byShare[i - 1]));
+	const first = r.groups.flat().find((v) => v !== r.seed);
+	expect([lit.get(r.seed), lit.get(first)], 'the word picked and the first term after it are lit in full').toEqual([1, 1]);
+	for (const [t, light] of lit) if (r.estimates[t] === 0) expect(light, `${W.shown[t]}, which the walk never reaches, is dark`).toBe(0);
+	expect([...lit.values()].filter((v) => v > 0 && v < 1).length, 'terms lit in between').toBeGreaterThan(20);
+
+	// the steps played again from the start, to where it settles
+	await page.click('#pg-replay');
+	await expect(page.locator('#pg-t-out')).toHaveText(/^\d+ of \d+$/);
+	await expect(page.locator('#pg-t-out')).toHaveText(`settled, after ${r.steps}`);
+
+	// the words to pick from: every term, the commonest first, the word picked pressed, each top term with its place
+	const words = await page.locator('#pg-list .pg-word').evaluateAll((bs) => bs.map((b) => ({ t: +b.dataset.t, word: b.querySelector('.pg-w').textContent, n: b.querySelector('.pg-n').textContent, place: b.querySelector('.pg-place')?.textContent ?? null, on: b.getAttribute('aria-pressed') })));
+	const order = [...W.terms.keys()].sort((a, b) => W.count[b] - W.count[a] || a - b).slice(0, 200);
+	expect(words.map((w) => [w.t, w.word, w.n])).toEqual(order.map((t) => [t, W.shown[t], `×${W.count[t]}`]));
+	expect(words.filter((w) => w.on === 'true').map((w) => w.word)).toEqual([want.seed]);
+	const places = new Map(want.rows.map((row, i) => [row.term, row.seed ? null : String(i + 1)]));
+	for (const w of words) expect([w.word, w.place], `${w.word}'s place in the list`).toEqual([w.word, places.get(w.word) ?? null]);
+	await expect(page.locator('#pg-words-note')).toContainText(`${num(W.terms.length)} terms among ${num(W.term.length)} words in ${num(W.sentences.length)} sentences`);
+
+	expect([...hosts], 'every request goes to the site itself').toEqual([host]);
+	expect(errors).toEqual([]);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'nothing wider than the screen').toBe(true);
+});
+
+test('a word picked in the text, the list, the table or the chart starts the play from it, each dial runs it again, and the address carries the play', async ({ page }) => {
+	const { errors } = await open(page);
+	// in the text
+	await page.locator('#pg-view-text .pw', { hasText: /^water$/ }).first().click();
+	await expect(page.locator('#pg-seed')).toHaveText('water');
+	await settled(page);
+	await same(page, played(BUILT_IN, { seed: 'water' }), 'water, picked in the text');
+	expect(asked(page)).toEqual({ seed: 'water' });
+
+	// found in the list by a part of it, and taken with Enter
+	const all = played(BUILT_IN).W;
+	await page.fill('#pg-find', 'tid');
+	const found = [...all.terms.keys()].filter((t) => all.shown[t].includes('tid') || all.terms[t].includes('tid')).sort((a, b) => all.count[b] - all.count[a] || a - b);
+	expect(found.length).toBeGreaterThan(0);
+	await expect(page.locator('#pg-list .pg-w')).toHaveText(found.map((t) => all.shown[t]));
+	await expect(page.locator('#pg-words-note')).toContainText(`${found.length} of the text's ${all.terms.length} terms`);
+	await page.press('#pg-find', 'Enter');
+	await expect(page.locator('#pg-seed')).toHaveText(all.shown[found[0]]);
+	await settled(page);
+	await same(page, played(BUILT_IN, { seed: all.shown[found[0]] }), 'the first word found, taken with Enter');
+	await page.fill('#pg-find', 'no such word');
+	await expect(page.locator('#pg-list .pg-word')).toHaveCount(0);
+	await page.fill('#pg-find', '');
+	await expect(page.locator('#pg-list .pg-word')).toHaveCount(Math.min(200, all.terms.length));
+	// in the list
+	await page.locator('#pg-list .pg-word', { has: page.locator('.pg-w', { hasText: /^dough$/ }) }).click();
+	await expect(page.locator('#pg-seed')).toHaveText('dough');
+	await settled(page);
+	await same(page, played(BUILT_IN, { seed: 'dough' }), 'dough, picked in the list');
+
+	// the dials: each runs the play again, and the address says what was asked
+	await page.selectOption('#pg-window', '8');
+	await settled(page);
+	await same(page, played(BUILT_IN, { seed: 'dough', window: 8 }), 'joined within 8 words');
+	await page.selectOption('#pg-k', '5');
+	await settled(page);
+	const five = played(BUILT_IN, { seed: 'dough', window: 8, k: 5 });
+	await same(page, five, 'the top 5');
+	expect(five.rows.length).toBe(5);
+	await page.locator('#pg-d').focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(page.locator('#pg-d-out')).toHaveText('9/10');
+	await settled(page);
+	await same(page, played(BUILT_IN, { seed: 'dough', window: 8, k: 5, d: '9/10' }), 'walking on 9 times in 10');
+	await page.keyboard.press('Home');
+	await expect(page.locator('#pg-d-out')).toHaveText(D[0]);
+	await settled(page);
+	const asks = { seed: 'dough', window: 8, k: 5, d: D[0] };
+	await same(page, played(BUILT_IN, asks), `walking on ${D[0]}`);
+	expect(asked(page)).toEqual({ seed: 'dough', within: '8', k: '5', d: D[0] });
+
+	// the table: shown, and a term picked in it
+	await page.click('.pg-seg [data-view="table"]');
+	await expect(page.locator('#pg-view-table')).toBeVisible();
+	await expect(page.locator('#pg-view-text')).toBeHidden();
+	expect(asked(page).view).toBe('table');
+	const next = played(BUILT_IN, asks).top[1];
+	await page.locator('#pg-rows .pg-pick', { hasText: new RegExp(`^${next}$`) }).click();
+	await expect(page.locator('#pg-seed')).toHaveText(next);
+	await settled(page);
+	await same(page, played(BUILT_IN, { ...asks, seed: next }), `${next}, picked in the table`);
+
+	// the address opens the same play: the word, the dials, the view
+	const address = page.url();
+	await page.goto('/play/');
+	await settled(page);
+	await page.goto(address);
+	await settled(page);
+	await same(page, played(BUILT_IN, { ...asks, seed: next }), 'the play opened by its address');
+	await expect(page.locator('#pg-window')).toHaveValue('8');
+	await expect(page.locator('#pg-k')).toHaveValue('5');
+	await expect(page.locator('#pg-d-out')).toHaveText(D[0]);
+	await expect(page.locator('#pg-view-table')).toBeVisible();
+	await expect(page.locator('.pg-seg [aria-checked="true"]')).toHaveText('the table');
+
+	// an address that asks for what is not there: each dial falls to its own start, and a word the text has not, or one
+	// that is no term, gives the play from the term the text holds most
+	const plain = played(BUILT_IN);
+	for (const seed of ['zzzz', 'the', 'a']) {
+		await page.goto(`/play/?seed=${seed}&within=99&d=7&k=3&view=nope`);
+		await settled(page);
+		await same(page, plain, `an address asking for "${seed}" and dials that are not there`);
+		await expect(page.locator('#pg-view-text')).toBeVisible();
+		expect(asked(page), 'the address put right').toEqual(plain.seed === 'moon' ? {} : { seed: plain.seed });
+	}
+	// a word written another way is read as the text's words are: its stem finds its term
+	const other = played(BUILT_IN, { seed: 'Pulling' });
+	expect(other.seed).not.toBe(plain.seed);
+	await page.goto('/play/?seed=Pulling');
+	await settled(page);
+	await same(page, other, 'Pulling, asked for in the address');
+	expect(asked(page)).toEqual({ seed: other.seed });
+	expect(errors).toEqual([]);
+});
+
+test('the steps as a chart: a line a term, the step under the pointer, a term picked by its name; the views by the keys; a word read out', async ({ page }) => {
+	const { errors } = await open(page);
+	const want = played(BUILT_IN, { seed: 'moon' }), { r, W } = want, last = r.ts[r.ts.length - 1];
+	await stepTo(page, 'End');
+	await page.click('.pg-seg [data-view="steps"]');
+	await expect(page.locator('#pg-view-steps')).toBeVisible();
+	expect(asked(page)).toEqual({ view: 'steps' });
+	const chart = () => page.locator('#pg-chart').evaluate((svg) => {
+		const box = svg.getBoundingClientRect(), axis = svg.querySelector('.ch-axis'), place = svg.parentElement, cs = getComputedStyle(place);
+		return {
+			box: { x: box.x, y: box.y, width: box.width, height: box.height }, drawn: +svg.getAttribute('width'), room: place.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+			x1: +axis.getAttribute('x1'), x2: +axis.getAttribute('x2'),
+			lines: [...svg.querySelectorAll('.pg-line')].map((p) => p.getAttribute('d').split(/[ML]/).length - 1), on: svg.querySelectorAll('.pg-line.on').length,
+			labels: [...svg.querySelectorAll('.pg-lab')].map((t) => t.textContent), named: [...svg.querySelectorAll('.pg-lab.on')].map((t) => t.textContent),
+		};
+	});
+	let c = await chart();
+	// a line for each top term but the word picked, each drawn through every step; one told apart; the names at the right
+	expect(c.lines).toEqual(want.top.map(() => r.ts.length));
+	expect(c.on).toBe(1);
+	expect(new Set(c.labels)).toEqual(new Set(want.top.slice(0, 10)));
+	expect(c.named).toEqual([want.top[0]]);
+	// drawn at the size of its place, not scaled into it
+	expect(Math.abs(c.box.width - c.drawn), `the chart is drawn ${c.drawn} wide and shown ${c.box.width} wide`).toBeLessThanOrEqual(1);
+	expect(c.drawn).toBeLessThanOrEqual(c.room + 1);
+	// the pointer over a step: the lines drawn that far, the slider there, a term read out
+	for (const step of [0, 7, 20, last]) {
+		await page.mouse.move(c.box.x + c.x1 + ((c.x2 - c.x1) * step) / last, c.box.y + 6);
+		await expect(page.locator('#pg-t-out')).toHaveText(`${step} of ${last}`);
+		await expect(page.locator('#pg-t')).toHaveValue(String(step));
+		c = await chart();
+		expect(c.lines, `the lines drawn as far as step ${step}`).toEqual(want.top.map(() => step + 1));
+		await expect(page.locator('#pg-read')).toContainText(`of the walk after step ${step}`);
+	}
+	// the term read out is the line nearest the pointer; at the top of the plot, the term whose share is greatest there
+	const most = r.groups.flat().filter((v) => v !== r.seed).reduce((best, v) => (r.frames[last][v] > r.frames[last][best] ? v : best));
+	await expect(page.locator('#pg-read b')).toHaveText(W.shown[most]);
+	expect((await chart()).named).toEqual([W.shown[most]]);
+
+	// the views by the keys: right and left, round the three, the one shown checked and in the address
+	await page.locator('.pg-seg [data-view="steps"]').focus();
+	for (const [key, view, name] of [['ArrowRight', 'table', 'the table'], ['ArrowRight', 'text', 'the text'], ['ArrowLeft', 'table', 'the table'], ['ArrowLeft', 'steps', 'the steps']]) {
+		await page.keyboard.press(key);
+		await expect(page.locator(`#pg-view-${view}`)).toBeVisible();
+		await expect(page.locator('.pg-view:visible')).toHaveCount(1);
+		await expect(page.locator('.pg-seg [aria-checked="true"]')).toHaveText(name);
+		await expect(page.locator('.pg-seg button:focus')).toHaveText(name);
+		expect(asked(page).view ?? 'text').toBe(view);
+	}
+	// a term picked by its name at the end of its line
+	const name = want.top[2];
+	await page.locator('#pg-chart .pg-lab', { hasText: new RegExp(`^${name}$`) }).click();
+	await expect(page.locator('#pg-seed')).toHaveText(name);
+	await settled(page);
+	await same(page, played(BUILT_IN, { seed: name }), `${name}, picked by its name on the chart`);
+
+	// a word of the text under the pointer: every place it stands is marked, and it is read out below
+	await page.click('.pg-seg [data-view="text"]');
+	await stepTo(page, 'End');
+	const now = played(BUILT_IN, { seed: name });
+	const tides = now.W.terms.findIndex((_, t) => now.W.shown[t] === 'tides');
+	await page.locator(`#pg-view-text .pw[data-t="${tides}"]`).first().hover();
+	await expect(page.locator('#pg-view-text .pw.hot')).toHaveCount(now.W.count[tides]);
+	await expect(page.locator('#pg-read b')).toHaveText('tides');
+	await expect(page.locator('#pg-read')).toContainText(`Written ${now.W.count[tides]} times, joined to ${now.r.links[tides]} terms`);
+	await expect(page.locator('#pg-read')).toContainText('of the walk where it settles');
+	expect(errors).toEqual([]);
+});
+
+test('a text of a visitor\'s own: read from a file, kept in the browser and played from there, kept out of the address, there on the next visit, gone when forgotten', async ({ page }) => {
+	const { errors, hosts, host } = await open(page);
+	expect(await kept(page), 'nothing kept before a text is loaded').toEqual({});
+	await expect(page.locator('#pg-forget')).toBeHidden();
+
+	// plain text
+	await load(page, 'the mill.txt', MILL);
+	await expect(page.locator('#pg-text')).toHaveValue('the mill.txt');
+	await settled(page);
+	const mill = played(MILL);
+	expect(mill.seed).toBe('river');
+	await same(page, mill, 'a text loaded from a file');
+	expect(await kept(page), 'the text is kept as written').toEqual({ 'the mill.txt': MILL });
+	await expect(page.locator('#pg-text option:checked')).toHaveText(`the mill.txt · ${Buffer.byteLength(MILL)} bytes`);
+	await expect(page.locator('#pg-meta')).toContainText('read from the private file system');
+	await expect(page.locator('#pg-forget')).toBeVisible();
+	expect((await page.locator('#pg-view-text p').allTextContents()).map(flat)).toEqual(MILL.split('\n\n').map(flat));
+	// the file loaded again under its name, one word of it another of the same length: the new words are the ones shown
+	const mended = MILL.replace('before dark', 'before dusk');
+	expect([mended.length, mended === MILL]).toEqual([MILL.length, false]);
+	await load(page, 'the mill.txt', mended);
+	await expect(page.locator('#pg-view-text')).toContainText('before dusk');
+	await settled(page);
+	expect(await kept(page)).toEqual({ 'the mill.txt': mended });
+	await same(page, played(mended), 'the file loaded again with a word changed');
+	// and again with less in it: what is kept is the new text and no more, nothing of the longer one left after it
+	const less = MILL.split('\n\n')[0];
+	await load(page, 'the mill.txt', less);
+	await expect(page.locator('#pg-view-text p')).toHaveCount(1);
+	await settled(page);
+	expect(await kept(page)).toEqual({ 'the mill.txt': less });
+	await same(page, played(less), 'the file loaded again with less in it');
+	await load(page, 'the mill.txt', MILL);
+	await expect(page.locator('#pg-view-text')).toContainText('before dark');
+	await settled(page);
+	// a word of it picked: the play runs from it, and the address says nothing of it
+	await page.locator('#pg-view-text .pw', { hasText: /^grain$/ }).first().click();
+	await expect(page.locator('#pg-seed')).toHaveText('grain');
+	await settled(page);
+	await same(page, played(MILL, { seed: 'grain' }), 'grain, picked in a text of the visitor\'s own');
+	expect(new URL(page.url()).search, 'no word of a visitor\'s text in the address').toBe('');
+	await page.selectOption('#pg-k', '5');
+	await settled(page);
+	expect(asked(page)).toEqual({ k: '5' });
+	await page.selectOption('#pg-k', '10');
+	await settled(page);
+
+	// Markdown: its marks are taken off, its words kept
+	const md = `# The mill\n\nThe **river** turns the [mill wheel](https://example.test/wheel), and the *mill* wheel turns the \`stone\`.\n\n> The stone grinds the grain.\n\n---\n\n${MILL}\n`;
+	await load(page, 'notes.md', md, 'text/markdown');
+	await expect(page.locator('#pg-text')).toHaveValue('notes.md');
+	await settled(page);
+	const read1 = plainText('notes.md', md);
+	expect(read1).not.toMatch(/[#*`>\]\[]|https|---/);
+	expect((await kept(page))['notes.md']).toBe(read1);
+	await same(page, played(read1), 'a Markdown file');
+	expect(await page.locator('#pg-view-text').textContent()).not.toMatch(/[#*`]|example\.test/);
+
+	// HTML: read as a browser shows it; what a page does not show is not read, and nothing in it runs
+	const html = `<!doctype html><html><head><title>Not this title</title><style>p { color: red }</style><script>window.ranFromFile = 1; document.title = "ran";</script></head>
+<body><nav>Skip navigation links</nav><h1>The mill</h1><p>The river turns the <b>mill</b> wheel,<br>and the mill wheel turns the stone.</p><script>window.ranFromFile = 2;</script>
+<div>The stone grinds the grain the farmers bring to the mill.</div><img src="/no-such-picture.png" onerror="window.ranFromFile = 3"><footer>Footer words</footer></body></html>`;
+	await load(page, 'page.html', html, 'text/html');
+	await expect(page.locator('#pg-text')).toHaveValue('page.html');
+	await settled(page);
+	const read2 = (await kept(page))['page.html'];
+	expect(read2).toBe('The mill\n\nThe river turns the mill wheel,\nand the mill wheel turns the stone.\n\nThe stone grinds the grain the farmers bring to the mill.');
+	await same(page, played(read2), 'a page of HTML');
+	expect(await page.evaluate(() => [window.ranFromFile, document.title.includes('ran')]), 'nothing in a loaded page runs').toEqual([undefined, false]);
+	expect([...hosts], 'and nothing it names is fetched').toEqual([host]);
+
+	// dropped on the playground
+	await page.evaluate(([name, text]) => {
+		const data = new DataTransfer();
+		data.items.add(new File([text], name, { type: 'text/plain' }));
+		document.getElementById('pg').dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
+	}, ['dropped: a/b?.txt', MILL.split('\n\n')[2]]);
+	await expect(page.locator('#pg-text')).toHaveValue('dropped- a-b-.txt');
+	await settled(page);
+	await same(page, played(MILL.split('\n\n')[2]), 'a file dropped on the playground');
+	expect(Object.keys(await kept(page)).sort()).toEqual(['dropped- a-b-.txt', 'notes.md', 'page.html', 'the mill.txt']);
+
+	// a file with no text in it, and one past what the playground takes: said, nothing kept, the play on the screen left
+	const before = await table(page);
+	await load(page, 'empty.txt', ' \n\n ');
+	await expect(page.locator('#pg-answer .pg-stopped')).toHaveText('empty.txt holds no text.');
+	await load(page, 'long.txt', 'word '.repeat(MOST / 5) + 'x');
+	await expect(page.locator('#pg-answer .pg-stopped')).toHaveText(`long.txt holds ${num(MOST + 1)} characters, and the playground takes ${num(MOST)}.`);
+	await expect(page.locator('#pg-answer .pg-stopped')).toHaveCount(1);
+	await expect(page.locator('#pg-status')).toHaveText('That file was not taken; the play shown is the one before.');
+	expect(await table(page)).toEqual(before);
+	await expect(page.locator('#pg-text')).toHaveValue('dropped- a-b-.txt');
+	expect(Object.keys(await kept(page)).length).toBe(4);
+
+	// the next visit: the texts are there to choose, and the one chosen is played from where it is kept
+	await page.reload();
+	await settled(page);
+	await expect(page.locator('#pg-text')).toHaveValue('');
+	await expect(page.locator('#pg-text option')).toHaveText(['Four passages, built in', /^dropped- a-b-\.txt · /, /^notes\.md · /, /^page\.html · /, /^the mill\.txt · /]);
+	await same(page, played(BUILT_IN, { seed: 'moon' }), 'the text built in, on the next visit');
+	await page.selectOption('#pg-text', 'the mill.txt');
+	await settled(page);
+	await same(page, mill, 'a kept text chosen on the next visit');
+	await expect(page.locator('#pg-meta')).toContainText('read from the private file system');
+	expect(new URL(page.url()).search).toBe('');
+
+	// forgotten: gone from the list and from the browser, the play back on the text built in
+	await page.click('#pg-forget');
+	await expect(page.locator('#pg-text')).toHaveValue('');
+	await settled(page);
+	await same(page, played(BUILT_IN, { seed: 'moon' }), 'the text built in, after a text is forgotten');
+	expect(Object.keys(await kept(page)).sort()).toEqual(['dropped- a-b-.txt', 'notes.md', 'page.html']);
+	await expect(page.locator('#pg-forget')).toBeHidden();
+	for (const name of ['dropped- a-b-.txt', 'notes.md', 'page.html']) {
+		await page.selectOption('#pg-text', name);
+		await settled(page);
+		await page.click('#pg-forget');
+		await expect(page.locator('#pg-text')).toHaveValue('');
+		await settled(page);
+	}
+	expect(await kept(page)).toEqual({});
+	await expect(page.locator('#pg-text option')).toHaveCount(1);
+	await expect.poll(() => page.workers().length, 'Workers left open').toBe(0);
+	expect(errors).toEqual([]);
+});
+
+test('where the browser offers no private file system, a text is kept for the visit and played all the same', async ({ page }) => {
+	// the Worker that stores texts is served with its file system taken away, as a browser's private window may
+	await page.route(/\/assets\/store-worker-[^/]+\.js$/, async (route) => {
+		const answer = await route.fetch();
+		await route.fulfill({ response: answer, body: `Object.defineProperty(WorkerNavigator.prototype, 'storage', { get() { return undefined; } });\n${await answer.text()}` });
+	});
+	const { errors } = await open(page);
+	await same(page, played(BUILT_IN, { seed: 'moon' }), 'the text built in, with no file system');
+	await load(page, 'the mill.txt', MILL);
+	await expect(page.locator('#pg-text option:checked')).toHaveText('the mill.txt · this visit only');
+	await settled(page);
+	await same(page, played(MILL), 'a text kept for the visit');
+	await expect(page.locator('#pg-meta')).toContainText('kept for this visit only');
+	expect(await kept(page), 'nothing is written').toEqual({});
+	expect(new URL(page.url()).search).toBe('');
+	// back to the text built in and to the visit's text again
+	await page.selectOption('#pg-text', '');
+	await settled(page);
+	await same(page, played(BUILT_IN, { seed: 'moon' }), 'the text built in again');
+	await page.selectOption('#pg-text', { label: 'the mill.txt · this visit only' });
+	await settled(page);
+	await same(page, played(MILL), 'the visit\'s text again');
+	await page.click('#pg-forget');
+	await expect(page.locator('#pg-text option')).toHaveCount(1);
+	await settled(page);
+	await same(page, played(BUILT_IN, { seed: 'moon' }), 'the text built in, the visit\'s text forgotten');
+	expect(errors).toEqual([]);
+});
+
+test('a text near the most the playground takes: played whole, drawn in part, the module\'s memory small, the page still answering', async ({ page }) => {
+	test.setTimeout(120000);
+	// made words, some far commoner than others, in sentences of 6 to 22 words: about 1.9 million characters
+	let seed = 12345;
+	const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+	const syll = ['ba', 'ko', 'ri', 'tu', 'len', 'mar', 'vi', 'so', 'dra', 'pel', 'nu', 'gha', 'te', 'wo', 'shi', 'an'];
+	const vocab = Array.from({ length: 6000 }, (_, i) => syll[i % 16] + syll[(i >> 4) % 16] + syll[(i >> 8) % 16] + (i >> 12 ? syll[i >> 12] : ''));
+	let text = '';
+	while (text.length < 1_900_000) {
+		const n = 6 + Math.floor(rnd() * 17);
+		text += `${Array.from({ length: n }, () => vocab[Math.floor(rnd() * rnd() * vocab.length)]).join(' ')}. `;
+		if (rnd() < 0.1) text += '\n\n';
+	}
+	text = text.trim();
+	expect(text.length).toBeLessThanOrEqual(MOST);
+	const { errors } = await open(page);
+	await load(page, 'long.txt', text);
+	await expect(page.locator('#pg-text')).toHaveValue('long.txt', { timeout: 30000 });
+	await expect(page.locator('#pg')).not.toHaveAttribute('aria-busy', 'true', { timeout: 60000 });
+	await expect(page.locator('#pg-answer .pg-again.ok, #pg-answer .pg-again.no')).toHaveCount(1, { timeout: 60000 });
+	const want = played(text);
+	await same(page, want, 'a text of 1.9 million characters');
+	// drawn in part, and said so; every term still listed to pick from
+	// drawn as far as the sentence that passes the 12,000th word: with no capital after a full stop, the splitter's
+	// rules end a sentence here only where a paragraph ends, so its sentences are long and that comes before the 400th
+	let upto = 0, sentence = 0;
+	while (sentence < 400 && upto < 12000) upto = want.W.first[++sentence];
+	expect([want.W.sentences.length > 400, sentence < 400, upto >= 12000, upto < 13000]).toEqual([true, true, true, true]);
+	await expect(page.locator('#pg-view-text .pw')).toHaveCount([...want.W.term.slice(0, upto)].filter((t) => t >= 0).length);
+	await expect(page.locator('#pg-view-text .pg-more')).toHaveText(`The first ${num(upto)} of the text's ${num(want.W.term.length)} words are drawn; the play counts them all.`);
+	await expect(page.locator('#pg-list .pg-word')).toHaveCount(200);
+	await expect(page.locator('#pg-words-note')).toContainText(`${num(want.W.terms.length)} terms among ${num(want.W.term.length)} words`);
+	// what it held: the module's memory, far under the text's own size many times over
+	const meta = await page.locator('#pg-meta').textContent();
+	const [, held] = meta.match(/memory ([\d.]+) MiB/);
+	expect(+held, `the module's memory in MiB: ${meta}`).toBeLessThan(48);
+	await expect.poll(() => page.workers().length, 'Workers left open').toBe(0);
+	// a term past the 200 listed is found and picked
+	const far = [...want.W.terms.keys()].sort((a, b) => want.W.count[b] - want.W.count[a] || a - b)[1500];
+	await page.fill('#pg-find', want.W.shown[far]);
+	await expect(page.locator('#pg-list .pg-w').first()).toHaveText(want.W.shown[far]);
+	await page.press('#pg-find', 'Enter');
+	await expect(page.locator('#pg-seed')).toHaveText(want.W.shown[far]);
+	await expect(page.locator('#pg-answer .pg-again.ok, #pg-answer .pg-again.no')).toHaveCount(1, { timeout: 60000 });
+	await same(page, played(text, { seed: want.W.shown[far] }), 'a rare term of the long text');
+	await page.click('#pg-forget');
+	await expect(page.locator('#pg-text')).toHaveValue('');
+	await settled(page);
+	expect(await kept(page)).toEqual({});
+
+	// a text with no full stop in it, 50,000 words that are one sentence: played whole, drawn as far as its 12,000th word
+	const run1 = Array.from({ length: 50000 }, () => vocab[Math.floor(rnd() * rnd() * vocab.length)]).join(' ');
+	await load(page, 'one sentence.txt', run1);
+	await expect(page.locator('#pg-text')).toHaveValue('one sentence.txt', { timeout: 30000 });
+	await expect(page.locator('#pg')).not.toHaveAttribute('aria-busy', 'true', { timeout: 60000 });
+	await expect(page.locator('#pg-answer .pg-again.ok, #pg-answer .pg-again.no')).toHaveCount(1, { timeout: 60000 });
+	const one = played(run1);
+	expect([one.W.sentences.length, one.W.term.length]).toEqual([1, 50000]);
+	await same(page, one, 'a text that is one sentence of 50,000 words');
+	await expect(page.locator('#pg-view-text .pw')).toHaveCount([...one.W.term.slice(0, 12000)].filter((t) => t >= 0).length);
+	await expect(page.locator('#pg-view-text .pg-more')).toHaveText('The first 12,000 of the text\'s 50,000 words are drawn; the play counts them all.');
+	expect((await page.locator('#pg-view-text p').first().textContent()).startsWith(run1.slice(0, 2000)), 'the words drawn are the text\'s first').toBe(true);
+	await page.click('#pg-forget');
+	await expect(page.locator('#pg-text')).toHaveValue('');
+	await settled(page);
+	expect(await kept(page)).toEqual({});
+
+	// a text of 600 short sentences: drawn as far as its 400th, which comes before the 12,000th word
+	const cap = (w) => w[0].toUpperCase() + w.slice(1);
+	const short = Array.from({ length: 600 }, () => `${Array.from({ length: 6 + Math.floor(rnd() * 7) }, (_, i) => { const w = vocab[Math.floor(rnd() * rnd() * vocab.length)]; return i ? w : cap(w); }).join(' ')}.`).join(' ');
+	await load(page, 'short sentences.txt', short);
+	await expect(page.locator('#pg-text')).toHaveValue('short sentences.txt');
+	await settled(page);
+	const many = played(short);
+	expect([many.W.sentences.length, many.W.first[400] < 12000]).toEqual([600, true]);
+	await same(page, many, 'a text of 600 short sentences');
+	await expect(page.locator('#pg-view-text .pw')).toHaveCount([...many.W.term.slice(0, many.W.first[400])].filter((t) => t >= 0).length);
+	await expect(page.locator('#pg-view-text .pg-more')).toHaveText(`The first ${num(many.W.first[400])} of the text's ${num(many.W.term.length)} words are drawn; the play counts them all.`);
+	await page.click('#pg-forget');
+	await expect(page.locator('#pg-text')).toHaveValue('');
+	await settled(page);
+	expect(await kept(page)).toEqual({});
+	expect(errors).toEqual([]);
+});
+
+test('the playground at every width: nothing past the screen or its own frame, each part where it belongs, every view with room', async ({ page }) => {
+	const { errors } = await open(page);
+	await stepTo(page, 'End');
+	for (const width of [320, 360, 390, 600, 768, 1024, 1180, 1366, 1680]) {
+		await page.setViewportSize({ width, height: 900 });
+		for (const view of ['text', 'steps', 'table']) {
+			await page.click(`.pg-seg [data-view="${view}"]`);
+			await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+			const m = await page.evaluate((v) => {
+				const pg = document.getElementById('pg'), box = (e) => e.getBoundingClientRect(), frame = box(pg);
+				const out = (e, inside = frame) => Math.max(0, inside.left - box(e).left, box(e).right - inside.right);
+				const part = (sel) => { const b = box(pg.querySelector(sel)); return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) }; };
+				const shown = document.getElementById(`pg-view-${v}`), svg = document.getElementById('pg-chart');
+				return {
+					page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+					parts: Object.fromEntries(['.pg-bar', '.pg-words', '.pg-stage', '.pg-found', '.pg-maths', '.pg-foot'].map((s) => [s, part(s)])),
+					spills: [...pg.querySelectorAll('.pg-bar > *, .pg-stage-head > *, .pg-time > *, .pg-view, .pg-found, .pg-maths, .pg-words, .pg-answer p, .pg-steps > li, .pg-read')].filter((e) => e.offsetParent && out(e) > 0.5).map((e) => `${e.className || e.tagName} by ${out(e).toFixed(1)}`),
+					formulas: [...pg.querySelectorAll('.pg-maths .f-m')].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).length,
+					view: { w: Math.round(box(shown).width), h: Math.round(box(shown).height), across: shown.scrollWidth - shown.clientWidth },
+					chart: v === 'steps' ? { drawn: +svg.getAttribute('width'), shown: box(svg).width, labels: [...svg.querySelectorAll('.pg-lab')].filter((t) => box(t).right > box(svg).right + 0.5).length } : null,
+					seed: box(document.getElementById('pg-seed')).width,
+				};
+			}, view);
+			const at = `${width} px, ${view}`;
+			expect(m.page, `${at}: the page is wider than the screen`).toBeLessThanOrEqual(0);
+			expect(m.spills, `${at}: parts past the playground's frame`).toEqual([]);
+			expect(m.formulas, `${at}: rules that do not fit their step`).toBe(0);
+			expect(m.view.across, `${at}: the view scrolls sideways`).toBeLessThanOrEqual(0);
+			expect(m.view.h, `${at}: the view's height`).toBeGreaterThanOrEqual(220);
+			expect(m.seed, `${at}: the word picked is shown`).toBeGreaterThan(10);
+			// the table's last two columns where it has room for them (it is 560 px wide or more); under each term where not
+			if (view === 'table') {
+				expect(await page.locator('#pg-view-table .pg-wide').evaluateAll((cells) => cells.filter((c) => c.offsetParent).length > 0), `${at}: the columns for the count and the joins are shown`).toBe(m.view.w > 560);
+				expect(await page.locator('#pg-rows .pg-facts').evaluateAll((notes) => notes.filter((n) => n.offsetParent).length), `${at}: the count and the joins under each term`).toBe(m.view.w > 560 ? 0 : await page.locator('#pg-rows tr').count());
+			}
+			if (m.chart) {
+				expect(Math.abs(m.chart.drawn - m.chart.shown), `${at}: the chart is drawn ${m.chart.drawn} wide and shown ${m.chart.shown} wide`).toBeLessThanOrEqual(1);
+				expect(m.chart.labels, `${at}: names on the chart past its edge`).toBe(0);
+			}
+			// where each part stands: three columns on a wide screen, two on a middling one, one on a phone
+			const p = m.parts, left = (a, b) => p[a].x + p[a].w <= p[b].x + 1, above = (a, b) => p[a].y + p[a].h <= p[b].y + 1;
+			if (width > 1180) expect([left('.pg-words', '.pg-stage'), left('.pg-stage', '.pg-found'), above('.pg-found', '.pg-maths'), above('.pg-bar', '.pg-stage')], `${at}: words, stage, then what it found over the steps`).toEqual([true, true, true, true]);
+			else if (width > 760) expect([left('.pg-words', '.pg-stage'), above('.pg-stage', '.pg-found'), above('.pg-found', '.pg-maths')], `${at}: words beside the stage, what it found and the steps below`).toEqual([true, true, true]);
+			else expect([above('.pg-bar', '.pg-stage'), above('.pg-stage', '.pg-found'), above('.pg-found', '.pg-words'), above('.pg-words', '.pg-maths'), above('.pg-maths', '.pg-foot')], `${at}: one column, the stage first`).toEqual([true, true, true, true, true]);
+		}
+	}
+	expect(errors).toEqual([]);
+});

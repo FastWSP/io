@@ -1304,10 +1304,10 @@ test('the second notebook\'s laws run again here, in a Worker, at a button: ever
 // wider than the window from a phone to a laptop, every formula inside its place, and the menu's six items in one
 // line, none scrolled out of sight, from 320 px up
 const LLD = json('../../src/data/lld.json');
-test('the design\'s pages and the site\'s top pages are no wider than the window, their formulas fit, and the menu shows all six in one line', async ({ page }) => {
+test('the design\'s pages and the site\'s top pages are no wider than the window, their formulas fit, and the menu shows all seven in one line', async ({ page }) => {
 	test.setTimeout(240000);
 	const parts = LLD.headings.filter((h) => h.level === 3 && /^6\.\d+ /.test(h.title)).map((h) => `/lld/${h.title.split(' ')[0].replace('.', '-')}/`);
-	const paths = ['/', '/algorithms/', '/wspds/', '/people/', '/notebook/', '/notebook/scaffold/', '/licenses/', '/lld/', ...Array.from({ length: 12 }, (_, k) => `/lld/${k}/`), ...parts];
+	const paths = ['/', '/algorithms/', '/wspds/', '/people/', '/notebook/', '/notebook/scaffold/', '/play/', '/licenses/', '/lld/', ...Array.from({ length: 12 }, (_, k) => `/lld/${k}/`), ...parts];
 	expect(parts.length).toBeGreaterThanOrEqual(33);
 	const bad = [];
 	for (const path of paths) {
@@ -1317,9 +1317,40 @@ test('the design\'s pages and the site\'s top pages are no wider than the window
 			const wide = await page.evaluate(async () => { await document.fonts.ready; return document.documentElement.scrollWidth - innerWidth; });
 			if (wide > 0) bad.push(`${path} at ${w} px: ${wide} px wider than the window`);
 			const nav = await page.evaluate(() => { const n = document.querySelector('.site-nav'); return { items: n.querySelectorAll('a').length, over: n.scrollWidth - n.clientWidth }; });
-			if (nav.items !== 6 || nav.over > 0) bad.push(`${path} at ${w} px: the menu has ${nav.items} items, ${nav.over} px of them out of sight`);
+			if (nav.items !== 7 || nav.over > 0) bad.push(`${path} at ${w} px: the menu has ${nav.items} items, ${nav.over} px of them out of sight`);
 			if (path.startsWith('/lld/')) for (const [i, l] of (await measure(page)).entries()) if (l.past > 0.5 || l.scrolls > 1 || l.clips > 0) bad.push(`${path} formula ${i + 1} at ${w} px: ${l.past.toFixed(1)} px past its place, ${l.scrolls} scrolled, ${l.clips} cut`);
 		}
+	}
+	expect(bad, bad.join('\n')).toEqual([]);
+});
+
+// The menu at every width between a small phone and a wide screen: its seven places on one line, each whole and in
+// sight, none on another, the name and the two buttons beside or above them, and nothing wider than the window. Under
+// 761 px the places have a line of their own; from there up the header is one line.
+test('the menu keeps its seven places on one line at every width, each whole and apart from the next', async ({ page }) => {
+	await page.goto('/play/');
+	await page.evaluate(() => document.fonts.ready);
+	const bad = [];
+	for (const w of [320, 333, 340, 360, 375, 390, 412, 480, 560, 640, 641, 700, 760, 761, 800, 900, 1000, 1001, 1100, 1366]) {
+		await page.setViewportSize({ width: w, height: 800 });
+		const m = await page.evaluate(() => {
+			const nav = document.querySelector('.site-nav'), links = [...nav.querySelectorAll('a')].map((a) => a.getBoundingClientRect()), n = nav.getBoundingClientRect();
+			const size = parseFloat(getComputedStyle(nav.querySelector('a')).fontSize);
+			return {
+				names: [...nav.querySelectorAll('a')].map((a) => a.textContent), rows: new Set(links.map((r) => Math.round(r.top))).size, over: nav.scrollWidth - nav.clientWidth,
+				out: links.filter((r) => r.left < -0.5 || r.right > innerWidth + 0.5).length, apart: Math.min(...links.slice(1).map((r, i) => r.left - links[i].right + 2 * parseFloat(getComputedStyle(nav.querySelector('a')).paddingLeft))),
+				size, head: document.querySelector('.site-head').getBoundingClientRect().height, navTop: n.top, brandBottom: document.querySelector('.brand').getBoundingClientRect().bottom,
+				wide: document.documentElement.scrollWidth - innerWidth,
+			};
+		});
+		if (m.names.join(' ') !== 'Algorithms WSPDS People Notebook Play LLD Lab') bad.push(`${w} px: the menu reads ${m.names.join(' ')}`);
+		if (m.rows !== 1) bad.push(`${w} px: the menu's places stand on ${m.rows} lines`);
+		if (m.over > 0 || m.out > 0) bad.push(`${w} px: ${m.over} px of the menu out of sight, ${m.out} places past the window`);
+		if (m.apart < 4) bad.push(`${w} px: two names are ${m.apart.toFixed(1)} px apart`);
+		if (m.size < 12) bad.push(`${w} px: the menu is set at ${m.size} px`);
+		if (m.wide > 0) bad.push(`${w} px: the page is ${m.wide} px wider than the window`);
+		if (w > 760 && m.head > 62) bad.push(`${w} px: the header is ${m.head} px tall, not one line`);
+		if (w <= 760 && m.navTop < m.brandBottom - 1) bad.push(`${w} px: the menu is not on a line of its own under the name`);
 	}
 	expect(bad, bad.join('\n')).toEqual([]);
 });

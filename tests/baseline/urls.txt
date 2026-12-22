@@ -467,6 +467,7 @@
 /people/zengfeng-huang/
 /people/zhao-song/
 /people/zhewei-wei/
+/play/
 /robots.txt
 /run/arm-majority.mjs
 /run/arm-no-edit.mjs
@@ -732,6 +733,7 @@
 /sitemap.xml
 /text/lex-porter-1980.txt
 /text/lex-splitter.txt
+/text/stop-english.txt
 /theme.js
 /wspds/
 /wspds/wspds-0.1.0.csv
