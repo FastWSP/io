@@ -113,6 +113,7 @@
 /algorithms/socket-reader/
 /algorithms/socket-recipe/
 /algorithms/socket-zero-feedback/
+/algorithms/stack/
 /algorithms/stat-cohen-kappa/
 /algorithms/stat-gains/
 /algorithms/stat-information-gain/

@@ -411,6 +411,49 @@ test('a map of how algorithms stack lights the chain of the box pointed at or re
 	await expect(map.locator('.sx-node').first()).toHaveCSS('transition-duration', '0s');
 });
 
+// all the algorithms on one map: a link to a box's id opens the map on it, its chain lit and the rest faint; the find box
+// marks every box whose code or name holds what is typed, Enter takes the reader to each in turn, lit, and Escape comes
+// back; the page itself is never wider than the window, the map scrolling inside its own frame
+test('the map of all the algorithms opens on a box a link names, and finds a box by its code or name, its chain lit', async ({ page }) => {
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	const box = (c) => page.locator(`.sa-svg .sx-node[data-code="${c}"]`);
+	await page.goto('/algorithms/stack/#rank-pagerank');
+	await expect(box('RANK-PAGERANK')).toBeFocused();
+	await expect(box('RANK-PAGERANK')).toBeInViewport();
+	await expect(box('NUM-INTERVAL')).toHaveCSS('opacity', '1');
+	await expect(box('NUM-RATIONAL')).toHaveCSS('opacity', '1');
+	await expect(box('SOCKET-READER')).toHaveCSS('opacity', '0.3');
+	await expect(page.locator('.sa-say')).toContainText('RANK-PAGERANK: Personalised PageRank');
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+	// found by name: one box, gone to and lit
+	const q = page.locator('#sa-q');
+	await expect(q).toBeVisible();
+	await q.fill('bm25');
+	await expect(page.locator('.sa-hits')).toHaveText('1 found: Enter goes to it');
+	await expect(page.locator('.sa-svg .sx-node.found')).toHaveCount(1);
+	await q.press('Enter');
+	await expect(box('RANK-BM25')).toBeFocused();
+	await expect(box('RANK-BM25')).toBeInViewport();
+	await expect(box('NUM-LOG2-FIXED')).toHaveCSS('opacity', '1');
+	await expect(box('RANK-PAGERANK')).toHaveCSS('opacity', '0.3');
+	await page.keyboard.press('Escape');
+	await expect(q).toBeFocused();
+	// found by code: several, each in turn
+	await q.fill('rank-');
+	const n = await page.locator('.sa-svg .sx-node.found').count();
+	expect(n).toBe(LIB.capabilities.filter((c) => c.code.startsWith('RANK-') || c.name.toLowerCase().includes('rank-')).length);
+	await q.press('Enter');
+	const first = await page.evaluate(() => document.activeElement.dataset.code);
+	await page.keyboard.press('Escape');
+	await q.press('Enter');
+	const second = await page.evaluate(() => document.activeElement.dataset.code);
+	expect(first).toMatch(/^RANK-/);
+	expect(second).toMatch(/^RANK-/);
+	expect(second).not.toBe(first);
+	expect(errors).toEqual([]);
+});
+
 // every box a map of how algorithms stack can draw, set as the drawing sets it (src/site/stack-layout.js) in the page's
 // own fonts: each algorithm's box, and each floor any algorithm's page draws, its code, name and band and score each
 // inside its frame with room to spare, and none over another

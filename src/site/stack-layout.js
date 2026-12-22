@@ -50,7 +50,9 @@ export function nameLines(name, width = BOX.W - 18, px = 12, most = 2) {
 // a lane of its own, a gap kept for it among that row's boxes. The widest row is packed; every other row is moved, box by
 // box and lane by lane, over the mean of what it joins, kept in order, apart and inside the width, sweeping down and up
 // until it settles. Between two rows each line has a track of its own, so no two lines run together
-export function scaffold(by, seen, edges) {
+// `wrap`, the most boxes a row holds: a level with more is set on several rows, those most landed on from above at the
+// top of it and those that rest most on what is below at its foot
+export function scaffold(by, seen, edges, { wrap = Infinity } = {}) {
   const { W: BW, H: BH, FH, GAP, LANE, LW, TRACK, PADC, TOP } = BOX;
   const lv = (c) => by[c].level;
   const from = new Map(seen.map((c) => [c, []])), into = new Map(seen.map((c) => [c, []]));
@@ -66,7 +68,9 @@ export function scaffold(by, seen, edges) {
   const rows = [];
   for (const k of levels) {
     const boxes = seen.filter((c) => lv(c) === k && !floor.has(c));
-    if (boxes.length) rows.push({ kind: "box", level: k, items: boxes.map((code) => ({ code, w: BW })) });
+    const n = Math.ceil(boxes.length / wrap), per = Math.ceil(boxes.length / Math.max(1, n));
+    if (n > 1) boxes.sort((a, b) => from.get(a).length - into.get(a).length - (from.get(b).length - into.get(b).length));
+    for (let i = 0; i < boxes.length; i += per) rows.push({ kind: "box", level: k, items: boxes.slice(i, i + per).map((code) => ({ code, w: BW })) });
     for (const f of seen.filter((c) => lv(c) === k && floor.has(c))) rows.push({ kind: "floor", level: k, code: f, items: [] });
   }
   const rowOf = new Map(), itemOf = new Map();
@@ -135,6 +139,32 @@ export function scaffold(by, seen, edges) {
     if (tIt.floor) for (const n of ins) { const xs = upX(n, c).filter((x) => x !== null).sort((a, b) => a - b); port.set(`${n.id} ${t}`, xs.length ? xs[(xs.length - 1) >> 1] : null); }
     else ins.sort((a, b) => comes(a) - comes(b)).forEach((n, i) => port.set(`${n.id} ${t}`, tIt.x + (tIt.w * (i + 1)) / (ins.length + 1)));
   }
+  // where a line comes down into a row at the place another goes on down from the row above, or two go down side by side,
+  // the lower is moved aside a little, a lane within its gap or a landing along its box's head, so that no two lines
+  // ever meet: track by track cannot keep apart two that cross over between two rows
+  for (let c = 0; c < rows.length - 1; c++) {
+    const ups = [], downs = [];
+    for (const n of nets) {
+      if (n.row === c && !n.floor) for (const a of n.from) ups.push({ n, x: mid(itemOf.get(a)) });
+      if (n.lane.has(c)) ups.push({ n, x: mid(n.lane.get(c)) });
+      if (n.row > c) continue;
+      if (n.lane.has(c + 1)) downs.push({ n, lane: n.lane.get(c + 1) });
+      for (const t of n.to) if (rowOf.get(t) === c + 1 && !itemOf.get(t).floor) downs.push({ n, t, box: itemOf.get(t) });
+    }
+    const xOf = (d) => (d.lane ? mid(d.lane) : port.get(`${d.n.id} ${d.t}`));
+    const placed = [];
+    for (const d of downs) {
+      for (let tries = 0; tries < 8; tries++) {
+        const x = xOf(d), clash = [...ups.filter((u) => u.n !== d.n), ...placed.map((p) => ({ x: xOf(p) }))].find((u) => Math.abs(u.x - x) < 4);
+        if (!clash) break;
+        let to = x + (x >= clash.x ? 4.5 - (x - clash.x) : -(4.5 - (clash.x - x)));
+        if (d.box) to = Math.min(d.box.x + d.box.w - 6, Math.max(d.box.x + 6, to));
+        if (d.lane) d.lane.x += to - x; else port.set(`${d.n.id} ${d.t}`, Math.round(to * 10) / 10);
+        if (Math.abs(to - x) < 0.05) break;
+      }
+      placed.push(d);
+    }
+  }
   // each channel between two rows: a run for each line there, from its highest points to its lowest, on a track of its own
   const chans = rows.slice(0, -1).map(() => ({ segs: [], tracks: 0 }));
   for (const n of nets) {
@@ -180,6 +210,16 @@ export function scaffold(by, seen, edges) {
   chans.forEach((ch, c) => {
     for (const s of ch.segs) {
       const n = s.net, ty = s.track < 0 ? ch.y + ch.h / 2 : ch.y + PADC + s.track * TRACK;
+      // a line straight down through the channel is drawn in one piece, from where it comes to where it goes
+      if (s.track < 0) {
+        const p = s.up[0], from = p.lane !== undefined ? n.top.get(p.lane) : rows[c].y + rows[c].h;
+        for (const q of s.dn) {
+          if (q.lane !== undefined) { n.top.set(q.lane, from); continue; }
+          n.d.push(`M${f1(q.x)} ${f1(from)}V${f1(rows[c + 1].y)}`);
+          n.dots.push([f1(q.x), f1(rows[c + 1].y), "land"]);
+        }
+        continue;
+      }
       for (const p of s.up) n.d.push(`M${f1(p.x)} ${f1(p.lane !== undefined ? n.top.get(p.lane) : rows[c].y + rows[c].h)}V${f1(ty)}`);
       if (s.track >= 0) n.d.push(`M${f1(s.lo)} ${f1(ty)}H${f1(s.hi)}`);
       for (const p of s.dn) {
@@ -195,8 +235,12 @@ export function scaffold(by, seen, edges) {
       }
     }
   });
-  const labels = [];
-  for (const r of rows) if (!labels.some((l) => l.k === r.level)) labels.push({ k: r.level, y: r.y + r.h / 2 + 4 });
+  // each level's label, at the middle of its rows of boxes (or of its floor, where it has only that), and the band it spans
+  const labels = levels.map((k) => {
+    const mine = rows.filter((r) => r.level === k), boxed = mine.filter((r) => r.kind === "box"), at = boxed.length ? boxed : mine;
+    const top = at[0].y, foot = at[at.length - 1].y + at[at.length - 1].h;
+    return { k, y: Math.round(((top + foot) / 2 + 4) * 10) / 10, y0: mine[0].y, y1: mine[mine.length - 1].y + mine[mine.length - 1].h };
+  });
   return { rows, place, nets: nets.map((n) => ({ from: n.from, to: n.to, d: n.d.join(""), dots: n.dots })), labels, W, H, width };
 }
 
@@ -239,13 +283,16 @@ export function chainsOf(seen, s) {
 
 // the drawing as SVG: the level of each row at the left; each line, a group of one path and its dots; each box, a link
 // (or what `tag` names) to its page with a title saying what it is and rests on. `cls(code)` adds a box's own classes
-export function markup(by, seen, s, { cls = () => "", href = (c) => `/algorithms/${c.toLowerCase()}/#stack`, note = () => "" } = {}) {
+// `bands` shades every other level behind its rows, where a level takes several; `ids` gives each box an id, its code in
+// lower case, for a link to land on
+export function markup(by, seen, s, { cls = () => "", href = (c) => `/algorithms/${c.toLowerCase()}/#stack`, note = () => "", bands = false, ids = false } = {}) {
   const ch = chainsOf(seen, s), R = BOX.R;
-  const levels = s.labels.map((l) => `<text class="sm-level" x="0" y="${l.y}">level ${l.k}</text>`).join("");
+  const shade = bands ? s.labels.filter((l, i) => i % 2 === 0).map((l) => `<rect class="sx-lv" x="0" y="${l.y0 - 8}" width="${s.W}" height="${l.y1 - l.y0 + 16}" rx="8"/>`).join("") : "";
+  const levels = shade + s.labels.map((l) => `<text class="sm-level" x="0" y="${l.y}">level ${l.k}</text>`).join("");
   const nets = s.nets.map((n, i) => `<g class="sx-net ${ch.net[i].map((c) => `c-${c}`).join(" ")}" data-from="${n.from.join(" ")}" data-to="${n.to.join(" ")}"><path d="${n.d}"/>${n.dots.map(([x, y, k]) => `<circle class="sx-${k}" cx="${x}" cy="${y}" r="${k === "land" ? R : R - 0.4}"/>`).join("")}</g>`).join("");
   const boxes = seen.map((c) => {
     const p = s.place.get(c);
-    return `<a href="${href(c)}" class="${boxClass(c, p, ch, cls(c))}" data-code="${c}" transform="translate(${p.x} ${p.y})">${boxInner(by, c, p, note(c))}</a>`;
+    return `<a href="${href(c)}"${ids ? ` id="${c.toLowerCase()}"` : ""} class="${boxClass(c, p, ch, cls(c))}" data-code="${c}" transform="translate(${p.x} ${p.y})">${boxInner(by, c, p, note(c))}</a>`;
   }).join("");
   return { back: `${levels}${nets}`, boxes };
 }

@@ -225,7 +225,7 @@ const stackSection = (c) => {
     <details class="st-list"><summary>The same levels, as a list</summary><ol class="stack" aria-label="The levels around it, the highest first">${rows.join("")}</ol>
     <p class="st-key" aria-hidden="true">${s.over.length ? `<span class="st over">rests on it</span>` : ""}<span class="st self">this one</span>${s.under.length ? `<span class="st under">it rests on</span>` : ""}${s.through.length ? `<span class="st through">and through them</span>` : ""}</p></details>`}
     ${rel.length ? `<dl class="stack-rel">${rel.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>` : ""}
-    <p class="note">The library declares what each algorithm rests on, carries and is checked by, and keeps the three apart, each held by a test: <a href="${STACK}">§5.9 of its design</a>. The levels, and the tree drawn here, which leaves out each edge a longer path implies, come from <a href="${STACK_WORKS}">the methods its structure rests on</a>. <a href="/algorithms/?order=level#level-${c.level}">All ${caps.length} algorithms by level</a>.</p>
+    <p class="note">The library declares what each algorithm rests on, carries and is checked by, and keeps the three apart, each held by a test: <a href="${STACK}">§5.9 of its design</a>. The levels, and the tree drawn here, which leaves out each edge a longer path implies, come from <a href="${STACK_WORKS}">the methods its structure rests on</a>. <a href="/algorithms/?order=level#level-${c.level}">All ${caps.length} algorithms by level</a>, or <a href="${STACK_ALL}#${slug(c.code)}">where it stands on the map of all ${caps.length}</a>.</p>
   </section>`;
 };
 // its playground: a place of its own in the lab, a scene that shows it, or a tool on the lab's bench
@@ -542,7 +542,7 @@ ${L.strata.map((t) => `<section class="group" data-stratum="${t.name}" aria-labe
 </section>`).join("\n")}
 </div>
 <div id="levels" hidden>
-<p class="levels-lede">Each algorithm stands at a level: level 0 rests on nothing, and each level above rests on the one below it and nothing higher. To rest on another is for its law to cite the other's, so that a wrong one could make it wrong. The library declares it for every algorithm (<a href="${STACK}">§5.9 of its design</a>) and takes its levels from <a href="${STACK_WORKS}">the methods its structure rests on</a>.</p>
+<p class="levels-lede">Each algorithm stands at a level: level 0 rests on nothing, and each level above rests on the one below it and nothing higher. To rest on another is for its law to cite the other's, so that a wrong one could make it wrong. The library declares it for every algorithm (<a href="${STACK}">§5.9 of its design</a>) and takes its levels from <a href="${STACK_WORKS}">the methods its structure rests on</a>. <a href="${STACK_ALL}">See all ${caps.length} on one map, each over those it rests on</a>.</p>
 ${Array.from({ length: LEVELS }, (_, k) => `<section class="group" data-level="${k}" aria-labelledby="level-${k}">
   <h2 id="level-${k}">Level ${k} <span class="q">${levelCount(k)}</span></h2>
   <ul class="cards"></ul>
@@ -551,6 +551,40 @@ ${Array.from({ length: LEVELS }, (_, k) => `<section class="group" data-level="$
 <ul class="cards" id="flat" hidden></ul>`;
   write(path, page({ path, title: `All ${caps.length} algorithms of weight-space programming, with their people | ${SITE.name}`, description: `The ${caps.length} algorithms of fastwsp, from exact rationals and Net2Net to branch and bound and the optimizer's curse, each with the people who first worked it out, its guarantee and its playground.`, trail, section: "algorithms", body,
     ld: [{ "@context": "https://schema.org", "@type": "DefinedTermSet", name: "The algorithms of fastwsp", url: SITE.url + path, hasDefinedTerm: caps.map((c) => ({ "@type": "DefinedTerm", name: name(c), termCode: c.code, url: `${SITE.url}/algorithms/${slug(c.code)}/` })) }] }));
+}
+// ---------------------------------------------------------------- all the algorithms on one map of how they stack
+// every algorithm over those it rests on directly, the levels set seven boxes a row (src/site/stack-layout.js), checked
+// against the library's record as each algorithm's own map is; a box found by its code or name, or reached by a link to
+// its id, lights its chain (src/site/stack-all.js). Under it the same, level by level, as text and links
+const STACK_ALL = "/algorithms/stack/";
+function stackAllPage() {
+  const path = STACK_ALL, trail = [["FastWSP", "/"], ["Algorithms", "/algorithms/"], ["How they stack", path]];
+  const seen = caps.map((c) => c.code), edges = seen.flatMap((a) => SX.down.get(a).map((b) => [a, b]));
+  const s = scaffold(byCode, seen, edges, { wrap: 7 });
+  verify(byCode, seen, s);
+  const m = markup(byCode, seen, s, { bands: true, ids: true, href: (c) => `/algorithms/${slug(c)}/` });
+  const floor = [...s.place].find(([, p]) => p.floor)?.[0], onFloor = floor ? SX.up.get(floor).length : 0, through = floor ? caps.filter((c) => c.code !== floor && reachOf(c.code).has(floor)).length - onFloor : 0;
+  const tie = (x) => `<a href="/algorithms/${slug(x)}/"><code>${x}</code></a>`;
+  const body = `<header class="page-head">
+  <p class="kicker">All ${caps.length} algorithms · ${LEVELS} levels · ${edges.length} lines · <a href="/algorithms/?order=level">as cards, by level</a></p>
+  <h1>How all ${caps.length} algorithms stack</h1>
+  <p class="lede">An algorithm rests on another when its law cites the other's, so that a wrong one could make it wrong. Here every one stands over those it rests on directly; a tie that a longer path already implies is left out. Level 0 rests on nothing, and each level above rests on the one below it and nothing higher.${floor ? ` Across the foot runs ${esc(byCode[floor].name)}: ${onFloor} rest on it directly, and ${through} more through them.` : ""}</p>
+</header>
+<section class="sa" aria-label="The map">
+  <div class="sa-find" role="search" hidden><label for="sa-q">Find on the map</label><input type="search" id="sa-q" placeholder="A code or a name: pagerank, NUM-INTERVAL" autocomplete="off" spellcheck="false"><span class="sa-hits" aria-live="polite"></span></div>
+  <figure class="sa-fig"><div class="sm-scroll sa-scroll"><svg class="sm-svg scaf sa-svg" viewBox="0 0 ${s.W} ${s.H}" width="${s.W}" height="${s.H}" role="group" aria-label="How all ${caps.length} algorithms stack, level by level, the highest at the top">${m.back}${m.boxes}</svg></div>
+  <figcaption class="sa-say" aria-live="polite">A line runs from each algorithm down to each it rests on directly and ends in a dot where it lands; boxes in a row that rest on the same share one line, a dot at each join. Point at a box, or find one, to light all it rests on and all resting on it; open it to read about it.</figcaption></figure>
+</section>
+<section class="sec sa-list" aria-labelledby="sa-list-h">
+  <h2 id="sa-list-h">The same, level by level</h2>
+  <p>Each algorithm with what it rests on directly, as the library declares it (<a href="${STACK}">§5.9 of its design</a>); the levels and the tree come from <a href="${STACK_WORKS}">the methods its structure rests on</a>.</p>
+${Array.from({ length: LEVELS }, (_, i) => LEVELS - 1 - i).map((k) => `  <h3 id="level-${k}">Level ${k} <span class="q">${levelCount(k)}</span></h3>
+  <ul class="sa-level">${caps.filter((c) => c.level === k).map((c) => { const d = SX.down.get(c.code), u = SX.up.get(c.code); return `<li><a href="/algorithms/${slug(c.code)}/">${esc(name(c))}</a> ${tie(c.code)} <span class="sa-on">${d.length ? `rests on ${d.map(tie).join(", ")}` : "rests on nothing"}${u.length ? `; ${u.length} rest${u.length === 1 ? "s" : ""} on it directly` : ""}</span></li>`; }).join("")}</ul>`).join("\n")}
+</section>`;
+  const description = `fastwsp's ${caps.length} algorithms on one map: each drawn over those its law rests on directly, in ${LEVELS} levels${floor ? ` from ${byCode[floor].name} up` : ""}, every line checked against the library's own record; find one to light all it rests on and all resting on it.`;
+  const ld = [{ "@context": "https://schema.org", "@type": "CollectionPage", name: `How all ${caps.length} algorithms of fastwsp stack`, description, url: SITE.url + path, inLanguage: "en", isPartOf: { "@type": "WebSite", name: `${SITE.name}, ${SITE.long}`, url: SITE.url + "/" },
+    mainEntity: { "@type": "ItemList", numberOfItems: caps.length, itemListElement: [...caps].sort((a, b) => b.level - a.level || caps.indexOf(a) - caps.indexOf(b)).map((c, k) => ({ "@type": "ListItem", position: k + 1, name: name(c), url: `${SITE.url}/algorithms/${slug(c.code)}/` })) } }];
+  write(path, page({ path, title: `How all ${caps.length} algorithms stack, level by level | ${SITE.name}`, description, ld, trail, section: "algorithms", body, bodyClass: "wide-page", scripts: ["/src/site/stack-all.js"] }));
 }
 function stratumPage(t) {
   const path = `/algorithms/${t.name}/`;
@@ -918,6 +952,7 @@ function notFound() {
 for (const d of ["algorithms", "people", "wspds", "licenses", "public/wspds", "notebook/scaffold", "lld", "public/lld"]) rmSync(join(root, d), { recursive: true, force: true });
 indexPage();
 L.strata.forEach(stratumPage);
+stackAllPage();
 caps.forEach(algorithmPage);
 peoplePage();
 ORDER.forEach(personPage);
@@ -936,7 +971,7 @@ writeFileSync(join(root, "src/lab/registry.json"), JSON.stringify({ version: V, 
 writeFileSync(join(root, "src/lab/version.js"), `// written by tools/pages.mjs: the release of fastwsp this site pins\nexport const VERSION = ${JSON.stringify(V)};\n`);
 
 // for search engines and agents: every page in a sitemap, and the whole site in a few lines (llms.txt)
-const all = ["/", "/algorithms/", ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", ...LLD.paths, "/lab/", "/licenses/"];
+const all = ["/", "/algorithms/", STACK_ALL, ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", ...LLD.paths, "/lab/", "/licenses/"];
 mkdirSync(join(root, "public"), { recursive: true });
 writeFileSync(join(root, "public/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map((p) => `  <url><loc>${SITE.url}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(root, "public/llms.txt"), `# ${SITE.name}: ${SITE.long}
@@ -947,7 +982,7 @@ Every algorithm has a page: what it does (from the library's own documentation),
 
 ## Pages
 - [Home](${SITE.url}/): what fastwsp is good for; every algorithm's JavaScript example run again in the reader's browser in one Web Worker, each checked byte for byte against what Node printed, and marked by how Python and Rust compare, then the library's own ${DOC_HERE.size} examples from its documentation, each to hold every assert as it held in Node; and a tool that runs your own text through it in a Web Worker (split, stemmed by Porter's rules, hashed, held as int8 vectors, ranked by BM25), its vectors kept in the browser's private file system, with the same program in Python, JavaScript and Rust; and a second that reads a text file of any size a megabyte at a time, in flat memory, and ranks every sentence; and a third that counts two people's labels for the same items and gives their agreement beyond chance, Cohen's kappa and Scott's pi, as exact fractions, with its program in the three languages; and a fourth that cuts a text where its subject changes, by TextTiling, live in a Web Worker, every score and cut counted again on the page; and a fifth that compiles a rule list of the reader's own into a network two ways, both held to the list at every point; and a sixth that breaks a network one of five ways and mends it nine ways, three that read its rule and six of the host's arms, every result scored by the host on situations it held back and counted again on the page; and the ${SC.laws.length} laws that hold the algorithms' stack together, from the library's second notebook, which the reader's browser can run again (${SITE.url}/notebook/scaffold/)
-- [All algorithms](${SITE.url}/algorithms/): the ${caps.length}, by stratum, or by the ${LEVELS} levels they stack in (${SITE.url}/algorithms/?order=level); on each algorithm's page a map of how it stacks, to move through from one algorithm to the next, and where a notebook run is about it, that run, live in a Web Worker; and its JavaScript example, which the reader can run in the browser at a button, its output compared byte for byte with what Node, Python and Rust printed
+- [All algorithms](${SITE.url}/algorithms/): the ${caps.length}, by stratum, or by the ${LEVELS} levels they stack in (${SITE.url}/algorithms/?order=level), and all of them on one map of how they stack, each over those it rests on directly, with the same as a list level by level (${SITE.url}${STACK_ALL}); on each algorithm's page a map of how it stacks, to move through from one algorithm to the next, and where a notebook run is about it, that run, live in a Web Worker; and its JavaScript example, which the reader can run in the browser at a button, its output compared byte for byte with what Node, Python and Rust printed
 - [WSPDS](${SITE.url}/wspds/): the Weight-Space Programming Determinism Score of every algorithm, its method (WSPDS = G + K + C + S) and its record by release; data as [CSV](${SITE.url}/wspds/wspds-${V}.csv) and [JSON](${SITE.url}/wspds/wspds.json)
 - [The people](${SITE.url}/people/): the works the algorithms rest on, ${Math.min(...L.works.filter((w) => w.credited.length).map((w) => w.year))} to ${Math.max(...L.works.filter((w) => w.credited.length).map((w) => w.year))}, and a page for each of the ${who.size} people they credit
 - [The notebook](${SITE.url}/notebook/): fastwsp measured live in Web Workers (forward passes exact, in floats and scaled; a fold of a million points through the private file system; observed tables growing; int8 vectors, every similarity within its bound; a linear program turned once round its polygon, every answer certified; a permutation test, every arrangement dealt; a text cut where its subject changes, by TextTiling, the cuts scored against where its passages really join by Pk and WindowDiff, or a text of the reader's own; a network bounded on a growing box three ways, by intervals, linear relaxation and branch and bound, the three ranges nested and every certificate checked; a network grown three ways and shrunk back, the same function at every step and the same network at the end; a network moved by its symmetries, by hand and at random, the same function at every step and one canonical form at the end; a rule list of the reader's own compiled two ways, both networks held to the list at every point; a network broken five ways and mended nine ways each, by three repairs that read its rule and six of the host's arms that never do, every held-out score and recovery counted again), each law set as maths with a map of how its algorithms stack, then the notebook's checks and repair puzzles, run in the browser

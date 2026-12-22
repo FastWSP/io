@@ -326,6 +326,24 @@ a.st:hover { border-color: var(--accent); color: var(--accent); }
 .sx .fresh { animation: sx-in 0.5s ease backwards; }
 @keyframes sx-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .scaf .sx-node, .sx-net, .sx .sx-node { transition: none; } .sx .fresh { animation: none; } }
+/* all the algorithms on one map (/algorithms/stack/): the page wider than the rest, its text kept to a reading width */
+body.wide-page main { max-width: 1680px; }
+body.wide-page .page-head, .sa-list { max-width: 1100px; }
+.sa-fig { margin: 4px 0 22px; }
+.sa-svg { max-width: none; }
+.sx-lv { fill: var(--wash); }
+.sa-find { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 12px; max-width: 1100px; }
+.sa-find[hidden] { display: none; }
+.sa-find label { font-weight: 600; font-size: 14px; }
+.sa-find input { flex: 0 1 340px; min-width: 0; font: 400 15px var(--sans); color: var(--fg); background: var(--card); border: 1px solid var(--rule2); border-radius: 9px; padding: 8px 12px; }
+.sa-hits { font-size: 13.5px; color: var(--label); }
+.scaf .sx-node.found rect { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 3; }
+.sa-say { font-size: 13.5px; color: var(--body); min-height: 3em; margin-top: 6px; max-width: 1100px; }
+.sa-level { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 6px; }
+.sa-level li { font-size: 14.5px; line-height: 1.5; }
+.sa-level code { font-size: 12px; }
+.sa-on { color: var(--body); }
+.sa-list h3 { scroll-margin-top: calc(var(--head-h, 56px) + 16px); }
 /* each algorithm's chain: written by tools/chains.mjs */
 .scaf:has(.n-NUM-RATIONAL:hover, .n-NUM-RATIONAL:focus-visible) .c-NUM-RATIONAL { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-NUM-INTERVAL:hover, .n-NUM-INTERVAL:focus-visible) .c-NUM-INTERVAL { opacity: 1; --on: var(--accent); --on-w: 2; }
