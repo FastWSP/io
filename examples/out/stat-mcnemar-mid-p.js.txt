@@ -1,0 +1,5 @@
+Bentur et al.: 1 against 7, exact p 9/128 (0.0703), mid-p 5/128 (0.0391)
+Cavo et al.: 6 against 16, exact p 13757/262144 (0.0525), mid-p 145499/4194304 (0.0347)
+6 against 16 at 0.05: the exact p is above, the mid-p below
+none against none: mid-p 1/2; 1 against 1: mid-p 3/4
+63 against 64: p 1, mid-p past 128 bits, in [9.296139078299689e-1, 9.296139078300002e-1]

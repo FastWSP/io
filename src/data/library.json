@@ -1,9 +1,9 @@
 {
- "version": "0.8.15",
+ "version": "0.8.16",
  "sources": {
-  "crate": "fastwsp 0.8.15 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.8.15/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.8.15 (PyPI)"
+  "crate": "fastwsp 0.8.16 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.8.16/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.8.16 (PyPI)"
  },
  "strata": [
   {
@@ -285,7 +285,7 @@
   },
   "stat": {
    "stratum": "measure",
-   "doc": "`stat`: standard error and paired SE; false gain from choosing; offer and choice; width against depth; four gains; success rules fixed before a run; coverage and risk of a classifier that may abstain; the lean of a classifier that may abstain, and answers that never came; the two-way analysis of variance; the permutation test; two coders' agreement beyond chance; a segmentation against a reference; information gain, and the largest chosen exactly.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- STAT-STANDARD-ERROR standard error and paired SE: [`se`], [`se_paired`], [`se_variance`], [`se_paired_variance`], implemented\n- STAT-OPTIMIZERS-CURSE false gain from choosing: [`selection_gain`], implemented\n- STAT-OFFER offer and choice: [`offer`], [`random_pick`], [`random_pick_cases`], implemented\n- STAT-WIDTH-DEPTH width against depth: [`width`], [`depth`], implemented\n- STAT-GAINS four gains: [`gains`], [`Gains`], implemented\n- STAT-PREREGISTERED success rules fixed before a run: [`SuccessRule`], [`judge`], [`Evidence`], [`Verdict`], [`above`], [`Bits`], [`TAGS`], [`CONDITIONS`], implemented\n- STAT-SELECTIVE coverage and risk of a classifier that may abstain: [`selective`], [`Selective`], [`SelectiveFold`], [`selective_paired`], [`SelectivePairedFold`], implemented\n- STAT-SELECTIVE-LEAN the lean of a classifier that may abstain, and answers that never came: [`selective_lean`], [`SelectiveLean`], [`SelectiveLeanFold`], [`selective_lean_paired`], [`SelectiveLeanPaired`], [`PairOrder`], [`Reply`], [`reply`], implemented\n- STAT-TWO-WAY-ANOVA the two-way analysis of variance, one value a cell: [`two_way`], [`TwoWay`], [`TwoWayFold`], implemented\n- STAT-PERMUTATION-TEST the permutation test within blocks, dealt and judged without a call: [`Permutations`], [`PValue`], implemented\n- STAT-COHEN-KAPPA two coders' agreement beyond chance, each coder's own distribution: [`inter_coder`], [`InterCoder`], [`InterCoderFold`], implemented\n- STAT-SCOTT-PI two coders' agreement beyond chance, one distribution for both: [`inter_coder`], [`InterCoder`], [`InterCoderFold`], implemented\n- STAT-PK Pk: a segmentation against a reference, by a probe of k units: [`segment_probes`], [`SegmentProbes`], implemented\n- STAT-WINDOWDIFF WindowDiff: boundaries counted against a reference's in a probe of k units: [`segment_probes`], [`SegmentProbes`], implemented\n- STAT-INFORMATION-GAIN information gain, chosen exactly, a tie given whole: [`information_gain`], [`split_gain`], [`InformationGain`], [`choose`], [`Choice`], [`ChoiceFold`], [`GAIN_WHOLE_BITS`], implemented\n\nThe laws of NB §8, in exact arithmetic wherever the law is rational. The probabilities of\noffer, choice, width and depth are exact, and so are the squares of the standard errors; a\nstandard error itself is a square root, and is a float. The false gain from choosing is\nmeasured by simulation on the stream `stat.selection`, and the gain it measures is exact. The\nfour gains of a run are read from the host's record of it, and are exact.\n\nTwo more measure how a score depends on what was varied. Fisher's (1925) two-way analysis of\nvariance splits a table's variation, rows such as seeds by columns such as arms, into the part\nthat follows the rows, the part that follows the columns and the remainder, exactly. A\npermutation test within blocks judges whether a statistic is larger than its arrangements\ngive by chance, with Phipson and Smyth's (2010) p-value: the crate deals the arrangements and\njudges, and the caller, who computes the statistic, is never called.\n\nTwo more compare two readings of the same items. Cohen's kappa and Scott's pi say how far two coders agree\nbeyond chance, and Pk and WindowDiff how far a segmentation of a text agrees with a reference one, by a probe\nof `k` units; every one is exact.\n\nOne more chooses among attributes by what their values tell of a class: Quinlan's (1986) gain in Shannon's\n(1948) entropy, over any number of classes. The gain is held as a sum of `k · log₂ k` terms of whole counts, so\ntwo gains compare exactly and a tie is given whole; its values in bits are enclosures."
+   "doc": "`stat`: standard error and paired SE; false gain from choosing; offer and choice; width against depth; four gains; success rules fixed before a run; coverage and risk of a classifier that may abstain; the lean of a classifier that may abstain, and answers that never came; the two-way analysis of variance; the permutation test; two coders' agreement beyond chance; a segmentation against a reference; information gain, and the largest chosen exactly; the exact McNemar test and its mid-p.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- STAT-STANDARD-ERROR standard error and paired SE: [`se`], [`se_paired`], [`se_variance`], [`se_paired_variance`], implemented\n- STAT-OPTIMIZERS-CURSE false gain from choosing: [`selection_gain`], implemented\n- STAT-OFFER offer and choice: [`offer`], [`random_pick`], [`random_pick_cases`], implemented\n- STAT-WIDTH-DEPTH width against depth: [`width`], [`depth`], implemented\n- STAT-GAINS four gains: [`gains`], [`Gains`], implemented\n- STAT-PREREGISTERED success rules fixed before a run: [`SuccessRule`], [`judge`], [`Evidence`], [`Verdict`], [`above`], [`Bits`], [`TAGS`], [`CONDITIONS`], implemented\n- STAT-SELECTIVE coverage and risk of a classifier that may abstain: [`selective`], [`Selective`], [`SelectiveFold`], [`selective_paired`], [`SelectivePairedFold`], implemented\n- STAT-SELECTIVE-LEAN the lean of a classifier that may abstain, and answers that never came: [`selective_lean`], [`SelectiveLean`], [`SelectiveLeanFold`], [`selective_lean_paired`], [`SelectiveLeanPaired`], [`PairOrder`], [`Reply`], [`reply`], implemented\n- STAT-TWO-WAY-ANOVA the two-way analysis of variance, one value a cell: [`two_way`], [`TwoWay`], [`TwoWayFold`], implemented\n- STAT-PERMUTATION-TEST the permutation test within blocks, dealt and judged without a call: [`Permutations`], [`PValue`], implemented\n- STAT-COHEN-KAPPA two coders' agreement beyond chance, each coder's own distribution: [`inter_coder`], [`InterCoder`], [`InterCoderFold`], implemented\n- STAT-SCOTT-PI two coders' agreement beyond chance, one distribution for both: [`inter_coder`], [`InterCoder`], [`InterCoderFold`], implemented\n- STAT-PK Pk: a segmentation against a reference, by a probe of k units: [`segment_probes`], [`SegmentProbes`], implemented\n- STAT-WINDOWDIFF WindowDiff: boundaries counted against a reference's in a probe of k units: [`segment_probes`], [`SegmentProbes`], implemented\n- STAT-INFORMATION-GAIN information gain, chosen exactly, a tie given whole: [`information_gain`], [`split_gain`], [`InformationGain`], [`choose`], [`Choice`], [`ChoiceFold`], [`GAIN_WHOLE_BITS`], implemented\n- STAT-MCNEMAR the exact McNemar test, exact where it fits and always enclosed: [`mcnemar`], [`McNemar`], [`MCNEMAR_STEPS`], implemented\n- STAT-MCNEMAR-MID-P the McNemar test's mid-p, exact where it fits and always enclosed: [`mcnemar`], [`McNemar`], [`MCNEMAR_STEPS`], implemented\n\nThe laws of NB §8, in exact arithmetic wherever the law is rational. The probabilities of\noffer, choice, width and depth are exact, and so are the squares of the standard errors; a\nstandard error itself is a square root, and is a float. The false gain from choosing is\nmeasured by simulation on the stream `stat.selection`, and the gain it measures is exact. The\nfour gains of a run are read from the host's record of it, and are exact.\n\nTwo more measure how a score depends on what was varied. Fisher's (1925) two-way analysis of\nvariance splits a table's variation, rows such as seeds by columns such as arms, into the part\nthat follows the rows, the part that follows the columns and the remainder, exactly. A\npermutation test within blocks judges whether a statistic is larger than its arrangements\ngive by chance, with Phipson and Smyth's (2010) p-value: the crate deals the arrangements and\njudges, and the caller, who computes the statistic, is never called.\n\nTwo more compare two readings of the same items. Cohen's kappa and Scott's pi say how far two coders agree\nbeyond chance, and Pk and WindowDiff how far a segmentation of a text agrees with a reference one, by a probe\nof `k` units; every one is exact.\n\nOne more chooses among attributes by what their values tell of a class: Quinlan's (1986) gain in Shannon's\n(1948) entropy, over any number of classes. The gain is held as a sum of `k · log₂ k` terms of whole counts, so\ntwo gains compare exactly and a tie is given whole; its values in bits are enclosures.\n\nThe last judges two classifiers compared item by item on the same items: given the items only\none of them got right, is the split between them more uneven than chance gives? The exact\nMcNemar test and its mid-p, as Fagerland, Lydersen & Laake (2013) give them, are exact\nfractions while they fit and always enclosed; the counts come from the paired comparisons\nabove."
   },
   "rank": {
    "stratum": "measure",
@@ -1669,6 +1669,34 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Fagerland, M. W., Lydersen, S., & Laake, P.",
+   "people": [
+    {
+     "family": "Fagerland",
+     "given": "M. W."
+    },
+    {
+     "family": "Lydersen",
+     "given": "S."
+    },
+    {
+     "family": "Laake",
+     "given": "P."
+    }
+   ],
+   "year": 2013,
+   "when": null,
+   "title": "The McNemar test for binary matched-pairs data: mid-p and asymptotic are better than exact conditional",
+   "link": "https://doi.org/10.1186/1471-2288-13-91",
+   "note": "BMC Medical Research Methodology, 13, 91; open access, CC BY 2.0. Given the n discordant pairs, the count of one kind is binomial (n, 1/2) under the null (eq. 3); the exact conditional p, twice the smaller tail, 1 when the two counts are equal (eq. 4); the mid-p, that less the point probability of the count seen, or 1 less half of it when the counts are equal (eq. 5 and 6); and their worked tables, Bentur et al.'s 1 and 7 and Cavo et al.'s 6 and 16, whose p-values the crate, Python and JavaScript give exactly: 9/128 and 5/128, 13757/262144 and 145499/4194304. Credited in `STAT-MCNEMAR` and `STAT-MCNEMAR-MID-P` as the earliest record of either that has been read, extended: each exact where its fraction fits 128 bits, and always enclosed. They cite McNemar, Q. (1947), Note on the sampling error of the difference between correlated proportions or percentages, Psychometrika, 12, 153–157, for the test's statistic, and credit the mid-p approach to Lancaster, H. O. (1961), Significance tests in discrete distributions, Journal of the American Statistical Association, 56(294), 223–234. Neither has yet been read here.",
+   "credited": [
+    "STAT-MCNEMAR",
+    "STAT-MCNEMAR-MID-P"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Steele, G. L., Jr., Lea, D., & Flood, C. H.",
    "people": [
     {
@@ -2790,7 +2818,7 @@
    "works": [
     30,
     55,
-    57
+    58
    ],
    "level": 0
   },
@@ -3039,8 +3067,8 @@
     }
    ],
    "works": [
-    58,
-    60
+    59,
+    61
    ],
    "level": 3
   },
@@ -3100,7 +3128,7 @@
     }
    ],
    "works": [
-    75
+    76
    ],
    "level": 2
   },
@@ -3157,8 +3185,8 @@
     }
    ],
    "works": [
-    75,
-    76
+    76,
+    77
    ],
    "level": 3
   },
@@ -3220,7 +3248,7 @@
     }
    ],
    "works": [
-    75
+    76
    ],
    "level": 3
   },
@@ -3334,7 +3362,7 @@
     }
    ],
    "works": [
-    74
+    75
    ],
    "level": 4
   },
@@ -3389,7 +3417,7 @@
    ],
    "works": [
     1,
-    75
+    76
    ],
    "level": 3
   },
@@ -3850,7 +3878,7 @@
     }
    ],
    "works": [
-    70
+    71
    ],
    "level": 1
   },
@@ -4441,8 +4469,8 @@
     }
    ],
    "works": [
-    58,
-    59
+    59,
+    60
    ],
    "level": 2
   },
@@ -5299,7 +5327,7 @@
    ],
    "works": [
     51,
-    62
+    63
    ],
    "level": 2
   },
@@ -5528,7 +5556,7 @@
     }
    ],
    "works": [
-    74
+    75
    ],
    "level": 5
   },
@@ -6502,7 +6530,7 @@
    ],
    "works": [
     17,
-    64
+    65
    ],
    "level": 2
   },
@@ -6558,10 +6586,10 @@
     }
    ],
    "works": [
-    65,
     66,
     67,
-    68
+    68,
+    69
    ],
    "level": 2
   },
@@ -6633,7 +6661,7 @@
    ],
    "works": [
     15,
-    63
+    64
    ],
    "level": 3
   },
@@ -6745,8 +6773,8 @@
     }
    ],
    "works": [
-    61,
-    69
+    62,
+    70
    ],
    "level": 3
   },
@@ -8712,6 +8740,126 @@
    "level": 2
   },
   {
+   "code": "STAT-MCNEMAR",
+   "name": "the exact McNemar test, exact where it fits and always enclosed",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": [
+    "stat::mcnemar",
+    "stat::McNemar"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Fagerland, Lydersen & Laake 2013",
+   "method": "the exact conditional McNemar test",
+   "relation": "extended",
+   "departure": "two-sided, twice the smaller binomial tail and at most 1, from the wins and losses the paired comparisons count; the exact fraction where it and the binomials summed to it fit 128 bits, and always an interval of doubles, from a walk in doubles whose rounding is bounded by γ and widened once at the end; refused past 2^28 steps of the walk",
+   "status": "implemented",
+   "extension": true,
+   "cds": 87,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-INTERVAL"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "stat::mcnemar",
+     "doc": "The exact McNemar test and its mid-p (STAT-MCNEMAR, STAT-MCNEMAR-MID-P), from the items two\nclassifiers disagree on: `wins` where the first did better, `losses` where it did worse, as\n[`selective_paired`], [`SelectivePairedFold::result`] and [`selective_lean_paired`] give\nthem. The items they agree on tell nothing here.\n\nUnder the hypothesis that the two do equally well, given `n = wins + losses`, the wins are\nbinomial `(n, 1/2)`: the chance of `x` is `C(n, x) / 2^n`. The exact conditional p is twice\nthe smaller tail, at most 1; the mid-p takes away the chance of the count seen, or half of it\nwhen the counts are equal, and Fagerland, Lydersen & Laake (2013) recommend it, the exact\ntest being conservative. With no discordant item, `n = 0`, the p is 1 and the mid-p\n`1 − 1/2`, as their eq. 6 gives.\n\nWhere a fraction does not fit, its interval comes from a walk over `x = 0 … m`, `m` the\nsmaller count: each `C(n, x) / 2^n` is kept as a double and a power of two apart, so `2^-n`\nnever underflows on the way, multiplied a step at a time by `(n − x) / (x + 1)` and summed in\ndoubles rounded to nearest. Every value on the way is positive and normal, so the sum is\nwithin `γ_k = k·u / (1 − k·u)` of the true one, relatively, `u = 2^-53` and `k` the most\nroundings any term passes, `2m + 1` (`3m + 1` past `n = 2^53`, where `n − x` is rounded\ntoo). The interval is that, widened outward once and scaled into doubles at the end, the low\nend down (to 0 below every double) and the high end up. The walk takes `m` steps and no\nmemory, about 3 ns a step in a release build, and its interval is about `4m · 2^-53` wide,\nrelatively: `2^-31` at `m = 2^20`, `2^-23` at `2^28`.\n\nRefused with `Overflow` when `wins + losses` passes `2^64 − 1`, and with `OutsideDomain` when\n`m` passes [`MCNEMAR_STEPS`], `2^28`.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::stat::{mcnemar, selective_paired};\n\n// Two classifiers on ten items, None an abstention. The first is right on seven the second\n// gets wrong, and wrong on one the second gets right; they tie on the other two.\nlet key = [0, 1, 0, 1, 0, 1, 0, 1, 0, 1];\nlet a = [Some(0), Some(1), Some(0), Some(1), Some(0), Some(1), Some(0), Some(1), None, Some(0)];\nlet b = [Some(1), Some(0), Some(1), Some(0), Some(1), Some(0), Some(1), Some(1), None, Some(1)];\nlet (wins, losses) = selective_paired(&a, &b, &key)?;\nassert_eq!((wins, losses), (7, 1));\n// Fagerland, Lydersen & Laake's first table: 0.0703 and 0.0391, exactly.\nlet test = mcnemar(wins, losses)?;\nassert_eq!(test.exact(), Some(Rational::new(9, 128)?));\nassert_eq!(test.mid_exact(), Some(Rational::new(5, 128)?));\n// Past 127 discordant items the fractions pass i128; the bounds always hold the value.\nlet large = mcnemar(400, 600)?;\nassert_eq!(large.exact(), None);\nassert!(2.7e-10 < large.bounds().lo() && large.bounds().hi() < 2.8e-10);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn mcnemar(wins: u64, losses: u64) -> Result<McNemar, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::McNemar",
+     "doc": "The exact McNemar test of two classifiers compared item by item, and its mid-p\n([`mcnemar`]): two-sided p-values for the hypothesis that each discordant item is as likely\nto go either way.\n\nEach is exact where its fraction fits in `i128`, and always enclosed in an interval of\ndoubles. The exact p fits for every pair of counts with at most 127 discordant items, the\nmid-p for every pair with at most 126; past that, the p of equal counts, which is 1, and\notherwise only where a power of two cancels.",
+     "sig": "pub struct McNemar",
+     "python": true
+    }
+   ],
+   "works": [
+    57
+   ],
+   "level": 2
+  },
+  {
+   "code": "STAT-MCNEMAR-MID-P",
+   "name": "the McNemar test's mid-p, exact where it fits and always enclosed",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": [
+    "stat::mcnemar",
+    "stat::McNemar"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Fagerland, Lydersen & Laake 2013",
+   "method": "the McNemar mid-p test",
+   "relation": "extended",
+   "departure": "the exact p less the chance of the count seen, or 1 less half of it when the counts are equal, so 1/2 with no discordant pair, as their eq. 6 gives; given with the exact p by one function; the exact fraction where it fits 128 bits, and always an interval of doubles from the same walk; refused past 2^28 steps of the walk",
+   "status": "implemented",
+   "extension": true,
+   "cds": 87,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-INTERVAL"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "stat::mcnemar",
+     "doc": "The exact McNemar test and its mid-p (STAT-MCNEMAR, STAT-MCNEMAR-MID-P), from the items two\nclassifiers disagree on: `wins` where the first did better, `losses` where it did worse, as\n[`selective_paired`], [`SelectivePairedFold::result`] and [`selective_lean_paired`] give\nthem. The items they agree on tell nothing here.\n\nUnder the hypothesis that the two do equally well, given `n = wins + losses`, the wins are\nbinomial `(n, 1/2)`: the chance of `x` is `C(n, x) / 2^n`. The exact conditional p is twice\nthe smaller tail, at most 1; the mid-p takes away the chance of the count seen, or half of it\nwhen the counts are equal, and Fagerland, Lydersen & Laake (2013) recommend it, the exact\ntest being conservative. With no discordant item, `n = 0`, the p is 1 and the mid-p\n`1 − 1/2`, as their eq. 6 gives.\n\nWhere a fraction does not fit, its interval comes from a walk over `x = 0 … m`, `m` the\nsmaller count: each `C(n, x) / 2^n` is kept as a double and a power of two apart, so `2^-n`\nnever underflows on the way, multiplied a step at a time by `(n − x) / (x + 1)` and summed in\ndoubles rounded to nearest. Every value on the way is positive and normal, so the sum is\nwithin `γ_k = k·u / (1 − k·u)` of the true one, relatively, `u = 2^-53` and `k` the most\nroundings any term passes, `2m + 1` (`3m + 1` past `n = 2^53`, where `n − x` is rounded\ntoo). The interval is that, widened outward once and scaled into doubles at the end, the low\nend down (to 0 below every double) and the high end up. The walk takes `m` steps and no\nmemory, about 3 ns a step in a release build, and its interval is about `4m · 2^-53` wide,\nrelatively: `2^-31` at `m = 2^20`, `2^-23` at `2^28`.\n\nRefused with `Overflow` when `wins + losses` passes `2^64 − 1`, and with `OutsideDomain` when\n`m` passes [`MCNEMAR_STEPS`], `2^28`.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::stat::{mcnemar, selective_paired};\n\n// Two classifiers on ten items, None an abstention. The first is right on seven the second\n// gets wrong, and wrong on one the second gets right; they tie on the other two.\nlet key = [0, 1, 0, 1, 0, 1, 0, 1, 0, 1];\nlet a = [Some(0), Some(1), Some(0), Some(1), Some(0), Some(1), Some(0), Some(1), None, Some(0)];\nlet b = [Some(1), Some(0), Some(1), Some(0), Some(1), Some(0), Some(1), Some(1), None, Some(1)];\nlet (wins, losses) = selective_paired(&a, &b, &key)?;\nassert_eq!((wins, losses), (7, 1));\n// Fagerland, Lydersen & Laake's first table: 0.0703 and 0.0391, exactly.\nlet test = mcnemar(wins, losses)?;\nassert_eq!(test.exact(), Some(Rational::new(9, 128)?));\nassert_eq!(test.mid_exact(), Some(Rational::new(5, 128)?));\n// Past 127 discordant items the fractions pass i128; the bounds always hold the value.\nlet large = mcnemar(400, 600)?;\nassert_eq!(large.exact(), None);\nassert!(2.7e-10 < large.bounds().lo() && large.bounds().hi() < 2.8e-10);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn mcnemar(wins: u64, losses: u64) -> Result<McNemar, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::McNemar",
+     "doc": "The exact McNemar test of two classifiers compared item by item, and its mid-p\n([`mcnemar`]): two-sided p-values for the hypothesis that each discordant item is as likely\nto go either way.\n\nEach is exact where its fraction fits in `i128`, and always enclosed in an interval of\ndoubles. The exact p fits for every pair of counts with at most 127 discordant items, the\nmid-p for every pair with at most 126; past that, the p of equal counts, which is 1, and\notherwise only where a power of two cancels.",
+     "sig": "pub struct McNemar",
+     "python": true
+    }
+   ],
+   "works": [
+    57
+   ],
+   "level": 2
+  },
+  {
    "code": "RANK-BM25",
    "name": "BM25 relevance in fixed point, from a collection folded by its counts",
    "stratum": "measure",
@@ -10134,7 +10282,7 @@
     }
    ],
    "works": [
-    74
+    75
    ],
    "level": 6
   },
@@ -10186,7 +10334,7 @@
     }
    ],
    "works": [
-    74
+    75
    ],
    "level": 0
   },
@@ -10288,7 +10436,7 @@
     }
    ],
    "works": [
-    74
+    75
    ],
    "level": 0
   },
@@ -10404,7 +10552,7 @@
    ],
    "works": [
     3,
-    74
+    75
    ],
    "level": 0
   }

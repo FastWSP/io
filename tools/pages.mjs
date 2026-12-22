@@ -755,6 +755,7 @@ const RELEASE_NOTES = {
   "0.8.13": "an information gain built in about a quarter of the time, every bit of it the same",
   "0.8.14": "RANK-PRECISION-AT-K, RANK-AVERAGE-PRECISION, RANK-DCG and RANK-NDCG: exact where a fraction holds the value, enclosed in an interval where it cannot",
   "0.8.15": "every example under its heading; choose shows a question chosen",
+  "0.8.16": "STAT-MCNEMAR and STAT-MCNEMAR-MID-P: the exact McNemar test of two methods compared item by item, and its mid-p, each an exact fraction where it fits and always enclosed",
 };
 function wspdsPage() {
   const path = "/wspds/";

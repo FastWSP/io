@@ -117,6 +117,8 @@
 /algorithms/stat-cohen-kappa/
 /algorithms/stat-gains/
 /algorithms/stat-information-gain/
+/algorithms/stat-mcnemar-mid-p/
+/algorithms/stat-mcnemar/
 /algorithms/stat-offer/
 /algorithms/stat-optimizers-curse/
 /algorithms/stat-permutation-test/
@@ -229,6 +231,7 @@
 /lld/6-34/
 /lld/6-35/
 /lld/6-36/
+/lld/6-37/
 /lld/6-4/
 /lld/6-5/
 /lld/6-6/
@@ -377,12 +380,14 @@
 /people/menglong-zhu/
 /people/michael-collins/
 /people/mike-lewis/
+/people/morten-w-fagerland/
 /people/mykel-j-kochenderfer/
 /people/nathan-srebro/
 /people/nazmus-sakib-ahmed/
 /people/nick-littlestone/
 /people/omar-khattab/
 /people/pankaj-k-agarwal/
+/people/petter-laake/
 /people/philip-torr-s.webp
 /people/philip-torr.webp
 /people/philip-torr/
@@ -436,6 +441,7 @@
 /people/skirmantas-kligys/
 /people/stefan-m-ruger/
 /people/stephen-robertson/
+/people/stian-lydersen/
 /people/stuart-haber/
 /people/sven-gowal/
 /people/taher-h-haveliwala/
@@ -612,6 +618,8 @@
 /run/docs/stat-cohen-kappa.mjs
 /run/docs/stat-gains.mjs
 /run/docs/stat-information-gain.mjs
+/run/docs/stat-mcnemar-mid-p.mjs
+/run/docs/stat-mcnemar.mjs
 /run/docs/stat-offer.mjs
 /run/docs/stat-optimizers-curse.mjs
 /run/docs/stat-permutation-test.mjs
@@ -705,6 +713,8 @@
 /run/stat-cohen-kappa.mjs
 /run/stat-gains.mjs
 /run/stat-information-gain.mjs
+/run/stat-mcnemar-mid-p.mjs
+/run/stat-mcnemar.mjs
 /run/stat-offer.mjs
 /run/stat-optimizers-curse.mjs
 /run/stat-permutation-test.mjs
@@ -798,6 +808,7 @@
 /wspds/wspds-0.8.13.csv
 /wspds/wspds-0.8.14.csv
 /wspds/wspds-0.8.15.csv
+/wspds/wspds-0.8.16.csv
 /wspds/wspds-0.8.2.csv
 /wspds/wspds-0.8.3.csv
 /wspds/wspds-0.8.4.csv

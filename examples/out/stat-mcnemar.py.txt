@@ -1,0 +1,5 @@
+Bentur et al.: 1 against 7, exact p = 9/128, about 0.0703
+Cavo et al.: 6 against 16, exact p = 13757/262144, about 0.0525
+7 against 1: p = 9/128; 12 against 12: p = 1; none against none: p = 1
+400 against 600: no fraction of 128 bits, and p lies in [2.728464156065771e-10, 2.728464156066259e-10]
+a smaller count past the walk's steps: OutsideDomain the McNemar test is not defined here: the smaller count 268435457 passes the walk's 268435456 steps

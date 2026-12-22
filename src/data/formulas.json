@@ -2009,6 +2009,43 @@
         "`gain = log₂ N − Σ (n_i/N) · log₂ n_i`, the entropy of the split itself."
       ]
     },
+    "STAT-MCNEMAR": {
+      "math": [
+        {
+          "tex": "P(X = x) = \\binom{n}{x} \\frac{1}{2^{n}},\\qquad n = w + l",
+          "is": "if the two do equally well, the wins among the n items they disagree on are binomial (n, ½): w wins, l losses"
+        },
+        {
+          "tex": "p = \\min\\Bigl(1,\\; 2 \\sum_{x=0}^{m} \\binom{n}{x} \\frac{1}{2^{n}}\\Bigr),\\quad m = \\min(w, l)",
+          "is": "the exact conditional p: twice the smaller tail, at most 1"
+        },
+        {
+          "tex": "\\lvert \\hat{S} - S \\rvert \\le \\gamma_{2m+1}\\, S,\\qquad \\gamma_k = \\frac{k u}{1 - k u},\\quad u = 2^{-53}",
+          "is": "where no fraction of 128 bits holds it: the tail summed in doubles, Ŝ, lies this near the true sum S (3m + 1 past n = 2⁵³), and the interval is that, widened outward once"
+        }
+      ],
+      "says": [
+        "Under the hypothesis that the two do equally well, given `n = wins + losses`, the wins are binomial `(n, 1/2)`: the chance of `x` is `C(n, x) / 2^n`.",
+        "The exact conditional p is twice the smaller tail, at most 1",
+        "the sum is within `γ_k = k·u / (1 − k·u)` of the true one, relatively, `u = 2^-53` and `k` the most roundings any term passes, `2m + 1`"
+      ]
+    },
+    "STAT-MCNEMAR-MID-P": {
+      "math": [
+        {
+          "tex": "\\text{mid-}p = 2 \\sum_{x=0}^{m} \\binom{n}{x} \\frac{1}{2^{n}} - \\binom{n}{w} \\frac{1}{2^{n}},\\qquad w \\ne l",
+          "is": "the exact p less the chance of the count seen: w wins, l losses, n = w + l, m the smaller of the two"
+        },
+        {
+          "tex": "\\text{mid-}p = 1 - \\frac{1}{2} \\binom{n}{m} \\frac{1}{2^{n}},\\qquad w = l",
+          "is": "equal counts: 1 less half the chance of the count seen, so ½ when no item is discordant"
+        }
+      ],
+      "says": [
+        "the mid-p takes away the chance of the count seen, or half of it when the counts are equal",
+        "With no discordant item, `n = 0`, the p is 1 and the mid-p `1 − 1/2`, as their eq. 6 gives."
+      ]
+    },
     "RANK-PRECISION-AT-K": {
       "math": [
         {

@@ -260,6 +260,11 @@ export const GUIDE = {
     why: "A ranking is its documents' gains in rank order. Precision at k is an exact fraction and the cumulated gain whole numbers; average precision is exact while its sum fits and is always held in a narrow interval. The discounted gains need logarithms, so each is an interval, summed in fixed point so that it is the same on every machine, and the normalised ones are those intervals over the ideal ranking's.",
     see: [["/algorithms/rank-ndcg/#code", "a ranking against its ideal, rank by rank, nCG exact and nDCG enclosed"], ["/algorithms/rank-average-precision/#code", "the TREC appendix's example, 93/112 exactly"]],
   },
+  "6.37": {
+    asks: "Is the difference between two classifiers more than one evaluation's luck?",
+    why: "Only the items the two disagree on count: wins where the first did better, losses where it did worse. If the two do equally well, each such item is as likely to go either way, so the wins are binomial, and the exact p is twice the smaller tail, at most 1. The mid-p takes away the chance of the count seen, half of it where the counts are equal; the account it follows recommends it, the exact test being conservative. Each is an exact fraction where it fits 128 bits, for up to 127 discordant items the p and 126 the mid-p, and always an interval of doubles, from a walk of as many steps as the smaller count whose rounding is bounded and widened once at the end.",
+    see: [["/algorithms/stat-mcnemar/#code", "two worked tables, 9/128 and 13757/262144 exactly, in Python, JavaScript and Rust"], ["/algorithms/stat-mcnemar-mid-p/#code", "the mid-p beside the exact p, and where the two part at 0.05"]],
+  },
 };
 // §6's title counts its parts, as many as this guide opens, which a test holds to the design's own, in order
 GUIDE["6"].title = `The design of fastwsp's ${Object.keys(GUIDE).filter((k) => k.startsWith("6.")).length} hard parts`;

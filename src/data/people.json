@@ -324,6 +324,12 @@
    "credited": "S. Eminovic",
    "source": "https://arxiv.org/abs/2611.12066"
   },
+  "fagerland-mw": {
+   "name": "Morten W. Fagerland",
+   "slug": "morten-w-fagerland",
+   "credited": "M. W. Fagerland",
+   "source": "https://doi.org/10.1186/1471-2288-13-91"
+  },
   "farnschlader-t": {
    "name": "Tom Farnschläder",
    "slug": "tom-farnschlader",
@@ -626,6 +632,12 @@
    "credited": "M. P. Kumar",
    "source": "https://arxiv.org/abs/1711.00455"
   },
+  "laake-p": {
+   "name": "Petter Laake",
+   "slug": "petter-laake",
+   "credited": "P. Laake",
+   "source": "https://doi.org/10.1186/1471-2288-13-91"
+  },
   "land-ah": {
    "name": "Ailsa Land",
    "slug": "ailsa-land",
@@ -715,6 +727,12 @@
    "slug": "haw-minn-lu",
    "credited": "H. Lu",
    "source": "https://doi.org/10.1162/neco.1993.5.6.910"
+  },
+  "lydersen-s": {
+   "name": "Stian Lydersen",
+   "slug": "stian-lydersen",
+   "credited": "S. Lydersen",
+   "source": "https://doi.org/10.1186/1471-2288-13-91"
   },
   "majithia-jc": {
    "name": "J. C. Majithia",
