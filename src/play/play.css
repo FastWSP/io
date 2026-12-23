@@ -11,6 +11,10 @@
 .play-sec:has(.stack-map) { max-width: none; }
 .play-sec:has(.stack-map) > p { max-width: 900px; }
 
+/* Two inks of the playground's own. The site's second series colour is under 3 to 1 on the light theme's grounds, so
+   a second series is drawn in it mixed towards the ink. And a series kept quiet, there to be compared against, lies
+   between the site's label and its dimmest text: quiet, and still 3 to 1 on every ground. */
+.pg { --s2: color-mix(in srgb, var(--act2) 78%, var(--fg)); --quiet: color-mix(in srgb, var(--label) 50%, var(--dim)); }
 .pg {
   display: grid; grid-template-columns: 214px minmax(0, 1fr) 344px; grid-template-rows: auto auto minmax(0, 1fr) auto;
   grid-template-areas: "bar bar bar" "words stage found" "words stage maths" "foot foot foot";
@@ -53,7 +57,7 @@
 .pg-word:hover { border-color: var(--rule2); }
 .pg-word[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .pg-w { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pg-n { font: 12px var(--mono); color: var(--label); }
+.pg-n { font: 12px var(--mono); color: color-mix(in srgb, var(--fg) calc(var(--lit, 0) * 100%), var(--label)); }
 .pg-word[aria-pressed="true"] .pg-n { color: inherit; }
 .pg-place { min-width: 19px; height: 19px; padding: 0 4px; display: grid; place-items: center; border: 1px solid currentColor; border-radius: 10px; font: 600 11px/1 var(--sans); font-variant-numeric: tabular-nums; }
 .pg-note { margin: 0; font-size: 12px; line-height: 1.4; color: var(--label); }
@@ -82,7 +86,7 @@
 .pw.hot, .pw:hover { outline: 1.5px solid var(--fg); }
 .pg-view.pg-steps { padding: 10px 10px 6px; }
 .pg-chart { display: block; max-width: 100%; height: auto; touch-action: pan-y; }
-.pg-line { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.pg-line { fill: none; stroke: var(--quiet); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .pg-line.on { stroke: var(--accent); stroke-width: 2.75; }
 .pg-lab { fill: var(--label); font: 12.5px var(--sans); cursor: pointer; }
 .pg-lab.on { fill: var(--fg); font-weight: 600; }
@@ -204,7 +208,7 @@ ol.pg-steps { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: step
 .pq { background: none; color: var(--fg); font-weight: 700; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .pr-score { display: grid; gap: 5px; justify-items: end; padding-top: 4px; }
 .pr-score b { font: 600 13px/1.2 var(--mono); color: var(--fg); font-variant-numeric: tabular-nums; }
-.pr.none .pr-score b { color: var(--dim); }
+.pr.none .pr-score b { color: var(--label); }
 .pr-score svg { width: 100%; height: 4px; border-radius: 2px; background: var(--rule); }
 .pr-score rect { fill: var(--accent); }
 .pg-ranking .pg-more { margin: 0; padding: 10px 14px 12px; border-top: 1px solid var(--rule); }
@@ -218,15 +222,15 @@ ol.pg-steps { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: step
 
 /* the scores: two measures after each rank */
 .pg-chart .pg-s1 { stroke: var(--act1); stroke-width: 2; }
-.pg-chart .pg-s2 { stroke: var(--act2); stroke-width: 2; }
+.pg-chart .pg-s2 { stroke: var(--s2); stroke-width: 2; }
 .pg-chart .pg-d1 { fill: var(--act1); }
-.pg-chart .pg-d2 { fill: var(--act2); }
+.pg-chart .pg-d2 { fill: var(--s2); }
 .pg-kline { stroke: var(--label); stroke-width: 1; stroke-dasharray: 4 3; }
 .pg-hit { fill: var(--good); }
 .pg-scores .pg-lab { cursor: default; }
 .pg-key { display: inline-block; width: 15px; height: 3px; margin: 0 5px 0 1px; border-radius: 2px; vertical-align: middle; }
 .pg-key1 { background: var(--act1); }
-.pg-key2 { background: var(--act2); }
+.pg-key2 { background: var(--s2); }
 .pg-none { margin: 34px 18px; text-align: center; font-size: 14px; color: var(--label); }
 @media (max-width: 760px) {
   /* a field a finger types in is 16px, or the phone zooms the page to it */
@@ -261,8 +265,8 @@ ol.pg-steps { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: step
 /* the text, a passage numbered: one ruled out falls back, the one found stands out, the one under the pointer is whole again */
 .gp { border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .gn { margin-right: 3px; font: 600 11px/1 var(--mono); color: var(--label); font-variant-numeric: tabular-nums; vertical-align: super; }
-.gp.out, .gp.out .pw { color: var(--dim); }
-.gp.out .gn { color: var(--dim); text-decoration: line-through; }
+.gp.out, .gp.out .pw { color: var(--quiet); }
+.gp.out .gn { color: var(--quiet); text-decoration: line-through; }
 .gp.hot { background: var(--wash); }
 .gp.out.hot, .gp.out.hot .pw { color: var(--label); }
 .gp.it { background: color-mix(in srgb, var(--good) 17%, transparent); box-shadow: 0 0 0 1px var(--good); }
@@ -278,7 +282,7 @@ ol.pg-steps { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: step
 .pg-word.no .pg-w { text-decoration: line-through; }
 .pg-word.best .pg-place { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 /* the questions: every way the words split the possible, on the curve of what a split tells */
-.gw-curve { fill: none; stroke: var(--rule2); stroke-width: 1.5; }
+.gw-curve { fill: none; stroke: var(--quiet); stroke-width: 1.5; }
 .gw-dot { fill: var(--label); stroke: var(--bg); stroke-width: 2; }
 .gw-dot.best { fill: var(--accent); }
 .gw-ring { fill: none; stroke: var(--fg); stroke-width: 1.5; }
@@ -288,7 +292,7 @@ ol.pg-steps { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: step
 .gg-pt { stroke: var(--bg); stroke-width: 2; }
 .gg-chart .pg-d2 { stroke: var(--bg); stroke-width: 1.5; }
 .gg-chart { padding: 10px 10px 4px; }
-.pg-key2.gg-key { background: repeating-linear-gradient(to right, var(--act2) 0 5px, transparent 5px 8px); }
+.pg-key2.gg-key { background: repeating-linear-gradient(to right, var(--s2) 0 5px, transparent 5px 8px); }
 .gy { color: var(--good); font-weight: 600; }
 .gno { color: var(--label); }
 .pg-table .pg-norow td { padding: 16px 12px; text-align: center; color: var(--label); }
@@ -306,7 +310,7 @@ ol.pg-steps { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: step
 .gb[data-n="some"] li { width: 13px; height: 13px; border-radius: 3px; font-size: 0; }
 .gb[data-n="many"] { gap: 2px; }
 .gb[data-n="many"] li { width: 8px; height: 8px; border-radius: 2px; font-size: 0; }
-.gb li.out { border-color: var(--rule2); background: none; color: var(--dim); transform: scale(0.72); }
+.gb li.out { border-color: var(--rule2); background: none; color: var(--quiet); transform: scale(0.72); }
 .gb li.it { border-color: var(--good); background: var(--good); color: var(--bg); transform: scale(1.12); }
 .gb li.hot { outline: 1.5px solid var(--fg); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .gb li { transition: none; } }
@@ -366,7 +370,7 @@ ol.pg-steps { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: step
 .tg.turn { padding: 2px 6px 2px 14px; vertical-align: 0.08em; background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--good); }
 .tg.turn::before { left: 5px; top: 2px; bottom: 2px; border-left: 3px solid var(--good); }
 .tg.turn::after { content: "turn"; }
-.tg.cut { display: flex; align-items: center; gap: 8px; margin: 0.5em 0; padding: 3px 4px; vertical-align: baseline; background: none; color: var(--accent); }
+.tg.cut { display: flex; align-items: center; gap: 8px; margin: 0.5em 0; padding: 3px 4px; vertical-align: baseline; background: none; color: var(--accent2); }
 .tg.cut::before { content: "cut"; position: static; border: 0; }
 .tg.cut::after { content: ""; flex: 1; border-top: 2px solid var(--accent); }
 .tg.cut.turn { color: var(--good); }
@@ -377,7 +381,7 @@ ol.pg-steps { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: step
 /* the curve: a gap's score a dot, its depth a bar, the cutoff a line across the bars; a cut a line down, a turn a flag */
 #pg-curve, #pg-probes { cursor: pointer; }
 .tc-dot { fill: var(--label); }
-.tc-depth { fill: none; stroke: var(--dim); }
+.tc-depth { fill: none; stroke: var(--quiet); }
 .tc-depth.cut { stroke: var(--accent); }
 .tc-off { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 5 4; }
 .tc-cut { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
@@ -416,7 +420,7 @@ ol.pg-steps { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: step
 @media (max-width: 360px) { .pg-the { display: none; } }
 /* the scale: a row a word, the words down the left, the plot stretched to its place, what each word did at the right */
 /* the next part's line: the site's second colour, a little towards the ink so a thin line holds against the plot's ground */
-.pg-view.pg-scale { padding: 12px 12px 6px; --next: color-mix(in srgb, var(--act2) 78%, var(--fg)); }
+.pg-view.pg-scale { padding: 12px 12px 6px; }
 .wg { display: grid; grid-template-columns: minmax(74px, max-content) minmax(0, 1fr) max-content; column-gap: 10px; align-items: start; }
 .wg ol { list-style: none; margin: 0; padding: 0; }
 .wg li { height: 24px; font: 14px/24px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -432,13 +436,13 @@ ol.pg-steps { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: step
 .wr { fill: transparent; }
 .wr.on { fill: color-mix(in srgb, var(--fg) 10%, transparent); }
 .wz { stroke: var(--label); stroke-width: 1; stroke-dasharray: 2 3; }
-.wl { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-linejoin: round; }
+.wl { fill: none; stroke: var(--quiet); stroke-width: 1.5; stroke-linejoin: round; }
 /* the part a sentence of the text is in is dashed, whatever its colour: it may also be the one that leads, or the next */
 .wl.own { stroke: var(--good); stroke-width: 2.5; stroke-dasharray: 7 4; }
-.wl.next { stroke: var(--next); stroke-width: 2.5; }
+.wl.next { stroke: var(--s2); stroke-width: 2.5; }
 .wl.lead { stroke: var(--act1); stroke-width: 3; }
 .wd { fill: none; stroke-linecap: round; stroke-width: 7; stroke: var(--good); }
-.wd.next { stroke: var(--next); }
+.wd.next { stroke: var(--s2); }
 .wd.lead { stroke: var(--act1); stroke-width: 8; }
 .wm { fill: color-mix(in srgb, var(--act1) 26%, transparent); }
 .wb { fill: none; stroke: var(--label); stroke-width: 1.5; }
@@ -449,7 +453,7 @@ ol.pg-steps { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: step
 .wg-pulls li.on { color: var(--fg); font-weight: 600; }
 .wg-ends { margin-top: 8px; font-size: 13.5px; color: var(--body); }
 .pg-key.wk-lead { background: var(--act1); }
-.pg-key.wk-next { background: var(--next); }
+.pg-key.wk-next { background: var(--s2); }
 .pg-key.wk-own { width: 19px; background: repeating-linear-gradient(to right, var(--good) 0 7px, transparent 7px 11px); }
 .pg-key.wk-band { width: 13px; height: 9px; background: color-mix(in srgb, var(--act1) 26%, transparent); }
 /* the text, part by part: a sentence to press; what the test says of it where that is not right */

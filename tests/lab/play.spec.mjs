@@ -622,3 +622,131 @@ test('the playground at every width: nothing past the screen or its own frame, e
 	}
 	expect(errors).toEqual([]);
 });
+
+// Every play, every view, in light and in dark: each mark of a chart is told from its ground (3 to 1) and each word can
+// be read on its own (4.5 to 1). The page is asked for every mark and word it shows, so a new one is held to the same
+// floors the day it is drawn. What is quiet on purpose is named here with its reason, and nothing else is let off.
+const PLAYS_SEEN = [
+	['/play/', ['text', 'steps', 'table']],
+	['/play/find/', ['ranking', 'scores', 'text']],
+	['/play/guess/?ask=stones+water+bake', ['text', 'worth', 'game']],
+	['/play/turns/?gap=7&words=moon+loaf+stones', ['text', 'curve', 'score']],
+	['/play/weigh/?s=20', ['scale', 'text', 'weights', 'score']],
+];
+const QUIET = {
+	'ch-grid': 'a chart\'s grid',
+	'ch-axis': 'a chart\'s axis',
+	'gg-half': 'a guide across the game\'s chart, a bit a question',
+	'ts-a': 'a stretch of the strip: the cuts between two stretches are lines of their own',
+	'ts-b': 'a stretch of the strip: the cuts between two stretches are lines of their own',
+	'tc-bl': 'a wash over the block left of the gap picked, under the curve',
+	'tc-br': 'a wash over the block right of the gap picked, under the curve',
+	'tp-lane': 'a lane the probes are laid on',
+	'tp-win': 'the window of the probe picked: it has an outline of its own',
+};
+// the site's accent as ink is a colour of the whole site, 4.2 to 1 on its page ground in the light theme and no less
+const ACCENT_INK = 4.2;
+// in the guessing play a passage ruled out falls back, and is whole again under the pointer: quiet, and still 3 to 1
+const FALLEN = '.gp.out, .gb li.out', FALLEN_INK = 3;
+// a key in a caption is the colour of the line it stands for, whole or dashed
+const KEYS = {
+	'/play/find/ scores': [['.pg-key1', '.pg-s1'], ['.pg-key2', '.pg-s2']],
+	'/play/guess/ game': [['.pg-key1', '.pg-s1'], ['.pg-key2.gg-key', '.pg-s2']],
+	'/play/weigh/ scale': [['.wk-lead', 'polyline.wl.lead'], ['.wk-next', 'polyline.wl.next'], ['.wk-own', 'polyline.wl.own']],
+};
+const seenIn = (fallen) => {
+	const x = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+	x.canvas.width = x.canvas.height = 1;
+	// a colour as it is seen: every ground under it laid down in turn, the furthest first
+	const seen = (e, ...over) => {
+		const chain = [];
+		for (let a = e; a; a = a.parentElement) chain.unshift(getComputedStyle(a).backgroundColor);
+		x.globalCompositeOperation = 'source-over';
+		x.fillStyle = '#fff'; x.fillRect(0, 0, 1, 1);
+		for (const c of [...chain, ...over]) { x.fillStyle = c; x.fillRect(0, 0, 1, 1); }
+		return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3);
+	};
+	const clear = (c) => { x.clearRect(0, 0, 1, 1); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return x.getImageData(0, 0, 1, 1).data[3] === 0; };
+	const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+	const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((p, q) => q - p); return +((hi + 0.05) / (lo + 0.05)).toFixed(2); };
+	const probe = document.createElement('i');
+	probe.style.color = 'var(--accent)';
+	document.body.append(probe);
+	const accent = getComputedStyle(probe).color;
+	probe.remove();
+	const out = new Map();
+	const note = (kind, e, colour, r) => {
+		const classes = (e.getAttribute('class') || '').trim().split(/\s+/).filter(Boolean).sort();
+		const key = `${kind} ${e.tagName.toLowerCase()}${classes.map((c) => '.' + c).join('')}${e.closest(fallen) ? ' of one ruled out' : ''} in #${(e.closest('[id]') || {}).id || '?'}`;
+		const was = out.get(key);
+		if (!was || r < was.r) out.set(key, { key, kind, classes, r, colour, accent: colour === accent, fallen: !!e.closest(fallen), n: (was ? was.n : 0) + 1 });
+		else was.n++;
+	};
+	for (const e of document.querySelector('#pg').querySelectorAll('*')) {
+		const cs = getComputedStyle(e);
+		if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0 || e.closest('[hidden]') || e.matches(':disabled')) continue;
+		if (e instanceof SVGGeometryElement) {
+			const box = e.getBoundingClientRect();
+			if (!box.width && !box.height) continue;
+			const ground = seen(e), open = /^(polyline|line)$/i.test(e.tagName);
+			const filled = !open && cs.fill !== 'none' && !clear(cs.fill), fill = filled ? ratio(seen(e, cs.fill), ground) : null;
+			if (filled) note('fill', e, cs.fill, fill);
+			if (cs.stroke !== 'none' && parseFloat(cs.strokeWidth) > 0 && !clear(cs.stroke)) {
+				const r = ratio(seen(e, cs.stroke), ground);
+				// a ring in the ground's own colour sets a filled mark apart from the line under it: it is not a mark
+				if (!(r === 1 && filled)) note('stroke', e, cs.stroke, r);
+			}
+		} else if (e instanceof SVGTextElement) {
+			if (e.textContent.trim() && e.getBoundingClientRect().width) note('word', e, cs.fill, ratio(seen(e, cs.fill), seen(e)));
+		} else if (e instanceof HTMLElement) {
+			if (!e.getClientRects().length) continue;
+			if ([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) note('word', e, cs.color, ratio(seen(e, cs.color), seen(e)));
+			for (const pseudo of ['::before', '::after']) {
+				const p = getComputedStyle(e, pseudo);
+				if (/^"[^"]+"$/.test(p.content) && p.content.trim() !== '" "') note('word', e, p.color, ratio(seen(e, p.backgroundColor, p.color), seen(e, p.backgroundColor)));
+			}
+		}
+	}
+	return [...out.values()];
+};
+test('every play in light and in dark: each mark of a chart told from its ground, each word readable, and what is quiet named with its reason', async ({ page }) => {
+	test.setTimeout(240_000);
+	const bad = [], quiet = new Set();
+	let measured = 0, fallen = 0, keys = 0;
+	for (const scheme of ['light', 'dark']) {
+		await page.emulateMedia({ colorScheme: scheme });
+		for (const [path, views] of PLAYS_SEEN) {
+			await page.goto('about:blank');      // a page loaded afresh
+			await page.goto(path);
+			await expect(page.locator('#pg-status')).toHaveText(/^Done in /, { timeout: 60_000 });
+			expect(await page.evaluate(() => document.documentElement.dataset.theme), `${path} follows the system`).toBe(scheme);
+			for (const v of views) {
+				await page.click(`.pg-seg [data-view="${v}"]`);
+				await expect(page.locator(`#pg-view-${v}`)).toBeVisible();
+				const rows = await page.evaluate(seenIn, FALLEN);
+				expect(rows.length, `${scheme} ${path} ${v}: marks and words to measure`).toBeGreaterThan(20);
+				for (const [key, mark, same, is, line] of await page.evaluate(([view, pairs]) => pairs.map(([key, mark]) => {
+					const k = getComputedStyle(document.querySelector(`#pg-view-${view} ${key}`)), line = getComputedStyle(document.querySelector(`#pg-view-${view} ${mark}`)).stroke;
+					return [key, mark, k.backgroundColor === line || k.backgroundImage.includes(line), k.backgroundImage === 'none' ? k.backgroundColor : k.backgroundImage, line];
+				}), [v, KEYS[`${path.split('?')[0]} ${v}`] || []])) {
+					keys++;
+					if (!same) bad.push(`${scheme} ${path.split('?')[0]} ${v}: the key ${key} is ${is}, and the line it stands for, ${mark}, is ${line}`);
+				}
+				for (const row of rows) {
+					measured++;
+					const let_off = row.kind !== 'word' && row.classes.find((c) => QUIET[c]);
+					if (let_off) { quiet.add(let_off); continue; }
+					if (row.fallen) fallen++;
+					const need = row.kind !== 'word' ? 3 : row.fallen ? FALLEN_INK : row.accent && scheme === 'light' ? ACCENT_INK : 4.5;
+					if (!(row.r >= need)) bad.push(`${scheme} ${path.split('?')[0]} ${v}: ${row.key} is ${row.r} to 1 (${row.colour}, ${row.n} of them), under ${need}`);
+				}
+			}
+		}
+	}
+	expect(bad, bad.join('\n')).toEqual([]);
+	// a name on the list of what is quiet that no play draws any more has no reason left
+	expect(Object.keys(QUIET).filter((c) => !quiet.has(c)), 'every mark let off is still drawn').toEqual([]);
+	expect(fallen, 'words of passages ruled out, measured in both themes').toBeGreaterThan(4);
+	expect(keys, 'keys held against their lines, both themes').toBe(2 * Object.values(KEYS).flat().length);
+	expect(measured, 'kinds of mark and word measured, both themes').toBeGreaterThan(600);
+});
