@@ -1274,7 +1274,7 @@ test("the playground is a page of its own: its frame, the text built in, its pla
   for (const u of headed) assert.match(html[u], /<nav class="site-nav" aria-label="Site">[\s\S]*?<a href="\/play\/"(?: aria-current="page")?>Play<\/a>[\s\S]*?<\/nav>/, `${u}: its header does not lead to the playground`);
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "the playground's own header does not mark it");
   // the plays, from one to the next: this one marked, the others linked, each a page that is served
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <strong aria-current="page">What lights up</strong> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a></nav>'), "the playground does not lead from its first play to the others");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <strong aria-current="page">What lights up</strong> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a></nav>'), "the playground does not lead from its first play to the others");
   assert.ok(read("dist/sitemap.xml").includes(`<loc>${SITE.url}/play/</loc>`), "the sitemap leaves the playground out");
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}/play/)`), "llms.txt leaves the playground out");
   // the text built in, as the Worker is handed it: a paragraph a passage, word for word
@@ -1408,7 +1408,7 @@ test("Find and score is a page of its own in the playground's frame: its dials, 
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Find and score out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Find and score's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Find and score</span></li></ol></nav>'), "Find and score's breadcrumb is not FastWSP, Play, Find and score");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <strong aria-current="page">Find and score</strong> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a></nav>'), "Find and score does not lead to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <strong aria-current="page">Find and score</strong> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a></nav>'), "Find and score does not lead to the other plays");
   assert.match(h, /<h1>Find and score<\/h1>/);
   // the dials offer what the play takes, set at its defaults
   const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2], says: decode(m[3]) }));
@@ -1592,7 +1592,7 @@ test("Ask to guess is a page of its own in the playground's frame: its dial, its
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Ask to guess out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Ask to guess's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Ask to guess</span></li></ol></nav>'), "Ask to guess's breadcrumb is not FastWSP, Play, Ask to guess");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <strong aria-current="page">Ask to guess</strong> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a></nav>'), "Ask to guess does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <strong aria-current="page">Ask to guess</strong> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a></nav>'), "Ask to guess does not lead back to the other plays");
   assert.match(h, /<h1>Ask to guess<\/h1>/);
   // the dial offers what the play takes, set at its default; the buttons and the views are those its script looks for
   const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
@@ -1809,7 +1809,7 @@ test("Where it turns is a page of its own in the playground's frame: its dials, 
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Where it turns out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Where it turns's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Where it turns</span></li></ol></nav>'), "Where it turns's breadcrumb is not FastWSP, Play, Where it turns");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <strong aria-current="page">Where it turns</strong> <a href="/play/weigh/">Weigh the words</a></nav>'), "Where it turns does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <strong aria-current="page">Where it turns</strong> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a></nav>'), "Where it turns does not lead back to the other plays");
   assert.match(h, /<h1>Where it turns<\/h1>/);
   // the dials offer what the play takes, set at its defaults; the cutoffs, the buttons and the views are those its script looks for
   const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
@@ -2069,7 +2069,7 @@ test("Weigh the words is a page of its own in the playground's frame: its dials,
   assert.ok(read("dist/llms.txt").includes(`- [Weigh the words](${SITE.url}${path}): the playground's fifth play`), "llms.txt leaves Weigh the words out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Weigh the words's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Weigh the words</span></li></ol></nav>'), "Weigh the words's breadcrumb is not FastWSP, Play, Weigh the words");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <strong aria-current="page">Weigh the words</strong></nav>'), "Weigh the words does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <strong aria-current="page">Weigh the words</strong> <a href="/play/learn/">Learn by mistakes</a></nav>'), "Weigh the words does not lead back to the other plays");
   for (const other of ["/play/", "/play/find/", "/play/guess/", "/play/turns/"]) assert.ok(html[other].includes(`<a href="${path}">Weigh the words</a>`), `${other} does not lead to Weigh the words`);
   assert.match(h, /<h1>Weigh the words<\/h1>/);
   // the dials offer what the play takes, set at its defaults; the margins, the box, the button and the views are those its script looks for
@@ -2290,6 +2290,277 @@ test("Weigh the words, on the text built in: every dial and every deal counted a
   const topics = ["mill", "forge", "hive", "tide"], many = Array.from({ length: 900 }, (_, i) => `The ${topics[Math.floor(i / 225)]}${i % 5} and the ${topics[Math.floor(i / 225)]} wheel${i % 3} turn${i % 15 === 14 ? ".\n\n" : "."}`).join(" ");
   const big = await weighOn(many), [, bigNote, bigDrawn] = view.textHtml(big.W, big.r, "any");
   assert.deepEqual([big.r.n, big.r.k, big.r.by, check(big.W, big.r), bigDrawn, bigNote, big.r.rows[0].wrong], [900, 4, "paragraphs", WEIGH_HOLDS, SHOWN.sentences, "The first 400 of the text's 900 sentences are drawn; the play counts and weighs them all.", 0]);
+});
+
+// /play/learn/, the sixth play, in the same frame: reached from the other plays and from the sitemap and llms.txt;
+// its dials, its stepper, its strip and its steps as its modules have them; and the run it opens with, written into
+// the page when the site was built, held against the play run here.
+const LEARN_STEPS = ["LEX-SPLIT", "LEX-PORTER", "SEED-STREAMS", "TEXT-GRAMMAR", "REPAIR-PERCEPTRON", "NET-FORWARD", "DATA-NAIVE-BAYES", "STAT-MCNEMAR"];
+const LEARN_HOLDS = { parts: true, run: true, curve: true, held: true, score: true };
+async function learnOn(text, opts = {}, step = undefined) {
+  const fw = await import("@fastwsp/fastwsp");
+  const { read: readWords, RULES } = await import("../src/play/words.js");
+  const learn = await import("../src/play/learn.js");
+  const rules = Object.fromEntries(Object.entries(RULES).map(([k, url]) => [k, read(`public${url}`)]));
+  const o = { ...learn.DEFAULTS, ...opts }, W = readWords(fw, rules, text, step, learn.asks(o));
+  return { fw, learn, W, r: learn.run(fw, W, learn.settle(W, o), step) };
+}
+test("Learn by mistakes is a page of its own in the playground's frame: its dials, its stepper, its strip, its steps, and the run it opens with, as a fresh count gives it", async () => {
+  const path = "/play/learn/", h = html[path];
+  assert.ok(h, `no ${path}`);
+  const { PIECES } = await import("../src/notebook/tiling.js");
+  const view = await import("../src/play/learn-view.js");
+  const { MOST: TEXT_MOST } = await import("../src/play/store.js");
+  const { SHOWN } = await import("../src/play/words.js");
+  const TEXT = PIECES.join("\n\n"), { learn, W, r } = await learnOn(TEXT);
+  const { PARTS, ORDERS, PASSES, DEFAULTS, FOLDS, MOST } = learn, M = view.mistakesOf(r);
+  // reached: from the other plays, the sitemap and llms.txt; under Play in the header, and in its breadcrumb
+  assert.ok(read("dist/sitemap.xml").includes(`<loc>${SITE.url}${path}</loc>`), "the sitemap leaves Learn by mistakes out");
+  assert.ok(read("dist/llms.txt").includes(`- [Learn by mistakes](${SITE.url}${path}): the playground's sixth play`), "llms.txt leaves Learn by mistakes out");
+  assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Learn by mistakes's header does not mark the playground");
+  assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Learn by mistakes</span></li></ol></nav>'), "Learn by mistakes's breadcrumb is not FastWSP, Play, Learn by mistakes");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <strong aria-current="page">Learn by mistakes</strong></nav>'), "Learn by mistakes does not lead back to the other plays");
+  for (const other of ["/play/", "/play/find/", "/play/guess/", "/play/turns/", "/play/weigh/"]) assert.ok(html[other].includes(`<a href="${path}">Learn by mistakes</a>`), `${other} does not lead to Learn by mistakes`);
+  assert.match(h, /<h1>Learn by mistakes<\/h1>/);
+  // the dials offer what the play takes, set at its defaults; the stepper and the views are those its script looks for
+  const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
+  assert.deepEqual(options("pg-parts"), PARTS.map((x) => ({ value: String(x), on: x === DEFAULTS.parts })), "the parts' dial is not the play's");
+  assert.deepEqual(options("pg-order"), Array.from({ length: ORDERS }, (_, i) => ({ value: String(i + 1), on: i + 1 === DEFAULTS.order })), "the order's dial is not the play's orders");
+  assert.deepEqual(options("pg-passes"), PASSES.map((x) => ({ value: String(x), on: x === DEFAULTS.passes })), "the passes' dial is not the play's");
+  assert.ok(h.includes('<button type="button" class="pg-btn" id="pg-replay" aria-pressed="false" disabled>Play the mistakes</button>'), "the page has no button to play the mistakes, as its script takes it");
+  assert.ok(h.includes(`<label class="pg-ctl pg-ctl-t"><span>After mistake</span><input type="range" id="pg-t" min="0" max="${M}" step="1" value="${M}" disabled><output id="pg-t-out" for="pg-t">${esc(view.stepSays(r, M))}</output></label>`), "the stepper does not stand at the run's last mistake");
+  // the three places the arrow keys work in can be reached by the keyboard in any browser, scrolling or not
+  for (const id of ["pg-view-weights", "pg-view-text", "pg-view-curve"]) assert.match(h, new RegExp(`<div class="pg-view [a-z -]+" id="${id}" tabindex="0" role="group" aria-label="[^"]+"`), `#${id} cannot take the keys`);
+  assert.deepEqual([...h.matchAll(/<button type="button" role="radio" data-view="([a-z]+)" aria-checked="(true|false)"><span class="pg-the">the <\/span>([^<]+)<\/button>/g)].map((m) => m.slice(1)), [["weights", "true", "weights"], ["text", "false", "text"], ["curve", "false", "curve"], ["score", "false", "score"]], "the views are not the play's four, the weights first");
+  const script = read("src/play/learn-page.js");
+  for (const [, id] of script.slice(script.indexOf("const ui = {"), script.indexOf("};", script.indexOf("const ui = {"))).matchAll(/\$\("(pg-[a-z-]+)"\)/g)) assert.ok(h.includes(` id="${id}"`), `the page's script looks for #${id}, which the page does not have`);
+  // the run the page opens with is the play run here, written by what the page writes it with, as it stands after its last mistake
+  const c = learn.check(W, r);
+  assert.deepEqual(c, LEARN_HOLDS, "the run the page opens with does not hold against a second count");
+  assert.deepEqual([r.asked, r.k, r.order, r.passes, M, r.ran, r.converged, r.changed, r.right[M], r.taken.length], [DEFAULTS.parts, 4, DEFAULTS.order, DEFAULTS.passes, 11, 2, true, 140, 34, 34], "the page's first run is not the default one");
+  const X = learn.sparse(W, r.cols, r.hand), st = learn.standAt(r, X, M), given = learn.givenAt(r, X, st), lastOn = learn.mistakeAt(r, M - 1).s;
+  const part = (re, what) => { const m = h.match(re); assert.ok(m, `the page has no ${what}`); return m[1].trim(); };
+  assert.ok(h.includes(`<p class="pg-h pg-title" id="pg-title">Followed through the mistakes <span class="pg-terms" id="pg-picked"><span class="pt none">no word yet</span></span></p>`), "the page does not say no word is followed yet");
+  assert.ok(h.includes(`<div class="ts ts-read" id="pg-strip" role="img" aria-label="${esc(view.stripSays(r))}"><div class="ts-rows" id="pg-lanes">\n${view.stripHtml(W, r)}\n      </div><i class="ts-x" id="pg-strip-x" hidden></i></div>`), "the strip in the page is not the play's");
+  assert.ok(h.includes(`<table><thead id="pg-weights-head">${view.weightsHead(r)}</thead><tbody id="pg-weights">\n${view.weightsHtml(W, r, st)}\n      </tbody></table>`), "the weights' table in the page is not the play's, as it ends");
+  assert.ok(h.includes(`<span id="pg-weights-cap">${esc(view.weightsSays(r))}</span>`), "the page does not say how much of the network the mistakes moved");
+  const [text, drawn, sentences] = view.textHtml(W, r, given, lastOn);
+  assert.equal(part(/<div id="pg-passages">([\s\S]*?)<\/div>/, "text"), text, "the text in the page, part by part, is not the play's");
+  assert.deepEqual([drawn, sentences], ["", r.n], "the text built in is not drawn whole");
+  assert.equal(part(/<tbody id="pg-rows">([\s\S]*?)<\/tbody>/, "test's table"), view.rowsHtml(r), "the test's table in the page is not the play's");
+  assert.ok(h.includes(`<p class="pg-cap" id="pg-test-cap">${esc(view.testSays(r))}</p>`), "the page does not say what the exact test makes of the run");
+  assert.ok(h.includes(`<div class="pg-answer" id="pg-answer" aria-live="polite">${view.answerHtml(W, r, { ok: true, ...c })}\n<p class="pg-proof pg-built">Counted when this page was built.`), "the answer in the page is not the play's, or does not say when it was counted");
+  assert.ok(h.includes(`<span class="pg-marked" id="pg-sum">${esc(view.sumSays(r, M))}</span>`), "the page does not say how many sentences the network ends with right");
+  // the text itself, word for word: a part a section, a sentence a span; at the end none is wrong, and the last one mistaken is marked
+  const spans = [...text.matchAll(/<span class="ws([a-z ]*)" data-s="(\d+)"(?: data-says="([^"]*)")?>([\s\S]*?)<\/span>/g)];
+  assert.deepEqual(spans.map((m) => +m[2]), Array.from({ length: r.n }, (_, s) => s), "the sentences are not in the text's order");
+  assert.deepEqual(spans.map((m) => decode(m[4])), W.sentences, "the text in the page is not its sentences, word for word");
+  assert.deepEqual(spans.filter((m) => m[1].trim()).map((m) => [+m[2], m[1].trim(), m[3] ?? null]), [[8, "on", null]], "the sentence last mistaken is not marked, or a sentence is marked wrong at the end of a run that has them all right");
+  assert.deepEqual([...text.matchAll(/<section class="wp" data-c="(\d)"><p class="wp-h"><b>Part (\d)<\/b> <span>sentences (\d+) to (\d+)<\/span><\/p>/g)].map((m) => m.slice(1).map(Number)), [[0, 1, 1, 9], [1, 2, 10, 18], [2, 3, 19, 26], [3, 4, 27, 34]], "the parts are not the text's four paragraphs");
+  // the weights: a row a word the run leans on, the furthest first, and a last row for the parts' own shares; the cells the last mistake moved are ringed
+  const table = view.weightsHtml(W, r, st).split("\n");
+  assert.equal(table.length, view.TOLD_MOST + 1, "the weights' table does not hold as many words as the play shows, and the parts' own shares");
+  assert.equal(table[0], `<tr data-t="${W.shown.indexOf("day")}"><th scope="row"><button type="button" class="pg-pick" data-t="${W.shown.indexOf("day")}" aria-pressed="false">day</button></th><td class="n lw m2">−1</td><td class="n lw p4">+3</td><td class="n lw m2">−1</td><td class="n lw m2">−1</td><td class="pg-wide lw-to">part 2, by 4</td></tr>`, "the weights' table does not begin with the word the run leans on furthest");
+  assert.equal(table.at(-1), `<tr class="lw-own" data-t="-1"><th scope="row">a part's own share</th><td class="n lw z up">0</td><td class="n lw z">0</td><td class="n lw z dn">0</td><td class="n lw z">0</td><td class="pg-wide lw-to"></td></tr>`, "the table does not end on the parts' own shares, the last mistake's two ringed");
+  const strip = view.stripHtml(W, r);
+  assert.deepEqual([(strip.match(/<rect class="ts-[ab]"/g) || []).length, (strip.match(/<line class="ts-c"/g) || []).length, strip.includes(`<span class="ts-k">2 passes</span>`), strip.includes("ts-many")], [2, 11, true, false], "the strip has not a band a pass and a tick a mistake");
+  // what the prose says of this run is this run
+  const orders = [];
+  for (let order = 1; order <= ORDERS; order++) { const x = (await learnOn(TEXT, { order })).r; orders.push([view.mistakesOf(x), x.converged, x.tests[0].right, x.counted.right, view.apart(x.tests[0])]); }
+  const one = (await learnOn(TEXT, { passes: 1 })).r, eight = (await learnOn(TEXT, { parts: 8 })).r;
+  assert.deepEqual(orders, [[11, true, 31, 33, false], [15, true, 30, 33, false], [8, true, 31, 33, false], [16, true, 28, 33, false], [12, true, 29, 32, false], [14, true, 30, 32, false], [13, true, 29, 32, false], [15, true, 28, 33, false]], "the eight orders are no longer what the page's words say");
+  assert.deepEqual([Array.from(r.right), one.converged, one.ran, one.right.at(-1), view.mistakesOf(eight), eight.by, view.topOf(r)], [[9, 9, 15, 23, 27, 29, 27, 27, 32, 31, 33, 34], false, 1, 34, 28, "sentences", 3], "the first run is no longer what the page's words say");
+  assert.ok(h.includes(`On the text built in, the first sentence read is sentence 13, of part 2, and it goes to part 1 with every other: mistake 1. After five mistakes 29 of the 34 sentences are right, and <a href="/play/learn/?view=curve&amp;at=6">mistake 6 leaves 27</a>: a mistake moves the weights towards its own sentence, and other sentences may fall out. Eleven mistakes are enough. The second pass reads all 34 sentences without one, and the run stops there, having moved 140 of the network's 696 weights, none further than 3 from nought. Give it one pass only and it ends with every sentence right and no way of knowing it: only a pass without a mistake shows that.`), "the page does not tell its first run as it went");
+  assert.ok(h.includes("The word it ends leaning on furthest is day, at −1, +3, −1 and −1 towards the four parts. It stands four times in the text. The weights are a record of the mistakes made, not a count of the text, and another order leaves another record: over the eight orders offered, the run takes from 8 to 16 mistakes, and settles every time. Divide the text into eight parts, cut inside its paragraphs, and it takes 28."), "the page does not say what the run leans on, or what another order or more parts take");
+  assert.ok(h.includes("On the text built in, the last weights have 31 of the 34 sentences right, the averaged weights 31, and counting 33. Is counting better? The exact McNemar test looks only at the sentences the two disagree on: here the last weights have none right that counting has wrong, and counting has two the other way. Were the two as good as each other, a split as uneven would come up with chance 1/2 (0.50). Over the eight orders offered, the last weights have from 28 to 31 right and counting from 32 to 33, and the chance is never under one in twenty. On 34 sentences counting looks a little better, and nothing here proves it."), "the page does not hold learning against counting as the run has it");
+  assert.equal(W.count[W.shown.indexOf("day")], 4);
+  assert.ok(h.includes(`dealt into ${["", "", "", "", "", "five"][FOLDS]} hands, and the whole run is made again five times, each time without one hand`) && h.includes(`as <a href="/play/weigh/">Weigh the words</a> counts it`), "the page does not say how the test is dealt, or where counting is shown");
+  assert.ok(h.includes(`${MOST.sentences} of its sentences, each part keeping its share, and its ${MOST.terms} commonest terms`) && h.includes(`up to ${TEXT_MOST.toLocaleString("en-GB")} characters`) && h.includes(`its first ${SHOWN.sentences} sentences`) && h.includes(`the ${view.TOLD_MOST} words the run ends leaning furthest on`) && h.includes(`the text's ${SHOWN.terms} commonest terms`), "the page does not say how much of a long text it learns from and shows");
+  // the two inks of the weights, and the rings of a mistake, are in the stylesheet the page loads
+  const css = read("src/play/play.css");
+  for (let d = 1; d <= view.LEVELS; d++) assert.ok(css.includes(`.lw.p${d} {`) && css.includes(`.lw.m${d} {`), `the stylesheet has no tint for a weight of depth ${d}`);
+  assert.ok(css.includes(".lw.up { outline: 2px solid var(--good); }") && css.includes(".lw.dn { outline: 2px dashed var(--down); }") && css.includes('html:root[data-theme="dark"] .pg { --down: ') && css.includes(".pg-learnt .ws[data-says]::before { content: attr(data-says);"), "a weight moved up and one moved down are not told apart by more than their colour, or what the weights say of a sentence does not stand before it");
+  // no inline style, which the site's policy would not apply
+  const frame = h.slice(h.indexOf('<div class="pg"'), h.indexOf('<section class="sec play-sec"'));
+  assert.doesNotMatch(frame, /\sstyle="/, "the frame carries an inline style");
+  playHolds(h, path, LEARN_STEPS, "Learn by mistakes");
+});
+
+test("Learn by mistakes, on the text built in: every dial counted again without the library, the perceptron by hand, the averaged weights against the library's fractions, the exact test by hand, the weights step by step, its edges, and a wrong result caught", async () => {
+  const { PIECES } = await import("../src/notebook/tiling.js");
+  const view = await import("../src/play/learn-view.js");
+  const { plainDraw } = await import("../src/play/stream.js");
+  const { SHOWN } = await import("../src/play/words.js");
+  const TEXT = PIECES.join("\n\n"), base = await learnOn(TEXT), { fw, learn, W, r } = base;
+  const { PARTS, ORDERS, PASSES, FOLDS, STREAM, MOST, OUT, WAYS, check, colsOf, dealing, sparse, choose, mend, learnPlain, rightAfter, mcnemarPlain, within, settle, partAt, mistakeAt, standAt, givenAt, mistakenOf, leans, moved } = learn;
+  const M = view.mistakesOf(r), N = r.taken.length, T = r.terms, part = Array.from({ length: r.n }, (_, s) => partAt(r, s));
+  // every part and pass in the first order, and every order: the play holds against the plain count, and the steps
+  // it takes are its own, each as often as the page says
+  for (const parts of PARTS) for (let order = 1; order <= ORDERS; order++) for (const passes of order === 1 ? PASSES : [learn.DEFAULTS.passes]) {
+    const codes = [], x = await learnOn(TEXT, { parts, order, passes }, (code, fn) => { codes.push(code); return fn(); }), what = `${parts} parts, order ${order}, ${passes} passes`;
+    assert.deepEqual(check(x.W, x.r), LEARN_HOLDS, `${what}: the play does not hold against a second count`);
+    assert.deepEqual([...new Set(codes)].filter((c) => c !== "read"), LEARN_STEPS, `${what}: the steps taken are not the play's, in the order the page lists them`);
+    const calls = (c) => codes.filter((k) => k === c).length;
+    assert.deepEqual([calls("SEED-STREAMS"), calls("TEXT-GRAMMAR"), calls("REPAIR-PERCEPTRON"), calls("NET-FORWARD"), calls("DATA-NAIVE-BAYES"), calls("STAT-MCNEMAR")], [1, 1, 1 + 2 * FOLDS, 2 * x.r.taken.length, FOLDS, WAYS.length], `${what}: the calls are not one run on the whole text and two on the text without each hand`);
+    assert.ok(x.r.ran <= passes && x.r.converged === (view.perPass(x.r).at(-1) === 0) && view.mistakesOf(x.r) === view.perPass(x.r).reduce((a, b) => a + b, 0), `${what}: the passes made are not as many as were given at the most, the last without a mistake where the run settled`);
+  }
+  // the default run, as it is: the order read, the hands, every mistake, the sentences right after each, and the test
+  assert.deepEqual([Array.from(r.starts), r.by, r.n, T, r.all, Array.from(r.taken, (s) => s + 1), Array.from(r.hand).join("")],
+    [[0, 9, 18, 26], "paragraphs", 34, 173, 173, [13, 17, 12, 23, 31, 8, 20, 28, 6, 26, 4, 16, 2, 10, 11, 18, 32, 1, 27, 29, 25, 34, 15, 22, 24, 14, 33, 30, 19, 21, 9, 5, 7, 3], "4332112004020323111124003231420210"]);
+  assert.deepEqual(Array.from({ length: M }, (_, m) => { const e = mistakeAt(r, m); return [e.pass, e.s + 1, e.own + 1, e.chosen + 1]; }), [[0, 13, 2, 1], [0, 23, 3, 2], [0, 31, 4, 2], [0, 8, 1, 3], [0, 20, 3, 4], [0, 4, 1, 3], [0, 10, 2, 3], [0, 25, 3, 1], [0, 14, 2, 1], [0, 21, 3, 2], [0, 9, 1, 3]]);
+  assert.deepEqual([Array.from(r.right), r.ran, r.converged, r.changed, Array.from(r.bias)], [[9, 9, 15, 23, 27, 29, 27, 27, 32, 31, 33, 34], 2, true, 140, [0, 0, 0, 0]]);
+  assert.deepEqual(r.tests, [{ id: "last", right: 31, wrong: 3, wins: 0, losses: 2, exact: "1/2", lo: 0.5, hi: 0.5 }, { id: "mean", right: 31, wrong: 3, wins: 0, losses: 2, exact: "1/2", lo: 0.5, hi: 0.5 }]);
+  assert.deepEqual([r.counted, Array.from(r.heldLast).join(""), Array.from(r.heldMean).join(""), Array.from(r.heldCounted).join("")], [{ right: 33, wrong: 1 }, "0000000001111011112302222233333333", "0000000001111011112332222233333333", "0000000001111111112122222233333333"]);
+  // the order: the library's draws are the plain ones; the sentences are read in the order of their draws, the
+  // earlier first where two draw alike, and each part's are dealt round the hands as they are read
+  const seed = new fw.ground.seed.Seed(1);
+  for (let i = 0; i < 40; i++) assert.equal(BigInt.asUintN(64, seed.draw(STREAM, i)), plainDraw(1, STREAM, i), `draw ${i} of the order's stream is not the plain one`);
+  seed.free?.();
+  const dealt = dealing(6, [0, 0, 0, 1, 1, 1], 2, (s) => [5n, 1n, 3n, 2n, 2n, 9n][s]);
+  assert.deepEqual([Array.from(dealt.taken), Array.from(dealt.hand)], [[1, 3, 4, 2, 0, 5], [2, 0, 1, 0, 1, 2]], "the sentences are not read in the order of their draws, or a part's are not dealt in turn");
+  assert.deepEqual(Array.from(dealing(7, [0, 0, 0, 0, 0, 0, 0], 1, (s) => BigInt(s)).hand), [0, 1, 2, 3, 4, 0, 1], "more sentences than hands do not go round again");
+  assert.notDeepEqual(Array.from((await learnOn(TEXT, { order: 2 })).r.taken), Array.from(r.taken), "another order reads the sentences in the same order");
+  // a text of more sentences than the play reads keeps each part's share, the first by their draws; and its commonest terms
+  const wide = dealing(1000, Array.from({ length: 1000 }, (_, s) => (s < 600 ? 0 : 1)), 2, (s) => plainDraw(3, STREAM, s)), kept = [0, 0], hands = [new Array(FOLDS).fill(0), new Array(FOLDS).fill(0)];
+  wide.taken.forEach((s) => { kept[s < 600 ? 0 : 1]++; hands[s < 600 ? 0 : 1][wide.hand[s]]++; });
+  assert.deepEqual([wide.taken.length, kept, hands, Array.from(wide.hand).filter((x) => x === OUT).length], [MOST.sentences, [240, 160], [[48, 48, 48, 48, 48], [32, 32, 32, 32, 32]], 600], "a long text is not learned from each part's share of its sentences, dealt evenly");
+  const firstOf = Array.from({ length: 600 }, (_, s) => s).sort((a, b) => (plainDraw(3, STREAM, a) < plainDraw(3, STREAM, b) ? -1 : 1)).slice(0, 240).sort((a, b) => a - b);
+  assert.deepEqual(Array.from(wide.taken).filter((s) => s < 600).sort((a, b) => a - b), firstOf, "the sentences kept of a part are not its first by their draws");
+  assert.deepEqual([Array.from(colsOf({ terms: ["a", "b", "c", "d"], count: [2, 5, 5, 1] })), colsOf({ terms: new Array(500).fill("x"), count: Array.from({ length: 500 }, (_, i) => i % 7) }).length], [[1, 2, 0, 3], MOST.terms], "the network's inputs are not the commonest terms, the earlier first where two are as common");
+  // the perceptron by hand: a tie goes to the lowest part and is a mistake where that is not the sentence's; a mistake
+  // adds the sentence to its part's row and takes it from the row chosen, and can be taken off again
+  const w = new Int32Array(6), b = new Int32Array(2), x = { c: Int32Array.of(0, 2), v: Int32Array.of(1, 2) };
+  assert.equal(choose(w, b, 2, 3, x), 0);
+  mend(w, b, 3, x, 1, 0);
+  assert.deepEqual([Array.from(w), Array.from(b), choose(w, b, 2, 3, x)], [[-1, 0, -2, 1, 0, 2], [-1, 1], 1]);
+  mend(w, b, 3, x, 1, 0, -1);
+  assert.deepEqual([Array.from(w), Array.from(b)], [[0, 0, 0, 0, 0, 0], [0, 0]], "a mistake taken off the weights does not leave them as they were");
+  // two sentences, a term each: two mistakes in the first pass, none in the second, and the averaged weights summed
+  // over three passes of two, as the library's own fractions have them
+  const two = [{ c: Int32Array.of(0), v: Int32Array.of(1) }, { c: Int32Array.of(1), v: Int32Array.of(1) }], tiny = learnPlain(two, [1, 0], [0, 1], 2, 2, 3);
+  assert.deepEqual([Array.from(tiny.mistakes), tiny.ran, tiny.converged, Array.from(tiny.w), Array.from(tiny.b), Array.from(tiny.sumW), Array.from(tiny.sumB)], [[0, 0, 0, 0, 1, 1], 2, true, [-1, 1, 1, -1], [0, 0], [-6, 5, 6, -5], [-1, 1]]);
+  assert.deepEqual(Array.from(rightAfter(two, [1, 0], [0, 1], tiny.mistakes, 2, 2)), [1, 1, 2]);
+  const { parse } = fw.ground.text, { perceptron, averagedPerceptron } = fw.search.repair;
+  const zeros2 = parse("arch 2-2 linear"), mean2 = averagedPerceptron(zeros2, [[[1, 0], 1], [[0, 1], 0]], 3);
+  assert.deepEqual([mean2.network.layers()[0].slice(0, 2), Array.from(mean2.mistakes).map((m) => Array.from(m, Number)), Number(mean2.passes), mean2.converged], [[[["-1", "5/6"], ["1", "-5/6"]], ["-1/6", "1/6"]], [[0, 0, 0], [0, 1, 1]], 2, true], "the library's averaged weights are not each weight's mean over every sentence of every pass asked for");
+  // the default run's averaged weights: the library's fractions times the passes and the sentences are the plain sums
+  const X = sparse(W, r.cols, r.hand), taken = Array.from(r.taken), plain = learnPlain(X, part, taken, r.k, T, r.passes);
+  const dense = (s) => { const d = new Array(T).fill(0); X[s].c.forEach((c, i) => { d[c] = X[s].v[i]; }); return d; };
+  const zeros = parse(`arch ${T}-${r.k} linear`), points = taken.map((s) => [dense(s), part[s]]), last = perceptron(zeros, points, r.passes), mean = averagedPerceptron(zeros, points, r.passes);
+  const times = (text, n) => { const [a, d = "1"] = String(text).split("/"); assert.equal((BigInt(a) * BigInt(n)) % BigInt(d), 0n, `${text} times ${n} is no whole number`); return Number((BigInt(a) * BigInt(n)) / BigInt(d)); };
+  const [rowsLast, biasLast] = last.network.layers()[0], [rowsMean, biasMean] = mean.network.layers()[0];
+  assert.deepEqual([rowsLast.flat().map(Number), biasLast.map(Number)], [Array.from(plain.w), Array.from(plain.b)], "the library's last weights are not the plain perceptron's");
+  assert.deepEqual([rowsMean.flat().map((v) => times(v, r.passes * N)), biasMean.map((v) => times(v, r.passes * N))], [Array.from(plain.sumW), Array.from(plain.sumB)], "the library's averaged weights, times the passes and the sentences, are not the plain sums");
+  assert.deepEqual([Array.from(plain.w), Array.from(plain.mistakes), Number(last.edit.length)], [Array.from(r.weights), Array.from(r.mistakes), r.changed]);
+  // the exact test by hand, and as the library has it; a chance held between two doubles exactly
+  assert.deepEqual([[3, 9], [0, 1], [0, 0], [0, 2], [0, 5], [5, 7], [10, 10], [1, 0], [21, 51]].map(([a, c]) => mcnemarPlain(a, c)), ["299/2048", "1", "1", "1/2", "1/16", "793/1024", "1", "1", "315787126925820937/590295810358705651712"]);
+  for (let a = 0; a <= 12; a++) for (let c = 0; c <= 12; c++) {
+    const m = fw.measure.stat.mcnemar(a, c), p = mcnemarPlain(a, c);
+    assert.deepEqual([m.exact, within(p, m.bounds.lo, m.bounds.hi), mcnemarPlain(c, a)], [p, true, p], `${a} wins and ${c} losses: the exact test's chance is not the fraction counted by hand, either way round`);
+  }
+  assert.deepEqual([within("1/3", 0.33, 0.34), within("1/3", 0.34, 0.35), within("1/3", 0.3, 1 / 3), within("1", 1, 1), within("1/2", 0.5, NaN), within("1/2", 0.6, 0.4), within("0", 0, 0)], [true, false, false, true, false, false, true]);
+  assert.deepEqual([view.chance({ exact: "1", lo: 1, hi: 1 }), view.chance({ exact: "1/16", lo: 0.0625, hi: 0.0625 }), view.chance({ exact: "3/512", lo: 3 / 512, hi: 3 / 512 }), view.chance({ exact: null, lo: 0.00052, hi: 0.00054 }), view.chance({ exact: null, lo: 1e-9, hi: 2e-9 }), view.apart({ hi: 0.0625 }), view.apart({ hi: 0.049 })], ["1", "1/16 (0.06)", "3/512 (0.006)", "0.0005", "under 0.0001", false, true]);
+  // the dials as the play settles them
+  assert.deepEqual([settle(W, { parts: 5, order: 99, passes: 3 }), settle(W, { parts: "8", order: "3", passes: "20" }), settle(W, {}), learn.asks({})], [{ parts: 4, order: 1, passes: 10 }, { parts: 8, order: 3, passes: 20 }, { parts: 4, order: 1, passes: 10 }, []]);
+  // the weights step by step: put on and taken off again they are the same, they end as the library's, and at every
+  // step they have as many sentences right as the run says
+  let st = null;
+  for (let m = 0; m <= M; m++) {
+    st = standAt(r, X, m, st);
+    const given = givenAt(r, X, st);
+    assert.equal(taken.filter((s) => given[s] === part[s]).length, r.right[m], `after ${m} mistakes the weights do not have as many sentences right as the run says`);
+    assert.equal(view.mistakesBy(r, view.stripAt(r, m)), m, `the strip's place for ${m} mistakes is not the place those mistakes are made by`);
+  }
+  assert.deepEqual([Array.from(st.w), Array.from(st.b)], [Array.from(r.weights), Array.from(r.bias)], "all the mistakes put on the weights do not give the weights the run ends on");
+  const back = standAt(r, X, 3, st), fresh = standAt(r, X, 3);
+  assert.deepEqual([back.m, Array.from(back.w), Array.from(back.b)], [3, Array.from(fresh.w), Array.from(fresh.b)], "mistakes taken off the weights again do not leave them as they stood");
+  assert.deepEqual([standAt(r, X, -5).m, standAt(r, X, 99).m, view.mistakesBy(r, 0), view.mistakesBy(r, 1), view.stripAt(r, 0)], [0, M, 0, M, 0]);
+  assert.deepEqual([Array.from(mistakenOf(r)).join(""), moved(r, 5).map((t) => W.shown[r.cols[t]]), moved(r, Infinity).length], ["0001000111001100000110101000001000", ["day", "tides", "stones", "loaf", "dough"], 67]);
+  // what is read out: of a mistake, of a word followed, of a sentence; and the run in a line
+  const day = W.shown.indexOf("day"), end = standAt(r, X, M), ended = givenAt(r, X, end), often = mistakenOf(r);
+  assert.deepEqual([0, 1, 5, 11].map((m) => [view.stepSays(r, m), view.sumSays(r, m)]), [["none of 11", "9 of 34 sentences right"], ["1 of 11 · pass 1", "9 of 34 sentences right"], ["5 of 11 · pass 1", "29 of 34 sentences right"], ["11 of 11 · pass 1", "34 of 34 sentences right"]]);
+  assert.deepEqual([view.mistakeSays(W, r, 0).join(""), view.mistakeSays(W, r, 2).join(""), view.mistakeSays(W, r, 10).join("")], [
+    "Before any mistake. Every weight is nought, so every sum ties, and a tie goes to part 1: the 9 sentences read of part 1 are right, and no other.",
+    "Mistake 2, pass 1. Sentence 23, of part 3, was given to part 2. Its words (forage, visits, flowers, nectar and pollen) go up for part 3 and down for part 2.",
+    "Mistake 10, pass 1. Sentence 21, of part 3, was given to part 2. Its one word (workers) goes up for part 3 and down for part 2.",
+  ]);
+  assert.deepEqual([view.movesOf(W, r, day), view.wordSays(W, r, day, end).join(""), view.wordSays(W, r, day, standAt(r, X, 6)).join("")], [[0, 4, 6],
+    "day. As the weights stand: part 1 −1, part 2 +3, part 3 −1, part 4 −1. 3 mistakes moved it, and at the end it leans to part 2 by 4.",
+    "day. As the weights stand: part 1 −1, part 2 +1, part 3 +1, part 4 −1. 3 mistakes moved it, and at the end it leans to part 2 by 4."]);
+  assert.deepEqual([view.sentenceSays(r, 19, ended, often).join(""), view.sentenceSays(r, 12, givenAt(r, X, standAt(r, X, 0)), often).join(""), view.sentenceSays(r, 0, ended, often).join("")], [
+    "Sentence 20, of part 3. As the weights stand it goes to its own part. The run was mistaken about it once. In the test, a network that never read it has it wrong, for part 4, and counting has it wrong, for part 2.",
+    "Sentence 13, of part 2. As the weights stand it goes to part 1: wrong. The run was mistaken about it once. In the test, a network that never read it has it right, and counting has it right.",
+    "Sentence 1, of part 1. As the weights stand it goes to its own part. The run was never mistaken about it. In the test, a network that never read it has it right, and counting has it right.",
+  ]);
+  assert.equal(view.stripSays(r), "The reading: 2 passes through 34 sentences. In pass 1, 11 mistakes. In pass 2, no mistake.");
+  assert.equal(view.testSays(r), "Each of the 34 sentences read is answered by networks that never read it: the sentences are dealt into 5 hands, and each hand is held out in turn. The last weights have no sentence right that counting has wrong, and counting has 2 right that they have wrong. Were the two as good as each other, a split as uneven would come up with chance 1/2 (0.50). That is not under one in twenty: nothing here tells the two apart.");
+  // the weights' table at a step: the cells of the mistaken sentence's words ringed, up for its part and down for the part chosen, and no other
+  for (const m of [1, 6, M]) {
+    const e = mistakeAt(r, m - 1), holds = new Set(Array.from(X[e.s].c)), rows = view.weightsRows(W, r, standAt(r, X, m));
+    for (const row of rows) row.cells.forEach((cell, c) => assert.equal(/ (up|dn)$/.exec(cell.cls)?.[1] ?? null, (row.col < 0 || holds.has(row.col)) && c === e.own ? "up" : (row.col < 0 || holds.has(row.col)) && c === e.chosen ? "dn" : null, `after mistake ${m}: ${row.col < 0 ? "a part's own share" : W.shown[row.t]}, part ${c + 1}`));
+    assert.deepEqual(rows.map((row) => row.cells.map((cell) => cell.text)), [...moved(r, view.TOLD_MOST).map((t) => Array.from({ length: r.k }, (_, c) => view.signed(standAt(r, X, m).w[c * T + t]))), Array.from(standAt(r, X, m).b, (v) => view.signed(v))]);
+  }
+  assert.deepEqual([view.cellOf(0, 3), view.cellOf(3, 3), view.cellOf(-1, 3, -1), view.cellOf(7, 3, 1), view.cellOf(1, 8), view.signed(-1234)], [{ text: "0", cls: "n lw z" }, { text: "+3", cls: "n lw p4" }, { text: "−1", cls: "n lw m2 dn" }, { text: "+7", cls: "n lw p4 up" }, { text: "+1", cls: "n lw p1" }, "−1,234"]);
+  assert.ok(view.weightsHtml(W, r, end, day).startsWith(`<tr data-t="${day}" class="on"><th scope="row"><button type="button" class="pg-pick" data-t="${day}" aria-pressed="true">day</button></th>`), "the word followed is not marked in the weights' table");
+  assert.equal(view.stripHtml(W, r, day).split("\n")[1], `<div class="ts-row ts-word"><span class="ts-k">day</span><svg class="ts-l" viewBox="0 0 1000 14" preserveAspectRatio="none" aria-hidden="true"><line class="ts-w" x1="7.4" x2="7.4" y1="0" y2="14" vector-effect="non-scaling-stroke"/><line class="ts-w" x1="95.6" x2="95.6" y1="0" y2="14" vector-effect="non-scaling-stroke"/><line class="ts-w" x1="198.5" x2="198.5" y1="0" y2="14" vector-effect="non-scaling-stroke"/></svg></div>`, "a word followed has no lane on the strip with a tick at each mistake that moved it");
+  // the text at a step: every sentence the weights have wrong marked with the part they give it, and the one last mistaken
+  const at2 = givenAt(r, X, standAt(r, X, 2)), marks = [...view.textHtml(W, r, at2, mistakeAt(r, 1).s)[0].matchAll(/<span class="ws([a-z ]*)" data-s="(\d+)"(?: data-says="([^"]*)")?>/g)].map((m) => [+m[2], m[1].trim(), m[3] ?? null]);
+  assert.deepEqual(marks, Array.from({ length: r.n }, (_, s) => [s, `${at2[s] === part[s] ? "" : "no"}${s === 22 ? `${at2[s] === part[s] ? "" : " "}on` : ""}`, at2[s] === part[s] ? null : `→ part ${at2[s] + 1}`]), "the text after two mistakes does not mark what the weights then have wrong");
+  assert.equal(marks.filter((m) => m[2]).length, 34 - 15);
+  // the second count, as the answer writes it: while it counts, where it could not run, and each part that fails
+  assert.ok(view.answerHtml(W, r, undefined).endsWith('<p class="pg-again">Counting it again in whole numbers…</p>'));
+  assert.ok(view.answerHtml(W, r, { ok: false, why: "its Worker <stopped>" }).endsWith('<p class="pg-again no">The second count could not run: its Worker &lt;stopped&gt;.</p>'));
+  for (const k of Object.keys(LEARN_HOLDS)) {
+    const a = view.answerHtml(W, r, { ok: true, ...LEARN_HOLDS, [k]: false });
+    assert.deepEqual([(a.match(/class="pg-not">✗/g) || []).length, (a.match(/class="pg-yes">✓/g) || []).length, a.includes('<p class="pg-again no">')], [1, 4, true], `a second count that fails on ${k} is not said to`);
+  }
+  // a wrong result is caught, each by the part of the count that covers it
+  const copy = (y) => ({ ...y, starts: y.starts.slice(), cols: y.cols.slice(), taken: y.taken.slice(), hand: y.hand.slice(), mistakes: y.mistakes.slice(), weights: y.weights.slice(), bias: y.bias.slice(), right: y.right.slice(), heldLast: y.heldLast.slice(), heldMean: y.heldMean.slice(), heldCounted: y.heldCounted.slice(), counted: { ...y.counted }, tests: y.tests.map((t) => ({ ...t })) });
+  const faults = [
+    ["parts", (y) => { y.starts[1] += 1; }], ["parts", (y) => { const t = y.taken[0]; y.taken[0] = y.taken[1]; y.taken[1] = t; }], ["parts", (y) => { y.hand[0] = (y.hand[0] + 1) % FOLDS; }], ["parts", (y) => { y.cols[0] = y.cols[1]; }], ["parts", (y) => { y.by = "sentences"; }], ["parts", (y) => { y.terms -= 1; }],
+    ["run", (y) => { y.mistakes[2] = 2; }], ["run", (y) => { y.mistakes = y.mistakes.slice(0, -3); }], ["run", (y) => { y.weights[5] += 1; }], ["run", (y) => { y.bias[3] -= 1; }], ["run", (y) => { y.ran += 1; }], ["run", (y) => { y.converged = false; }], ["run", (y) => { y.changed += 1; }],
+    ["curve", (y) => { y.right[3] += 1; }], ["curve", (y) => { y.right = y.right.slice(0, -1); }], ["curve", (y) => { y.right[0] = 0; }],
+    ["held", (y) => { y.heldLast[19] = 2; }], ["held", (y) => { y.heldMean[0] = 1; }], ["held", (y) => { y.heldCounted[33] = 0; }],
+    ["score", (y) => { y.tests[0].wins += 1; }], ["score", (y) => { y.tests[1].losses -= 1; }], ["score", (y) => { y.tests[0].exact = "1/4"; }], ["score", (y) => { y.tests[0].lo = 0.6; y.tests[0].hi = 0.7; }], ["score", (y) => { y.tests[1].right += 1; }], ["score", (y) => { y.counted.right += 1; }], ["score", (y) => { y.tests[0].id = "mean"; }], ["score", (y) => { y.tests = y.tests.slice(0, 1); }],
+  ];
+  for (const [k, spoil] of faults) {
+    const y = copy(r);
+    spoil(y);
+    assert.equal(check(W, y)[k], false, `a wrong result is not caught: ${spoil}`);
+  }
+  assert.deepEqual(check(W, copy(r)), LEARN_HOLDS, "a copy of the run does not hold");
+  // a chance the library gives no fraction for is still held between its two ends
+  assert.equal(check(W, { ...copy(r), tests: r.tests.map((t) => ({ ...t, exact: null })) }).score, true);
+  // a text too short to divide: nothing to learn, and said so; one just long enough has two parts
+  const short = await learnOn("One sentence here. And a second one. A third to end.");
+  assert.deepEqual([short.r.k, short.r.tests, short.r.counted, check(short.W, short.r), view.sumSays(short.r, 0), view.stepSays(short.r, 0), view.stripHtml(short.W, short.r), view.weightsHtml(short.W, short.r, null), view.rowsHtml(short.r), view.testSays(short.r), view.weightsSays(short.r), view.mistakeSays(short.W, short.r, 0).join("")],
+    [0, null, null, LEARN_HOLDS, "too short to divide", "nothing to learn", "", '<tr class="pg-norow"><td colspan="2">The text is too short to divide into parts.</td></tr>', '<tr class="pg-norow"><td colspan="5">The text is too short to divide into parts: each part needs two sentences.</td></tr>', "", "", "The text is too short to divide into parts."]);
+  assert.ok(view.answerHtml(short.W, short.r, { ok: true, ...LEARN_HOLDS }).includes("The text is 3 sentences: too short to divide into parts.") && view.textHtml(short.W, short.r, null)[0].startsWith('<p class="tx"><span class="ws" data-s="0">One sentence here.</span>'), "a text too short to divide is not said to be, or is not drawn");
+  const four = await learnOn("The mill grinds grain. The mill wheel turns.\n\nThe forge burns charcoal. The forge fire glows.", { parts: 8 });
+  assert.deepEqual([four.r.k, four.r.asked, Array.from(four.r.starts), check(four.W, four.r), view.mistakesOf(four.r), four.r.converged, four.r.tests.map((t) => [t.right, t.wins, t.losses, t.exact])], [2, 8, [0, 2], LEARN_HOLDS, 2, true, [[4, 0, 0, "1"], [4, 0, 0, "1"]]]);
+  const fourSays = view.answerHtml(four.W, four.r, undefined);
+  assert.ok(fourSays.includes("divided into <b>2 parts</b>, not the 8 asked for: a part needs two sentences") && fourSays.includes("The last weights and counting are right and wrong on the very same sentences: nothing here tells the two apart.") && view.testSays(four.r).includes("The last weights and counting are right and wrong on the very same sentences. That is not under one in twenty"), "a run with no sentence to tell learning from counting does not say so");
+  // a text's own marks are its words, never markup
+  const evil = await learnOn(`The <b>mill</b> grinds "grain" & more. The mill wheel turns <i>slowly</i>.\n\nThe forge burns <script>charcoal</script>. The forge fire glows & glows.`, { parts: 2 });
+  const eX = sparse(evil.W, evil.r.cols, evil.r.hand), eSt = standAt(evil.r, eX, 1), eGiven = givenAt(evil.r, eX, eSt);
+  for (const out of [view.textHtml(evil.W, evil.r, eGiven)[0], view.weightsHtml(evil.W, evil.r, eSt, evil.r.cols[0]), view.stripHtml(evil.W, evil.r, evil.r.cols[0]), view.rowsHtml(evil.r), view.answerHtml(evil.W, evil.r, undefined)])
+    for (const [tag] of out.matchAll(/<\/?([a-z]+)[^>]*>/g)) assert.match(tag, /^<\/?(?:span|p|b|tr|th|td|button|div|svg|rect|line|section)\b/, `the play writes a ${tag}`);
+  assert.deepEqual([...view.textHtml(evil.W, evil.r, eGiven)[0].matchAll(/<span class="ws[^"]*" data-s="\d+"[^>]*>([\s\S]*?)<\/span>/g)].map((m) => decode(m[1])), evil.W.sentences, "a text's own marks are not kept as its words");
+  // a long text is learned from a part of itself, and says so: the sentences not read set back, each part's share read
+  let rng = 20261223;
+  const rnd = () => { rng = (rng + 0x6d2b79f5) | 0; let t = Math.imul(rng ^ (rng >>> 15), 1 | rng); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const syll = ["ba", "ko", "ri", "tu", "len", "mar", "vi", "so", "dra", "pel", "nu", "gha", "te", "wo", "shi", "an"], vocab = Array.from({ length: 900 }, (_, i) => syll[i % 16] + syll[(i >> 4) % 16] + syll[(i >> 8) % 16] + "n");
+  const many = Array.from({ length: 1200 }, (_, i) => { const subject = Math.floor(i / 300), ws = Array.from({ length: 7 + Math.floor(rnd() * 9) }, () => (rnd() < 0.35 ? vocab[600 + subject * 75 + Math.floor(rnd() * rnd() * 75)] : vocab[Math.floor(rnd() * rnd() * 600)])); return `${ws[0][0].toUpperCase()}${ws[0].slice(1)} ${ws.slice(1).join(" ")}.${i % 12 === 11 ? "\n\n" : ""}`; }).join(" ");
+  const big = await learnOn(many, { passes: 20 }), bigM = view.mistakesOf(big.r), share = [0, 0, 0, 0];
+  for (const s of big.r.taken) share[partAt(big.r, s)]++;
+  assert.deepEqual([big.r.n, big.r.k, big.r.by, check(big.W, big.r), big.r.taken.length, share, big.r.terms, big.r.all > MOST.terms, Array.from(big.r.hand).filter((h) => h === OUT).length], [1200, 4, "paragraphs", LEARN_HOLDS, MOST.sentences, [100, 100, 100, 100], MOST.terms, true, 800], "a long text is not learned from its commonest terms and each part's share of its sentences");
+  const bX = sparse(big.W, big.r.cols, big.r.hand), bGiven = givenAt(big.r, bX, standAt(big.r, bX, bigM)), [bigText, bigNote, bigDrawn] = view.textHtml(big.W, big.r, bGiven);
+  assert.deepEqual([bigDrawn, bigNote, (bigText.match(/<span class="ws off"/g) || []).length, bigText.includes("<span>sentences 1 to 300 · 100 of them read</span>")], [SHOWN.sentences, "The first 400 of the text's 1,200 sentences are drawn.", Array.from(big.r.hand.subarray(0, SHOWN.sentences)).filter((h) => h === OUT).length, true], "a long text is not drawn as far as the page draws one, the sentences not read set back");
+  const unread = Array.from(big.r.hand).indexOf(OUT);
+  assert.equal(view.sentenceSays(big.r, unread, bGiven, mistakenOf(big.r)).join(""), `Sentence ${unread + 1}, of part 1. The play does not read it: a long text is learned from 400 of its sentences.`);
+  assert.ok(view.answerHtml(big.W, big.r, undefined).includes(`Of its 1,200 sentences the play reads 400, each part's share of them, in the order of their draws by a network of one layer that starts at nought: 300 inputs, the commonest of the text's ${big.r.all.toLocaleString("en-GB")} terms, and 4 outputs.`), "the answer does not say how much of a long text is learned from");
+  assert.equal(view.stripHtml(big.W, big.r).includes("ts-many"), bigM > view.TICKS_WIDE, "a long run's ticks are not drawn thin, or a short one's are");
+  assert.equal(view.wordSays(big.W, big.r, Array.from({ length: big.r.all }, (_, t) => t).find((t) => !big.r.cols.includes(t)), standAt(big.r, bX, 0))[1], "The network has no input for it: a long text is learned from its 300 commonest terms.");
 });
 
 // a control character in a page is a parse error in HTML, and once was a TeX command eaten by an escape: \rfloor

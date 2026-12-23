@@ -175,7 +175,7 @@ test('Weigh the words opens on its first run from the site alone: the run made h
 	expect([...hosts], 'everything came from the site itself').toEqual([host]);
 
 	// the plays lead to each other
-	await expect(page.locator('.pg-play > *')).toHaveText(['The play', 'What lights up', 'Find and score', 'Ask to guess', 'Where it turns', 'Weigh the words']);
+	await expect(page.locator('.pg-play > *')).toHaveText(['The play', 'What lights up', 'Find and score', 'Ask to guess', 'Where it turns', 'Weigh the words', 'Learn by mistakes']);
 	await page.click('.pg-play a[href="/play/turns/"]');
 	await expect(page).toHaveURL(/\/play\/turns\/$/);
 	await expect(page.locator('.pg-play strong')).toHaveText('Where it turns');
@@ -291,7 +291,9 @@ test('a sentence typed is weighed word by word: the lead changes hands on the sc
 	await page.locator('#pg-view-scale').focus();
 	await page.keyboard.press('End');
 	await expect(page.locator('#pg-read')).toHaveText('The rest of the sentence, 20 more words, is weighed and not drawn word by word: at its end part 1 and part 2 stand level.');
-	const seen = await page.evaluate(() => { const pane = document.getElementById('pg-view-scale').getBoundingClientRect(), row = document.querySelector('#pg-scale .wg-w.on').getBoundingClientRect(); return [row.top >= pane.top - 1, row.bottom <= pane.bottom + 1, row.top >= 0, row.bottom <= innerHeight]; });
+	// the page scrolls by whole pixels and the scale's edge may stand between two, so a row brought into view may
+	// reach a pixel or so past the screen's edge: a row out of sight is its whole height out
+	const seen = await page.evaluate(() => { const pane = document.getElementById('pg-view-scale').getBoundingClientRect(), row = document.querySelector('#pg-scale .wg-w.on').getBoundingClientRect(); return [row.top >= pane.top - 1, row.bottom <= pane.bottom + 1, row.top >= -2, row.bottom <= innerHeight + 2]; });
 	expect(seen, 'the last row is in its place and on the screen').toEqual([true, true, true, true]);
 	// a sentence longer than the box takes is cut to what the play reads
 	await page.locator('#pg-say').evaluate((e, long) => { e.value = long; }, 'the moon and the tide '.repeat(30));

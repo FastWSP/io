@@ -632,6 +632,7 @@ const PLAYS_SEEN = [
 	['/play/guess/?ask=stones+water+bake', ['text', 'worth', 'game']],
 	['/play/turns/?gap=7&words=moon+loaf+stones', ['text', 'curve', 'score']],
 	['/play/weigh/?s=20', ['scale', 'text', 'weights', 'score']],
+	['/play/learn/?at=6', ['weights', 'text', 'curve', 'score']],
 ];
 const QUIET = {
 	'ch-grid': 'a chart\'s grid',
@@ -653,6 +654,7 @@ const KEYS = {
 	'/play/find/ scores': [['.pg-key1', '.pg-s1'], ['.pg-key2', '.pg-s2']],
 	'/play/guess/ game': [['.pg-key1', '.pg-s1'], ['.pg-key2.gg-key', '.pg-s2']],
 	'/play/weigh/ scale': [['.wk-lead', 'polyline.wl.lead'], ['.wk-next', 'polyline.wl.next'], ['.wk-own', 'polyline.wl.own']],
+	'/play/learn/ curve': [['.pg-key1', '.pg-s1']],
 };
 const seenIn = (fallen) => {
 	const x = document.createElement('canvas').getContext('2d', { willReadFrequently: true });

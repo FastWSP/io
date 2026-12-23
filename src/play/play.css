@@ -496,3 +496,74 @@ ol.pg-steps { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: step
   .wg-pulls { display: none; }
   .wg-words { max-width: 112px; }
 }
+
+/* Learn by mistakes (/play/learn/): the mistakes played one after another, and the run in a line */
+.pg-learning .pg-marked { white-space: normal; }
+/* the slider with its name and what it stands at is never narrower than they are: the line of the run goes under it */
+.pg-learning .pg-ctl-t { flex: 1 1 330px; min-width: min(100%, 330px); flex-wrap: wrap; }
+.pg-learning .pg-ctl-t output { min-width: 128px; white-space: nowrap; }
+/* a run has mistakes by the dozen: the slider is wide enough to stop at one, and what it stands at goes under it where both do not fit */
+.pg-learning .pg-ctl-t input[type="range"] { min-width: 150px; }
+/* the button keeps its width while it says Stop */
+.pg-learning #pg-replay { min-width: 142px; }
+.pg-learning #pg-replay[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+/* a long run's mistakes stand close on the strip: each a thin line */
+.ts-many .ts-c { stroke-width: 1; }
+/* here a tick lies on a band, not between two: the bands are pale enough for every tick to be told from its own */
+.ts-read .ts-a { fill: color-mix(in srgb, var(--accent) 18%, var(--bg)); }
+.ts-read .ts-b { fill: color-mix(in srgb, var(--accent) 7%, var(--bg)); }
+/* the weights: a row a word, a column a part. A weight is tinted by its sign and its size, four depths each way, and
+   ringed where the last mistake moved it: a whole line where it went up, a dashed one where it went down. The ink of
+   the dashed ring is told from the deepest tint in light and in dark. */
+.pg { --down: #c2410c; }
+html:root[data-theme="dark"] .pg { --down: #f0894f; }
+.pg-learned th[scope="row"] { position: static; background: none; text-transform: none; letter-spacing: 0; font: 14px/1.3 var(--sans); color: var(--body); padding: 5px 12px; }
+.pg-learned td { padding: 5px 12px; }
+.pg-learned .pg-pick[aria-pressed="true"] { padding: 1px 6px; margin: -1px -6px; border-radius: 5px; background: var(--accent); color: var(--on-accent); text-decoration: none; }
+.pg-learned tr.on th[scope="row"] { box-shadow: inset 3px 0 0 var(--accent); }
+.lw { min-width: 46px; color: var(--fg); transition: background-color 0.2s; }
+.lw.z { color: var(--label); }
+.lw.p1 { background: color-mix(in srgb, var(--act1) 9%, transparent); }
+.lw.p2 { background: color-mix(in srgb, var(--act1) 18%, transparent); }
+.lw.p3 { background: color-mix(in srgb, var(--act1) 27%, transparent); }
+.lw.p4 { background: color-mix(in srgb, var(--act1) 37%, transparent); }
+.lw.m1 { background: color-mix(in srgb, var(--s2) 9%, transparent); }
+.lw.m2 { background: color-mix(in srgb, var(--s2) 18%, transparent); }
+.lw.m3 { background: color-mix(in srgb, var(--s2) 27%, transparent); }
+.lw.m4 { background: color-mix(in srgb, var(--s2) 37%, transparent); }
+.lw.up, .lw.dn { font-weight: 700; outline-offset: -3px; }
+.lw.up { outline: 2px solid var(--good); }
+.lw.dn { outline: 2px dashed var(--down); }
+.lw-own th[scope="row"] { font-style: italic; color: var(--label); }
+.pg-learned .lw-own th, .pg-learned .lw-own td { border-top: 2px solid var(--rule2); }
+.lw-to { font-size: 13px; color: var(--label); white-space: nowrap; }
+.pg-learned .pg-cap { margin: 10px 12px 10px; }
+.pg-key.lk-up { width: 13px; height: 11px; border-radius: 0; outline: 2px solid var(--good); outline-offset: -2px; }
+.pg-key.lk-dn { width: 13px; height: 11px; border-radius: 0; outline: 2px dashed var(--down); outline-offset: -2px; }
+.pg-key.lk-p { width: 13px; height: 11px; border-radius: 0; background: color-mix(in srgb, var(--act1) 37%, transparent); }
+.pg-key.lk-m { width: 13px; height: 11px; border-radius: 0; background: color-mix(in srgb, var(--s2) 37%, transparent); }
+@media (prefers-reduced-motion: reduce) { .lw { transition: none; } }
+/* the text: before any mistake most sentences are marked, so here what the weights say of a sentence stands before
+   it, where it cannot be taken for the next sentence's; a sentence the play does not read is set back, and is not pressed */
+.pg-learnt .ws[data-says]::after { content: none; }
+.pg-learnt .ws[data-says]::before { content: attr(data-says); display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 4px; background: #c2410c; color: #fff; font: 700 10.5px/1.2 var(--sans); letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; vertical-align: 0.12em; text-decoration: none; }
+.ws.off { color: var(--label); cursor: default; }
+.ws.off:hover { background: none; }
+/* the test's table, and what the exact test makes of it */
+.pg-tested th[scope="row"] { position: static; background: none; text-transform: none; letter-spacing: 0; font: 600 14px/1.3 var(--sans); color: var(--fg); }
+.pg-tested .pg-cap { margin: 12px 12px 10px; }
+@container pg-table (max-width: 560px) {
+  /* every part keeps its column, each as narrow as its number */
+  .pg-learned th[scope="row"] { padding: 5px 6px 5px 8px; }
+  .pg-learned td { padding: 5px 5px; }
+  .lw { min-width: 0; }
+  .pg-learned .pg-cap, .pg-tested .pg-cap { margin: 10px 8px 8px; }
+}
+@container pg-table (max-width: 320px) {
+  /* eight parts on the narrowest phones: the numbers close up, and the table is no wider than its place */
+  .pg-learned th[scope="row"] { padding: 5px 4px 5px 6px; }
+  .pg-learned td, .pg-learned thead th.n { padding-left: 3px; padding-right: 3px; }
+  /* a ring stands clear of the number inside it */
+  .lw.up, .lw.dn { outline-offset: -1px; }
+  .pg-tested th, .pg-tested td { padding-left: 5px; padding-right: 5px; }
+}

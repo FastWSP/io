@@ -31,6 +31,8 @@ import * as turns from "../src/play/turns.js";
 import * as turnsView from "../src/play/turns-view.js";
 import * as weigh from "../src/play/weigh.js";
 import * as weighView from "../src/play/weigh-view.js";
+import * as learn from "../src/play/learn.js";
+import * as learnView from "../src/play/learn-view.js";
 import { askedHtml as guessAsked, textHtml as guessText, boardHtml as guessBoard, boardSize as guessBoardSize, boardSays as guessBoardSays, gameRowsHtml as guessRows, answerHtml as guessAnswer, leftSays as guessLeft } from "../src/play/guess-view.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -919,8 +921,8 @@ ${notebookHtml(SC, { repo: SITE.repo, codes: new Set(caps.map((c) => c.code)), l
 // play's steps at its right, each step an algorithm with its rule. Each play has a page of its own in that frame. The
 // frame and the text built in are written here, so a page reads whole before any script runs; src/play/frame.js and
 // the play's own page script bring it to life.
-const PLAY = "/play/", PLAY_FIND = "/play/find/", PLAY_GUESS = "/play/guess/", PLAY_TURNS = "/play/turns/", PLAY_WEIGH = "/play/weigh/";
-const PLAYS = [[PLAY, "What lights up"], [PLAY_FIND, "Find and score"], [PLAY_GUESS, "Ask to guess"], [PLAY_TURNS, "Where it turns"], [PLAY_WEIGH, "Weigh the words"]];
+const PLAY = "/play/", PLAY_FIND = "/play/find/", PLAY_GUESS = "/play/guess/", PLAY_TURNS = "/play/turns/", PLAY_WEIGH = "/play/weigh/", PLAY_LEARN = "/play/learn/";
+const PLAYS = [[PLAY, "What lights up"], [PLAY_FIND, "Find and score"], [PLAY_GUESS, "Ask to guess"], [PLAY_TURNS, "Where it turns"], [PLAY_WEIGH, "Weigh the words"], [PLAY_LEARN, "Learn by mistakes"]];
 // each play's steps, in the order it takes them: the algorithm, and what it does here
 const LIGHTS = [
   ["LEX-SPLIT", "The text into paragraphs, sentences and words, by the splitter's rules."],
@@ -962,6 +964,16 @@ const WEIGH = [
   ["NET-FORWARD", "The sentence through the network: each part's own share and the weights of the sentence's words, added. Exact."],
   ["NET-REJECT-OPTION", "The part with the largest sum is the answer, unless its lead over the next is within the margin: then no answer."],
   ["STAT-SELECTIVE", "Over every sentence weighed by a network that never read it: how many are answered, and what share of the answers are wrong."],
+];
+const LEARN = [
+  ["LEX-SPLIT", "The text into paragraphs, sentences and words, by the splitter's rules. A sentence is one thing to learn from, and the parts are cut at paragraph breaks where the text has enough of them."],
+  ["LEX-PORTER", "Each word into its stem, so tides and tide are one input of the network."],
+  ["SEED-STREAMS", "The order the sentences are read in, and the hands they are dealt into for the test: a draw for each sentence from a stream named for this play, fixed by the order's number alone."],
+  ["TEXT-GRAMMAR", "The network the learning starts from, written in fastwsp's grammar for networks: one line, an input a term and an output a part, every weight nought."],
+  ["REPAIR-PERCEPTRON", "The sentences read in order, pass after pass. Where the network gives one to the wrong part, its words are added to the right part's row and taken from the wrong one's. Every mistake is kept. The averaged weights are each weight's exact mean over every sentence of every pass."],
+  ["NET-FORWARD", "Each sentence held out, through the two networks learned without its hand: the part with the largest sum, a tie to the lowest."],
+  ["DATA-NAIVE-BAYES", "The same sentences answered by counting, as Weigh the words counts, without the same hand: something to hold the learning against."],
+  ["STAT-MCNEMAR", "Whether learning and counting differ on the sentences neither read: the chance of a split as uneven as theirs, an exact fraction where it fits."],
 ];
 const playSteps = (list) => list.map(([code, does]) => { const c = caps.find((x) => x.code === code); if (!c) throw new Error(`the playground names ${code}, which the library does not hold`); return { c, does }; });
 // The frame, as every play's page has it. What is a play's own: its dials, what its list of words is for, the title
@@ -1430,6 +1442,118 @@ ${playStack(codes)}
   write(path, page({ path, title: `Weigh the words: watch a sentence's words pull it towards a part of a text | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/weigh-page.js"] }));
 }
 
+// The sixth play. The run the page opens with, on the text built in with the dials as they begin, is counted here as
+// the page's Worker counts it, and written by what the page writes it with (src/play/learn-view.js): the page reads
+// whole before any script runs, and a test holds what is written against a fresh count.
+function learnPage() {
+  const path = PLAY_LEARN, trail = [["FastWSP", "/"], ["Play", PLAY], ["Learn by mistakes", path]];
+  const steps = playSteps(LEARN), codes = steps.map((s) => s.c.code);
+  const most = PLAY_MOST.toLocaleString("en-GB");
+  const rules = Object.fromEntries(Object.entries(PLAY_RULE_FILES).map(([k, url]) => [k, readFileSync(join(root, "public", url), "utf8")]));
+  const D = learn.DEFAULTS, W = playRead(api, rules, PIECES.join("\n\n"), undefined, learn.asks({}));
+  const played = (opts) => { const r = learn.run(api, W, learn.settle(W, opts)); return { r, c: learn.check(W, r) }; };
+  const counts = (c) => c.parts && c.run && c.curve && c.held && c.score;
+  const { r, c: counted } = played({ ...D });
+  if (!counts(counted)) throw new Error("Learn by mistakes: the run the page opens with is not what a second count gives");
+  // What the page says of its first run is held here. The text is cut at its four paragraphs and every sentence and
+  // term is read. The first sentence read is a mistake, since every sum ties. The run settles in its second pass, all
+  // its mistakes made in the first, and after one of them fewer sentences are right than before it. One pass alone
+  // has every sentence right and cannot know it. On sentences never read, counting has more right than learning,
+  // under every order offered, and under none does the exact test find a chance under one in twenty.
+  const M = learnView.mistakesOf(r), N = r.taken.length, per = learnView.perPass(r), [last, mean] = r.tests, first = learn.mistakeAt(r, 0);
+  const fall = Array.from({ length: M }, (_, m) => m).find((m) => r.right[m + 1] < r.right[m]);
+  const one = played({ ...D, passes: learn.PASSES[0] }).r, many = played({ ...D, parts: learn.PARTS.at(-1) }).r;
+  const orders = Array.from({ length: learn.ORDERS }, (_, i) => (i + 1 === D.order ? r : played({ ...D, order: i + 1 }).r));
+  const span = (xs) => { const lo = Math.min(...xs), hi = Math.max(...xs); return lo === hi ? `${lo}` : `from ${lo} to ${hi}`; };
+  const top = learn.moved(r, 1)[0], lean = learn.leans(r), wTop = Array.from({ length: r.k }, (_, c) => r.weights[c * r.terms + top]);
+  if (r.k !== 4 || r.by !== "paragraphs" || W.paragraphs.length !== 4 || N !== r.n || r.terms !== r.all || !r.converged || r.ran !== 2 || per[0] !== M || r.right[M] !== N || r.right[0] !== r.starts[1]
+    || first.pass !== 0 || first.place !== 0 || first.chosen !== 0 || first.own === 0 || fall === undefined || !(fall >= 1) || !(lean.by[top] > 0)
+    || one.converged || one.ran !== 1 || one.right.at(-1) !== N || !(learnView.mistakesOf(many) > M) || many.by !== "sentences"
+    || orders.some((x) => !x.converged || x.tests[0].right >= x.counted.right || learnView.apart(x.tests[0]) || learnView.apart(x.tests[1])) || new Set(orders.map((x) => learnView.mistakesOf(x))).size < 2)
+    throw new Error("Learn by mistakes: what the page says of its first run is no longer so");
+  const X = learn.sparse(W, r.cols, r.hand), st = learn.standAt(r, X, M), given = learn.givenAt(r, X, st);
+  const [textHtml, drawn] = learnView.textHtml(W, r, given, learn.mistakeAt(r, M - 1).s);
+  const parts = learn.PARTS.map((k) => `<option value="${k}"${k === D.parts ? " selected" : ""}>${k}</option>`).join("");
+  const ordersOf = Array.from({ length: learn.ORDERS }, (_, i) => `<option value="${i + 1}"${i + 1 === D.order ? " selected" : ""}>${i + 1}</option>`).join("");
+  const passes = learn.PASSES.map((p) => `<option value="${p}"${p === D.passes ? " selected" : ""}>${p}</option>`).join("");
+  const and = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+  const body = `<header class="page-head play-head">
+  <p class="kicker">fastwsp ${esc(V)} · the playground</p>
+  <h1>Learn by mistakes</h1>
+  <p class="lede">A network of one layer that starts knowing nothing: every weight nought. It reads a text's sentences one at a time and says which part of the text each belongs to. Each time it is wrong, the sentence's words are added to the right part and taken from the wrong one, and nothing else ever moves a weight. Watch the weights fill in, one mistake at a time. It runs in your browser, on the text built in or on one of your own.</p>
+</header>
+${playFrame({
+    path, steps, hint: "press one to follow",
+    dials: `<label class="pg-ctl"><span>Parts</span><select id="pg-parts">${parts}</select></label>
+    <label class="pg-ctl"><span>The order</span><select id="pg-order">${ordersOf}</select></label>
+    <label class="pg-ctl"><span>Passes, at most</span><select id="pg-passes">${passes}</select></label>`,
+    title: `Followed through the mistakes <span class="pg-terms" id="pg-picked"><span class="pt none">no word yet</span></span>`,
+    views: [["weights", "weights"], ["text", "text"], ["curve", "curve"], ["score", "score"]].map(([v, name]) => [v, `<span class="pg-the">the </span>${name}`]),
+    row: `    <div class="pg-turnrow">
+      <div class="pg-time pg-learning">
+        <button type="button" class="pg-btn" id="pg-replay" aria-pressed="false" disabled>Play the mistakes</button>
+        <label class="pg-ctl pg-ctl-t"><span>After mistake</span><input type="range" id="pg-t" min="0" max="${M}" step="1" value="${M}" disabled><output id="pg-t-out" for="pg-t">${esc(learnView.stepSays(r, M))}</output></label>
+        <span class="pg-marked" id="pg-sum">${esc(learnView.sumSays(r, M))}</span>
+      </div>
+      <div class="ts ts-read" id="pg-strip" role="img" aria-label="${esc(learnView.stripSays(r))}"><div class="ts-rows" id="pg-lanes">
+${learnView.stripHtml(W, r)}
+      </div><i class="ts-x" id="pg-strip-x" hidden></i></div>
+    </div>`,
+    panes: `    <div class="pg-view pg-table pg-learned" id="pg-view-weights" tabindex="0" role="group" aria-label="The weights as they stand after the mistake the play is at: a row a word, a column a part. The arrow keys move from mistake to mistake">
+      <table><thead id="pg-weights-head">${learnView.weightsHead(r)}</thead><tbody id="pg-weights">
+${learnView.weightsHtml(W, r, st)}
+      </tbody></table>
+      <p class="pg-cap"><span id="pg-weights-cap">${esc(learnView.weightsSays(r))}</span> <span class="pg-key lk-p"></span>Towards a part and <span class="pg-key lk-m"></span>away from it, deeper the further. <span class="pg-key lk-up"></span>Moved up by the last mistake, <span class="pg-key lk-dn"></span>moved down. Press a word to follow it.</p>
+    </div>
+    <div class="pg-view pg-text pg-weighed pg-learnt" id="pg-view-text" tabindex="0" role="group" aria-label="The text, part by part. A sentence the weights as they stand give to the wrong part is marked. The arrow keys move from sentence to sentence, and Enter goes to the next mistake made on the sentence" hidden>
+      <div id="pg-passages">
+${textHtml}
+      </div>
+      <p class="pg-more" id="pg-drawn">${esc(drawn)}</p>
+    </div>
+    <div class="pg-view pg-steps" id="pg-view-curve" tabindex="0" role="group" aria-label="How many sentences the network has right after each mistake; the arrow keys move from mistake to mistake" hidden><svg id="pg-curve" class="pg-chart" role="img" aria-labelledby="pg-curve-cap"></svg><p class="pg-none" id="pg-curve-none" hidden>The text is too short to divide into parts.</p><p class="pg-cap" id="pg-curve-cap"><span class="pg-key pg-key1"></span>How many of the sentences read the network has right, after each mistake. The dashed line across is all of them. <span class="pg-key tk-cut"></span>A pass ends. A mistake moves the weights towards its own sentence and may undo another, so the line can fall.</p></div>
+    <div class="pg-view pg-table pg-tested" id="pg-view-score" hidden>
+      <table><thead><tr><th scope="col">On sentences never read</th><th scope="col" class="n">Right</th><th scope="col" class="n">Wrong</th><th scope="col" class="n pg-wide">Wins : losses</th><th scope="col" class="n">Chance</th></tr></thead><tbody id="pg-rows">
+${learnView.rowsHtml(r)}
+      </tbody></table>
+      <p class="pg-cap" id="pg-test-cap">${esc(learnView.testSays(r))}</p>
+    </div>`,
+    answer: `${learnView.answerHtml(W, r, { ok: true, ...counted })}
+<p class="pg-proof pg-built">Counted when this page was built. With JavaScript, WebAssembly and Web Workers, your browser runs the play itself, on the text built in or on one of your own.</p>`,
+  })}
+<section class="sec play-sec" aria-labelledby="pl-what">
+  <h2 id="pl-what">What you are looking at</h2>
+  <p>${PLAY_RULES}</p>
+  <p>The text is divided into parts: here its ${words(r.k)} paragraphs, on bread, the tides, a hive and a wall. The network is a table of whole numbers, a row for each part and a column for each term of the text, ${r.terms} of them here, and every number in it starts at nought. The sentences are read one at a time, in an order drawn for them, and for each the network says which part it belongs to. When it is wrong, the table changes. That is all the learning there is.</p>
+  <p>The table on the page is the network turned on its side, a row a word and a column a part, as the weights stand after the mistake the play is at. Press Play the mistakes, or move the slider, and watch them fill in: a cell ringed is one the last mistake moved, and the line under the table says which sentence was mistaken, for which part, and which words moved. The strip over the table is the whole reading, a band a pass and a tick a mistake. The text's view marks every sentence the weights as they stand give to the wrong part, and the curve counts the sentences they have right.</p>
+  <p>Press a word, in the list or in the table, to follow it: its weights are read out as they stand, and a lane under the strip shows the mistakes that moved it. With what it found, the page counts the whole run again in whole numbers, with nothing of fastwsp's: the parts, the order and the hands, every mistake and every weight, the sentences right after each mistake, every answer of the test, and the test's chance as an exact fraction. Each run happens in a Web Worker of its own, closed when it is done, and the line at the foot of the frame says how much memory fastwsp's module held. Stepping through the mistakes costs no run: the page puts them on the weights itself.</p>
+</section>
+<section class="sec play-sec" aria-labelledby="pl-mistake">
+  <h2 id="pl-mistake">How a mistake teaches</h2>
+  <p>To read a sentence, the network adds up, for each part, the weights of the sentence's terms, once for each time a term stands in it, and the part's own share, a number each part has for itself. The part with the largest sum is its answer; where two tie, the lower part. At the start every weight is nought, so every sum ties and every sentence goes to part 1.</p>
+  <p>A right answer changes nothing. A wrong one is a mistake, and it moves the weights: each of the sentence's terms is added to the row of the part the sentence belongs to and taken from the row of the part chosen, and one is added to the first part's own share and taken from the other's. Nothing else ever moves a weight. So a weight is a count: how often the mistakes pushed its word towards the part, less how often they pushed it away. This is the perceptron, and fastwsp keeps every one of its mistakes.</p>
+  <p>The sentences are read in the same order pass after pass. A pass with no mistake ends the run, since the passes after it would change nothing. Where some weights exist that give every sentence its part with room to spare, the perceptron comes to weights that do after a bounded number of mistakes, however many passes it is given. Where none exist it never settles, and the passes run out.</p>
+  <p>On the text built in, the first sentence read is sentence ${first.s + 1}, of part ${first.own + 1}, and it goes to part 1 with every other: mistake 1. After ${words(fall)} mistakes ${r.right[fall]} of the ${N} sentences are right, and <a href="${path}?view=curve&amp;at=${fall + 1}">mistake ${fall + 1} leaves ${r.right[fall + 1]}</a>: a mistake moves the weights towards its own sentence, and other sentences may fall out. ${M === 11 ? "Eleven" : M} mistakes are enough. The second pass reads all ${N} sentences without one, and the run stops there, having moved ${r.changed} of the network's ${r.k * r.terms + r.k} weights, none further than ${learnView.topOf(r)} from nought. Give it one pass only and it ends with every sentence right and no way of knowing it: only a pass without a mistake shows that.</p>
+  <p>The word it ends leaning on furthest is ${esc(W.shown[r.cols[top]])}, at ${and(wTop.map((v) => learnView.signed(v)))} towards the ${words(r.k)} parts. It stands ${words(W.count[r.cols[top]])} times in the text. The weights are a record of the mistakes made, not a count of the text, and another order leaves another record: over the ${words(learn.ORDERS)} orders offered, the run takes ${span(orders.map((x) => learnView.mistakesOf(x)))} mistakes, and settles every time. Divide the text into ${words(many.k)} parts, cut inside its paragraphs, and it takes ${learnView.mistakesOf(many)}.</p>
+</section>
+<section class="sec play-sec" aria-labelledby="pl-test">
+  <h2 id="pl-test">Learning against counting</h2>
+  <p>The network ends with every sentence right. That says little: it has read them all, and moved its weights until they came out right. What it has learned shows on sentences it has not read. So the sentences are dealt into ${words(learn.FOLDS)} hands, and the whole run is made again ${words(learn.FOLDS)} times, each time without one hand; the hand held out is then answered by the network that never read it.</p>
+  <p>Two networks come of each run. One is the last weights, as the last mistake left them. The other is the averaged weights: each weight's mean over every sentence of every pass, so that a weight which stood for most of the run counts for more than one the last mistake happened to leave. fastwsp gives the mean exactly, as a fraction. Beside the two stands counting: naive Bayes, as <a href="${PLAY_WEIGH}">Weigh the words</a> counts it, on the same sentences without the same hand.</p>
+  <p>On the text built in, the last weights have ${last.right} of the ${N} sentences right, the averaged weights ${mean.right}, and counting ${r.counted.right}. Is counting better? The exact McNemar test looks only at the sentences the two disagree on: here the last weights have ${last.wins === 0 ? "none" : words(last.wins)} right that counting has wrong, and counting has ${words(last.losses)} the other way. Were the two as good as each other, a split as uneven would come up with chance ${learnView.chance(last)}. Over the ${words(learn.ORDERS)} orders offered, the last weights have ${span(orders.map((x) => x.tests[0].right))} right and counting ${span(orders.map((x) => x.counted.right))}, and the chance is never under one in twenty. On ${N} sentences counting looks a little better, and nothing here proves it. A longer text gives the test more to work on.</p>
+  <p>The order is a draw for each sentence from a stream named for this play, fixed by the order's number alone, and the hands are dealt from the same draws. A link to this page carries the dials and the mistake the play stands at.</p>
+</section>
+${playStack(codes)}
+<section class="sec play-sec" aria-labelledby="pl-own">
+  <h2 id="pl-own">A text of your own</h2>
+  <p>${PLAY_KEPT}</p>
+  <p>The address holds the dials and the number of the mistake stood at, never a word followed. A text is divided at its paragraph breaks where it has paragraphs enough, and sentence by sentence where it has not. Each part needs two sentences, so a very short text has fewer parts than asked for. The perceptron takes a sentence as a number for every term, so a long text is learned from a part of itself: ${learn.MOST.sentences} of its sentences, each part keeping its share, and its ${learn.MOST.terms} commonest terms. A text may be up to ${most} characters. The text is drawn as far as its first ${PLAY_SHOWN.sentences} sentences, or its first ${PLAY_SHOWN.words.toLocaleString("en-GB")} words where those come sooner; the table shows the ${learnView.TOLD_MOST} words the run ends leaning furthest on, and the list holds the text's ${PLAY_SHOWN.terms} commonest terms, with the rest a search away.</p>
+</section>`;
+  const title = "Learn by mistakes";
+  const description = `A network of one layer starts at nought and reads a text's sentences, saying which part each is from. In your browser, fastwsp ${V} moves its weights only when it is wrong: watch them fill in, one mistake at a time. Load a text of your own; it stays in your browser.`;
+  write(path, page({ path, title: `Learn by mistakes: watch a network's weights fill in, one mistake at a time | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/learn-page.js"] }));
+}
+
 // ---------------------------------------------------------------- the licences of what this site serves
 // read from the packages it is built from, at the versions it is built with, and word for word
 function licensesPage() {
@@ -1506,6 +1630,7 @@ findPage();
 guessPage();
 turnsPage();
 weighPage();
+learnPage();
 // fastwsp's design, read at the pinned tag (tools/lld.mjs) and taken apart into pages (tools/lld-pages.mjs)
 const LLD = lldPages({ root, L, V, page, write, stackMap, plan: LP });
 licensesPage();
@@ -1519,7 +1644,7 @@ writeFileSync(join(root, "src/lab/registry.json"), JSON.stringify({ version: V, 
 writeFileSync(join(root, "src/lab/version.js"), `// written by tools/pages.mjs: the release of fastwsp this site pins\nexport const VERSION = ${JSON.stringify(V)};\n`);
 
 // for search engines and agents: every page in a sitemap, and the whole site in a few lines (llms.txt)
-const all = ["/", "/algorithms/", STACK_ALL, ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", PLAY, PLAY_FIND, PLAY_GUESS, PLAY_TURNS, PLAY_WEIGH, ...LLD.paths, "/lab/", "/licenses/"];
+const all = ["/", "/algorithms/", STACK_ALL, ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", PLAY, PLAY_FIND, PLAY_GUESS, PLAY_TURNS, PLAY_WEIGH, PLAY_LEARN, ...LLD.paths, "/lab/", "/licenses/"];
 mkdirSync(join(root, "public"), { recursive: true });
 writeFileSync(join(root, "public/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map((p) => `  <url><loc>${SITE.url}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(root, "public/llms.txt"), `# ${SITE.name}: ${SITE.long}
@@ -1540,6 +1665,7 @@ Every algorithm has a page: what it does (from the library's own documentation),
 - [Ask to guess](${SITE.url}${PLAY_GUESS}): the playground's third play, run in the reader's browser in a Web Worker: one passage of a text is hidden by a draw from a named stream seeded by the game's number, and found by questions of one kind, does it hold this word; the passages that hold a word and the passages still possible are sets of bits, counted on as they stand, and each question's worth is its information gain in bits, enclosed between two doubles, the best chosen exactly and a tie given whole; the game is drawn against fastwsp's own, its best question every time; counted again on the page in plain numbers; the page ships with its first game already counted
 - [Where it turns](${SITE.url}${PLAY_TURNS}): the playground's fourth play, run in the reader's browser in a Web Worker: a text is read a sequence of words at a time, each gap between two sequences scored by the cosine of the term counts of the blocks before it and after it, a whole number at a fixed point; the scores are smoothed, each gap given a depth, and the valleys deep enough under a liberal, a conservative or a fixed cutoff are the cuts, every step exact; the cuts are scored against where the text's paragraphs begin, or where the reader marks a turn, by Pk and WindowDiff as exact fractions, beside cutting nowhere and at every gap; counted again on the page in exact whole numbers; the page ships with its first run already counted
 - [Weigh the words](${SITE.url}${PLAY_WEIGH}): the playground's fifth play, run in the reader's browser in a Web Worker: a text is divided into parts and each sentence is a document of its part; multinomial naive Bayes is counted as a fold and compiled into a network of one layer, a weight a word a part, each a base 2 logarithm at a fixed point; a sentence, typed or picked in the text, is weighed word by word by a network written in the library's grammar and read back, and answered only where the leading part's lead passes a margin; every sentence of the text is weighed by a network counted without its hand of a seeded deal into five, and how many are answered and the risk of the answers are exact under each margin; counted again on the page in whole numbers; the page ships with its first run already counted
+- [Learn by mistakes](${SITE.url}${PLAY_LEARN}): the playground's sixth play, run in the reader's browser in a Web Worker: a text is divided into parts, and a network of one layer written from all zeros in the library's grammar reads its sentences in a seeded order; where it gives a sentence to the wrong part, the sentence's words are added to the right part's row and taken from the wrong one's (the perceptron), pass after pass until a pass makes no mistake; the page plays the mistakes one at a time, every weight a whole number, with the sentences right after each; every sentence is then answered by the last weights and by the exactly averaged weights of a run that never read it, beside naive Bayes counted without it, and learning is held against counting by the exact McNemar test; counted again on the page in whole numbers; the page ships with its first run already counted
 - [LLD: the design of fastwsp](${SITE.url}/lld/): the library's low-level design, its design authority, read at ${V} and taken apart into pages to read through: its laws, its names, how each algorithm is scored and how the ${caps.length} rest on one another, and the design of the hard parts, a page for each (${SITE.url}/lld/6-1/ to ${SITE.url}/lld/6-${LLD.paths.filter((p) => /^\/lld\/6-/.test(p)).length}/); every heading keeps the anchor it has on GitHub, every section it cites and every algorithm it names is linked
 - [The lab](${SITE.url}/lab/): a full-screen world with a place for each of several algorithms
 - [Licences](${SITE.url}/licenses/): this site's own licence and how to credit it, and the licences and notices of what it serves
