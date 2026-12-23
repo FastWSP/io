@@ -2563,6 +2563,48 @@ test("Learn by mistakes, on the text built in: every dial counted again without 
   assert.equal(view.wordSays(big.W, big.r, Array.from({ length: big.r.all }, (_, t) => t).find((t) => !big.r.cols.includes(t)), standAt(big.r, bX, 0))[1], "The network has no input for it: a long text is learned from its 300 commonest terms.");
 });
 
+// The plays name one another twice. In the bar, a row of one line at every width: the names in the plays' order for a
+// reader of the markup, the play's own set first by the style sheet, and beside the row a button the page's script
+// shows where the row has more than it has room for. Under the play, a list of the others, each with a line on what a
+// reader does there, word for word the same on every page.
+test("every play names the others twice: in a row of one line with its own name first, and under the play with a line on what each does", () => {
+  const PLAYS = [["/play/", "What lights up"], ["/play/find/", "Find and score"], ["/play/guess/", "Ask to guess"], ["/play/turns/", "Where it turns"], ["/play/weigh/", "Weigh the words"], ["/play/learn/", "Learn by mistakes"]];
+  const lines = {};
+  for (const [path, name] of PLAYS) {
+    const h = html[path];
+    // the row and its button: hidden until the script finds more, and no stop for the Tab key
+    const row = h.match(/<div class="pg-plays"><nav class="pg-play" aria-label="The plays"><span class="pg-k">The play<\/span>([\s\S]*?)<\/nav><button type="button" class="pg-on" id="pg-on" tabindex="-1" aria-hidden="true" title="More plays" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="[^"]+"\/><\/svg><\/button><\/div>/);
+    assert.ok(row, `${path}: the plays' row and its button are not as the frame has them`);
+    assert.deepEqual([...row[1].matchAll(/<(?:a href="([^"]+)"|strong aria-current="page")>([^<]+)</g)].map((m) => [m[1] ?? path, m[2]]), PLAYS, `${path}: the row does not name the plays in their order, with ${name} marked`);
+    // the list: the others in their order, a link and a line each, and the last of the page's sections
+    const sec = h.match(/<section class="sec play-sec" aria-labelledby="pl-plays">\s*<h2 id="pl-plays">The other plays<\/h2>\s*<p>([^<]+)<\/p>\s*<ul class="play-others">([\s\S]*?)<\/ul>\s*<\/section>/);
+    assert.ok(sec, `${path}: no list of the other plays`);
+    assert.equal(sec[1], "The playground has six plays, each on a page of its own. A text you load in one is there in the others.");
+    const items = [...sec[2].matchAll(/<li><a href="([^"]+)">([^<]+)<\/a> ([^<]+)<\/li>/g)].map((m) => [m[1], m[2], m[3]]);
+    assert.deepEqual(items.map(([p, n]) => [p, n]), PLAYS.filter(([p]) => p !== path), `${path}: the list is not the other plays in their order`);
+    assert.equal((sec[2].match(/<li>/g) || []).length, items.length, `${path}: an entry of the list is not a link and a line`);
+    for (const [p, n, line] of items) {
+      assert.ok(line.length >= 60 && line.length <= 160 && line.endsWith("."), `${path}: the line on ${n} is ${line.length} characters: ${line}`);
+      assert.equal((lines[p] ??= line), line, `${path}: ${n} is said otherwise on another page`);
+    }
+    assert.ok(h.indexOf('<h2 id="pl-own"') > 0 && h.indexOf('<h2 id="pl-own"') < h.indexOf('<h2 id="pl-plays"') && h.lastIndexOf('<h2 id="pl-') === h.indexOf('<h2 id="pl-plays"'), `${path}: the list does not close the page, after the text of one's own`);
+  }
+  assert.deepEqual(Object.keys(lines).sort(), PLAYS.map(([p]) => p).sort(), "a play has no line said of it");
+  assert.equal(new Set(Object.values(lines)).size, PLAYS.length, "two plays are said in the same words");
+  // the style sheet: one line that scrolls and fades at its end, the play's own name first, and on a narrow screen the
+  // row and the full-screen button alone on the bar's first line
+  const css = read("src/play/play.css");
+  for (const rule of [
+    ".pg-play strong { order: -1; }", ".pg-play .pg-k { order: -2; }", ".pg-play > * { flex: none; }", ".pg-play::-webkit-scrollbar { display: none; }",
+    "overflow: auto hidden; scroll-padding-inline-end: 22px; scrollbar-width: none;", " mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);",
+    '.pg-play::after { content: ""; flex: none; width: 14px; }', ".pg-plays { order: -2; flex: 1 1 calc(100% - 48px); margin-right: 0; }", ".pg-play a:focus-visible { outline-offset: -2px; }",
+  ]) assert.ok(css.includes(rule), `the playground's style sheet has lost: ${rule}`);
+  assert.ok(!/\.pg-play \{[^}]*flex-wrap/.test(css), "the plays' row may break over lines again");
+  // the script: the button shown where the row has more, and a name given the focus brought whole into the row
+  const js = read("src/play/frame.js");
+  assert.ok(js.includes("on.hidden = row.scrollWidth <= row.parentElement.clientWidth + 1;") && js.includes('row.addEventListener("focusin", (e) => e.target.scrollIntoView({ block: "nearest", inline: "nearest" }));'), "the frame no longer shows the row's button where it has more, or no longer brings a focused name in");
+});
+
 // a control character in a page is a parse error in HTML, and once was a TeX command eaten by an escape: \rfloor
 // written through a string that read \r as a carriage return
 test("no page carries a control character", () => {

@@ -235,6 +235,18 @@ export function frame(play) {
   pg.addEventListener("dragover", (e) => { e.preventDefault(); pg.classList.add("drop"); });
   pg.addEventListener("dragleave", (e) => { if (!pg.contains(e.relatedTarget)) pg.classList.remove("drop"); });
   pg.addEventListener("drop", (e) => { e.preventDefault(); pg.classList.remove("drop"); take(e.dataTransfer?.files?.[0]); });
+  // The plays' row shows as many names as it has room for. Where it has more, a button beside it moves it on, and at
+  // its end takes it back to the start. A browser gives a name that is partly in the row the focus without bringing
+  // the rest of it in, so the row does that itself.
+  // The button is there where the names do not fit the row's place without it: asked of the place, not of the row as
+  // it stands, so that it does not turn on whether the button was there a moment before.
+  const row = pg.querySelector(".pg-play"), on = $("pg-on"), rest = () => row.scrollWidth - row.clientWidth;
+  const more = () => { on.hidden = row.scrollWidth <= row.parentElement.clientWidth + 1; on.classList.toggle("back", !on.hidden && row.scrollLeft >= rest() - 1); on.title = on.classList.contains("back") ? "Back to the first plays" : "More plays"; };
+  row.addEventListener("scroll", more, { passive: true });
+  new ResizeObserver(more).observe(row.parentElement);
+  document.fonts?.ready.then(more);
+  on.addEventListener("click", () => row.scrollTo({ left: on.classList.contains("back") ? 0 : Math.min(rest(), row.scrollLeft + Math.max(120, row.clientWidth * 0.8)), behavior: calm ? "auto" : "smooth" }));
+  row.addEventListener("focusin", (e) => e.target.scrollIntoView({ block: "nearest", inline: "nearest" }));
   if (pg.requestFullscreen) { ui.full.hidden = false; ui.full.addEventListener("click", () => (document.fullscreenElement ? document.exitFullscreen() : pg.requestFullscreen())); }
 
   // the page begins: the view asked for, the texts kept listed, and the first run

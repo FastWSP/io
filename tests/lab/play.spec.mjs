@@ -623,6 +623,139 @@ test('the playground at every width: nothing past the screen or its own frame, e
 	expect(errors).toEqual([]);
 });
 
+// The plays' menu, in every play's bar: one line at every width, however many plays there come to be. The play's own
+// name stands first and whole and the other plays follow in their order; a name with no room is reached by a swipe or
+// by the Tab key, never by the page going wider or the bar taller; and a row with more to it than is shown fades at its
+// end, with a button beside it that moves it on and, from its end, back. Under each play the others are named with a
+// line on what each does, so none is known by its place in a row alone.
+const MENU = [['/play/', 'What lights up'], ['/play/find/', 'Find and score'], ['/play/guess/', 'Ask to guess'], ['/play/turns/', 'Where it turns'], ['/play/weigh/', 'Weigh the words'], ['/play/learn/', 'Learn by mistakes']];
+test('the plays\' menu at every width: one line, the play\'s own name first and whole, every other play within reach, and all of them named under the play', async ({ page }) => {
+	test.setTimeout(240_000);
+	const errors = [];
+	page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()}: ${m.text()}`); });
+	page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+	for (const [path, name] of MENU) {
+		const others = MENU.filter(([p]) => p !== path);
+		await page.setViewportSize({ width: 1366, height: 844 });
+		await page.goto(path);
+		await expect(page.locator('#pg-status')).toHaveText(/^Done in /, { timeout: 60_000 });
+		for (const width of [320, 360, 390, 430, 600, 768, 1024, 1366, 1680]) {
+			await page.setViewportSize({ width, height: 844 });
+			await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+			const m = await page.evaluate((FADE) => {
+				const nav = document.querySelector('.pg-play'), bar = nav.closest('.pg-bar'), on = document.getElementById('pg-on'), full = document.getElementById('pg-full'), box = (e) => e.getBoundingClientRect();
+				const own = nav.querySelector('[aria-current="page"]'), links = [...nav.querySelectorAll('a')], label = nav.querySelector('.pg-k');
+				// in the row, and clear of the fade at its end (FADE px, as the style sheet has it)
+				const inside = (e) => box(e).left >= box(nav).left - 0.5 && box(e).right <= box(nav).right - FADE + 0.5;
+				const mid = (e) => (box(e).top + box(e).bottom) / 2;
+				nav.scrollLeft = 0;
+				const n = box(nav), b = box(bar), o = box(own), css = getComputedStyle(nav);
+				const first = {
+					page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+					nav: [Math.round(n.height), n.left >= b.left - 0.5, n.right <= b.right + 0.5],
+					line: [...nav.children].filter((e) => e.offsetParent).every((e) => mid(e) > o.top && mid(e) < o.bottom),
+					own: [own.textContent, inside(own), links.every((a) => box(a).left >= o.right - 0.5)],
+					label: label.offsetParent ? box(label).right <= o.left + 0.5 : null,
+					order: [links.map((a) => a.textContent), links.every((a, i) => i === 0 || box(a).left >= box(links[i - 1]).right - 0.5)],
+					high: Math.min(...links.map((a) => box(a).height)),
+					more: nav.scrollWidth - nav.clientWidth,
+					cue: css.maskImage && css.maskImage !== 'none' ? css.maskImage : css.webkitMaskImage,
+					bars: css.scrollbarWidth, clear: css.scrollPaddingInlineEnd,
+					// the button beside the row: there where the row has more, to its right on its line, and no stop for the Tab key
+					on: [!on.hidden, on.hidden || (box(on).left >= n.right - 0.5 && box(on).right <= b.right + 0.5 && mid(on) > n.top && mid(on) < n.bottom), on.tabIndex, on.getAttribute('aria-hidden')],
+					// the full-screen button, where the browser offers it: on the row's line and after it, or lower in the bar
+					full: full.hidden ? null : [mid(full) > n.top && mid(full) < n.bottom, box(full).left >= box(nav.parentElement).right - 0.5, box(full).right <= b.right + 0.5],
+				};
+				// each of the others can be brought whole into the row, and the Tab key brings the last one there
+				const reach = links.map((a) => { a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); return inside(a); });
+				nav.scrollLeft = 0;
+				links.at(-1).focus();
+				const tabbed = inside(links.at(-1));
+				links.at(-1).blur();
+				nav.scrollLeft = 0;
+				return { ...first, reach, tabbed };
+			}, 22);
+			const at = `${path} at ${width} px`;
+			expect(m.page, `${at}: the page is wider than the screen`).toBeLessThanOrEqual(0);
+			expect([m.nav[0] <= 40, m.nav[1], m.nav[2]], `${at}: the menu is ${m.nav[0]} high, and inside the bar`).toEqual([true, true, true]);
+			expect(m.line, `${at}: the menu is one line`).toBe(true);
+			expect(m.own, `${at}: the play's own name is first and whole`).toEqual([name, true, true]);
+			expect(m.label, `${at}: the menu's label stands before the name where there is room for it`).toBe(width > 760 ? true : null);
+			expect(m.order, `${at}: the other plays follow in their order`).toEqual([others.map(([, n]) => n), true]);
+			expect(m.high >= (width <= 760 ? 28 : 24), `${at}: a play's name to press is ${m.high} high`).toBe(true);
+			expect(m.reach, `${at}: every other play can be brought into the row`).toEqual(others.map(() => true));
+			expect(m.tabbed, `${at}: the Tab key brings the last play into the row`).toBe(true);
+			expect(m.bars, `${at}: the row shows no scroll bar of its own`).toBe('none');
+			expect(m.on, `${at}: the button that moves the row on is there where the row has more (${m.more} px), beside it, and no stop for the Tab key`).toEqual([m.more > 1, true, -1, 'true']);
+			if (width >= 1024) expect(m.more, `${at}: every play is named with room to spare`).toBeLessThanOrEqual(1);
+			// on a narrow screen the row and the full-screen button have the bar's first line to themselves
+			if (width <= 760 && m.full) expect(m.full, `${at}: the full-screen button stands on the row's line, after it, inside the bar`).toEqual([true, true, true]);
+			expect(m.full === null, `${at}: the browser offers full screen, so the button's place is tested`).toBe(false);
+			if (m.more > 1) expect([m.cue.includes('gradient') && m.cue.includes('100% - 22px'), m.clear], `${at}: a row with ${m.more} px more to it fades over its last 22 px, and brings a name clear of them`).toEqual([true, '22px']);
+		}
+		// the button is there or not by the window's width alone, whichever way the window came to that width
+		const shown = async (widths) => { const out = []; for (const w of widths) { await page.setViewportSize({ width: w, height: 844 }); await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))); out.push(await page.locator('#pg-on').evaluate((b) => !b.hidden)); } return out; };
+		const edge = Array.from({ length: 31 }, (_, i) => 840 + 4 * i), up = await shown(edge), down = (await shown([...edge].reverse())).reverse();
+		expect(down, `${path}: from 960 px down to 840 the button is there at the widths it is there at on the way up`).toEqual(up);
+		expect([up[0], up.at(-1), up.filter((on, i) => i > 0 && on !== up[i - 1]).length], `${path}: the button is there at 840 px, gone at 960, and changes once between`).toEqual([true, false, 1]);
+		// the Tab key, pressed from the first of the others to the last: each name it comes to stands whole in the row
+		await page.setViewportSize({ width: 768, height: 844 });
+		await page.locator('.pg-play a').first().focus();
+		for (let i = 1; i < others.length; i++) {
+			await page.keyboard.press('Tab');
+			expect(await page.evaluate(() => {
+				const nav = document.querySelector('.pg-play'), a = document.activeElement, n = nav.getBoundingClientRect(), b = a.getBoundingClientRect();
+				return [a.textContent, b.left >= n.left - 0.5 && b.right <= n.right - 22 + 0.5];
+			}), `${path} at 768 px: the Tab key comes to the play after ${others[i - 1][1]}, whole in the row`).toEqual([others[i][1], true]);
+		}
+		await page.evaluate(() => { document.activeElement.blur(); document.querySelector('.pg-play').scrollLeft = 0; });
+		// a phone has no room for six names: there the row has more to it than is shown, and the button moves it on,
+		// press by press to its end, and from there back to its start
+		await page.setViewportSize({ width: 390, height: 844 });
+		const row = page.locator('.pg-play'), on = page.locator('#pg-on'), left = () => row.evaluate((nav) => Math.round(nav.scrollLeft)), rest = await row.evaluate((nav) => nav.scrollWidth - nav.clientWidth);
+		expect(rest, `${path}: at 390 px the row scrolls`).toBeGreaterThan(40);
+		await expect(on).toBeVisible();
+		await expect(on).toHaveAttribute('title', 'More plays');
+		let presses = 0;
+		for (let was = 0; !(await on.evaluate((b) => b.classList.contains('back'))); presses++) {
+			expect(presses, `${path}: the button comes to the row's end`).toBeLessThan(8);
+			await on.click();
+			await expect.poll(left, `${path}: press ${presses + 1} moves the row on`).toBeGreaterThan(was);
+			await expect.poll(async () => { const a = await left(); await page.waitForTimeout(80); return a === await left(); }, `${path}: the row comes to rest`).toBe(true);
+			was = await left();
+		}
+		expect([presses >= 2, Math.abs(await left() - rest) <= 1], `${path}: ${presses} presses to the row's end`).toEqual([true, true]);
+		expect(await row.evaluate((nav) => { const a = [...nav.querySelectorAll('a')].at(-1).getBoundingClientRect(), n = nav.getBoundingClientRect(); return a.right <= n.right - 22 + 0.5 && a.left >= n.left - 0.5; }), `${path}: at the row's end the last play stands whole, clear of the fade`).toBe(true);
+		await expect(on).toHaveAttribute('title', 'Back to the first plays');
+		await on.click();
+		await expect.poll(left, `${path}: from its end the button takes the row back`).toBe(0);
+		await expect(on).toHaveAttribute('title', 'More plays');
+		// the others, named under the play with a line on each
+		const list = await page.locator('#pl-plays').evaluate((h) => {
+			const sec = h.closest('section'), box = (e) => e.getBoundingClientRect();
+			return { says: h.textContent, items: [...sec.querySelectorAll('li')].map((li) => [li.querySelector('a').getAttribute('href'), li.querySelector('a').textContent, li.textContent.trim().length - li.querySelector('a').textContent.length]), wide: [...sec.querySelectorAll('li, p')].filter((e) => box(e).right > innerWidth + 0.5).length, own: sec.querySelectorAll(`a[href="${location.pathname}"]`).length };
+		});
+		expect(list.says, `${path}: the list's heading`).toBe('The other plays');
+		expect(list.items.map(([href, says]) => [href, says]), `${path}: the other plays, in their order`).toEqual(others);
+		expect(list.items.every(([, , more]) => more > 40), `${path}: each with a line on what it does: ${list.items.map((i) => i[2])}`).toBe(true);
+		expect([list.wide, list.own], `${path}: the list inside the screen, and without the play itself`).toEqual([0, 0]);
+	}
+	// a name in the list leads to its play
+	await page.click('#pl-plays ~ ul a[href="/play/turns/"]');
+	await expect(page).toHaveURL(/\/play\/turns\/$/);
+	await expect(page.locator('.pg-play [aria-current="page"]')).toHaveText('Where it turns');
+	// and what the list says of a text is so: one loaded in a play is there in every other
+	await load(page, 'the mill.txt', MILL);
+	await expect(page.locator('#pg-text option:checked')).toHaveText(`the mill.txt · ${Buffer.byteLength(MILL)} bytes`);
+	await expect(page.locator('#pg-status')).toHaveText(/^Done in /, { timeout: 60_000 });
+	for (const [path] of MENU) {
+		await page.goto(path);
+		await expect(page.locator('#pg-status')).toHaveText(/^Done in /, { timeout: 60_000 });
+		expect(await page.locator('#pg-text option').allTextContents(), `${path}: the text loaded in another play is offered`).toContain(`the mill.txt · ${Buffer.byteLength(MILL)} bytes`);
+	}
+	expect(errors).toEqual([]);
+});
+
 // Every play, every view, in light and in dark: each mark of a chart is told from its ground (3 to 1) and each word can
 // be read on its own (4.5 to 1). The page is asked for every mark and word it shows, so a new one is held to the same
 // floors the day it is drawn. What is quiet on purpose is named here with its reason, and nothing else is let off.

@@ -591,7 +591,7 @@ test('Ask to guess at every width: nothing past the screen or its own frame, eac
 				return {
 					page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
 					parts: Object.fromEntries(['.pg-bar', '.pg-words', '.pg-stage', '.pg-found', '.pg-maths', '.pg-foot'].map((s) => [s, part(s)])),
-					spills: [...pg.querySelectorAll('.pg-bar > *, .pg-play > *, .pg-stage-head > *, .pg-time > *, .gb, .gb > li, .pg-view, .pg-found, .pg-maths, .pg-words, .pg-answer p, .pg-answer blockquote, .pg-steps > li, .pg-read')].filter((e) => e.offsetParent && out(e) > 0.5).map((e) => `${e.className || e.tagName} by ${out(e).toFixed(1)}`),
+					spills: [...pg.querySelectorAll('.pg-bar > *, .pg-stage-head > *, .pg-time > *, .gb, .gb > li, .pg-view, .pg-found, .pg-maths, .pg-words, .pg-answer p, .pg-answer blockquote, .pg-steps > li, .pg-read')].filter((e) => e.offsetParent && out(e) > 0.5).map((e) => `${e.className || e.tagName} by ${out(e).toFixed(1)}`),
 					inner: [...shown.querySelectorAll('p, table, svg, .gp')].filter((e) => e.offsetParent && out(e, inside) > 0.5).map((e) => `${e.className || e.tagName} by ${out(e, inside).toFixed(1)}`).slice(0, 4),
 					formulas: [...pg.querySelectorAll('.pg-maths .f-m')].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).length,
 					view: { w: Math.round(inside.width), h: Math.round(inside.height), across: shown.scrollWidth - shown.clientWidth },

@@ -922,7 +922,15 @@ ${notebookHtml(SC, { repo: SITE.repo, codes: new Set(caps.map((c) => c.code)), l
 // frame and the text built in are written here, so a page reads whole before any script runs; src/play/frame.js and
 // the play's own page script bring it to life.
 const PLAY = "/play/", PLAY_FIND = "/play/find/", PLAY_GUESS = "/play/guess/", PLAY_TURNS = "/play/turns/", PLAY_WEIGH = "/play/weigh/", PLAY_LEARN = "/play/learn/";
-const PLAYS = [[PLAY, "What lights up"], [PLAY_FIND, "Find and score"], [PLAY_GUESS, "Ask to guess"], [PLAY_TURNS, "Where it turns"], [PLAY_WEIGH, "Weigh the words"], [PLAY_LEARN, "Learn by mistakes"]];
+// The plays: where each is, its name, and a line on what a reader does there (said under every other play).
+const PLAYS = [
+  [PLAY, "What lights up", "Pick a word of a text and watch which other words light up around it, step by step."],
+  [PLAY_FIND, "Find and score", "Ask a text a question: its passages are ranked for your words, and the ranking is scored against the passages you mark as answering it."],
+  [PLAY_GUESS, "Ask to guess", "One passage of a text is hidden. Find it by asking whether it holds a word, with what every question is worth told before you ask."],
+  [PLAY_TURNS, "Where it turns", "See where a text moves from one subject to the next, and how the cuts made there score against the text's own paragraphs."],
+  [PLAY_WEIGH, "Weigh the words", "Type a sentence and watch its words pull it towards one part of a text or another, each by a weight counted from the text."],
+  [PLAY_LEARN, "Learn by mistakes", "A network that starts at nought learns which part of a text a sentence is from, moving its weights only when it is wrong."],
+];
 // each play's steps, in the order it takes them: the algorithm, and what it does here
 const LIGHTS = [
   ["LEX-SPLIT", "The text into paragraphs, sentences and words, by the splitter's rules."],
@@ -982,7 +990,7 @@ const playSteps = (list) => list.map(([code, does]) => { const c = caps.find((x)
 function playFrame({ path, dials, hint, title, views, row, panes, answer, steps }) {
   return `<div class="pg" id="pg" data-view="${views[0][0]}">
   <div class="pg-bar">
-    <nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> ${PLAYS.map(([p, n]) => (p === path ? `<strong aria-current="page">${esc(n)}</strong>` : `<a href="${p}">${esc(n)}</a>`)).join(" ")}</nav>
+    <div class="pg-plays"><nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> ${PLAYS.map(([p, n]) => (p === path ? `<strong aria-current="page">${esc(n)}</strong>` : `<a href="${p}">${esc(n)}</a>`)).join(" ")}</nav><button type="button" class="pg-on" id="pg-on" tabindex="-1" aria-hidden="true" title="More plays" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
     <label class="pg-ctl"><span>Text</span><select id="pg-text"><option value="">Four passages, built in</option></select></label>
     <button type="button" class="pg-btn" id="pg-load">Load a text…</button><input type="file" id="pg-file" class="pg-file" accept=".txt,.text,.md,.markdown,.html,.htm,text/plain,text/markdown,text/html" tabindex="-1" aria-hidden="true">
     <button type="button" class="pg-btn" id="pg-forget" hidden>Forget it</button>
@@ -1031,6 +1039,14 @@ const playStack = (codes) => `<section class="sec play-sec" aria-labelledby="pl-
   <p>The play calls ${words(codes.length)} of fastwsp's ${caps.length} algorithms. Each rests on others, down to exact rationals.</p>
   ${stackMap(L, codes, { named: "called by this play", caption: "Edged in colour, what the play calls; the rest, what those rest on, a row a level." })}
 </section>`;
+// Under every play, the other plays by name, each with its line: the bar's row shows as many names as it has room for.
+const playOthers = (path) => `<section class="sec play-sec" aria-labelledby="pl-plays">
+  <h2 id="pl-plays">The other plays</h2>
+  <p>The playground has ${words(PLAYS.length)} plays, each on a page of its own. A text you load in one is there in the others.</p>
+  <ul class="play-others">
+${PLAYS.filter(([p]) => p !== path).map(([p, n, does]) => `    <li><a href="${p}">${esc(n)}</a> ${esc(does)}</li>`).join("\n")}
+  </ul>
+</section>`;
 const PLAY_KEPT = `Load a text file, a Markdown file or a saved web page, or drop one on the frame. The page takes its words as plain text and keeps them in your browser's private file system, and every play after reads them from there; the text is still there on your next visit, until you forget it. Where a browser offers no private file system, as some private windows do not, the text is kept for the visit. Nothing is sent anywhere, and a word of your text is never put in the page's address.`;
 const playLd = ({ path, title, description, steps }) => [{ "@context": "https://schema.org", "@type": "WebApplication", name: title, url: SITE.url + path, description, inLanguage: "en", isAccessibleForFree: true,
   applicationCategory: "EducationalApplication", operatingSystem: "Any", browserRequirements: "JavaScript, WebAssembly and Web Workers", softwareVersion: V,
@@ -1077,7 +1093,8 @@ ${playStack(codes)}
   <h2 id="pl-own">A text of your own</h2>
   <p>${PLAY_KEPT}</p>
   <p>A text may be up to ${most} characters. The play counts all of it; the page draws its first ${PLAY_SHOWN.sentences} sentences, or its first ${PLAY_SHOWN.words.toLocaleString("en-GB")} words where those come sooner, and lists its ${PLAY_SHOWN.terms} commonest terms, with the rest a search away.</p>
-</section>`;
+</section>
+${playOthers(path)}`;
   const description = `A playground for words, run by fastwsp ${V} in your browser: pick a word of a text and watch what lights up around it, by personalised PageRank with its order proved. Load a text of your own; it stays in your browser.`;
   write(path, page({ path, title: `Play in word space: what lights up around a word | ${SITE.name}`, description, type: "website", ld: playLd({ path, title: "Play in word space", description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/lights-page.js"] }));
 }
@@ -1154,7 +1171,8 @@ ${playStack(codes)}
   <h2 id="pl-own">A text of your own</h2>
   <p>${PLAY_KEPT}</p>
   <p>A text of your own has no questions with it, so the play begins with the two terms the text holds most, and with nothing marked: ask what you like, and mark what answers it. Your marks hold until you choose another text or leave the page. A text may be up to ${most} characters. The play ranks every passage of it; the page lists the first ${PLAY_SHOWN.passages} of the ranking, draws the text's first ${PLAY_SHOWN.sentences} sentences, or its first ${PLAY_SHOWN.words.toLocaleString("en-GB")} words where those come sooner, and gives each measure at the first ${find.CURVE} ranks.</p>
-</section>`;
+</section>
+${playOthers(path)}`;
   const title = "Find and score";
   const description = `Ask a text a question, in your browser: fastwsp ${V} ranks its passages by BM25 in whole numbers and scores the ranking against the passages you mark, by precision at k, average precision and nDCG. Load a text of your own; it stays in your browser.`;
   write(path, page({ path, title: `Find and score: rank a text's passages for a question | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/find-page.js"] }));
@@ -1233,7 +1251,8 @@ ${playStack(codes)}
   <h2 id="pl-own">A text of your own</h2>
   <p>${PLAY_KEPT}</p>
   <p>On a text of your own the address holds the game's number alone, never a word asked. Two passages that hold the same terms cannot be told apart by any word: where only such are left, the game ends and says so. A text may be up to ${most} characters. The play counts every passage of it; the page draws its first ${PLAY_SHOWN.sentences} sentences, or its first ${PLAY_SHOWN.words.toLocaleString("en-GB")} words where those come sooner, and lists its ${PLAY_SHOWN.terms} commonest terms, with the rest a search away.</p>
-</section>`;
+</section>
+${playOthers(path)}`;
   const title = "Ask to guess";
   const description = `One passage of a text is hidden: find it by asking whether it holds a word. In your browser, fastwsp ${V} says what each question is worth, in bits, and picks the best exactly, by information gain. Load a text of your own; it stays in your browser.`;
   write(path, page({ path, title: `Ask to guess: find a hidden passage by yes or no questions | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/guess-page.js"] }));
@@ -1327,7 +1346,8 @@ ${playStack(codes)}
   <h2 id="pl-own">A text of your own</h2>
   <p>${PLAY_KEPT}</p>
   <p>On a text of your own the address holds the dials alone, never a word followed or a turn marked. A text with no paragraph breaks has nothing to hold the cuts against until you mark a turn. A text may be up to ${most} characters. The play cuts and scores all of it, and the strip and the curve cover all of it; the text itself is drawn as far as its first ${PLAY_SHOWN.sentences} sentences, or its first ${PLAY_SHOWN.words.toLocaleString("en-GB")} words where those come sooner, and the list holds its ${PLAY_SHOWN.terms} commonest terms, with the rest a search away.</p>
-</section>`;
+</section>
+${playOthers(path)}`;
   const title = "Where it turns";
   const description = `Where does a text move from one subject to the next? In your browser, fastwsp ${V} scores every gap by the words on its two sides, cuts at the valleys, and scores the cuts against the text's paragraphs, exactly. Load a text of your own; it stays in your browser.`;
   write(path, page({ path, title: `Where it turns: cut a text where its subject changes | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/turns-page.js"] }));
@@ -1436,7 +1456,8 @@ ${playStack(codes)}
   <h2 id="pl-own">A text of your own</h2>
   <p>${PLAY_KEPT}</p>
   <p>On a text of your own the address holds the dials alone, never a sentence typed. A text is divided at its paragraph breaks where it has paragraphs enough, and sentence by sentence where it has not. Each part needs two sentences, so a very short text has fewer parts than asked for. A text may be up to ${most} characters. The play counts and weighs all of it; the text is drawn as far as its first ${PLAY_SHOWN.sentences} sentences, or its first ${PLAY_SHOWN.words.toLocaleString("en-GB")} words where those come sooner, and the list holds its ${PLAY_SHOWN.terms} commonest terms, with the rest a search away. The scale draws a row for each of a sentence's first ${weighView.ROWS_MOST} words.</p>
-</section>`;
+</section>
+${playOthers(path)}`;
   const title = "Weigh the words";
   const description = `A text divided into parts, and naive Bayes counted from it as a network of one layer: a weight for each word towards each part. In your browser, fastwsp ${V} weighs a sentence word by word and answers only where the lead is wide enough. Load a text of your own; it stays in your browser.`;
   write(path, page({ path, title: `Weigh the words: watch a sentence's words pull it towards a part of a text | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/weigh-page.js"] }));
@@ -1548,7 +1569,8 @@ ${playStack(codes)}
   <h2 id="pl-own">A text of your own</h2>
   <p>${PLAY_KEPT}</p>
   <p>The address holds the dials and the number of the mistake stood at, never a word followed. A text is divided at its paragraph breaks where it has paragraphs enough, and sentence by sentence where it has not. Each part needs two sentences, so a very short text has fewer parts than asked for. The perceptron takes a sentence as a number for every term, so a long text is learned from a part of itself: ${learn.MOST.sentences} of its sentences, each part keeping its share, and its ${learn.MOST.terms} commonest terms. A text may be up to ${most} characters. The text is drawn as far as its first ${PLAY_SHOWN.sentences} sentences, or its first ${PLAY_SHOWN.words.toLocaleString("en-GB")} words where those come sooner; the table shows the ${learnView.TOLD_MOST} words the run ends leaning furthest on, and the list holds the text's ${PLAY_SHOWN.terms} commonest terms, with the rest a search away.</p>
-</section>`;
+</section>
+${playOthers(path)}`;
   const title = "Learn by mistakes";
   const description = `A network of one layer starts at nought and reads a text's sentences, saying which part each is from. In your browser, fastwsp ${V} moves its weights only when it is wrong: watch them fill in, one mistake at a time. Load a text of your own; it stays in your browser.`;
   write(path, page({ path, title: `Learn by mistakes: watch a network's weights fill in, one mistake at a time | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/learn-page.js"] }));
