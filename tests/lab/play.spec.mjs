@@ -629,7 +629,7 @@ test('the playground at every width: nothing past the screen or its own frame, e
 // by the Tab key, never by the page going wider or the bar taller; and a row with more to it than is shown fades at its
 // end, with a button beside it that moves it on and, from its end, back. Under each play the others are named with a
 // line on what each does, so none is known by its place in a row alone.
-const MENU = [['/play/', 'What lights up'], ['/play/find/', 'Find and score'], ['/play/guess/', 'Ask to guess'], ['/play/turns/', 'Where it turns'], ['/play/weigh/', 'Weigh the words'], ['/play/learn/', 'Learn by mistakes'], ['/play/rules/', 'Write the rules']];
+const MENU = [['/play/', 'What lights up'], ['/play/find/', 'Find and score'], ['/play/guess/', 'Ask to guess'], ['/play/turns/', 'Where it turns'], ['/play/weigh/', 'Weigh the words'], ['/play/learn/', 'Learn by mistakes'], ['/play/rules/', 'Write the rules'], ['/play/squeeze/', 'Squeeze the words']];
 test('the plays\' menu at every width: one line, the play\'s own name first and whole, every other play within reach, and all of them named under the play', async ({ page }) => {
 	test.setTimeout(240_000);
 	const errors = [];
@@ -689,7 +689,7 @@ test('the plays\' menu at every width: one line, the play\'s own name first and 
 			expect(m.tabbed, `${at}: the Tab key brings the last play into the row`).toBe(true);
 			expect(m.bars, `${at}: the row shows no scroll bar of its own`).toBe('none');
 			expect(m.on, `${at}: the button that moves the row on is there where the row has more (${m.more} px), beside it, and no stop for the Tab key`).toEqual([m.more > 1, true, -1, 'true']);
-			// seven names and the menu's label take some 960 px of the bar: on a laptop's screen every play is named at once
+			// eight names and the menu's label take some 1,110 px of the bar: on a laptop's screen every play is named at once
 			if (width >= 1366) expect(m.more, `${at}: every play is named with room to spare`).toBeLessThanOrEqual(1);
 			// on a narrow screen the row and the full-screen button have the bar's first line to themselves
 			if (width <= 760 && m.full) expect(m.full, `${at}: the full-screen button stands on the row's line, after it, inside the bar`).toEqual([true, true, true]);
@@ -698,9 +698,9 @@ test('the plays\' menu at every width: one line, the play\'s own name first and 
 		}
 		// the button is there or not by the window's width alone, whichever way the window came to that width
 		const shown = async (widths) => { const out = []; for (const w of widths) { await page.setViewportSize({ width: w, height: 844 }); await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))); out.push(await page.locator('#pg-on').evaluate((b) => !b.hidden)); } return out; };
-		const edge = Array.from({ length: 31 }, (_, i) => 1000 + 4 * i), up = await shown(edge), down = (await shown([...edge].reverse())).reverse();
-		expect(down, `${path}: from 1,120 px down to 1,000 the button is there at the widths it is there at on the way up`).toEqual(up);
-		expect([up[0], up.at(-1), up.filter((on, i) => i > 0 && on !== up[i - 1]).length], `${path}: the button is there at 1,000 px, gone at 1,120, and changes once between`).toEqual([true, false, 1]);
+		const edge = Array.from({ length: 36 }, (_, i) => 1100 + 4 * i), up = await shown(edge), down = (await shown([...edge].reverse())).reverse();
+		expect(down, `${path}: from 1,240 px down to 1,100 the button is there at the widths it is there at on the way up`).toEqual(up);
+		expect([up[0], up.at(-1), up.filter((on, i) => i > 0 && on !== up[i - 1]).length], `${path}: the button is there at 1,100 px, gone at 1,240, and changes once between`).toEqual([true, false, 1]);
 		// the Tab key, pressed from the first of the others to the last: each name it comes to stands whole in the row
 		await page.setViewportSize({ width: 768, height: 844 });
 		await page.locator('.pg-play a').first().focus();
@@ -712,7 +712,7 @@ test('the plays\' menu at every width: one line, the play\'s own name first and 
 			}), `${path} at 768 px: the Tab key comes to the play after ${others[i - 1][1]}, whole in the row`).toEqual([others[i][1], true]);
 		}
 		await page.evaluate(() => { document.activeElement.blur(); document.querySelector('.pg-play').scrollLeft = 0; });
-		// a phone has no room for seven names: there the row has more to it than is shown, and the button moves it on,
+		// a phone has no room for eight names: there the row has more to it than is shown, and the button moves it on,
 		// press by press to its end, and from there back to its start
 		await page.setViewportSize({ width: 390, height: 844 });
 		const row = page.locator('.pg-play'), on = page.locator('#pg-on'), left = () => row.evaluate((nav) => Math.round(nav.scrollLeft)), rest = await row.evaluate((nav) => nav.scrollWidth - nav.clientWidth);
@@ -771,6 +771,7 @@ const POINTED = [
 	['/play/find/?view=text', '#pg-inorder > li', (p, { order }) => `Rank ${order.indexOf(p) + 1} of `],
 	['/play/guess/', '#pg-passages .gp', (p) => `Passage ${p + 1} of `],
 	['/play/guess/', '#pg-board li', (p) => `Passage ${p + 1} of `],
+	['/play/squeeze/', '#pg-grid .sq-c', (j) => `Slot ${j} `],
 ];
 // The way of it is the site's (pointing.mjs): the page moved under a pointer at rest, the first a page hears of a
 // pointer, a move of one pixel, a finger, and the pointer's own wheel.
@@ -798,6 +799,7 @@ const PLAYS_SEEN = [
 	['/play/weigh/?s=20', ['scale', 'text', 'weights', 'score']],
 	['/play/learn/?at=6', ['weights', 'text', 'curve', 'score']],
 	['/play/rules/?shuffle=1&s=31', ['rules', 'network', 'text', 'score']],
+	['/play/squeeze/?s=20', ['slots', 'text', 'curve', 'sentence']],
 ];
 const QUIET = {
 	'ch-grid': 'a chart\'s grid',
@@ -821,6 +823,7 @@ const KEYS = {
 	'/play/weigh/ scale': [['.wk-lead', 'polyline.wl.lead'], ['.wk-next', 'polyline.wl.next'], ['.wk-own', 'polyline.wl.own']],
 	'/play/learn/ curve': [['.pg-key1', '.pg-s1']],
 	'/play/rules/ network': [['.rk-pos', '.rn-e:not(.neg):not(.on)'], ['.rk-neg', '.rn-e.neg:not(.on)'], ['.rk-on', '.rn-e.on']],
+	'/play/squeeze/ curve': [['.pg-key1', '.pg-s1']],
 };
 const seenIn = (fallen) => {
 	const x = document.createElement('canvas').getContext('2d', { willReadFrequently: true });

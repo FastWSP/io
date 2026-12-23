@@ -659,3 +659,54 @@ html:root[data-theme="dark"] .pg { --down: #f0894f; }
 @container pg-table (max-width: 560px) {
   .rl-hands { margin: 2px 8px 10px; }
 }
+
+/* Squeeze the words (/play/squeeze/): the slider of the slots, and the run in a line */
+.pg-squeezing .pg-marked { white-space: normal; }
+/* the slider with its name and what it stands at is never narrower than they are: the line of the run goes under it */
+.pg-squeezing .pg-ctl-t { flex: 1 1 300px; min-width: min(100%, 300px); }
+.pg-squeezing .pg-ctl-t output { min-width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
+/* the slots: a square each, sixteen a row and eight where the place is narrow. Both divide every number of slots that
+   fills a row, so with half as many slots there are half as many rows, and a slot folds onto the one that stood over
+   it. A square is tinted by how far its slot leans to one part, four depths, and an empty one is dashed. */
+.pg-view.pg-squeezed { padding: 12px 12px 6px; container: pg-squeezed / inline-size; }
+.sq-grid { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; }
+.sq-c { height: 34px; display: grid; place-items: center; border: 1px solid var(--rule2); border-radius: 4px; font: 600 13px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--fg); cursor: pointer; }
+.sq-grid.dense { gap: 2px; }
+.sq-grid.dense .sq-c { height: 22px; border-radius: 3px; font-size: 11px; }
+.sq-c.e { border-style: dashed; border-color: var(--rule); }
+.sq-c.b1, .pg-key.sk-1 { background: color-mix(in srgb, var(--act1) 9%, transparent); }
+.sq-c.b2, .pg-key.sk-2 { background: color-mix(in srgb, var(--act1) 18%, transparent); }
+.sq-c.b3, .pg-key.sk-3 { background: color-mix(in srgb, var(--act1) 27%, transparent); }
+.sq-c.b4, .pg-key.sk-4 { background: color-mix(in srgb, var(--act1) 37%, transparent); }
+.sq-c.hot, .sq-c:hover { outline: 1.5px solid var(--fg); outline-offset: 1px; }
+/* the slot stood at: the ink's own ground, in either theme */
+.sq-c.on { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.pg-key[class*=" sk-"] { width: 13px; height: 11px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--rule2); }
+.pg-squeezed .pg-cap { margin: 6px 2px 6px; }
+.pg-squeezed #pg-grid-cap { font-size: 13.5px; color: var(--body); }
+@container pg-squeezed (max-width: 520px) {
+  .sq-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+/* the text: a sentence the squeeze won is marked as one it lost is, in the ink of what holds */
+.ws.won { text-decoration: underline solid var(--good); text-underline-offset: 4px; }
+.ws.won::after { background: var(--good); color: var(--bg); }
+/* the curve, and under it a row for each number of slots */
+.pg-squeezecurve table { margin-top: 10px; }
+.pg-squeezecurve .sq-own td { color: var(--label); font-style: italic; }
+.pg-squeezecurve .sq-own td.n { font-style: normal; }
+/* the sentence in view: its answer at each number of slots, a step each, and its words a row each */
+.pg-walked #pg-walk-cap { margin: 12px 12px 4px; font-size: 13.5px; color: var(--body); }
+.pg-walked .pg-cap { margin: 10px 12px 10px; }
+.sq-ladder { list-style: none; margin: 8px 12px 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+.sq-step, .sq-alone { min-width: 48px; padding: 5px 7px; display: grid; justify-items: center; gap: 3px; border: 1px solid var(--rule2); border-radius: 7px; background: none; font: 12px/1.2 var(--sans); color: var(--body); }
+.sq-step { cursor: pointer; }
+.sq-step:hover { border-color: var(--accent); }
+.sq-step b, .sq-alone b { font: 600 13px/1.2 var(--mono); color: var(--fg); }
+.sq-step.ok span, .sq-alone.ok span { color: var(--good); font-weight: 600; }
+.sq-step.no span, .sq-alone.no span { color: var(--down); font-weight: 600; }
+.sq-step[aria-pressed="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); background: var(--wash); }
+.sq-alone { border-style: dashed; }
+.sq-hash { font: 12px/1.3 var(--mono); color: var(--label); white-space: nowrap; }
+.sq-hash b { color: var(--fg); }
+.sq-with { font-size: 13px; color: var(--label); }
+.sq-adds { font: 12px/1.3 var(--mono); white-space: nowrap; }

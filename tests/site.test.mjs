@@ -1274,7 +1274,7 @@ test("the playground is a page of its own: its frame, the text built in, its pla
   for (const u of headed) assert.match(html[u], /<nav class="site-nav" aria-label="Site">[\s\S]*?<a href="\/play\/"(?: aria-current="page")?>Play<\/a>[\s\S]*?<\/nav>/, `${u}: its header does not lead to the playground`);
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "the playground's own header does not mark it");
   // the plays, from one to the next: this one marked, the others linked, each a page that is served
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <strong aria-current="page">What lights up</strong> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a></nav>'), "the playground does not lead from its first play to the others");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <strong aria-current="page">What lights up</strong> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a></nav>'), "the playground does not lead from its first play to the others");
   assert.ok(read("dist/sitemap.xml").includes(`<loc>${SITE.url}/play/</loc>`), "the sitemap leaves the playground out");
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}/play/)`), "llms.txt leaves the playground out");
   // the text built in, as the Worker is handed it: a paragraph a passage, word for word
@@ -1408,7 +1408,7 @@ test("Find and score is a page of its own in the playground's frame: its dials, 
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Find and score out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Find and score's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Find and score</span></li></ol></nav>'), "Find and score's breadcrumb is not FastWSP, Play, Find and score");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <strong aria-current="page">Find and score</strong> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a></nav>'), "Find and score does not lead to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <strong aria-current="page">Find and score</strong> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a></nav>'), "Find and score does not lead to the other plays");
   assert.match(h, /<h1>Find and score<\/h1>/);
   // the dials offer what the play takes, set at its defaults
   const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2], says: decode(m[3]) }));
@@ -1592,7 +1592,7 @@ test("Ask to guess is a page of its own in the playground's frame: its dial, its
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Ask to guess out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Ask to guess's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Ask to guess</span></li></ol></nav>'), "Ask to guess's breadcrumb is not FastWSP, Play, Ask to guess");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <strong aria-current="page">Ask to guess</strong> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a></nav>'), "Ask to guess does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <strong aria-current="page">Ask to guess</strong> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a></nav>'), "Ask to guess does not lead back to the other plays");
   assert.match(h, /<h1>Ask to guess<\/h1>/);
   // the dial offers what the play takes, set at its default; the buttons and the views are those its script looks for
   const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
@@ -1809,7 +1809,7 @@ test("Where it turns is a page of its own in the playground's frame: its dials, 
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Where it turns out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Where it turns's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Where it turns</span></li></ol></nav>'), "Where it turns's breadcrumb is not FastWSP, Play, Where it turns");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <strong aria-current="page">Where it turns</strong> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a></nav>'), "Where it turns does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <strong aria-current="page">Where it turns</strong> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a></nav>'), "Where it turns does not lead back to the other plays");
   assert.match(h, /<h1>Where it turns<\/h1>/);
   // the dials offer what the play takes, set at its defaults; the cutoffs, the buttons and the views are those its script looks for
   const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
@@ -2069,7 +2069,7 @@ test("Weigh the words is a page of its own in the playground's frame: its dials,
   assert.ok(read("dist/llms.txt").includes(`- [Weigh the words](${SITE.url}${path}): the playground's fifth play`), "llms.txt leaves Weigh the words out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Weigh the words's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Weigh the words</span></li></ol></nav>'), "Weigh the words's breadcrumb is not FastWSP, Play, Weigh the words");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <strong aria-current="page">Weigh the words</strong> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a></nav>'), "Weigh the words does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <strong aria-current="page">Weigh the words</strong> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a></nav>'), "Weigh the words does not lead back to the other plays");
   for (const other of ["/play/", "/play/find/", "/play/guess/", "/play/turns/"]) assert.ok(html[other].includes(`<a href="${path}">Weigh the words</a>`), `${other} does not lead to Weigh the words`);
   assert.match(h, /<h1>Weigh the words<\/h1>/);
   // the dials offer what the play takes, set at its defaults; the margins, the box, the button and the views are those its script looks for
@@ -2319,7 +2319,7 @@ test("Learn by mistakes is a page of its own in the playground's frame: its dial
   assert.ok(read("dist/llms.txt").includes(`- [Learn by mistakes](${SITE.url}${path}): the playground's sixth play`), "llms.txt leaves Learn by mistakes out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Learn by mistakes's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Learn by mistakes</span></li></ol></nav>'), "Learn by mistakes's breadcrumb is not FastWSP, Play, Learn by mistakes");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <strong aria-current="page">Learn by mistakes</strong> <a href="/play/rules/">Write the rules</a></nav>'), "Learn by mistakes does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <strong aria-current="page">Learn by mistakes</strong> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a></nav>'), "Learn by mistakes does not lead back to the other plays");
   for (const other of ["/play/", "/play/find/", "/play/guess/", "/play/turns/", "/play/weigh/"]) assert.ok(html[other].includes(`<a href="${path}">Learn by mistakes</a>`), `${other} does not lead to Learn by mistakes`);
   assert.match(h, /<h1>Learn by mistakes<\/h1>/);
   // the dials offer what the play takes, set at its defaults; the stepper and the views are those its script looks for
@@ -2594,7 +2594,7 @@ test("Write the rules is a page of its own in the playground's frame: its dials,
   assert.ok(read("dist/llms.txt").includes(`- [Write the rules](${SITE.url}${path}): the playground's seventh play`), "llms.txt leaves Write the rules out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Write the rules's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Write the rules</span></li></ol></nav>'), "Write the rules's breadcrumb is not FastWSP, Play, Write the rules");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <strong aria-current="page">Write the rules</strong></nav>'), "Write the rules does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <strong aria-current="page">Write the rules</strong> <a href="/play/squeeze/">Squeeze the words</a></nav>'), "Write the rules does not lead back to the other plays");
   for (const other of ["/play/", "/play/find/", "/play/guess/", "/play/turns/", "/play/weigh/", "/play/learn/"]) assert.ok(html[other].includes(`<a href="${path}">Write the rules</a>`), `${other} does not lead to Write the rules`);
   assert.match(h, /<h1>Write the rules<\/h1>/);
   // the dials offer what the play takes, set at its defaults; the buttons and the views are those its script looks for
@@ -2875,8 +2875,261 @@ test("Write the rules, on the text built in: every dial and every shuffle counte
 // reader of the markup, the play's own set first by the style sheet, and beside the row a button the page's script
 // shows where the row has more than it has room for. Under the play, a list of the others, each with a line on what a
 // reader does there, word for word the same on every page.
+// /play/squeeze/, the eighth play, in the same frame: reached from the other plays and from the sitemap and llms.txt;
+// its dials, its slider and its steps as its modules have them; and the run it opens with, written into the page
+// when the site was built, held against the play run here.
+const SQUEEZE_STEPS = ["LEX-SPLIT", "LEX-PORTER", "SEED-STREAMS", "LEX-HASHING", "DATA-NAIVE-BAYES", "STAT-SELECTIVE", "STAT-MCNEMAR", "TEXT-GRAMMAR", "NET-FORWARD", "NET-REJECT-OPTION"];
+const SQUEEZE_HOLDS = { parts: true, hash: true, weights: true, answers: true, score: true, view: true };
+async function squeezeOn(text, opts = {}, step = undefined) {
+  const fw = await import("@fastwsp/fastwsp");
+  const { read: readWords, RULES } = await import("../src/play/words.js");
+  const squeeze = await import("../src/play/squeeze.js");
+  const rules = Object.fromEntries(Object.entries(RULES).map(([k, url]) => [k, read(`public${url}`)]));
+  const o = { ...squeeze.DEFAULTS, ...opts }, W = readWords(fw, rules, text, step, squeeze.asks(o));
+  return { fw, squeeze, W, r: squeeze.run(fw, W, squeeze.settle(W, o), step) };
+}
+test("Squeeze the words is a page of its own in the playground's frame: its dials, its slider, its steps, and the run it opens with, as a fresh count gives it", async () => {
+  const path = "/play/squeeze/", h = html[path];
+  assert.ok(h, `no ${path}`);
+  const { PIECES } = await import("../src/notebook/tiling.js");
+  const view = await import("../src/play/squeeze-view.js");
+  const { MOST: TEXT_MOST } = await import("../src/play/store.js");
+  const { SHOWN } = await import("../src/play/words.js");
+  const { squeeze, W, r } = await squeezeOn(PIECES.join("\n\n"));
+  const { PARTS, WAYS, SLOTS, DEFAULTS, FOLDS } = squeeze, i = squeeze.levelOf(r, DEFAULTS.slots), R = squeeze.reading(W, r, i), v = r.view;
+  // reached: from the other plays, the sitemap and llms.txt; under Play in the header, and in its breadcrumb
+  assert.ok(read("dist/sitemap.xml").includes(`<loc>${SITE.url}${path}</loc>`), "the sitemap leaves Squeeze the words out");
+  assert.ok(read("dist/llms.txt").includes(`- [Squeeze the words](${SITE.url}${path}): the playground's eighth play`), "llms.txt leaves Squeeze the words out");
+  assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Squeeze the words's header does not mark the playground");
+  assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Squeeze the words</span></li></ol></nav>'), "Squeeze the words's breadcrumb is not FastWSP, Play, Squeeze the words");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <strong aria-current="page">Squeeze the words</strong></nav>'), "Squeeze the words does not lead back to the other plays");
+  for (const other of ["/play/", "/play/find/", "/play/guess/", "/play/turns/", "/play/weigh/", "/play/learn/", "/play/rules/"]) assert.ok(html[other].includes(`<a href="${path}">Squeeze the words</a>`), `${other} does not lead to Squeeze the words`);
+  assert.match(h, /<h1>Squeeze the words<\/h1>/);
+  // the dials offer what the play takes, set at its defaults; the slider stands at the slots the page opens with, a stop a number of slots
+  const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
+  assert.deepEqual(options("pg-parts"), PARTS.map((x) => ({ value: String(x), on: x === DEFAULTS.parts })), "the parts' dial is not the play's");
+  assert.deepEqual(options("pg-way"), Array.from({ length: WAYS }, (_, w) => ({ value: String(w + 1), on: w + 1 === DEFAULTS.way })), "the way's dial is not the play's ways");
+  assert.deepEqual([r.levels, i, r.levels[i]], [[2, 4, 8, 16, 32, 64, 128, 256], 5, DEFAULTS.slots], "the text built in is not squeezed into two slots to 256, the page opening at 64");
+  assert.ok(h.includes(`<label class="pg-ctl pg-ctl-t"><span>Slots</span><input type="range" id="pg-slots" min="0" max="${r.levels.length - 1}" step="1" value="${i}"><output id="pg-slots-out" for="pg-slots">64</output></label>`), "the slider is not a stop a number of slots, standing at the page's own");
+  // the places the arrow keys work in can be reached by the keyboard in any browser, scrolling or not
+  for (const id of ["pg-view-slots", "pg-view-text", "pg-view-curve", "pg-view-sentence"]) assert.match(h, new RegExp(`<div class="pg-view [a-z -]+" id="${id}" tabindex="0" role="group" aria-label="[^"]+"`), `#${id} cannot take the keys`);
+  assert.deepEqual([...h.matchAll(/<button type="button" role="radio" data-view="([a-z]+)" aria-checked="(true|false)"><span class="pg-the">the <\/span>([^<]+)<\/button>/g)].map((m) => m.slice(1)), [["slots", "true", "slots"], ["text", "false", "text"], ["curve", "false", "curve"], ["sentence", "false", "sentence"]], "the views are not the slots, the text, the curve and the sentence");
+  const script = read("src/play/squeeze-page.js");
+  for (const [, id] of script.slice(script.indexOf("const ui = {"), script.indexOf("};", script.indexOf("const ui = {"))).matchAll(/\$\("(pg-[a-z-]+)"\)/g)) assert.ok(h.includes(` id="${id}"`), `the page's script looks for #${id}, which the page does not have`);
+  // what the page reads out under a pointer goes by the site's one rule of what a pointer points at
+  assert.ok(script.includes('import { pointed } from "../site/pointed.js";') && script.includes('pointed(ui.grid, ".sq-c", (c) => hot(+c.dataset.j));') && !/addEventListener\("(?:pointerover|pointerenter|mouseover|mouseenter|pointermove)"/.test(script.replace('ui.curve.addEventListener("pointermove", overCurve);', "")), "a slot is read out under a pointer by another rule than the site's");
+  // the run the page opens with is the play run here, written by what the page writes it with
+  const c = squeeze.check(W, r);
+  assert.deepEqual(c, SQUEEZE_HOLDS, "the run the page opens with does not hold against a second count");
+  assert.deepEqual([r.asked, r.k, r.way, v.s], [DEFAULTS.parts, 4, DEFAULTS.way, 0], "the page's first run is not the default one, its first sentence in view");
+  const part = (re, what) => { const m = h.match(re); assert.ok(m, `the page has no ${what}`); return m[1].trim(); };
+  assert.ok(h.includes(`<p class="pg-h pg-title" id="pg-title">Squeezed into <b id="pg-what">64 slots</b></p>`), "the page does not name the slots it opens at");
+  assert.ok(h.includes(`<div id="pg-grid" role="group" aria-label="${esc(view.gridLabel(r, R))}">\n${view.gridHtml(r, R)}\n      </div>`), "the slots in the page are not the play's");
+  assert.ok(h.includes(`<p class="pg-cap" id="pg-grid-cap">${esc(view.gridSays(r, R))}</p>`), "the page does not say what the squeeze did to the words");
+  const [text, drawn, sentences] = view.textHtml(W, r, i, v.s);
+  assert.equal(part(/<div id="pg-passages">([\s\S]*?)<\/div>/, "text"), text, "the text in the page, part by part, is not the play's");
+  assert.deepEqual([drawn, sentences], ["", r.n], "the text built in is not drawn whole");
+  assert.equal(part(/<tbody id="pg-rows">([\s\S]*?)<\/tbody>/, "table of the slots"), view.rowsHtml(r, i), "the table of every number of slots in the page is not the play's");
+  assert.ok(h.includes(`<svg id="pg-curve" class="pg-chart" role="img" aria-label="${esc(view.curveSays(r))}"></svg>`), "the curve does not say what it shows to a reader who cannot see it");
+  assert.ok(h.includes(`<ol class="sq-ladder" id="pg-ladder" aria-label="The answer this sentence gets at each number of slots">${view.ladderHtml(r, v, i)}</ol>`), "the sentence's answers up the slots are not the play's");
+  assert.equal(part(/<tbody id="pg-walk">([\s\S]*?)<\/tbody>/, "sentence slot by slot"), view.wordsHtml(W, r, R, v, i), "the sentence slot by slot in the page is not the play's");
+  assert.ok(h.includes(`<p class="pg-cap" id="pg-walk-cap">${esc(view.viewSays(r, v, i))}</p>`), "the page does not say what the networks make of the sentence in view");
+  assert.ok(h.includes(`<div class="pg-answer" id="pg-answer" aria-live="polite">${view.answerHtml(W, r, R, i, { ok: true, ...c })}\n<p class="pg-proof pg-built">Counted when this page was built.`), "the answer in the page is not the play's, or does not say when it was counted");
+  assert.ok(h.includes(`<span class="pg-marked" id="pg-sum">${esc(view.sumSays(r, i))}</span>`) && view.sumSays(r, i) === "26 of 34 sentences right · every word its own: 33", "the page does not say how the squeezed network does");
+  // the slots: a square each, the words in them all the text's, the empty ones dashed and none tinted
+  const cells = [...view.gridHtml(r, R).matchAll(/<li class="sq-c( e| b[0-4])" data-j="(\d+)">(\d*)<\/li>/g)];
+  assert.deepEqual([cells.length, cells.map((m) => +m[2]).every((j, at) => j === at), cells.reduce((a, m) => a + Number(m[3] || 0), 0), cells.filter((m) => m[1] === " e").length, cells.every((m) => (m[1] === " e") === (m[3] === ""))], [64, true, r.terms, 7, true], "the squares are not the 64 slots in order, holding the text's 173 words between them, seven of them empty");
+  assert.ok(view.gridHtml(r, R).startsWith('<ol class="sq-grid" data-slots="64">') && h.includes('<span class="pg-key sk-1"></span>under half a bit, <span class="pg-key sk-2"></span>half a bit or more, <span class="pg-key sk-3"></span>one bit, <span class="pg-key sk-4"></span>two.'), "the squares are not keyed by how far a slot leans");
+  // the text itself, word for word: a sentence a span, and those the squeeze lost or won marked
+  const spans = [...text.matchAll(/<span class="ws([a-z ]*)" data-s="(\d+)"(?: data-says="([^"]*)")?>([\s\S]*?)<\/span>/g)];
+  assert.deepEqual(spans.map((m) => +m[2]), Array.from({ length: r.n }, (_, s) => s), "the sentences are not in the text's order");
+  assert.deepEqual(spans.map((m) => decode(m[4])), W.sentences, "the text in the page is not its sentences, word for word");
+  assert.deepEqual(spans.filter((m) => m[1].trim()).map((m) => [+m[2], m[1].trim(), m[3] ?? null]),
+    [[0, "on", null], [5, "no", "lost → part 4"], [6, "no", "lost → part 4"], [7, "no", "lost → part 3"], [9, "no", "lost → part 4"], [13, "no", "lost → part 1"], [19, "won", "won"], [20, "no", "lost → part 2"], [23, "no", "lost → part 2"], [25, "no", "lost → part 1"]], "the sentence in view and those the squeeze lost and won are not marked so");
+  // the sentence in view: its answer at each number of slots, and its counted words a row each
+  assert.deepEqual([...view.ladderHtml(r, v, i).matchAll(/<button type="button" class="sq-step (ok|no|mute)" data-level="(\d)" aria-pressed="(true|false)" aria-label="([^"]+)"><b>(\d+)<\/b><span>([^<]+)<\/span><\/button>/g)].map((m) => [m[1], +m[2], m[3], m[5], m[6]]),
+    [["no", 0, "false", "2", "✗ 4"], ["no", 1, "false", "4", "✗ 2"], ["no", 2, "false", "8", "✗ 2"], ["no", 3, "false", "16", "✗ 2"], ["ok", 4, "false", "32", "✓ 1"], ["ok", 5, "true", "64", "✓ 1"], ["ok", 6, "false", "128", "✓ 1"], ["ok", 7, "false", "256", "✓ 1"]], "the first sentence is not wrong under 32 slots and right from there");
+  assert.ok(view.ladderHtml(r, v, i).endsWith('<li class="sq-alone ok"><b>own</b><span>✓ 1</span></li>'), "the ladder does not end with every word its own");
+  assert.deepEqual([...view.wordsHtml(W, r, R, v, i).matchAll(/<tr data-t="\d+"><td><button type="button" class="pg-pick" data-t="\d+">([^<]+)<\/button><\/td><td class="sq-hash pg-wide">…([01]+)<b>([01]+)<\/b><\/td><td class="n">(\d+)<\/td>/g)].map((m) => [m[1], m[2].length + m[3].length, parseInt(m[3], 2), +m[4]]),
+    [["bake", 12, 32, 32], ["loaf", 12, 3, 3], ["bread", 12, 5, 5], ["need", 12, 45, 45], ["flour", 12, 7, 7], ["water", 12, 48, 48], ["salt", 12, 1, 1], ["yeast", 12, 1, 1]], "the first sentence's counted words are not a row each, the bits in bold the slot");
+  // what the prose says of this run is this run
+  assert.ok(h.includes(`counts a network from such a text with a weight for each word towards each part: on this text, 173 words and 696 weights.`) && h.includes("The play has counted every number of slots already, from two to 256."), "the page does not say how many weights every word its own takes, or how far the slots go");
+  const tide = W.terms.indexOf("tide");
+  assert.deepEqual([W.shown[tide], squeeze.hexOf(r, tide), squeeze.slotIn(r.low[tide], 64), squeeze.slotIn(r.low[tide], 32), R.of[49].length], ["tides", "1e6b89ef2eb27931", 49, 17, 5]);
+  assert.ok(h.includes(`tides is counted as its stem, tide, and tide hashes to <code>1e6b89ef2eb27931</code>. Every number of slots here is a power of two, so the remainder is the hash's last bits: at 64 slots its last six, 110001, which is slot 49. There it meets 4 other words. <a href="/play/squeeze/?word=tides">Follow tides</a> and move the slider: at 32 slots one bit fewer is read, and it is in slot 17, with every word of the slot that folded onto it.`), "the word the page follows is not hashed, or does not fall, as it says");
+  assert.ok(h.includes("every word its own weight gives 33 of the 34 sentences to their own part. At 64 slots, 260 weights in place of 696, the network gives 26. At two slots it gives six. And at 256 slots, more than there are words, 86 words still share a slot: chance does not spread them evenly."), "the squeeze the page's words give is not the run's");
+  assert.ok(h.includes("At 64 slots the squeeze loses eight and wins one: a chance of 5/128 (0.04).") && h.includes(`Here 16 slots get 15 right and 8 get 19: which words meet matters as much as how many. <a href="/play/squeeze/?way=2&amp;view=curve">Take another way</a> and the curve is another curve.`), "the test, or the dip, the page's words give is not the run's");
+  assert.ok(h.includes(`dealt into ${["", "", "", "", "", "five"][FOLDS]} hands, and each hand is answered by a network counted on the other four, at every number of slots`) && h.includes(`no more than 2<i>n</i> + 1 units of 2<sup>−${r.f}</sup>`), "the page does not say how the test is dealt, or what lead is no answer");
+  assert.ok(h.includes(`no further than ${SLOTS.at(-1).toLocaleString("en-GB")}. A text may be up to ${TEXT_MOST.toLocaleString("en-GB")} characters`) && h.includes(`its first ${SHOWN.sentences} sentences`) && h.includes(`its ${SHOWN.terms} commonest terms`) && h.includes(`the first ${view.GRID_MOST.toLocaleString("en-GB")} slots are drawn a square each`), "the page does not say how much of a long text it takes and shows");
+  // no inline style, which the site's policy would not apply
+  const frame = h.slice(h.indexOf('<div class="pg"'), h.indexOf('<section class="sec play-sec"'));
+  assert.doesNotMatch(frame, /\sstyle="/, "the frame carries an inline style");
+  playHolds(h, path, SQUEEZE_STEPS, "Squeeze the words");
+});
+
+test("Squeeze the words, on the text built in: every dial counted again without the library, the hash against the library's and by hand, the slots' fold, every word its own as Weigh the words counts it, the sums against the library's scores, its edges, and a wrong result caught", async () => {
+  const { PIECES } = await import("../src/notebook/tiling.js");
+  const view = await import("../src/play/squeeze-view.js");
+  const weigh = await import("../src/play/weigh.js");
+  const { mcnemarPlain } = await import("../src/play/learn.js");
+  const { SHOWN } = await import("../src/play/words.js");
+  const TEXT = PIECES.join("\n\n"), base = await squeezeOn(TEXT), { fw, squeeze, W, r } = base;
+  const { PARTS, WAYS, SLOTS, FOLDS, F, DEAL, DEFAULTS, check, levelsOf, salted, slotIn, need, settle, netOf, partOf, weigh: weighOne, again, fnvPlain, levelOf, weightsOf, leansOf, reading, pulls, hexOf } = squeeze;
+  const T = r.terms, L = r.levels.length, i = levelOf(r, DEFAULTS.slots), R = reading(W, r, i);
+  // every dial: the play holds against the plain count, and the steps it takes are its own, a count a number of slots
+  for (const parts of PARTS) for (let way = 1; way <= WAYS; way++) {
+    const codes = [], x = await squeezeOn(TEXT, { parts, way }, (code, fn) => { codes.push(code); return fn(); });
+    assert.deepEqual(check(x.W, x.r), SQUEEZE_HOLDS, `${parts} parts, way ${way}: the play does not hold against a second count`);
+    assert.deepEqual([...new Set(codes)].filter((c) => c !== "read"), SQUEEZE_STEPS, `${parts} parts, way ${way}: the steps taken are not the play's, in the order the page lists them`);
+    const n = (code) => codes.filter((c) => c === code).length;
+    assert.deepEqual([n("SEED-STREAMS"), n("LEX-HASHING"), n("DATA-NAIVE-BAYES"), n("STAT-SELECTIVE"), n("STAT-MCNEMAR"), n("TEXT-GRAMMAR"), n("NET-FORWARD"), n("NET-REJECT-OPTION")], [1, 1 + 2 * L, L + 1, 2 * L + 1, L, L + 1, L + 1, L + 1], `${parts} parts, way ${way}: the calls are not a count a number of slots`);
+  }
+  // the default run, as it is: the parts, the deal, and at each number of slots the right, the wrong, the wins and losses and the chance
+  assert.deepEqual([Array.from(r.starts), r.by, r.documents, r.tokens, r.n, T, Array.from(r.hand).join(""), r.levels], [[0, 9, 18, 26], "paragraphs", [9, 9, 8, 8], [75, 85, 74, 73], 34, 173, "4022313101103242302420301110142032", [2, 4, 8, 16, 32, 64, 128, 256]]);
+  assert.deepEqual(r.at.map((x) => [x.slots, x.right, x.wrong, x.none, x.wins, x.losses, x.exact]),
+    [[2, 6, 28, 0, 0, 27, "1/67108864"], [4, 13, 21, 0, 0, 20, "1/524288"], [8, 19, 15, 0, 0, 14, "1/8192"], [16, 15, 19, 0, 1, 19, "21/524288"], [32, 22, 12, 0, 0, 11, "1/1024"], [64, 26, 8, 0, 1, 8, "5/128"], [128, 29, 5, 0, 1, 5, "7/32"], [256, 31, 3, 0, 0, 2, "1/2"]]);
+  assert.deepEqual([r.own.slots, r.own.right, r.own.wrong, r.own.none, Array.from(r.own.to).join("")], [T, 33, 1, 0, "0000000001111111112122222233333333"]);
+  for (const x of r.at) assert.ok(x.exact === mcnemarPlain(x.wins, x.losses) && x.lo <= x.hi && x.right + x.wrong + x.none === r.n, `${x.slots} slots: the chance is not the exact test's, or the sentences are not all counted`);
+  // every word its own is the network of Weigh the words, dealt as its first deal: weight for weight, answer for answer
+  const fwWords = await import("../src/play/words.js"), rules = Object.fromEntries(Object.entries(fwWords.RULES).map(([k, url]) => [k, read(`public${url}`)]));
+  const WW = fwWords.read(fw, rules, TEXT, undefined, []), w5 = weigh.run(fw, WW, weigh.settle(WW, { ...weigh.DEFAULTS, deal: DEAL }));
+  assert.deepEqual([Array.from(r.hand), Array.from(r.own.weights), Array.from(r.own.bias), Array.from(r.own.held), Array.from(r.own.heldBias)], [Array.from(w5.hand), Array.from(w5.weights), Array.from(w5.bias), Array.from(w5.heldWeights), Array.from(w5.heldBias)], "every word its own is not the network Weigh the words counts");
+  assert.deepEqual(Array.from(r.own.to), Array.from({ length: r.n }, (_, s) => weigh.answer(w5.held, s * r.k, r.k, weigh.marginOf("any", weigh.doc(WW, s).length))), "every word its own does not answer as Weigh the words does under any lead");
+  assert.deepEqual([need(0), need(8), weigh.marginOf("any", 8)], [1, 17, 17], "the lead asked for is not the one the rounding could make");
+  // the hash: FNV-1a as published, as the library's, and the slot the library's own hashed counts give
+  assert.deepEqual([fnvPlain(""), fnvPlain("a"), fnvPlain("foobar")].map((x) => x.toString(16)), ["cbf29ce484222325", "af63dc4c8601ec8c", "85944171f73967e8"], "the page's hash is not FNV-1a at 64 bits");
+  const enc = new TextEncoder();
+  for (const word of ["tide", "2:tide", "naïve 日本", "", "a".repeat(300)]) assert.equal(BigInt.asUintN(64, fw.ground.lex.fnv1a64(enc.encode(word))), fnvPlain(word), `the library's hash of ${word.slice(0, 12)} is not the page's`);
+  W.terms.forEach((term, t) => { const hash = fnvPlain(term); assert.ok(r.hi[t] === Number(hash >> 32n) && r.low[t] === Number(hash & 0xffffffffn) && hexOf(r, t) === hash.toString(16).padStart(16, "0"), `${term}: its hash is not FNV-1a of its stem`); });
+  for (const slots of r.levels) {
+    const names = W.terms.map((t) => salted(r.way, t)), got = new Map(fw.ground.lex.hashedCounts(names, slots, false).map(([j, n]) => [Number(j), Number(n)])), fill = r.at[levelOf(r, slots)].fill;
+    assert.deepEqual([Array.from(fill).reduce((a, b) => a + b, 0), Array.from(fill).every((n, j) => n === (got.get(j) || 0))], [T, true], `${slots} slots: the words in each slot are not the library's hashed counts`);
+    W.terms.forEach((term, t) => {
+      assert.equal(slotIn(r.low[t], slots), Number(fnvPlain(term) % BigInt(slots)), `${term}: its slot of ${slots} is not its hash's remainder`);
+      assert.deepEqual(Array.from(fw.ground.lex.hashedCounts([term], slots, false), ([j, n]) => [Number(j), Number(n)]), [[slotIn(r.low[t], slots), 1]], `${term}: the library puts it in another slot of ${slots}`);
+      // half as many slots: the slot is the one it was, or the one that stood half the slots under it
+      if (slots > 2) assert.equal(slotIn(r.low[t], slots / 2), slotIn(r.low[t], slots) % (slots / 2), `${term}: with half of ${slots} slots it does not fold onto the slot over it`);
+    });
+  }
+  assert.deepEqual([salted(1, "tide"), salted(2, "tide"), salted(8, "tide")], ["tide", "2:tide", "8:tide"], "a way does not write its number and a colon before the stem, the first way nothing");
+  // another way: other slots, the same words, the same network where every word is its own
+  const second = (await squeezeOn(TEXT, { way: 2 })).r;
+  assert.deepEqual([second.way, hexOf(second, W.terms.indexOf("tide")), second.at.map((x) => x.right), Array.from(second.own.weights), Array.from(second.own.to)], [2, fnvPlain("2:tide").toString(16).padStart(16, "0"), [6, 13, 19, 15, 20, 25, 30, 29], Array.from(r.own.weights), Array.from(r.own.to)], "another way is not other slots for the same words");
+  assert.notDeepEqual(Array.from(second.low), Array.from(r.low));
+  // the numbers of slots a text has: from two to the first no fewer than its terms, and no further than the play goes
+  assert.deepEqual([levelsOf(1), levelsOf(2), levelsOf(3), levelsOf(4), levelsOf(5), levelsOf(173).at(-1), levelsOf(256).at(-1), levelsOf(257).at(-1), levelsOf(5000).at(-1), levelsOf(1e6)], [[2], [2], [2, 4], [2, 4], [2, 4, 8], 256, 256, 512, SLOTS.at(-1), SLOTS], "the slots do not go from two to the first number no fewer than the terms");
+  assert.ok(SLOTS.every((s, at) => s === 2 ** (at + 1)) && view.HASH_BITS === 12, "the numbers of slots are not the powers of two, the most of them twelve bits of a hash");
+  assert.deepEqual([levelOf(r, 64), levelOf(r, 1), levelOf(r, 4096), levelOf(r, 100), weightsOf(r, 64), weightsOf(r, T)], [5, 0, 7, 5, 260, 696]);
+  // a weight is the logarithm of one more than the slot's count over the part's words and the slots; the bias, of the part's share
+  const of = new Array(64).fill(0);
+  for (let s = 9; s < 18; s++) for (const t of weigh.doc(W, s)) of[slotIn(r.low[t], 64)]++;
+  assert.deepEqual([Array.from(r.at[i].weights.subarray(64, 128)), Array.from(r.at[i].bias)], [of.map((m) => weigh.log2Fixed(1 + m, 64 + 85)), [9, 9, 8, 8].map((d) => weigh.log2Fixed(d, 34))], "a slot's weight towards part 2 is not the logarithm naive Bayes gives its count");
+  // the sums the play adds from the compiled weights are the scores the library gives the fold itself, sentence by sentence
+  const { NaiveBayesFold } = fw.make.data, part = weigh.parted(r.starts, r.n);
+  for (const level of [r.at[0], r.at[i], r.at[L - 1], r.own]) {
+    const idOf = level === r.own ? (t) => t : (t) => slotIn(r.low[t], level.slots), docs = Array.from({ length: r.n }, (_, s) => weigh.doc(W, s).map(idOf));
+    for (let hand = 0; hand < FOLDS; hand++) {
+      const rest = new NaiveBayesFold(level.slots, r.k);
+      for (let s = 0; s < r.n; s++) if (r.hand[s] !== hand) rest.add(docs[s], part[s]);
+      for (let s = 0; s < r.n; s++) if (r.hand[s] === hand) {
+        const net = netOf(r, level, s), sums = Array.from({ length: r.k }, (_, c) => docs[s].reduce((a, id) => a + net.weights[net.at + c * level.slots + id], net.bias[c]));
+        assert.deepEqual(Array.from(rest.scores(docs[s], F), Number), sums, `${level.slots} slots, sentence ${s + 1}: the weights added are not the library's scores`);
+        assert.equal(level.to[s], weigh.answer(sums, 0, r.k, need(docs[s].length)), `${level.slots} slots, sentence ${s + 1}: the answer is not the one its scores give`);
+      }
+      rest.free?.();
+    }
+  }
+  // another sentence put in view is weighed as a whole run weighs it, without the text being read again; and through the library's own hashed counts
+  for (const s of [5, 19, 33]) {
+    const whole = (await squeezeOn(TEXT, { pick: s })).r.view, codes = [], part2 = again(fw, partOf(W, r, s), {}, (code, fn) => { codes.push(code); return fn(); }).view;
+    assert.deepEqual(part2, whole, `sentence ${s + 1}: weighed again, it is not weighed as a whole run weighs it`);
+    assert.deepEqual([...new Set(codes)], ["LEX-HASHING", "TEXT-GRAMMAR", "NET-FORWARD", "NET-REJECT-OPTION"], "a sentence weighed again takes other steps than its own");
+    assert.deepEqual(check(W, { ...r, view: part2 }), SQUEEZE_HOLDS, `sentence ${s + 1}: weighed again, the run does not hold`);
+    assert.deepEqual([part2.s, part2.tokens, part2.at.map((x) => x.to), part2.own.to], [s, weigh.doc(W, s).length, r.at.map((x) => x.to[s]), r.own.to[s]], `sentence ${s + 1}: the library answers it otherwise than the test did`);
+  }
+  assert.deepEqual([r.view.at[i].ids, r.view.at[i].x, r.view.at[i].out, r.view.at.map((x) => x.to), r.view.own.to], [[1, 3, 5, 7, 32, 45, 48], [2, 1, 1, 1, 1, 1, 1], ["-2798729", "-3234784", "-3497460", "-3509156"], [3, 1, 1, 1, 0, 0, 0, 0], 0], "the first sentence at 64 slots is not its seven slots, salt and yeast in one");
+  assert.throws(() => weighOne(fw, { ...partOf(W, r, 0), names: ["tide"] }), /slots are not the ones its words' hashes give/, "a sentence whose slots are not its words' is weighed all the same");
+  // the options: what the play offers, or its own
+  assert.deepEqual([settle(W, { parts: 5, way: 9, pick: 99 }), settle(W, { parts: "8", way: "3", pick: "33" }), settle(W, {})], [{ parts: 4, way: 1, pick: 0 }, { parts: 8, way: 3, pick: 33 }, { parts: 4, way: 1, pick: 0 }]);
+  // a level read: every word in one slot, the commonest first; what leans where
+  const flat = R.of.flat();
+  assert.deepEqual([flat.length, new Set(flat).size, R.of.every((ts, j) => ts.every((t, at) => slotIn(r.low[t], 64) === j && (!at || W.count[ts[at - 1]] >= W.count[t]))), R.used, R.most, R.meet, R.kept, R.lost, R.kept + R.lost], [T, T, true, 57, 9, 38, 98, 75, T], "a level read is not every word in its slot, or what the squeeze did to the words is counted otherwise");
+  assert.deepEqual(r.at.map((_, l) => { const x = reading(W, r, l); return [x.used, x.most, x.meet, x.kept, x.lost]; }), [[2, 94, 2, 47, 126], [4, 51, 4, 56, 117], [8, 31, 8, 57, 116], [16, 18, 16, 67, 106], [31, 12, 29, 72, 101], [57, 9, 38, 98, 75], [95, 6, 35, 125, 48], [124, 4, 30, 138, 35]]);
+  assert.deepEqual([Array.from(leansOf(2, 3, [5, 1, 4, 2, 1, 9]).to), Array.from(leansOf(2, 3, [5, 1, 4, 2, 1, 9]).by), Array.from(leansOf(3, 1, [4, 4, 1]).by)], [[0, 0, 1], [3, 0, 5], [0]], "a slot's lean is not its largest weight's lead over the next");
+  const ps = pulls(W, r, i, 0);
+  assert.deepEqual(ps.map((p) => [W.shown[p.t], p.id, p.pull.map((x) => +x.toFixed(2))]), [["bake", 32, [-0.02, -0.05, -0.02, 0.09]], ["loaf", 3, [1.42, -1.2, -0.16, -0.06]], ["bread", 5, [1.14, 1.11, -1.18, -1.08]], ["need", 45, [-0.27, 0.7, -0.27, -0.16]], ["flour", 7, [1.84, -1, -0.97, 0.13]], ["water", 48, [0.27, 0.24, -0.31, -0.21]], ["salt", 1, [1.27, 0.24, -0.31, -1.21]], ["yeast", 1, [1.27, 0.24, -0.31, -1.21]]]);
+  assert.ok(ps.every((p) => Math.abs(p.pull.reduce((a, b) => a + b, 0)) < 1e-9), "what a slot adds is not held against the mean of the parts");
+  // what the page says of a slot, a word, a sentence and a level
+  assert.deepEqual([view.slotSays(W, r, R, 49), view.slotSays(W, r, R, 22), view.slotSays(W, r, R, 2), view.slotSays(W, r, R, -1), view.slotSays(W, r, R, 64)[0]], [
+    ["Slot 49", " holds 5 words: tides (2), dances (3), slice (1), new (2) and edge (4). It leans to part 2 by 1.63 bits: 2 of its 5 words lean that way on their own."],
+    ["Slot 22", " is empty: none of the text's 173 words falls in it."], ["Slot 2", " holds 1 word: fly (3). It leans to part 3 by 1.57 bits, as its one word does."],
+    ["", "Point at a slot, or press one, to read which words share it. Press a word in the list of words to find its slot."], ""]);
+  const tide = W.terms.indexOf("tide");
+  assert.deepEqual([view.wordSays(W, r, R, tide), view.wordSays(W, r, reading(W, r, 0), tide)[1].slice(0, 83), view.wordSays(W, second, reading(W, second, i), tide)[1].slice(0, 44), view.endOfHash(r, tide, 64), view.endOfHash(r, tide, 2), view.endOfHash(r, tide, 4096)], [
+    ["“tides”", " is hashed as tide: 1e6b89ef2eb27931. Its last 6 bits, 110001, are 49: slot 49, which holds 5 words: tides (2), dances (3), slice (1), new (2) and edge (4). It leans to part 2 by 1.63 bits: 2 of its 5 words lean that way on their own."],
+    " is hashed as tide: 1e6b89ef2eb27931. Its last bit, 1, is 1: slot 1, which holds 94", " is hashed as 2:tide: 5a1cf4d0ceb405d9. Its ", ["100100", "110001"], ["10010011000", "1"], ["", "100100110001"]]);
+  assert.deepEqual([view.markOf(1, 1, 1), view.markOf(1, 1, 2), view.markOf(1, 1, -1), view.markOf(1, 3, 1), view.markOf(1, -1, 1), view.markOf(1, 3, 2), view.markOf(1, -1, -1)], [{ cls: "", says: "" }, { cls: " won", says: "won" }, { cls: " won", says: "won" }, { cls: " no", says: "lost → part 4" }, { cls: " no", says: "lost · no answer" }, { cls: " mute", says: "wrong either way" }, { cls: " mute", says: "wrong either way" }]);
+  assert.deepEqual([view.sentenceSays(r, i, 5), view.sentenceSays(r, i, 19), view.levelSays(r, i), view.levelSays(r, 0)], [
+    ["Sentence 6", " is of part 1. In 64 slots: part 4, wrong. Every word its own: part 1, right."], ["Sentence 20", " is of part 3. In 64 slots: part 3, right. Every word its own: part 2, wrong."],
+    ["64 slots", ": 26 of 34 sentences right, 8 wrong, with 260 weights. Against every word its own the squeeze loses 8 and wins 1: chance 5/128 (0.04)."], ["2 slots", ": 6 of 34 sentences right, 28 wrong, with 12 weights. Against every word its own the squeeze loses 27 and wins 0: chance under 0.0001."]]);
+  assert.equal(view.viewSays(r, r.view, i), "Sentence 1 is of part 1. Squeezed into 64 slots, the network counted without it gives it to part 1, 6.65 bits ahead of part 2: right. With every word its own: part 1, right.");
+  assert.deepEqual([0, 1, 0.49 * 2 ** F, 0.5 * 2 ** F, 2 ** F - 1, 2 ** F, 2 * 2 ** F - 1, 2 * 2 ** F, 9 * 2 ** F].map((units) => view.depthOf(r, units)), [0, 1, 1, 2, 2, 3, 3, 4, 4], "a square is not tinted by half a bit, one and two");
+  const rows = view.rowsHtml(r, i);
+  assert.deepEqual([(rows.match(/<tr data-level="\d"/g) || []).length, (rows.match(/<tr class="pg-facts" data-level="\d"/g) || []).length, (rows.match(/class="hot"/g) || []).length, rows.includes('<tr data-level="5" class="hot"><td><button type="button" class="pg-pick" data-level="5" aria-pressed="true">64</button></td><td class="n pg-wide">260</td><td class="n">26 <small>of 34</small></td><td class="n pg-wide">8</td><td class="n pg-wide">1</td><td class="n pg-wide">5/128 (0.04)</td></tr>'), rows.includes('<tr class="sq-own"><td>every word its own</td><td class="n pg-wide">696</td><td class="n">33 <small>of 34</small></td>')], [L, L, 1, true, true], "the table is not a row a number of slots, the one shown marked, and every word its own last");
+  assert.equal(view.curveSays(r), "The sentences right at each number of slots: 2 slots 6, 4 slots 13, 8 slots 19, 16 slots 15, 32 slots 22, 64 slots 26, 128 slots 29, 256 slots 31; every word its own 33, of 34.");
+  // the answer: while the second count runs, when it could not, and when a part of it fails
+  assert.ok(view.answerHtml(W, r, R, i, undefined).includes('<p class="pg-again">Counting it again in whole numbers…</p>') && view.answerHtml(W, r, R, i, { ok: false, why: "it <stopped>" }).includes('<p class="pg-again no">The second count could not run: it &lt;stopped&gt;.</p>') && !view.answerHtml(W, r, R, i, null).includes("pg-again"));
+  for (const k of Object.keys(SQUEEZE_HOLDS)) {
+    const a = view.answerHtml(W, r, R, i, { ok: true, ...SQUEEZE_HOLDS, [k]: false });
+    assert.deepEqual([(a.match(/class="pg-not">✗/g) || []).length, (a.match(/class="pg-yes">✓/g) || []).length, a.includes('<p class="pg-again no">')], [1, 5, true], `a second count that fails on ${k} is not said to`);
+  }
+  // a wrong result is caught, each by the part of the count that covers it
+  const level = (x) => ({ ...x, weights: x.weights.slice(), bias: x.bias.slice(), held: x.held.slice(), heldBias: x.heldBias.slice(), to: x.to.slice(), ...(x.fill ? { fill: x.fill.slice() } : {}) });
+  const seen = (x) => ({ ...x, ids: x.ids.slice(), x: x.x.slice(), out: x.out.slice() });
+  const copy = (x) => ({ ...x, starts: x.starts.slice(), hand: x.hand.slice(), hi: x.hi.slice(), low: x.low.slice(), levels: x.levels.slice(), documents: x.documents.slice(), tokens: x.tokens.slice(), own: level(x.own), at: x.at.map(level), view: { ...x.view, at: x.view.at.map(seen), own: seen(x.view.own) } });
+  const faults = [
+    ["parts", (x) => { x.starts[1] += 1; }], ["parts", (x) => { const h = x.hand[0]; x.hand[0] = x.hand[1]; x.hand[1] = h; }], ["parts", (x) => { x.tokens[2] += 1; }], ["parts", (x) => { x.documents[0] -= 1; }], ["parts", (x) => { x.by = "sentences"; }],
+    ["hash", (x) => { x.low[7] ^= 1; }], ["hash", (x) => { x.hi[0] += 1; }], ["hash", (x) => { x.at[5].fill[49] -= 1; x.at[5].fill[22] += 1; }], ["hash", (x) => { x.at[0].slots = 3; }], ["hash", (x) => { x.way = 2; }],
+    ["weights", (x) => { x.at[5].weights[5] += 1; }], ["weights", (x) => { x.at[0].bias[1] -= 1; }], ["weights", (x) => { x.at[7].held[4 * x.k * 256 + 7] += 1; }], ["weights", (x) => { x.at[3].heldBias[2] += 1; }], ["weights", (x) => { x.own.weights[x.terms + 3] -= 1; }], ["weights", (x) => { x.own.held[0] += 1; }],
+    ["answers", (x) => { x.at[5].to[5] = 0; }], ["answers", (x) => { x.at[2].to[0] = -1; }], ["answers", (x) => { x.at[5].right += 1; x.at[5].wrong -= 1; }], ["answers", (x) => { x.at[1].none += 1; }], ["answers", (x) => { x.own.to[19] = 2; }], ["answers", (x) => { x.own.right += 1; }],
+    ["score", (x) => { x.at[5].wins += 1; }], ["score", (x) => { x.at[4].losses -= 1; }], ["score", (x) => { x.at[5].exact = "5/64"; }], ["score", (x) => { x.at[6].lo = 0.5; x.at[6].hi = 0.6; }],
+    ["view", (x) => { x.view.at[5].out[0] = String(Number(x.view.at[5].out[0]) + 1); }], ["view", (x) => { x.view.at[0].to = 0; }], ["view", (x) => { x.view.tokens += 1; }], ["view", (x) => { x.view.at[5].x[0] += 1; }], ["view", (x) => { x.view.at[5].ids[0] = 0; }], ["view", (x) => { x.view.own.out[2] = "0"; }], ["view", (x) => { x.view.own.to = 1; }], ["view", (x) => { x.view.s = 1; }], ["view", (x) => { x.view.at.pop(); }],
+  ];
+  for (const [k, spoil] of faults) {
+    const x = copy(r);
+    spoil(x);
+    assert.equal(check(W, x)[k], false, `a wrong result is not caught: ${spoil}`);
+  }
+  assert.deepEqual(check(W, copy(r)), SQUEEZE_HOLDS, "a copy of the run does not hold");
+  assert.deepEqual(check(W, { ...copy(r), at: r.at.slice(1) }), { parts: false, hash: false, weights: false, answers: false, score: false, view: false }, "a run a number of slots short is said to hold");
+  // a text too short to divide: nothing to squeeze, and said so; one just long enough has two parts
+  const short = await squeezeOn("One sentence here. And a second one. A third to end.");
+  assert.deepEqual([short.r.k, short.r.levels, short.r.at, short.r.own, short.r.view, check(short.W, short.r), view.sumSays(short.r, 0)], [0, [], [], null, null, SQUEEZE_HOLDS, "too short to divide"]);
+  assert.ok(view.answerHtml(short.W, short.r, null, 0, { ok: true, ...SQUEEZE_HOLDS }).includes("The text is 3 sentences: too short to divide into parts.") && view.textHtml(short.W, short.r, 0)[0].startsWith('<p class="tx"><span class="ws" data-s="0">One sentence here.</span>') && view.rowsHtml(short.r, 0).includes("pg-norow") && view.curveSays(short.r) === "");
+  const four = await squeezeOn("The mill grinds grain. The mill wheel turns.\n\nThe forge burns charcoal. The forge fire glows.", { parts: 8 });
+  assert.deepEqual([four.r.k, four.r.asked, Array.from(four.r.starts), four.r.terms, four.r.levels, check(four.W, four.r)], [2, 8, [0, 2], 10, [2, 4, 8, 16], SQUEEZE_HOLDS]);
+  assert.ok(view.answerHtml(four.W, four.r, reading(four.W, four.r, 0), 0, undefined).includes("divided into <b>2 parts</b>, not the 8 asked for: a part needs two sentences"));
+  // one term alone: two slots, one of them empty, and a sentence with no counted word decided by the parts' sizes
+  const one = await squeezeOn("Tide tide tide. Tide tide. The. Tide tide tide tide.");
+  assert.deepEqual([one.r.terms, one.r.levels, check(one.W, one.r), reading(one.W, one.r, 0).used], [1, [2], SQUEEZE_HOLDS, 1]);
+  const bare = again(one.fw, partOf(one.W, one.r, 2), {}).view;
+  assert.deepEqual([bare.tokens, bare.at[0].ids, bare.at[0].x, check(one.W, { ...one.r, view: bare }).view, view.wordsHtml(one.W, one.r, reading(one.W, one.r, 0), bare, 0).includes("pg-norow")], [0, [], [], true, true], "a sentence with no counted word is not weighed by the parts' sizes alone");
+  // a text's own marks are its words, never markup
+  const evil = await squeezeOn(`The <b>mill</b> grinds "grain" & more. The mill wheel turns <i>slowly</i>.\n\nThe forge burns <script>charcoal</script>. The forge fire glows & glows.`, { parts: 2 });
+  const eR = reading(evil.W, evil.r, 0);
+  for (const out of [view.textHtml(evil.W, evil.r, 0)[0], view.gridHtml(evil.r, eR), view.rowsHtml(evil.r, 0), view.ladderHtml(evil.r, evil.r.view, 0), view.wordsHtml(evil.W, evil.r, eR, evil.r.view, 0), view.answerHtml(evil.W, evil.r, eR, 0, undefined), ...Array.from({ length: 2 }, (_, j) => view.slotSays(evil.W, evil.r, eR, j).join(""))])
+    for (const [tag] of out.matchAll(/<\/?([a-z]+)[^>]*>/g)) assert.match(tag, /^<\/?(?:span|p|b|small|tr|td|button|ol|li|section)\b/, `the play writes a ${tag}`);
+  assert.deepEqual([...view.textHtml(evil.W, evil.r, 0)[0].matchAll(/<span class="ws[^"]*" data-s="\d+"[^>]*>([\s\S]*?)<\/span>/g)].map((m) => decode(m[1])), evil.W.sentences, "a text's own marks are not kept as its words");
+  // a long text: drawn as far as the page draws one, squeezed as far as the play goes, its squares as far as the grid draws
+  const topics = ["mill", "forge", "hive", "tide"], many = Array.from({ length: 900 }, (_, s) => `The ${topics[Math.floor(s / 225)]}${s % 5} and the ${topics[Math.floor(s / 225)]} wheel${s} turn${s % 15 === 14 ? ".\n\n" : "."}`).join(" ");
+  const big = await squeezeOn(many), [, bigNote, bigDrawn] = view.textHtml(big.W, big.r, 0), top = big.r.levels.length - 1, bR = reading(big.W, big.r, top);
+  assert.deepEqual([big.r.n, big.r.k, big.r.by, big.r.terms, big.r.levels.at(-1), check(big.W, big.r), bigDrawn, bigNote], [900, 4, "paragraphs", 896, 1024, SQUEEZE_HOLDS, SHOWN.sentences, "The first 400 of the text's 900 sentences are drawn; the play counts and answers them all."]);
+  const wide = await squeezeOn(Array.from({ length: 700 }, (_, s) => `The mill ${1000 + s} and the forge ${3000 + s} meet the hive ${5000 + s} at the tide ${7000 + s}${s % 10 === 9 ? ".\n\n" : "."}`).join(" ")), wR = reading(wide.W, wide.r, wide.r.levels.length - 1);
+  assert.deepEqual([wide.r.terms, wide.r.levels.at(-1), (view.gridHtml(wide.r, wR).match(/<li /g) || []).length, view.gridHtml(wide.r, wR).startsWith('<ol class="sq-grid dense" data-slots="4096">'), view.gridSays(wide.r, wR).endsWith("The first 1,024 of the 4,096 slots are drawn; the play counts them all."), view.gridSays(big.r, bR).includes("are drawn;"), check(wide.W, wide.r)], [2805, 4096, view.GRID_MOST, true, true, false, SQUEEZE_HOLDS], "a text of thousands of terms is not squeezed as far as the play goes, or more squares are drawn than the grid draws");
+});
+
 test("every play names the others twice: in a row of one line with its own name first, and under the play with a line on what each does", () => {
-  const PLAYS = [["/play/", "What lights up"], ["/play/find/", "Find and score"], ["/play/guess/", "Ask to guess"], ["/play/turns/", "Where it turns"], ["/play/weigh/", "Weigh the words"], ["/play/learn/", "Learn by mistakes"], ["/play/rules/", "Write the rules"]];
+  const PLAYS = [["/play/", "What lights up"], ["/play/find/", "Find and score"], ["/play/guess/", "Ask to guess"], ["/play/turns/", "Where it turns"], ["/play/weigh/", "Weigh the words"], ["/play/learn/", "Learn by mistakes"], ["/play/rules/", "Write the rules"], ["/play/squeeze/", "Squeeze the words"]];
   const lines = {};
   for (const [path, name] of PLAYS) {
     const h = html[path];
@@ -2887,7 +3140,7 @@ test("every play names the others twice: in a row of one line with its own name 
     // the list: the others in their order, a link and a line each, and the last of the page's sections
     const sec = h.match(/<section class="sec play-sec" aria-labelledby="pl-plays">\s*<h2 id="pl-plays">The other plays<\/h2>\s*<p>([^<]+)<\/p>\s*<ul class="play-others">([\s\S]*?)<\/ul>\s*<\/section>/);
     assert.ok(sec, `${path}: no list of the other plays`);
-    assert.equal(sec[1], "The playground has seven plays, each on a page of its own. A text you load in one is there in the others.");
+    assert.equal(sec[1], "The playground has eight plays, each on a page of its own. A text you load in one is there in the others.");
     const items = [...sec[2].matchAll(/<li><a href="([^"]+)">([^<]+)<\/a> ([^<]+)<\/li>/g)].map((m) => [m[1], m[2], m[3]]);
     assert.deepEqual(items.map(([p, n]) => [p, n]), PLAYS.filter(([p]) => p !== path), `${path}: the list is not the other plays in their order`);
     assert.equal((sec[2].match(/<li>/g) || []).length, items.length, `${path}: an entry of the list is not a link and a line`);

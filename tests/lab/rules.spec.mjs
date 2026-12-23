@@ -293,7 +293,7 @@ test('Write the rules opens on its first run from the site alone: the list the l
 	expect([...hosts], 'everything came from the site itself').toEqual([host]);
 
 	// the plays lead to each other
-	await expect(page.locator('.pg-play > *')).toHaveText(['The play', 'What lights up', 'Find and score', 'Ask to guess', 'Where it turns', 'Weigh the words', 'Learn by mistakes', 'Write the rules']);
+	await expect(page.locator('.pg-play > *')).toHaveText(['The play', 'What lights up', 'Find and score', 'Ask to guess', 'Where it turns', 'Weigh the words', 'Learn by mistakes', 'Write the rules', 'Squeeze the words']);
 	await expect(page.locator('.pg-play strong')).toHaveText('Write the rules');
 	await page.click('.pg-play a[href="/play/learn/"]');
 	await expect(page).toHaveURL(/\/play\/learn\/$/);

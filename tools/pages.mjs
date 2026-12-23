@@ -35,6 +35,8 @@ import * as learn from "../src/play/learn.js";
 import * as learnView from "../src/play/learn-view.js";
 import * as write7 from "../src/play/rules.js";
 import * as writeView from "../src/play/rules-view.js";
+import * as squeeze from "../src/play/squeeze.js";
+import * as squeezeView from "../src/play/squeeze-view.js";
 import { askedHtml as guessAsked, textHtml as guessText, boardHtml as guessBoard, boardSize as guessBoardSize, boardSays as guessBoardSays, gameRowsHtml as guessRows, answerHtml as guessAnswer, leftSays as guessLeft } from "../src/play/guess-view.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -923,7 +925,7 @@ ${notebookHtml(SC, { repo: SITE.repo, codes: new Set(caps.map((c) => c.code)), l
 // play's steps at its right, each step an algorithm with its rule. Each play has a page of its own in that frame. The
 // frame and the text built in are written here, so a page reads whole before any script runs; src/play/frame.js and
 // the play's own page script bring it to life.
-const PLAY = "/play/", PLAY_FIND = "/play/find/", PLAY_GUESS = "/play/guess/", PLAY_TURNS = "/play/turns/", PLAY_WEIGH = "/play/weigh/", PLAY_LEARN = "/play/learn/", PLAY_WRITE = "/play/rules/";
+const PLAY = "/play/", PLAY_FIND = "/play/find/", PLAY_GUESS = "/play/guess/", PLAY_TURNS = "/play/turns/", PLAY_WEIGH = "/play/weigh/", PLAY_LEARN = "/play/learn/", PLAY_WRITE = "/play/rules/", PLAY_SQUEEZE = "/play/squeeze/";
 // The plays: where each is, its name, and a line on what a reader does there (said under every other play).
 const PLAYS = [
   [PLAY, "What lights up", "Pick a word of a text and watch which other words light up around it, step by step."],
@@ -933,6 +935,7 @@ const PLAYS = [
   [PLAY_WEIGH, "Weigh the words", "Type a sentence and watch its words pull it towards one part of a text or another, each by a weight counted from the text."],
   [PLAY_LEARN, "Learn by mistakes", "A network that starts at nought learns which part of a text a sentence is from, moving its weights only when it is wrong."],
   [PLAY_WRITE, "Write the rules", "Write a list of rules, a word and a part each. It is compiled into a network, and read back out of the weights, shuffled or not."],
+  [PLAY_SQUEEZE, "Squeeze the words", "A text's words are hashed into fewer and fewer slots, the words of a slot sharing one weight. Watch how long the network still tells the text's parts apart."],
 ];
 // each play's steps, in the order it takes them: the algorithm, and what it does here
 const LIGHTS = [
@@ -985,6 +988,18 @@ const LEARN = [
   ["NET-FORWARD", "Each sentence held out, through the two networks learned without its hand: the part with the largest sum, a tie to the lowest."],
   ["DATA-NAIVE-BAYES", "The same sentences answered by counting, as Weigh the words counts, without the same hand: something to hold the learning against."],
   ["STAT-MCNEMAR", "Whether learning and counting differ on the sentences neither read: the chance of a split as uneven as theirs, an exact fraction where it fits."],
+];
+const SQUEEZE = [
+  ["LEX-SPLIT", "The text into paragraphs, sentences and words, by the splitter's rules. A sentence is a document, and the parts are cut at paragraph breaks where the text has enough of them."],
+  ["LEX-PORTER", "Each word into its stem, so tides and tide fall in one slot."],
+  ["SEED-STREAMS", "How the sentences are dealt into five hands for the test: the deal Weigh the words opens with."],
+  ["LEX-HASHING", "Each stem hashed by FNV-1a to a number of 64 bits. Its slot is the remainder of that number by the number of slots: no list of words is kept. Counted too: how many words fall in each slot."],
+  ["DATA-NAIVE-BAYES", "How often each slot is met in each part, counted as a fold at every number of slots, and each count compiled into a network of one layer: a weight a slot a part. A sentence held out is answered by adding the weights of its slots."],
+  ["STAT-SELECTIVE", "Over every sentence answered by a network that never read it: how many are right at each number of slots, and where the squeezed network does better or worse than every word its own."],
+  ["STAT-MCNEMAR", "Whether the squeeze made a difference: the chance of a split as uneven as its losses and wins, an exact fraction where it fits."],
+  ["TEXT-GRAMMAR", "The weights of the slots the sentence in view falls in, written out in fastwsp's grammar for networks and read back, at every number of slots."],
+  ["NET-FORWARD", "The sentence in view through each network: each part's own share and the weights of the sentence's slots, added. Exact."],
+  ["NET-REJECT-OPTION", "The part with the largest sum is the answer, unless its lead is one the rounding of the logarithms could have made: then no answer."],
 ];
 const WRITE = [
   ["LEX-SPLIT", "The text into paragraphs, sentences and words, by the splitter's rules. A sentence is what a rule answers, and the parts are cut at paragraph breaks where the text has enough of them."],
@@ -1599,6 +1614,115 @@ ${playOthers(path)}`;
   write(path, page({ path, title: `Learn by mistakes: watch a network's weights fill in, one mistake at a time | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/learn-page.js"] }));
 }
 
+// The eighth play. The run the page opens with, on the text built in with the dials as they begin, is counted here as
+// the page's Worker counts it, and written by what the page writes it with (src/play/squeeze-view.js): the page reads
+// whole before any script runs, and a test holds what is written against a fresh count.
+function squeezePage() {
+  const path = PLAY_SQUEEZE, trail = [["FastWSP", "/"], ["Play", PLAY], ["Squeeze the words", path]];
+  const steps = playSteps(SQUEEZE), codes = steps.map((s) => s.c.code);
+  const most = PLAY_MOST.toLocaleString("en-GB"), n = (x) => x.toLocaleString("en-GB");
+  const rules = Object.fromEntries(Object.entries(PLAY_RULE_FILES).map(([k, url]) => [k, readFileSync(join(root, "public", url), "utf8")]));
+  const D = squeeze.DEFAULTS, W = playRead(api, rules, PIECES.join("\n\n"), undefined, squeeze.asks({}));
+  const played = (opts) => { const r = squeeze.run(api, W, squeeze.settle(W, opts)); return { r, c: squeeze.check(W, r) }; };
+  const counts = (c) => c.parts && c.hash && c.weights && c.answers && c.score && c.view;
+  const { r, c: counted } = played({ ...D });
+  if (!counts(counted)) throw new Error("Squeeze the words: the run the page opens with is not what a second count gives");
+  // What the page says of its first run is held here. The text is cut at its four paragraphs. The slots the page
+  // opens at get fewer sentences right than every word its own, and two slots fewer still. The most slots are no
+  // fewer than the words, and words share a slot there all the same. Somewhere more slots do worse than fewer, and
+  // another way gives another curve. The sentence in view comes right at some number of slots and stays right. And
+  // the word the page follows shares its slot.
+  const i = squeeze.levelOf(r, D.slots), R = squeeze.reading(W, r, i), x = r.at[i], few = r.at[0], top = r.at.at(-1);
+  const Rtop = squeeze.reading(W, r, r.at.length - 1), sharing = Rtop.of.reduce((a, ts) => a + (ts.length > 1 ? ts.length : 0), 0);
+  const dip = r.at.findIndex((lv, l) => l > 0 && lv.right < r.at[l - 1].right), second = played({ ...D, way: 2 });
+  const v = r.view, own = squeezeView.partAt(r, v.s), first = v.at.findIndex((a) => a.to === own);
+  const tide = W.terms.indexOf("tide"), slot = tide < 0 ? -1 : squeeze.slotIn(r.low[tide], x.slots), [, read] = tide < 0 ? [] : squeezeView.endOfHash(r, tide, x.slots);
+  const mates = slot < 0 ? [] : R.of[slot].filter((t) => t !== tide), half = tide < 0 ? -1 : squeeze.slotIn(r.low[tide], x.slots / 2);
+  if (r.k !== 4 || r.by !== "paragraphs" || W.paragraphs.length !== 4 || x.slots !== D.slots || !(x.right < r.own.right) || !(few.right < x.right) || !(x.losses > x.wins) || !(top.slots >= r.terms) || !(sharing > 0) || !(dip > 0)
+    || !counts(second.c) || second.r.at.every((lv, l) => lv.right === r.at[l].right) || first < 1 || !v.at.slice(first).every((a) => a.to === own) || v.own.to !== own || tide < 0 || !mates.length || half === slot)
+    throw new Error("Squeeze the words: what the page says of its first run is no longer so");
+  const parts = squeeze.PARTS.map((k) => `<option value="${k}"${k === D.parts ? " selected" : ""}>${k}</option>`).join("");
+  const ways = Array.from({ length: squeeze.WAYS }, (_, w) => `<option value="${w + 1}"${w + 1 === D.way ? " selected" : ""}>${w + 1}</option>`).join("");
+  const [textHtml, drawn] = squeezeView.textHtml(W, r, i, v.s);
+  const body = `<header class="page-head play-head">
+  <p class="kicker">fastwsp ${esc(V)} · the playground</p>
+  <h1>Squeeze the words</h1>
+  <p class="lede">A network that weighs a text's words, with fewer weights than the text has words. Each word is hashed into one of a few slots, and the words that land in one slot share its weight. Take the slots from hundreds down to two, and watch how long the network still knows which part of the text a sentence is from. It runs in your browser, on the text built in or on one of your own.</p>
+</header>
+${playFrame({
+    path, steps, hint: "press one to find its slot",
+    dials: `<label class="pg-ctl"><span>Parts</span><select id="pg-parts">${parts}</select></label>
+    <label class="pg-ctl"><span>The way</span><select id="pg-way">${ways}</select></label>`,
+    title: `Squeezed into <b id="pg-what">${esc(squeezeView.slotsSay(x.slots))}</b>`,
+    views: [["slots", "slots"], ["text", "text"], ["curve", "curve"], ["sentence", "sentence"]].map(([view, name]) => [view, `<span class="pg-the">the </span>${name}`]),
+    row: `    <div class="pg-time pg-asking pg-squeezing">
+      <label class="pg-ctl pg-ctl-t"><span>Slots</span><input type="range" id="pg-slots" min="0" max="${r.levels.length - 1}" step="1" value="${i}"><output id="pg-slots-out" for="pg-slots">${n(x.slots)}</output></label>
+      <span class="pg-marked" id="pg-sum">${esc(squeezeView.sumSays(r, i))}</span>
+    </div>`,
+    panes: `    <div class="pg-view pg-squeezed" id="pg-view-slots" tabindex="0" role="group" aria-label="The slots, a square each. The arrow keys move from slot to slot">
+      <div id="pg-grid" role="group" aria-label="${esc(squeezeView.gridLabel(r, R))}">
+${squeezeView.gridHtml(r, R)}
+      </div>
+      <p class="pg-cap" id="pg-grid-cap">${esc(squeezeView.gridSays(r, R))}</p>
+      <p class="pg-cap">A square a slot, numbered from 0 along the rows. The number in it is how many of the text's words fall there, and it is tinted by how far the slot leans to one part over the next: <span class="pg-key sk-1"></span>under half a bit, <span class="pg-key sk-2"></span>half a bit or more, <span class="pg-key sk-3"></span>one bit, <span class="pg-key sk-4"></span>two. With half as many slots, the lower half of the squares folds onto the upper. In the line read out, the number after a word is the part the word leans to on its own.</p>
+    </div>
+    <div class="pg-view pg-text pg-weighed pg-squeezetext" id="pg-view-text" tabindex="0" role="group" aria-label="The text, part by part. A sentence the squeezed network loses or wins against every word its own is marked. The arrow keys move from sentence to sentence, and Enter shows the sentence slot by slot" hidden>
+      <div id="pg-passages">
+${textHtml}
+      </div>
+      <p class="pg-more" id="pg-drawn">${esc(drawn)}</p>
+    </div>
+    <div class="pg-view pg-steps pg-table pg-squeezecurve" id="pg-view-curve" tabindex="0" role="group" aria-label="How many sentences are right at each number of slots. The arrow keys move the slots" hidden>
+      <svg id="pg-curve" class="pg-chart" role="img" aria-label="${esc(squeezeView.curveSays(r))}"></svg><p class="pg-none" id="pg-curve-none" hidden>The text is too short to divide into parts.</p>
+      <p class="pg-cap" id="pg-curve-cap"><span class="pg-key pg-key1"></span>How many sentences the network gives to their own part, at each number of slots. The dashed line across is every word its own weight. Press a point, or a number in the table, to move the slots there.</p>
+      <table id="pg-levels"><thead><tr><th scope="col">Slots</th><th scope="col" class="n pg-wide">Weights</th><th scope="col" class="n">Right</th><th scope="col" class="n pg-wide">Lost</th><th scope="col" class="n pg-wide">Won</th><th scope="col" class="n pg-wide">Chance</th></tr></thead><tbody id="pg-rows">
+${squeezeView.rowsHtml(r, i)}
+      </tbody></table>
+    </div>
+    <div class="pg-view pg-table pg-walked" id="pg-view-sentence" tabindex="0" role="group" aria-label="The sentence in view, slot by slot. The arrow keys move the slots" hidden>
+      <p class="pg-cap" id="pg-walk-cap">${esc(squeezeView.viewSays(r, v, i))}</p>
+      <ol class="sq-ladder" id="pg-ladder" aria-label="The answer this sentence gets at each number of slots">${squeezeView.ladderHtml(r, v, i)}</ol>
+      <table><thead><tr><th scope="col">Word</th><th scope="col" class="pg-wide">Its hash ends</th><th scope="col" class="n">Slot</th><th scope="col" class="pg-wide">Shares it with</th><th scope="col">The slot adds</th></tr></thead><tbody id="pg-walk">
+${squeezeView.wordsHtml(W, r, R, v, i)}
+      </tbody></table>
+      <p class="pg-cap">Above, the part this sentence is given to at each number of slots, and with every word its own: press one to move the slots there. Below, a row for each word of the sentence that is counted: common words are left out. <span class="pg-wide">The last ${squeezeView.HASH_BITS} bits of each word's hash are shown, and those the slots read are in bold: read as a number, they are the slot. </span>What the slot adds is the part its weight favours most, in bits against the mean of the parts, in the network counted without this sentence.</p>
+    </div>`,
+    answer: `${squeezeView.answerHtml(W, r, R, i, { ok: true, ...counted })}
+<p class="pg-proof pg-built">Counted when this page was built. With JavaScript, WebAssembly and Web Workers, your browser runs the play itself, on the text built in or on one of your own.</p>`,
+  })}
+<section class="sec play-sec" aria-labelledby="pl-what">
+  <h2 id="pl-what">What you are looking at</h2>
+  <p>${PLAY_RULES}</p>
+  <p>The text is divided into parts: here its ${words(r.k)} paragraphs, on bread, the tides, a hive and a wall. <a href="${PLAY_WEIGH}">Weigh the words</a> counts a network from such a text with a weight for each word towards each part: on this text, ${n(r.terms)} words and ${n(squeeze.weightsOf(r, r.terms))} weights. Here the same network is counted with fewer. Each word is put in one of a number of slots, and a slot has one weight towards each part, whatever words are in it. Words that share a slot can no longer be told apart: the network weighs the slot.</p>
+  <p>The squares are the slots. The number in a square is how many of the text's words fall there, and the square is tinted by how far its weights lean to one part over the next. Move the slider and the page shows the network at another number of slots. With half as many, the lower half of the squares folds onto the upper: each slot takes in the one that lay under it, and their words now share. Nothing runs when you move it. The play has counted every number of slots already, from ${words(few.slots)} to ${n(top.slots)}.</p>
+  <p>With what it found, the page counts the whole run again in whole numbers, with nothing of fastwsp's: every word's hash and every slot's words, every weight of every network as the logarithm its counts give, every sentence's answer at every number of slots, and how each stands against every word its own. Each run happens in a Web Worker of its own, closed when it is done, and the line at the foot of the frame says how much memory fastwsp's module held.</p>
+</section>
+<section class="sec play-sec" aria-labelledby="pl-slot">
+  <h2 id="pl-slot">How a word finds its slot</h2>
+  <p>No list says which word goes where. A word's slot is worked out from its letters, by a hash: a sum that turns any text into a number that looks drawn by chance, and is the same every time. fastwsp's is FNV-1a at 64 bits. It begins from one fixed number, and for each byte of the word it flips the number's bits where the byte's are set and multiplies by a fixed prime, keeping the last 64 bits. The slot is the remainder of that number by the number of slots.</p>
+  <p>On the text built in, tides is counted as its stem, tide, and tide hashes to <code>${squeeze.hexOf(r, tide)}</code>. Every number of slots here is a power of two, so the remainder is the hash's last bits: at ${n(x.slots)} slots its last ${words(squeezeView.bitsOf(x.slots))}, ${read}, which is slot ${slot}. There it meets ${squeezeView.count(mates.length, "other word")}. <a href="${path}?word=tides">Follow tides</a> and move the slider: at ${n(x.slots / 2)} slots one bit fewer is read, and it is in slot ${half}, with every word of the slot that folded onto it.</p>
+  <p>This is why the trick is used. A network's size is fixed before any text is read, and it never grows: a text of a million different words fits the same slots. A word never seen before has a slot too. What is given up is that the slots are not the words. Read out of the weights, slot ${slot} is not tide: it is whatever fell there.</p>
+  <p>The way puts the words in the slots another way: the way's number and a colon are written before each stem, so tide is hashed as 2:tide, and falls somewhere else. Nothing about the text changes. What changes is which words must share.</p>
+</section>
+<section class="sec play-sec" aria-labelledby="pl-cost">
+  <h2 id="pl-cost">What the squeeze costs</h2>
+  <p>A network cannot be tested on sentences it has counted. So the sentences are dealt into ${words(squeeze.FOLDS)} hands, and each hand is answered by a network counted on the other ${words(squeeze.FOLDS - 1)}, at every number of slots. The part with the largest sum is the answer, unless its lead is one the rounding of the logarithms could have made: for a sentence of <i>n</i> counted words, no more than 2<i>n</i> + 1 units of 2<sup>−${r.f}</sup>. Then there is no answer, and no answer is not right.</p>
+  <p>On the text built in, every word its own weight gives ${r.own.right} of the ${r.n} sentences to their own part. At ${n(x.slots)} slots, ${n(squeeze.weightsOf(r, x.slots))} weights in place of ${n(squeeze.weightsOf(r, r.terms))}, the network gives ${x.right}. At ${words(few.slots)} slots it gives ${words(few.right)}. And at ${n(top.slots)} slots, more than there are words, ${n(sharing)} words still share a slot: chance does not spread them evenly.</p>
+  <p>The text's view marks each sentence the squeeze lost, right with every word its own and not right now, and each it won. The two are held against each other by the exact McNemar test: were the squeeze to make no difference, a sentence would be as likely won as lost, and the test gives the chance of a split as uneven as the one counted. At ${n(x.slots)} slots the squeeze loses ${words(x.losses)} and wins ${words(x.wins)}: a chance of ${squeezeView.testSays(x).replace(/^chance /, "")}.</p>
+  <p>More slots are not always better. Here ${n(r.at[dip].slots)} slots get ${r.at[dip].right} right and ${n(r.at[dip - 1].slots)} get ${r.at[dip - 1].right}: which words meet matters as much as how many. <a href="${path}?way=2&amp;view=curve">Take another way</a> and the curve is another curve. That much of any one score is the luck of the hash.</p>
+</section>
+${playStack(codes)}
+<section class="sec play-sec" aria-labelledby="pl-own">
+  <h2 id="pl-own">A text of your own</h2>
+  <p>${PLAY_KEPT}</p>
+  <p>On a text of your own the address holds the dials, the slots and a sentence's number alone, never a word. A text is divided at its paragraph breaks where it has paragraphs enough, and sentence by sentence where it has not. Each part needs two sentences, so a very short text has fewer parts than asked for. The slots go from two up to the first number no fewer than the text's words, and no further than ${n(squeeze.SLOTS.at(-1))}. A text may be up to ${most} characters. The play counts and answers all of it; the text is drawn as far as its first ${PLAY_SHOWN.sentences} sentences, or its first ${PLAY_SHOWN.words.toLocaleString("en-GB")} words where those come sooner, the list holds its ${PLAY_SHOWN.terms} commonest terms, with the rest a search away, and the first ${n(squeezeView.GRID_MOST)} slots are drawn a square each.</p>
+</section>
+${playOthers(path)}`;
+  const title = "Squeeze the words";
+  const description = `Naive Bayes counted from a text by the hashing trick: each word is hashed into one of a few slots, and the words of a slot share one weight. In your browser, fastwsp ${V} counts the network at every number of slots and tests each one. Load a text of your own; it stays in your browser.`;
+  write(path, page({ path, title: `Squeeze the words: how few weights can hold what a text's words tell | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/squeeze-page.js"] }));
+}
+
 // The seventh play. The run the page opens with, on the text built in with the dials as they begin, is counted here as
 // the page's Worker counts it, and written by what the page writes it with (src/play/rules-view.js): the page reads
 // whole before any script runs, and a test holds what is written against a fresh count.
@@ -1806,6 +1930,7 @@ turnsPage();
 weighPage();
 learnPage();
 rulesPage();
+squeezePage();
 // fastwsp's design, read at the pinned tag (tools/lld.mjs) and taken apart into pages (tools/lld-pages.mjs)
 const LLD = lldPages({ root, L, V, page, write, stackMap, plan: LP });
 licensesPage();
@@ -1819,7 +1944,7 @@ writeFileSync(join(root, "src/lab/registry.json"), JSON.stringify({ version: V, 
 writeFileSync(join(root, "src/lab/version.js"), `// written by tools/pages.mjs: the release of fastwsp this site pins\nexport const VERSION = ${JSON.stringify(V)};\n`);
 
 // for search engines and agents: every page in a sitemap, and the whole site in a few lines (llms.txt)
-const all = ["/", "/algorithms/", STACK_ALL, ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", PLAY, PLAY_FIND, PLAY_GUESS, PLAY_TURNS, PLAY_WEIGH, PLAY_LEARN, PLAY_WRITE, ...LLD.paths, "/lab/", "/licenses/"];
+const all = ["/", "/algorithms/", STACK_ALL, ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", PLAY, PLAY_FIND, PLAY_GUESS, PLAY_TURNS, PLAY_WEIGH, PLAY_LEARN, PLAY_WRITE, PLAY_SQUEEZE, ...LLD.paths, "/lab/", "/licenses/"];
 mkdirSync(join(root, "public"), { recursive: true });
 writeFileSync(join(root, "public/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map((p) => `  <url><loc>${SITE.url}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(root, "public/llms.txt"), `# ${SITE.name}: ${SITE.long}
@@ -1842,6 +1967,7 @@ Every algorithm has a page: what it does (from the library's own documentation),
 - [Weigh the words](${SITE.url}${PLAY_WEIGH}): the playground's fifth play, run in the reader's browser in a Web Worker: a text is divided into parts and each sentence is a document of its part; multinomial naive Bayes is counted as a fold and compiled into a network of one layer, a weight a word a part, each a base 2 logarithm at a fixed point; a sentence, typed or picked in the text, is weighed word by word by a network written in the library's grammar and read back, and answered only where the leading part's lead passes a margin; every sentence of the text is weighed by a network counted without its hand of a seeded deal into five, and how many are answered and the risk of the answers are exact under each margin; counted again on the page in whole numbers; the page ships with its first run already counted
 - [Learn by mistakes](${SITE.url}${PLAY_LEARN}): the playground's sixth play, run in the reader's browser in a Web Worker: a text is divided into parts, and a network of one layer written from all zeros in the library's grammar reads its sentences in a seeded order; where it gives a sentence to the wrong part, the sentence's words are added to the right part's row and taken from the wrong one's (the perceptron), pass after pass until a pass makes no mistake; the page plays the mistakes one at a time, every weight a whole number, with the sentences right after each; every sentence is then answered by the last weights and by the exactly averaged weights of a run that never read it, beside naive Bayes counted without it, and learning is held against counting by the exact McNemar test; counted again on the page in whole numbers; the page ships with its first run already counted
 - [Write the rules](${SITE.url}${PLAY_WRITE}): the playground's seventh play, run in the reader's browser in a Web Worker: a text is divided into parts, and the reader writes an ordered list of rules, a word and a part each, the first rule whose word a sentence holds answering it; the library suggests each next rule by information gain over the sentences still unanswered; the list is compiled into a network of three layers, its size said by a law before it is compiled, tabulated at every way its words can stand and held against the list, and read back from the weights by structure and by position; the hidden units are then permuted and rescaled by seeded draws, which leaves every output as it was, the positional reader with nothing and the structural reader with the same list; lists suggested without a hand are held against naive Bayes on the sentences neither read by the exact McNemar test; counted again on the page in whole numbers and exact fractions; the page ships with its first run already counted
+- [Squeeze the words](${SITE.url}${PLAY_SQUEEZE}): the playground's eighth play, run in the reader's browser in a Web Worker: a text is divided into parts and multinomial naive Bayes is counted from it by the hashing trick, each word's stem hashed by FNV-1a at 64 bits into one of a number of slots, a power of two, the words of a slot sharing one weight towards each part; the network is counted at every number of slots from two up to the first no fewer than the text's terms, each tested on sentences dealt into five hands and answered by a network counted without their hand, and held against the network where every word has a weight of its own by the exact McNemar test; the slots are drawn a square each with the words that share them, a word followed from slot to slot as the slots halve, and one sentence shown slot by slot; counted again on the page in whole numbers
 - [LLD: the design of fastwsp](${SITE.url}/lld/): the library's low-level design, its design authority, read at ${V} and taken apart into pages to read through: its laws, its names, how each algorithm is scored and how the ${caps.length} rest on one another, and the design of the hard parts, a page for each (${SITE.url}/lld/6-1/ to ${SITE.url}/lld/6-${LLD.paths.filter((p) => /^\/lld\/6-/.test(p)).length}/); every heading keeps the anchor it has on GitHub, every section it cites and every algorithm it names is linked
 - [The lab](${SITE.url}/lab/): a full-screen world with a place for each of several algorithms
 - [Licences](${SITE.url}/licenses/): this site's own licence and how to credit it, and the licences and notices of what it serves

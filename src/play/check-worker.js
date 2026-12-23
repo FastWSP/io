@@ -7,8 +7,9 @@ import { check as turns } from "./turns.js";
 import { check as weigh } from "./weigh.js";
 import { check as learn } from "./learn.js";
 import { check as rules } from "./rules.js";
+import { check as squeeze } from "./squeeze.js";
 
-const CHECKS = { lights, find, guess, turns, weigh, learn, rules };
+const CHECKS = { lights, find, guess, turns, weigh, learn, rules, squeeze };
 onmessage = ({ data }) => {
   try {
     // what the count itself stands on (where the walk settled, each passage's score) stays here: the page needs the verdicts
