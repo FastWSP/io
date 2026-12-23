@@ -9,6 +9,7 @@
 //   STAT-INFORMATION-GAIN   a question's worth in bits, enclosed, and the best of them chosen exactly, a tie given whole
 //
 // It touches no DOM: the Worker runs it, and the page and the site's tests count it again (check).
+import { plainDraw } from "./stream.js";
 import { passages, SIZES } from "./find.js";
 
 export { SIZES };
@@ -43,12 +44,8 @@ export function hiddenOf(draw, N) {
     if (d < limit) return { hidden: Number(d % n), draws: k + 1 };
   }
 }
-// The same draw in plain whole numbers, by the rule the library states for it: SplitMix read at a counter, its mix
-// Stafford's thirteenth, and a stream's key the seed with the FNV-1a hash of the stream's name.
-const M64 = (1n << 64n) - 1n;
-const mix = (z) => { z = ((z ^ (z >> 30n)) * 0xbf58476d1ce4e5b9n) & M64; z = ((z ^ (z >> 27n)) * 0x94d049bb133111ebn) & M64; return z ^ (z >> 31n); };
-const fnv1a = (name) => { let h = 0xcbf29ce484222325n; for (const b of new TextEncoder().encode(name)) h = ((h ^ BigInt(b)) * 0x100000001b3n) & M64; return h; };
-export const plainDraw = (seed, name, k) => mix((mix(BigInt(seed) ^ fnv1a(name)) + BigInt(k + 1) * 0x9e3779b97f4a7c15n) & M64);
+// The same draw in plain whole numbers is every play's (stream.js).
+export { plainDraw };
 
 // what the Worker asks the text's reader to read beside the text: the words a link asks with
 export const asks = (opts) => [opts.ask || ""];

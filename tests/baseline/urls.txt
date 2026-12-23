@@ -477,6 +477,7 @@
 /play/find/
 /play/guess/
 /play/turns/
+/play/weigh/
 /robots.txt
 /run/arm-majority.mjs
 /run/arm-no-edit.mjs

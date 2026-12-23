@@ -29,6 +29,8 @@ import { termsHtml, rankedHtml, textHtml, answerHtml } from "../src/play/find-vi
 import * as guess from "../src/play/guess.js";
 import * as turns from "../src/play/turns.js";
 import * as turnsView from "../src/play/turns-view.js";
+import * as weigh from "../src/play/weigh.js";
+import * as weighView from "../src/play/weigh-view.js";
 import { askedHtml as guessAsked, textHtml as guessText, boardHtml as guessBoard, boardSize as guessBoardSize, boardSays as guessBoardSays, gameRowsHtml as guessRows, answerHtml as guessAnswer, leftSays as guessLeft } from "../src/play/guess-view.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -917,8 +919,8 @@ ${notebookHtml(SC, { repo: SITE.repo, codes: new Set(caps.map((c) => c.code)), l
 // play's steps at its right, each step an algorithm with its rule. Each play has a page of its own in that frame. The
 // frame and the text built in are written here, so a page reads whole before any script runs; src/play/frame.js and
 // the play's own page script bring it to life.
-const PLAY = "/play/", PLAY_FIND = "/play/find/", PLAY_GUESS = "/play/guess/", PLAY_TURNS = "/play/turns/";
-const PLAYS = [[PLAY, "What lights up"], [PLAY_FIND, "Find and score"], [PLAY_GUESS, "Ask to guess"], [PLAY_TURNS, "Where it turns"]];
+const PLAY = "/play/", PLAY_FIND = "/play/find/", PLAY_GUESS = "/play/guess/", PLAY_TURNS = "/play/turns/", PLAY_WEIGH = "/play/weigh/";
+const PLAYS = [[PLAY, "What lights up"], [PLAY_FIND, "Find and score"], [PLAY_GUESS, "Ask to guess"], [PLAY_TURNS, "Where it turns"], [PLAY_WEIGH, "Weigh the words"]];
 // each play's steps, in the order it takes them: the algorithm, and what it does here
 const LIGHTS = [
   ["LEX-SPLIT", "The text into paragraphs, sentences and words, by the splitter's rules."],
@@ -950,6 +952,16 @@ const TURNS = [
   ["LEX-TEXTTILING-DEPTH", "The scores smoothed, each gap's depth below the peaks either side of it, and the valleys deep enough under each cutoff: the cuts. Every step is exact."],
   ["STAT-PK", "A probe slid along the text. Where the cuts put a boundary inside it and the turns none, or the turns one and the cuts none, the probe counts: the share of probes that count."],
   ["STAT-WINDOWDIFF", "The same probe held to more: it counts wherever the cuts and the turns do not put as many boundaries inside it. Read from the same pass as the measure before."],
+];
+const WEIGH = [
+  ["LEX-SPLIT", "The text into paragraphs, sentences and words, by the splitter's rules. A sentence is a document, and the parts are cut at paragraph breaks where the text has enough of them."],
+  ["LEX-PORTER", "Each word into its stem, so tide in a sentence typed is tides in the text."],
+  ["SEED-STREAMS", "How the sentences are dealt into five hands for the test: a draw for each sentence from a stream named for this play, fixed by the deal's number alone."],
+  ["DATA-NAIVE-BAYES", "How often each word stands in each part, counted as a fold, and the counts compiled into a network of one layer: a weight a word a part, each a logarithm as a whole number."],
+  ["TEXT-GRAMMAR", "The network's weights for the words of the sentence on the scale, written out in fastwsp's grammar for networks and read back."],
+  ["NET-FORWARD", "The sentence through the network: each part's own share and the weights of the sentence's words, added. Exact."],
+  ["NET-REJECT-OPTION", "The part with the largest sum is the answer, unless its lead over the next is within the margin: then no answer."],
+  ["STAT-SELECTIVE", "Over every sentence weighed by a network that never read it: how many are answered, and what share of the answers are wrong."],
 ];
 const playSteps = (list) => list.map(([code, does]) => { const c = caps.find((x) => x.code === code); if (!c) throw new Error(`the playground names ${code}, which the library does not hold`); return { c, does }; });
 // The frame, as every play's page has it. What is a play's own: its dials, what its list of words is for, the title
@@ -1309,6 +1321,115 @@ ${playStack(codes)}
   write(path, page({ path, title: `Where it turns: cut a text where its subject changes | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/turns-page.js"] }));
 }
 
+// The fifth play. The run the page opens with, on the text built in with the dials as they begin, is counted here as
+// the page's Worker counts it, and written by what the page writes it with (src/play/weigh-view.js): the page reads
+// whole before any script runs, and a test holds what is written against a fresh count.
+function weighPage() {
+  const path = PLAY_WEIGH, trail = [["FastWSP", "/"], ["Play", PLAY], ["Weigh the words", path]];
+  const steps = playSteps(WEIGH), codes = steps.map((s) => s.c.code);
+  const most = PLAY_MOST.toLocaleString("en-GB");
+  const rules = Object.fromEntries(Object.entries(PLAY_RULE_FILES).map(([k, url]) => [k, readFileSync(join(root, "public", url), "utf8")]));
+  const D = weigh.DEFAULTS, text = PIECES.join("\n\n");
+  const played = (opts) => { const W = playRead(api, rules, text, undefined, weigh.asks(opts)), r = weigh.run(api, W, weigh.settle(W, opts)); return { W, r, c: weigh.check(W, r, W.phrases?.[0]) }; };
+  const counts = (c) => c.parts && c.weights && c.held && c.score && c.view;
+  const { W, r, c: counted } = played({ ...D });
+  if (!counts(counted)) throw new Error("Weigh the words: the run the page opens with is not what a second count gives");
+  // What the page says of its first run is held here. The text is cut at its four paragraphs. Any lead answers every
+  // sentence and gets one at least wrong, and a lead of one bit answers fewer and gets none wrong. Eight parts, cut
+  // inside the paragraphs, get more wrong. The most telling word stands in one part alone. And the sentence the page
+  // offers is led by one part after its fifth word and given to another at its end, under any lead but not under two bits.
+  const row = (x, id) => x.rows.find((y) => y.id === id), any = row(r, "any"), one = row(r, "one");
+  const many = played({ ...D, parts: weigh.PARTS.at(-1) }).r, manyAny = row(many, "any");
+  const top = weigh.telling(W, r, 1)[0], lean = weigh.leans(r), of = weigh.countsOf(W, r, [top])[0], to = lean.to[top];
+  const next = Array.from({ length: r.k }, (_, c) => c).filter((c) => c !== to).sort((a, b) => r.weights[b * r.terms + top] - r.weights[a * r.terms + top])[0];
+  const SAY = "The baker watched the tide rise over the old stone wall", said = played({ ...D, say: SAY });
+  const sc = weighView.scaleOf(said.W, said.r, said.r.view), end = weighView.endOf(said.r, said.r.view, "any"), mid = weigh.lead(sc.steps[5], 0, said.r.k);
+  if (r.k !== 4 || r.by !== "paragraphs" || W.paragraphs.length !== 4 || any.asked !== 0 || any.wrong < 1 || one.wrong !== 0 || !(one.right < any.right + any.wrong) || !(manyAny.wrong > any.wrong) || many.by !== "sentences"
+    || of[to] !== W.count[top] || !counts(said.c) || sc.labels[5][0] !== "tide" || mid.best === end.best || !(mid.by > 0) || end.to !== end.best || said.r.view.decided[2] !== -1)
+    throw new Error("Weigh the words: what the page says of its first run is no longer so");
+  const bit = (units) => weighView.bits(r, units), wOf = (c) => r.weights[c * r.terms + top];
+  const [textHtml, drawn] = weighView.textHtml(W, r, D.margin, r.view.s);
+  const parts = weigh.PARTS.map((k) => `<option value="${k}"${k === D.parts ? " selected" : ""}>${k}</option>`).join("");
+  const deals = Array.from({ length: weigh.DEALS }, (_, i) => `<option value="${i + 1}"${i + 1 === D.deal ? " selected" : ""}>${i + 1}</option>`).join("");
+  const margins = weigh.MARGINS.map((m) => `<button type="button" role="radio" data-margin="${m.id}" aria-checked="${m.id === D.margin}" title="${esc(m.says)}">${esc(m.name)}</button>`).join("");
+  const body = `<header class="page-head play-head">
+  <p class="kicker">fastwsp ${esc(V)} · the playground</p>
+  <h1>Weigh the words</h1>
+  <p class="lede">A text divided into parts, and a network of one layer counted from it: a weight for each word towards each part. Type a sentence, or press one in the text, and watch its words pull it towards one part or another. Where the lead is thin, the network may give no answer. It runs in your browser, on the text built in or on one of your own.</p>
+</header>
+${playFrame({
+    path, steps, hint: "press one to put it on the scale",
+    dials: `<label class="pg-ctl"><span>Parts</span><select id="pg-parts">${parts}</select></label>
+    <label class="pg-ctl"><span>The deal</span><select id="pg-deal">${deals}</select></label>`,
+    title: `On the scale <b id="pg-what">${esc(weighView.whatOf(r.view))}</b>`,
+    views: [["scale", "scale"], ["text", "text"], ["weights", "weights"], ["score", "score"]].map(([v, name]) => [v, `<span class="pg-the">the </span>${name}`]),
+    row: `    <div class="pg-time pg-asking pg-weighing">
+      <label class="pg-ctl pg-ctl-q"><span>Weigh</span><input type="search" id="pg-say" class="pg-ask" placeholder="Type a sentence, or press words" maxlength="${weigh.SAY_MOST}" autocomplete="off" spellcheck="false" enterkeyhint="go"></label>
+      <button type="button" class="pg-btn" id="pg-go">Weigh it</button>
+      <span class="pg-ctl pg-ctl-m"><span id="pg-margin-h">Answer on</span><span class="pg-seg pg-cuts" id="pg-margin" role="radiogroup" aria-labelledby="pg-margin-h">${margins}</span></span>
+      <span class="pg-marked" id="pg-sum">${esc(weighView.sumSays(r, D.margin))}</span>
+    </div>`,
+    panes: `    <div class="pg-view pg-scale" id="pg-view-scale" tabindex="0" role="group" aria-label="The sentence on the scale, weighed word by word. The arrow keys move from word to word">
+      <div id="pg-scale" role="group" aria-label="${esc(weighView.scaleSays(W, r, r.view, D.margin))}">
+${weighView.scaleHtml(W, r, r.view, D.margin)}
+      </div>
+      <p class="pg-cap" id="pg-scale-cap">Read it downwards: a row a word, a line a part. A line moves right where the word is one its part uses more than the others do. <span class="pg-key wk-lead"></span>The part that leads at the end and <span class="pg-key wk-next"></span>the next. <span class="pg-key wk-own"></span>A dashed line is the part a sentence of the text is in. The line down the plot is the mean of the parts. <span class="pg-key wk-band"></span>The margin, at the foot: the next part inside it is no answer.</p>
+    </div>
+    <div class="pg-view pg-text pg-weighed" id="pg-view-text" tabindex="0" role="group" aria-label="The text, part by part. A sentence the test answers wrongly, or does not answer, is marked. The arrow keys move from sentence to sentence, and Enter puts the sentence on the scale" hidden>
+      <div id="pg-passages">
+${textHtml}
+      </div>
+      <p class="pg-more" id="pg-drawn">${esc(drawn)}</p>
+    </div>
+    <div class="pg-view pg-table" id="pg-view-weights" hidden>
+      <table><thead><tr><th scope="col">Word</th><th scope="col">Leans to</th><th scope="col" class="n">By, in bits</th><th scope="col" class="n pg-wide">In each part</th></tr></thead><tbody id="pg-weights">
+${weighView.weightsHtml(W, r)}
+      </tbody></table>
+      <p class="pg-cap">The words that tell the parts apart best, in the network counted on the whole text: the part each weighs most towards, by how many bits over the next part, and how often it stands in each part. Press a word to add it to the sentence on the scale.</p>
+    </div>
+    <div class="pg-view pg-table pg-scoreview" id="pg-view-score" hidden>
+      <table><thead><tr><th scope="col">Answer on</th><th scope="col" class="n">Answered</th><th scope="col" class="n pg-wide">Right</th><th scope="col" class="n pg-wide">Wrong</th><th scope="col" class="n pg-wide">Risk</th></tr></thead><tbody id="pg-rows">
+${weighView.rowsHtml(r, D.margin)}
+      </tbody></table>
+      <p class="pg-cap" id="pg-grid-cap">${weighView.gridSays(r, D.margin)}</p>
+      <table class="wc" id="pg-grid" aria-labelledby="pg-grid-cap">
+${weighView.gridHtml(W, r, D.margin)}
+      </table>
+    </div>`,
+    answer: `${weighView.answerHtml(W, r, D.margin, { ok: true, ...counted })}
+<p class="pg-proof pg-built">Counted when this page was built. With JavaScript, WebAssembly and Web Workers, your browser runs the play itself, on the text built in or on one of your own.</p>`,
+  })}
+<section class="sec play-sec" aria-labelledby="pl-what">
+  <h2 id="pl-what">What you are looking at</h2>
+  <p>${PLAY_RULES}</p>
+  <p>The text is divided into parts: here its ${words(r.k)} paragraphs, on bread, the tides, a hive and a wall. Each sentence is a small document of its part. fastwsp counts how often each word stands in each part and turns the counts into weights: a word that one part uses and the others do not weighs towards that part. Laid out as a table, a row a part and a column a word, the weights are a network of one layer. To weigh a sentence is to add up the weights of its words, part by part, and see which part has the most.</p>
+  <p>The scale shows that sum being made. Read it downwards: each row is a word of the sentence, each line a part, and a line moves to the right where a word is one its part uses more than the others do. A word the stop list holds is left out, and a word the text never uses has no weight at all. Press a row to read what its word adds to each part. Press a sentence in the text to put it on the scale, or type one that belongs to no part: <a href="${path}?say=${SAY.replace(/ /g, "+")}">${esc(SAY)}</a>. There the tide has part ${mid.best + 1} ahead by ${bit(mid.by)} bits, until the stone wall carries the sentence to part ${end.best + 1}. Press a word in the list to add it to the sentence.</p>
+  <p>With what it found, the page counts the whole run again in whole numbers, with nothing of fastwsp's: the parts and the deal, every weight of every network as the logarithm its counts give, every sentence's scores, the answers under each margin, and the sentence on the scale. Each run happens in a Web Worker of its own, closed when it is done, and the line at the foot of the frame says how much memory fastwsp's module held.</p>
+</section>
+<section class="sec play-sec" aria-labelledby="pl-weight">
+  <h2 id="pl-weight">How a word gets its weight</h2>
+  <p>Naive Bayes asks of each part how likely it is to have written the sentence, taking each word as drawn on its own. A part's estimate for a word is how often the word stands in the part, plus one, over all the part's words plus the size of the vocabulary. The one is there so that a word a part never used is unlikely and not impossible. The weight is the base 2 logarithm of that estimate, so where the likelihoods of a sentence's words multiply, their weights add. Each part starts from the logarithm of its share of the sentences.</p>
+  <p>fastwsp keeps every weight as a whole number of 2<sup>−${r.f}</sup> bits, a logarithm worked in whole numbers alone and rounded down, so one text gives one network in each of fastwsp's three languages. On the text built in, ${esc(W.shown[top])} stands ${words(of[to])} times in part ${to + 1} and nowhere else. Its weight towards part ${to + 1} is the logarithm of ${of[to] + 1} over ${r.terms + r.tokens[to]}, ${bit(wOf(to)).replace("-", "−")} bits; towards part ${next + 1}, of 1 over ${r.terms + r.tokens[next]}, ${bit(wOf(next)).replace("-", "−")} bits. The difference, ${bit(lean.by[top])} bits, is what the word is worth to part ${to + 1}: one reading of it makes part ${to + 1} about ${(2 ** weigh.inBits(r, lean.by[top])).toFixed(1)} times likelier against the next part than it was.</p>
+  <p>The network for one sentence is small: only the sentence's own words have an input that is not nought. The page writes their weights out in fastwsp's grammar for networks, a few lines of text, reads them back as a network, and puts the sentence through it. The sums are exact.</p>
+</section>
+<section class="sec play-sec" aria-labelledby="pl-margin">
+  <h2 id="pl-margin">When not to answer</h2>
+  <p>The part with the largest sum is the answer. But a lead can be thin, and each logarithm was rounded down by a little, under two units of 2<sup>−${r.f}</sup>. So a lead is taken as real only where it is wider than the rounding could have made it: for a sentence of <i>n</i> words, more than 2<i>n</i> + 1 units. That is the margin called any lead. A wider margin asks for more: a lead of 1 bit says the leading part is twice as likely as the next, 2 bits four times, 4 bits sixteen. Under the margin, the network gives no answer.</p>
+  <p>How good are the answers? A network cannot be tested on sentences it has counted. So the sentences are dealt into ${words(weigh.FOLDS)} hands, and each hand is weighed by a network counted on the other ${words(weigh.FOLDS - 1)}. Every sentence of the text is then answered by a network that never read it: that is the network a sentence of the text meets on the scale, and the text's view marks what it said. Two numbers sum the test up: how many sentences are answered, and the risk, the share of the answers that are wrong, an exact fraction.</p>
+  <p>On the text built in, any lead answers all ${r.n} sentences and gets ${words(any.wrong)} wrong. Asking for 1 bit, ${words(r.n - one.right - one.wrong)} go unanswered and none of the answers is wrong: fewer wrong answers are paid for in fewer answers. Divide the text into ${words(many.k)} parts and the cuts fall inside its paragraphs. Two halves of one subject use the same words, and ${manyAny.wrong} of the ${r.n} answers are wrong.</p>
+  <p>The deal is a draw for each sentence from a stream named for this play, fixed by the deal's number alone. Deal again and the hands change, and the score with them, a little: that much of any such score is owed to the deal.</p>
+</section>
+${playStack(codes)}
+<section class="sec play-sec" aria-labelledby="pl-own">
+  <h2 id="pl-own">A text of your own</h2>
+  <p>${PLAY_KEPT}</p>
+  <p>On a text of your own the address holds the dials alone, never a sentence typed. A text is divided at its paragraph breaks where it has paragraphs enough, and sentence by sentence where it has not. Each part needs two sentences, so a very short text has fewer parts than asked for. A text may be up to ${most} characters. The play counts and weighs all of it; the text is drawn as far as its first ${PLAY_SHOWN.sentences} sentences, or its first ${PLAY_SHOWN.words.toLocaleString("en-GB")} words where those come sooner, and the list holds its ${PLAY_SHOWN.terms} commonest terms, with the rest a search away. The scale draws a row for each of a sentence's first ${weighView.ROWS_MOST} words.</p>
+</section>`;
+  const title = "Weigh the words";
+  const description = `A text divided into parts, and naive Bayes counted from it as a network of one layer: a weight for each word towards each part. In your browser, fastwsp ${V} weighs a sentence word by word and answers only where the lead is wide enough. Load a text of your own; it stays in your browser.`;
+  write(path, page({ path, title: `Weigh the words: watch a sentence's words pull it towards a part of a text | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/weigh-page.js"] }));
+}
+
 // ---------------------------------------------------------------- the licences of what this site serves
 // read from the packages it is built from, at the versions it is built with, and word for word
 function licensesPage() {
@@ -1384,6 +1505,7 @@ playPage();
 findPage();
 guessPage();
 turnsPage();
+weighPage();
 // fastwsp's design, read at the pinned tag (tools/lld.mjs) and taken apart into pages (tools/lld-pages.mjs)
 const LLD = lldPages({ root, L, V, page, write, stackMap, plan: LP });
 licensesPage();
@@ -1397,7 +1519,7 @@ writeFileSync(join(root, "src/lab/registry.json"), JSON.stringify({ version: V, 
 writeFileSync(join(root, "src/lab/version.js"), `// written by tools/pages.mjs: the release of fastwsp this site pins\nexport const VERSION = ${JSON.stringify(V)};\n`);
 
 // for search engines and agents: every page in a sitemap, and the whole site in a few lines (llms.txt)
-const all = ["/", "/algorithms/", STACK_ALL, ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", PLAY, PLAY_FIND, PLAY_GUESS, PLAY_TURNS, ...LLD.paths, "/lab/", "/licenses/"];
+const all = ["/", "/algorithms/", STACK_ALL, ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", PLAY, PLAY_FIND, PLAY_GUESS, PLAY_TURNS, PLAY_WEIGH, ...LLD.paths, "/lab/", "/licenses/"];
 mkdirSync(join(root, "public"), { recursive: true });
 writeFileSync(join(root, "public/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map((p) => `  <url><loc>${SITE.url}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(root, "public/llms.txt"), `# ${SITE.name}: ${SITE.long}
@@ -1417,6 +1539,7 @@ Every algorithm has a page: what it does (from the library's own documentation),
 - [Find and score](${SITE.url}${PLAY_FIND}): the playground's second play, run in the reader's browser in a Web Worker: a question ranks the passages of a text (a sentence each, a few, or a paragraph) by BM25 in whole numbers at 2^32, each score at most three units a question term under the real one, so a lead of more is a proved order; the reader marks the passages that answer the question (the text built in comes with four questions and this site's own judgments), and the ranking is scored against the marks by precision at k, average precision, cumulated gain and nDCG, each drawn after every rank; counted again on the page in plain numbers; the page ships with its first ranking already counted
 - [Ask to guess](${SITE.url}${PLAY_GUESS}): the playground's third play, run in the reader's browser in a Web Worker: one passage of a text is hidden by a draw from a named stream seeded by the game's number, and found by questions of one kind, does it hold this word; the passages that hold a word and the passages still possible are sets of bits, counted on as they stand, and each question's worth is its information gain in bits, enclosed between two doubles, the best chosen exactly and a tie given whole; the game is drawn against fastwsp's own, its best question every time; counted again on the page in plain numbers; the page ships with its first game already counted
 - [Where it turns](${SITE.url}${PLAY_TURNS}): the playground's fourth play, run in the reader's browser in a Web Worker: a text is read a sequence of words at a time, each gap between two sequences scored by the cosine of the term counts of the blocks before it and after it, a whole number at a fixed point; the scores are smoothed, each gap given a depth, and the valleys deep enough under a liberal, a conservative or a fixed cutoff are the cuts, every step exact; the cuts are scored against where the text's paragraphs begin, or where the reader marks a turn, by Pk and WindowDiff as exact fractions, beside cutting nowhere and at every gap; counted again on the page in exact whole numbers; the page ships with its first run already counted
+- [Weigh the words](${SITE.url}${PLAY_WEIGH}): the playground's fifth play, run in the reader's browser in a Web Worker: a text is divided into parts and each sentence is a document of its part; multinomial naive Bayes is counted as a fold and compiled into a network of one layer, a weight a word a part, each a base 2 logarithm at a fixed point; a sentence, typed or picked in the text, is weighed word by word by a network written in the library's grammar and read back, and answered only where the leading part's lead passes a margin; every sentence of the text is weighed by a network counted without its hand of a seeded deal into five, and how many are answered and the risk of the answers are exact under each margin; counted again on the page in whole numbers; the page ships with its first run already counted
 - [LLD: the design of fastwsp](${SITE.url}/lld/): the library's low-level design, its design authority, read at ${V} and taken apart into pages to read through: its laws, its names, how each algorithm is scored and how the ${caps.length} rest on one another, and the design of the hard parts, a page for each (${SITE.url}/lld/6-1/ to ${SITE.url}/lld/6-${LLD.paths.filter((p) => /^\/lld\/6-/.test(p)).length}/); every heading keeps the anchor it has on GitHub, every section it cites and every algorithm it names is linked
 - [The lab](${SITE.url}/lab/): a full-screen world with a place for each of several algorithms
 - [Licences](${SITE.url}/licenses/): this site's own licence and how to credit it, and the licences and notices of what it serves

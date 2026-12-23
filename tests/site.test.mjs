@@ -1274,7 +1274,7 @@ test("the playground is a page of its own: its frame, the text built in, its pla
   for (const u of headed) assert.match(html[u], /<nav class="site-nav" aria-label="Site">[\s\S]*?<a href="\/play\/"(?: aria-current="page")?>Play<\/a>[\s\S]*?<\/nav>/, `${u}: its header does not lead to the playground`);
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "the playground's own header does not mark it");
   // the plays, from one to the next: this one marked, the others linked, each a page that is served
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <strong aria-current="page">What lights up</strong> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a></nav>'), "the playground does not lead from its first play to the others");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <strong aria-current="page">What lights up</strong> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a></nav>'), "the playground does not lead from its first play to the others");
   assert.ok(read("dist/sitemap.xml").includes(`<loc>${SITE.url}/play/</loc>`), "the sitemap leaves the playground out");
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}/play/)`), "llms.txt leaves the playground out");
   // the text built in, as the Worker is handed it: a paragraph a passage, word for word
@@ -1408,7 +1408,7 @@ test("Find and score is a page of its own in the playground's frame: its dials, 
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Find and score out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Find and score's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Find and score</span></li></ol></nav>'), "Find and score's breadcrumb is not FastWSP, Play, Find and score");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <strong aria-current="page">Find and score</strong> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a></nav>'), "Find and score does not lead to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <strong aria-current="page">Find and score</strong> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a></nav>'), "Find and score does not lead to the other plays");
   assert.match(h, /<h1>Find and score<\/h1>/);
   // the dials offer what the play takes, set at its defaults
   const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2], says: decode(m[3]) }));
@@ -1592,7 +1592,7 @@ test("Ask to guess is a page of its own in the playground's frame: its dial, its
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Ask to guess out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Ask to guess's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Ask to guess</span></li></ol></nav>'), "Ask to guess's breadcrumb is not FastWSP, Play, Ask to guess");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <strong aria-current="page">Ask to guess</strong> <a href="/play/turns/">Where it turns</a></nav>'), "Ask to guess does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <strong aria-current="page">Ask to guess</strong> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a></nav>'), "Ask to guess does not lead back to the other plays");
   assert.match(h, /<h1>Ask to guess<\/h1>/);
   // the dial offers what the play takes, set at its default; the buttons and the views are those its script looks for
   const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
@@ -1809,7 +1809,7 @@ test("Where it turns is a page of its own in the playground's frame: its dials, 
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Where it turns out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Where it turns's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Where it turns</span></li></ol></nav>'), "Where it turns's breadcrumb is not FastWSP, Play, Where it turns");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <strong aria-current="page">Where it turns</strong></nav>'), "Where it turns does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <strong aria-current="page">Where it turns</strong> <a href="/play/weigh/">Weigh the words</a></nav>'), "Where it turns does not lead back to the other plays");
   assert.match(h, /<h1>Where it turns<\/h1>/);
   // the dials offer what the play takes, set at its defaults; the cutoffs, the buttons and the views are those its script looks for
   const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
@@ -2039,6 +2039,257 @@ test("Where it turns, on the text built in: every dial counted again without the
   assert.match(said, /^The first [\d,]+ of the text's [\d,]+ words are drawn; the play cuts and scores them all\.$/);
   assert.equal((drawnText.match(/<span class="tg"/g) || []).length, gaps, "a long text's gaps are not marked as far as it is drawn");
   assert.ok(view.stripHtml(long.W, long.r, "liberal").split("\n")[0].match(/<line class="ts-c"/g).length >= 1 && view.answerHtml(long.W, long.r, "liberal", undefined).includes(`The text is ${long.r.n.toLocaleString("en-GB")} words`));
+});
+
+// /play/weigh/, the fifth play, in the same frame: reached from the other plays and from the sitemap and llms.txt;
+// its dials, its margins, its box for a sentence and its steps as its modules have them; and the run it opens with,
+// written into the page when the site was built, held against the play run here.
+const WEIGH_STEPS = ["LEX-SPLIT", "LEX-PORTER", "SEED-STREAMS", "DATA-NAIVE-BAYES", "TEXT-GRAMMAR", "NET-FORWARD", "NET-REJECT-OPTION", "STAT-SELECTIVE"];
+const WEIGH_HOLDS = { parts: true, weights: true, held: true, score: true, view: true };
+const WEIGH_SAY = "The baker watched the tide rise over the old stone wall";
+async function weighOn(text, opts = {}, step = undefined) {
+  const fw = await import("@fastwsp/fastwsp");
+  const { read: readWords, RULES } = await import("../src/play/words.js");
+  const weigh = await import("../src/play/weigh.js");
+  const rules = Object.fromEntries(Object.entries(RULES).map(([k, url]) => [k, read(`public${url}`)]));
+  const o = { ...weigh.DEFAULTS, ...opts }, W = readWords(fw, rules, text, step, weigh.asks(o));
+  return { fw, weigh, W, r: weigh.run(fw, W, weigh.settle(W, o), step) };
+}
+test("Weigh the words is a page of its own in the playground's frame: its dials, its margins, its box for a sentence, its steps, and the run it opens with, as a fresh count gives it", async () => {
+  const path = "/play/weigh/", h = html[path];
+  assert.ok(h, `no ${path}`);
+  const { PIECES } = await import("../src/notebook/tiling.js");
+  const view = await import("../src/play/weigh-view.js");
+  const { MOST: TEXT_MOST } = await import("../src/play/store.js");
+  const { SHOWN } = await import("../src/play/words.js");
+  const { weigh, W, r } = await weighOn(PIECES.join("\n\n"));
+  const { PARTS, DEALS, MARGINS, DEFAULTS, FOLDS, SAY_MOST, TOLD_MOST } = weigh, margin = DEFAULTS.margin;
+  // reached: from the other plays, the sitemap and llms.txt; under Play in the header, and in its breadcrumb
+  assert.ok(read("dist/sitemap.xml").includes(`<loc>${SITE.url}${path}</loc>`), "the sitemap leaves Weigh the words out");
+  assert.ok(read("dist/llms.txt").includes(`- [Weigh the words](${SITE.url}${path}): the playground's fifth play`), "llms.txt leaves Weigh the words out");
+  assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Weigh the words's header does not mark the playground");
+  assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Weigh the words</span></li></ol></nav>'), "Weigh the words's breadcrumb is not FastWSP, Play, Weigh the words");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <strong aria-current="page">Weigh the words</strong></nav>'), "Weigh the words does not lead back to the other plays");
+  for (const other of ["/play/", "/play/find/", "/play/guess/", "/play/turns/"]) assert.ok(html[other].includes(`<a href="${path}">Weigh the words</a>`), `${other} does not lead to Weigh the words`);
+  assert.match(h, /<h1>Weigh the words<\/h1>/);
+  // the dials offer what the play takes, set at its defaults; the margins, the box, the button and the views are those its script looks for
+  const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
+  assert.deepEqual(options("pg-parts"), PARTS.map((x) => ({ value: String(x), on: x === DEFAULTS.parts })), "the parts' dial is not the play's");
+  assert.deepEqual(options("pg-deal"), Array.from({ length: DEALS }, (_, i) => ({ value: String(i + 1), on: i + 1 === DEFAULTS.deal })), "the deal's dial is not the play's deals");
+  assert.ok(h.includes(`<span class="pg-seg pg-cuts" id="pg-margin" role="radiogroup" aria-labelledby="pg-margin-h">${MARGINS.map((m) => `<button type="button" role="radio" data-margin="${m.id}" aria-checked="${m.id === margin}" title="${esc(m.says)}">${esc(m.name)}</button>`).join("")}</span>`), "the margins offered are not the play's, the default one chosen");
+  assert.ok(h.includes(`<input type="search" id="pg-say" class="pg-ask" placeholder="Type a sentence, or press words" maxlength="${SAY_MOST}" autocomplete="off" spellcheck="false" enterkeyhint="go">`), "the box for a sentence does not take as much as the play reads");
+  assert.ok(h.includes('<button type="button" class="pg-btn" id="pg-go">Weigh it</button>'), "the page has no Weigh it button as its script takes it");
+  // the two places the arrow keys work in can be reached by the keyboard in any browser, scrolling or not
+  for (const id of ["pg-view-scale", "pg-view-text"]) assert.match(h, new RegExp(`<div class="pg-view [a-z -]+" id="${id}" tabindex="0" role="group" aria-label="[^"]+"`), `#${id} cannot take the keys`);
+  assert.deepEqual([...h.matchAll(/<button type="button" role="radio" data-view="([a-z]+)" aria-checked="(true|false)"><span class="pg-the">the <\/span>([^<]+)<\/button>/g)].map((m) => m.slice(1)), [["scale", "true", "scale"], ["text", "false", "text"], ["weights", "false", "weights"], ["score", "false", "score"]], "the views are not the scale, the text, the weights and the score");
+  assert.match(read("src/play/play.css"), /@media \(max-width: 360px\) \{ \.pg-the \{ display: none; \} \}/, "on the narrowest screens the four views are not named without their article");
+  const script = read("src/play/weigh-page.js");
+  for (const [, id] of script.slice(script.indexOf("const ui = {"), script.indexOf("};", script.indexOf("const ui = {"))).matchAll(/\$\("(pg-[a-z-]+)"\)/g)) assert.ok(h.includes(` id="${id}"`), `the page's script looks for #${id}, which the page does not have`);
+  // the run the page opens with is the play run here, written by what the page writes it with
+  const c = weigh.check(W, r);
+  assert.deepEqual(c, WEIGH_HOLDS, "the run the page opens with does not hold against a second count");
+  assert.deepEqual([r.asked, r.k, r.deal, r.view.s, r.rows.map((x) => x.id)], [DEFAULTS.parts, 4, DEFAULTS.deal, 0, MARGINS.map((m) => m.id)], "the page's first run is not the default one, its first sentence on the scale");
+  const part = (re, what) => { const m = h.match(re); assert.ok(m, `the page has no ${what}`); return m[1].trim(); };
+  assert.ok(h.includes(`<p class="pg-h pg-title" id="pg-title">On the scale <b id="pg-what">sentence 1</b></p>`), "the page does not name the sentence on its scale");
+  assert.ok(h.includes(`<div id="pg-scale" role="group" aria-label="${esc(view.scaleSays(W, r, r.view, margin))}">\n${view.scaleHtml(W, r, r.view, margin)}\n      </div>`), "the scale in the page is not the play's");
+  const [text, drawn, sentences] = view.textHtml(W, r, margin, r.view.s);
+  assert.equal(part(/<div id="pg-passages">([\s\S]*?)<\/div>/, "text"), text, "the text in the page, part by part, is not the play's");
+  assert.deepEqual([drawn, sentences], ["", r.n], "the text built in is not drawn whole");
+  assert.equal(part(/<tbody id="pg-weights">([\s\S]*?)<\/tbody>/, "weights"), view.weightsHtml(W, r), "the weights' table in the page is not the play's");
+  assert.equal(part(/<tbody id="pg-rows">([\s\S]*?)<\/tbody>/, "score table"), view.rowsHtml(r, margin), "the score's table in the page is not the play's");
+  assert.equal(part(/<table class="wc" id="pg-grid" aria-labelledby="pg-grid-cap">([\s\S]*?)<\/table>/, "grid"), view.gridHtml(W, r, margin), "the grid of the answers in the page is not the play's");
+  assert.ok(h.includes(`<p class="pg-cap" id="pg-grid-cap">${view.gridSays(r, margin)}</p>`), "the grid in the page is not said to be under the margin shown");
+  assert.ok(h.includes(`<div class="pg-answer" id="pg-answer" aria-live="polite">${view.answerHtml(W, r, margin, { ok: true, ...c })}\n<p class="pg-proof pg-built">Counted when this page was built.`), "the answer in the page is not the play's, or does not say when it was counted");
+  assert.ok(h.includes(`<span class="pg-marked" id="pg-sum">${esc(view.sumSays(r, margin))}</span>`), "the page does not say how the test went");
+  // the text itself, word for word: a part a section, a sentence a span, and the one the test has wrong marked
+  const spans = [...text.matchAll(/<span class="ws([a-z ]*)" data-s="(\d+)"(?: data-says="([^"]*)")?>([\s\S]*?)<\/span>/g)];
+  assert.deepEqual(spans.map((m) => +m[2]), Array.from({ length: r.n }, (_, s) => s), "the sentences are not in the text's order");
+  assert.deepEqual(spans.map((m) => decode(m[4])), W.sentences, "the text in the page is not its sentences, word for word");
+  assert.deepEqual(spans.filter((m) => m[1].trim()).map((m) => [+m[2], m[1].trim(), m[3] ?? null]), [[0, "on", null], [19, "no", "→ part 2"]], "the sentence on the scale and the one the test has wrong are not marked so");
+  assert.deepEqual([...text.matchAll(/<section class="wp" data-c="(\d)"><p class="wp-h"><b>Part (\d)<\/b> <span>sentences (\d+) to (\d+) · (\d+) words counted<\/span><\/p>/g)].map((m) => m.slice(1).map(Number)), [[0, 1, 1, 9, 75], [1, 2, 10, 18, 85], [2, 3, 19, 26, 74], [3, 4, 27, 34, 73]], "the parts are not the text's four paragraphs, each with its sentences and words");
+  // the scale: a row a word of the sentence, a line a part, the first sentence's words as the text writes them
+  const scale = view.scaleHtml(W, r, r.view, margin);
+  assert.deepEqual([...scale.matchAll(/<li class="wg-w([a-z ]*)" data-i="(\d+)"(?: data-t="(\d+)")?>([^<]*)<\/li>/g)].map((m) => [m[4], m[1].trim()]),
+    [["no word yet", "base"], ["To", "nt"], ["bake", ""], ["a", "nt"], ["loaf", ""], ["of", "nt"], ["bread", ""], ["you", "nt"], ["need", ""], ["flour", ""], ["water", ""], ["salt", ""], ["and", "nt"], ["yeast", ""]], "the scale's rows are not the first sentence's words");
+  assert.deepEqual([(scale.match(/<polyline class="wl/g) || []).length, (scale.match(/<polyline class="wl lead own"/g) || []).length, (scale.match(/<polyline class="wl next"/g) || []).length, (scale.match(/<rect class="wr/g) || []).length, /class="wm"/.test(scale)], [4, 1, 1, 14, false], "the scale has not a line a part and a row a word, or draws a margin under any lead");
+  assert.ok(scale.includes(`<p class="pg-cap wg-ends">At the end <b>part 1</b> (its own) leads; part 2 is 9.31 bits behind, part 3 9.95, part 4 10.51.</p>`), "the scale does not say where the first sentence ends");
+  // what the prose says of this run is this run
+  const row = (x, id) => x.rows.find((y) => y.id === id), many = (await weighOn(PIECES.join("\n\n"), { parts: PARTS.at(-1) })).r;
+  assert.deepEqual([row(r, "any"), row(r, "one"), row(many, "any").wrong, many.by], [{ id: "any", right: 33, wrong: 1, asked: 0, coverage: "1", risk: "1/34" }, { id: "one", right: 32, wrong: 0, asked: 2, coverage: "16/17", risk: "0" }, 17, "sentences"], "the first run is no longer what the page's words say");
+  assert.ok(h.includes("On the text built in, any lead answers all 34 sentences and gets one wrong. Asking for 1 bit, two go unanswered and none of the answers is wrong: fewer wrong answers are paid for in fewer answers. Divide the text into eight parts and the cuts fall inside its paragraphs. Two halves of one subject use the same words, and 17 of the 34 answers are wrong."), "the test the page's words give is not the run's");
+  const stones = W.shown.indexOf("stones"), T = r.terms;
+  assert.deepEqual([weigh.telling(W, r, 1), weigh.countsOf(W, r, [stones]), r.tokens[3], T], [[stones], [[0, 0, 0, 8]], 73, 173]);
+  const exact = (a, b) => Math.log2(a / b) * 2 ** 16, near = (units, a, b) => units <= exact(a, b) && units > exact(a, b) - 2;
+  assert.ok(near(r.weights[3 * T + stones], 9, 246) && near(r.weights[2 * T + stones], 1, 247), "the weights the page works by hand are not the logarithms it says, each within two units below");
+  assert.ok(h.includes("stones stands eight times in part 4 and nowhere else. Its weight towards part 4 is the logarithm of 9 over 246, −4.77 bits; towards part 3, of 1 over 247, −7.95 bits. The difference, 3.18 bits, is what the word is worth to part 4: one reading of it makes part 4 about 9.0 times likelier against the next part than it was."), "the weight the page works by hand is not the run's");
+  assert.ok(h.includes(`type one that belongs to no part: <a href="/play/weigh/?say=${WEIGH_SAY.replace(/ /g, "+")}">${WEIGH_SAY}</a>. There the tide has part 2 ahead by 3.11 bits, until the stone wall carries the sentence to part 4.`), "the sentence the page offers is not weighed as it says");
+  assert.ok(h.includes(`dealt into ${["", "", "", "", "", "five"][FOLDS]} hands, and each hand is weighed by a network counted on the other four`) && h.includes(`whole number of 2<sup>−${r.f}</sup> bits`) && h.includes("more than 2<i>n</i> + 1 units"), "the page does not say how the test is dealt, how a weight is held, or what any lead asks");
+  assert.ok(h.includes(`up to ${TEXT_MOST.toLocaleString("en-GB")} characters`) && h.includes(`its first ${SHOWN.sentences} sentences`) && h.includes(`its ${SHOWN.terms} commonest terms`) && h.includes(`a sentence's first ${view.ROWS_MOST} words`), "the page does not say how much of a long text it takes and shows");
+  assert.equal((view.weightsHtml(W, r).match(/<tr data-t=/g) || []).length, TOLD_MOST, "the weights' table does not hold as many words as the play shows");
+  // no inline style, which the site's policy would not apply
+  const frame = h.slice(h.indexOf('<div class="pg"'), h.indexOf('<section class="sec play-sec"'));
+  assert.doesNotMatch(frame, /\sstyle="/, "the frame carries an inline style");
+  playHolds(h, path, WEIGH_STEPS, "Weigh the words");
+});
+
+test("Weigh the words, on the text built in: every dial and every deal counted again without the library, the deal and the logarithm against the library's, the margins by hand, a sentence typed, its edges, and a wrong result caught", async () => {
+  const { PIECES } = await import("../src/notebook/tiling.js");
+  const view = await import("../src/play/weigh-view.js");
+  const { plainDraw } = await import("../src/play/stream.js");
+  const { SHOWN } = await import("../src/play/words.js");
+  const TEXT = PIECES.join("\n\n"), base = await weighOn(TEXT), { fw, weigh, W, r } = base;
+  const { PARTS, DEALS, MARGINS, FOLDS, STREAM, F, check, partsOf, parted, dealt, answer, lead, marginOf, doc, partOf, netOf, sums, log2Fixed } = weigh;
+  // every dial and every deal: the play holds against the plain count, and the steps it takes are its own
+  for (const parts of PARTS) for (let deal = 1; deal <= DEALS; deal++) {
+    const codes = [], x = await weighOn(TEXT, { parts, deal }, (code, fn) => { codes.push(code); return fn(); });
+    assert.deepEqual(check(x.W, x.r), WEIGH_HOLDS, `${parts} parts, deal ${deal}: the play does not hold against a second count`);
+    assert.deepEqual([...new Set(codes)].filter((c) => c !== "read"), WEIGH_STEPS, `${parts} parts, deal ${deal}: the steps taken are not the play's, in the order the page lists them`);
+    assert.deepEqual([codes.filter((c) => c === "DATA-NAIVE-BAYES").length, codes.filter((c) => c === "STAT-SELECTIVE").length, codes.filter((c) => c === "NET-REJECT-OPTION").length], [1, MARGINS.length, MARGINS.length]);
+  }
+  // the default run, as it is: the parts, the deal, the counts, and the test under each margin
+  assert.deepEqual([Array.from(r.starts), r.by, r.documents, r.tokens, r.n, r.terms, Array.from(r.hand).join("")], [[0, 9, 18, 26], "paragraphs", [9, 9, 8, 8], [75, 85, 74, 73], 34, 173, "4022313101103242302420301110142032"]);
+  assert.deepEqual(r.rows, [
+    { id: "any", right: 33, wrong: 1, asked: 0, coverage: "1", risk: "1/34" }, { id: "one", right: 32, wrong: 0, asked: 2, coverage: "16/17", risk: "0" },
+    { id: "two", right: 31, wrong: 0, asked: 3, coverage: "31/34", risk: "0" }, { id: "four", right: 23, wrong: 0, asked: 11, coverage: "23/34", risk: "0" },
+  ]);
+  // the deal: the library's draws are the plain ones; each part's sentences go round the hands in the order of their draws
+  const seed = new fw.ground.seed.Seed(1);
+  for (let i = 0; i < 40; i++) assert.equal(BigInt.asUintN(64, seed.draw(STREAM, i)), plainDraw(1, STREAM, i), `draw ${i} of the deal's stream is not the plain one`);
+  seed.free?.();
+  assert.deepEqual(Array.from(dealt([0, 3], 5, (i) => [5n, 1n, 3n, 2n, 2n][i])), [2, 0, 1, 0, 1], "a part's sentences are not dealt in the order of their draws, the earlier first where two draw alike");
+  assert.deepEqual(Array.from(dealt([0], 7, (i) => BigInt(i))), [0, 1, 2, 3, 4, 0, 1], "more sentences than hands do not go round again");
+  for (let deal = 1; deal <= DEALS; deal++) {
+    const x = (await weighOn(TEXT, { deal })).r, of = Array.from({ length: x.k }, () => new Array(FOLDS).fill(0));
+    x.hand.forEach((h, s) => { of[parted(x.starts, x.n)[s]][h]++; });
+    of.forEach((row, c) => assert.ok(row.every((n) => n === Math.floor(x.documents[c] / FOLDS) || n === Math.ceil(x.documents[c] / FOLDS)), `deal ${deal}: part ${c + 1} is not dealt evenly: ${row}`));
+  }
+  assert.notDeepEqual(Array.from((await weighOn(TEXT, { deal: 2 })).r.hand), Array.from(r.hand), "another deal deals the same hands");
+  // the logarithm: within two units under the true one, exact at the powers of two, and as the library's own weights
+  assert.deepEqual([log2Fixed(1, 2), log2Fixed(8, 1), log2Fixed(1, 1), log2Fixed(3, 1), log2Fixed(1, 3)], [-65536, 196608, 0, 103872, -103873]);
+  for (const [a, b] of [[1, 173], [9, 258], [7, 3], [1000001, 999983], [1, 4294967296], [123456789, 2], [5, 5]]) {
+    const exact = Math.log2(a / b) * 2 ** F, got = log2Fixed(a, b);
+    assert.ok(got <= exact + 1e-6 && got > exact - 2, `the logarithm of ${a}/${b} is ${got}, not within two units under ${exact}`);
+  }
+  const T = r.terms, tides = W.shown.indexOf("tides");
+  assert.deepEqual([r.weights[1 * T + tides], Array.from(r.bias)], [log2Fixed(9, 173 + 85), [9, 9, 8, 8].map((d) => log2Fixed(d, 34))], "a weight is not the logarithm of one more than the word's count over the part's words and the vocabulary, or a bias not that of the part's share");
+  // the parts: at paragraph breaks nearest the even places, else even places; two sentences a part at least
+  const shape = (n, paragraphs) => ({ sentences: new Array(n), paragraphs });
+  const cut = (n, paragraphs, asked) => { const p = partsOf(shape(n, paragraphs), asked); return [p.k, p.by, Array.from(p.starts)]; };
+  assert.deepEqual([cut(34, [9, 9, 8, 8], 2), cut(34, [9, 9, 8, 8], 3), cut(34, [9, 9, 8, 8], 4), cut(34, [9, 9, 8, 8], 6)], [[2, "paragraphs", [0, 18]], [3, "paragraphs", [0, 9, 26]], [4, "paragraphs", [0, 9, 18, 26]], [6, "sentences", [0, 6, 11, 17, 23, 28]]]);
+  assert.deepEqual([cut(34, [34], 4), cut(10, [1, 9], 2), cut(3, [3], 4), cut(4, [2, 2], 8), cut(5, [1, 1, 1, 1, 1], 4), cut(0, [], 4)], [[4, "sentences", [0, 9, 17, 26]], [2, "sentences", [0, 5]], [0, "none", []], [2, "paragraphs", [0, 2]], [2, "paragraphs", [0, 3]], [0, "none", []]]);
+  // an even place as far from the break before it as from the one after: the earlier break is taken
+  assert.deepEqual([cut(8, [3, 2, 3], 2), cut(8, [2, 4, 2], 2)], [[2, "paragraphs", [0, 3]], [2, "paragraphs", [0, 2]]]);
+  assert.deepEqual(Array.from(parted([0, 2, 5], 7)), [0, 0, 1, 1, 1, 2, 2]);
+  // an answer: the largest, where it leads every other by more than the margin; a tie is none
+  assert.deepEqual([answer([10, 7, 3], 0, 3, 2), answer([10, 7, 3], 0, 3, 3), answer([7, 10, 10], 0, 3, 0), answer([0, 0, 5, 9, 2], 2, 3, 3), lead([4, 9, 6], 0, 3), lead([5, 5], 0, 2)], [0, -1, -1, 1, { best: 1, by: 3 }, { best: 0, by: 0 }]);
+  assert.deepEqual([marginOf("any", 5), marginOf("one", 5), marginOf("two", 0), marginOf("four", 3), marginOf("one", 40000), marginOf("no such", 2)], [11, 65536, 131072, 262144, 80001, 5], "a margin is not its bits, and never less than the rounding could make");
+  // every sentence's scores are its words' weights in the network counted without its hand, added to that network's bias
+  for (const s of [0, 19, 33]) {
+    const net = netOf(r, s), own = Array.from({ length: r.k }, (_, c) => doc(W, s).reduce((a, t) => a + net.weights[net.at + c * T + t], net.bias[c]));
+    assert.deepEqual(Array.from(r.held.subarray(s * r.k, (s + 1) * r.k)), own, `sentence ${s + 1}: its scores are not its words' weights added`);
+    assert.deepEqual(sums(r, doc(W, s), s).at(-1), own);
+    const v = weigh.again(fw, partOf(r, doc(W, s), s), {}).view;
+    assert.deepEqual([v.s, v.out.map(Number), v.tokens, check(W, { ...r, view: v })], [s, own, doc(W, s).length, WEIGH_HOLDS], `sentence ${s + 1} weighed again is not what the test gave it`);
+  }
+  assert.notDeepEqual(Array.from(netOf(r, 0).weights.subarray(netOf(r, 0).at, netOf(r, 0).at + r.k * T)), Array.from(r.weights), "the network a sentence of the text meets is the one that counted it");
+  // the one the test has wrong: sentence 20, of part 3, given to part 2 by 0.68 bits, and not answered under a bit
+  const v20 = weigh.again(fw, partOf(r, doc(W, 19), 19), {}).view, e20 = view.endOf(r, v20, "any");
+  assert.deepEqual([v20.decided, e20.best, e20.next, e20.own, (e20.by / 2 ** F).toFixed(2), W.sentences[19]], [[1, -1, -1, -1], 1, 3, 2, "0.68", "The queen lays the eggs, up to two thousand a day in summer."]);
+  assert.equal(view.sentenceSays(W, r, 19, "any").join(""), view.viewSays({ ...r, view: v20 }, v20, "any"), "what the test says of a sentence is not what its weighing says");
+  assert.equal(view.sentenceSays(W, r, 19, "one").join(""), "Sentence 20 is of part 3. The network counted without it has part 2 ahead of part 4 by 0.68 bits, not the 1 bit asked for: no answer.");
+  // a sentence typed: read as the text is, weighed by the network counted on the whole text
+  const said = await weighOn(TEXT, { say: WEIGH_SAY }), sv = said.r.view, term = (w) => W.shown.indexOf(w);
+  assert.deepEqual(sv.words, [["the", -1], ["baker", -2], ["watched", -2], ["the", -1], ["tide", term("tides")], ["rise", term("rise")], ["over", -1], ["the", -1], ["old", -2], ["stone", term("stones")], ["wall", term("wall")]]);
+  const typed = [term("tides"), term("rise"), term("stones"), term("wall")];
+  assert.deepEqual([sv.s, sv.terms, sv.x, sv.tokens, sv.out.map(Number), sv.decided], [-1, typed, [1, 1, 1, 1], 4, Array.from({ length: 4 }, (_, c) => typed.reduce((a, t) => a + r.weights[c * T + t], r.bias[c])), [3, 3, -1, -1]]);
+  assert.deepEqual([check(said.W, said.r), check(said.W, said.r, said.W.phrases[0]), check(said.W, { ...said.r, view: { ...sv, words: null } }).view], [WEIGH_HOLDS, WEIGH_HOLDS, false], "a sentence typed does not hold against the plain count, or holds with no sentence to hold it against");
+  const twice = (await weighOn(TEXT, { say: "tide tide wall" })).r.view;
+  assert.deepEqual([twice.terms, twice.x, twice.out.map(Number)], [[term("tides"), term("wall")], [2, 1], Array.from({ length: 4 }, (_, c) => r.bias[c] + 2 * r.weights[c * T + term("tides")] + r.weights[c * T + term("wall")])], "a word said twice does not weigh twice");
+  const none = await weighOn(TEXT, { say: "xyzzy the of" });
+  assert.deepEqual([none.r.view.terms, none.r.view.out.map(Number), none.r.view.decided, check(none.W, none.r)], [[], Array.from(r.bias), [-1, -1, -1, -1], WEIGH_HOLDS], "a sentence with no word of the text is not left to the parts' sizes, two of them level");
+  assert.deepEqual([weigh.asks({ say: "  " }), weigh.asks({}), weigh.asks({ say: "x".repeat(500) })[0].length, weigh.settle(W, { parts: 5, deal: 99, pick: 400 }), weigh.settle(W, { parts: "8", deal: "3", pick: 33, say: "a wall" })], [[], [], weigh.SAY_MOST, { parts: 4, deal: 1, pick: 0, say: false }, { parts: 8, deal: 3, pick: 33, say: true }]);
+  // what the views show is the run: the marks, the grid, the table, the scale
+  const part = parted(r.starts, r.n);
+  for (const { id } of MARGINS) {
+    const to = view.verdicts(W, r, id), x = r.rows.find((y) => y.id === id), grid = view.gridOf(W, r, id);
+    assert.deepEqual([to.filter((c, s) => c === part[s]).length, to.filter((c, s) => c >= 0 && c !== part[s]).length, to.filter((c) => c < 0).length], [x.right, x.wrong, x.asked], `${id}: what the text shows of the test is not what the library counted`);
+    assert.deepEqual([grid.map((row) => row.reduce((a, b) => a + b, 0)), grid.reduce((a, row, c) => a + row[c], 0), grid.reduce((a, row) => a + row[r.k], 0)], [r.documents, x.right, x.asked], `${id}: the grid is not the test's answers, part by part`);
+    const marks = [...view.textHtml(W, r, id)[0].matchAll(/<span class="ws( no| mute)" data-s="(\d+)" data-says="([^"]*)"/g)].map((m) => [+m[2], m[3]]);
+    assert.deepEqual(marks, Array.from(to, (c, s) => [s, c === part[s] ? null : c < 0 ? "no answer" : `→ part ${c + 1}`]).filter((m) => m[1]), `${id}: the sentences marked in the text are not those the test has wrong or leaves`);
+  }
+  assert.deepEqual(view.gridOf(W, r, "any")[2], [0, 1, 7, 0, 0]);
+  assert.deepEqual([view.sumSays(r, "one"), view.sumSays(r, "any")], ["32 of 34 sentences answered · 0 wrong", "34 of 34 sentences answered · 1 wrong"]);
+  // the words that tell the parts apart best, the furthest lean first, each with how often it stands in each part
+  const told = weigh.telling(W, r, 5);
+  assert.deepEqual([told.map((t) => W.shown[t]), weigh.countsOf(W, r, told)], [["stones", "tides", "moon", "wall", "loaf"], [[0, 0, 0, 8], [0, 8, 0, 0], [0, 8, 0, 0], [0, 0, 0, 7], [6, 0, 0, 0]]]);
+  assert.ok(view.weightsHtml(W, r).startsWith(`<tr data-t="${told[0]}"><td><button type="button" class="pg-pick" data-t="${told[0]}">stones</button></td><td>part 4</td><td class="n">3.18</td><td class="n pg-wide wt-of">0 · 0 · 0 · 8</td></tr>`), "the weights' table does not begin with the most telling word, its lean and its counts");
+  // a sentence of the text on the scale: the part that leads, the next, and its own, each drawn as what it is
+  const wrong = weigh.run(fw, W, weigh.settle(W, { ...weigh.DEFAULTS, pick: 19 }));
+  assert.deepEqual([...view.scaleHtml(W, wrong, wrong.view, "any").matchAll(/<polyline class="([^"]*)" data-c="(\d+)"/g)].map((m) => [m[1], +m[2]]), [["wl", 0], ["wl own", 2], ["wl next", 3], ["wl lead", 1]]);
+  const rows = view.rowsHtml(r, "one");
+  assert.ok(rows.includes('<tr data-margin="one" class="hot"><td><button type="button" class="pg-pick" data-margin="one" aria-pressed="true">1 bit</button></td><td class="n">32 <small>of 34</small></td><td class="n pg-wide">32</td><td class="n pg-wide">0</td><td class="n pg-wide">0.000</td></tr>') && rows.includes('<tr class="pg-facts" data-margin="any"><td colspan="5">33 right, 1 wrong: risk 0.029 <small>1/34</small></td></tr>'), "the score's rows are not the test's");
+  // the scale of the sentence typed: its words as rows, the lead changing hands, the margin's band only where it is wide enough to see
+  const sc = view.scaleOf(said.W, said.r, sv);
+  assert.deepEqual([sc.labels.map(([w]) => w), sc.steps.at(-1), sc.cut, sc.steps.map((row) => lead(row, 0, 4).best)], [["no word yet", "the", "baker", "watched", "the", "tide", "rise", "over", "the", "old", "stone", "wall"], sv.out.map(Number), false, [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 3]]);
+  for (const row of sc.rel) assert.ok(Math.abs(row.reduce((a, b) => a + b, 0)) < 1e-9, "a row of the scale is not drawn against the mean of the parts");
+  const bands = MARGINS.map(({ id }) => /<rect class="wm"/.test(view.scaleHtml(said.W, said.r, sv, id)));
+  assert.deepEqual(bands, [false, true, true, true], "the margin's band is not drawn under a margin of a bit or more, or is drawn under any lead");
+  const drawnScale = view.scaleHtml(said.W, said.r, sv, "two", 5);
+  assert.deepEqual([(drawnScale.match(/<li class="wg-w[^"]* on"/g) || []).length, (drawnScale.match(/<rect class="wr on" data-i="5"/g) || []).length, (drawnScale.match(/class="wg-w un"/g) || []).length, (drawnScale.match(/class="wg-w nt"/g) || []).length, /<polyline class="wl[^"]*own/.test(drawnScale)], [1, 1, 3, 4, false]);
+  assert.deepEqual([...drawnScale.matchAll(/<ol class="wg-pulls">([\s\S]*?)<\/ol>/g)].map((m) => [...m[1].matchAll(/<li[^>]*>([^<]*)<\/li>/g)].map((x) => x[1]))[0], ["the parts' sizes", "left out", "not in the text", "not in the text", "left out", "part 2 +2.33", "part 1 +0.80", "left out", "left out", "not in the text", "part 4 +2.40", "part 4 +2.27"]);
+  assert.deepEqual([view.rowSays(said.W, said.r, sv, 0).join(""), view.rowSays(said.W, said.r, sv, 2).join(""), view.rowSays(said.W, said.r, sv, 1).join(""), view.rowSays(said.W, said.r, sv, 5).join(""), view.rowSays(said.W, said.r, sv, 99).join("")], [
+    "Before any word, each part has its share of the text's sentences and nothing else: part 1 and part 2 stand level.",
+    "“baker” is not a word of this text, so the network has no weight for it. It adds nothing, and part 1 and part 2 stand level.",
+    "“the” is left out: the stop list holds it, or it is one character. It adds nothing, and part 1 and part 2 stand level.",
+    "“tide” weighs most towards part 2: +2.33 bits against the mean of the parts (part 4 −0.77, part 3 −0.78, part 1 −0.78). After it part 2 leads part 1 by 3.11 bits.",
+    "Press a word on the scale to see what it adds to each part.",
+  ]);
+  assert.equal(view.viewSays(said.r, sv, "two", (x) => `<b>${x}</b>`), "What you typed, weighed by the network counted on the whole text, has part 4 ahead of part 2 by 1.52 bits, not the 2 bits asked for: <b>no answer</b>.");
+  assert.equal(view.viewSays(none.r, none.r.view, "any"), "What you typed, weighed by the network counted on the whole text, has part 1 and part 2 level: no answer.");
+  const answerSaid = view.answerHtml(said.W, said.r, "any", { ok: true, ...WEIGH_HOLDS });
+  assert.ok(answerSaid.includes('<p class="pg-said">What you typed, weighed by the network counted on the whole text, gives it to <b>part 4</b>, 1.52 bits ahead of part 2.</p>') && answerSaid.includes("Of its 11 words, 4 are words of this text (tides, rise, stones and wall); baker, watched and old are not in it and weigh nothing. Common words are left out."), "the answer does not say what a sentence typed came to and which of its words counted");
+  // the second count, as the answer writes it: while it counts, where it could not run, and each part that fails
+  assert.ok(view.answerHtml(W, r, "any", undefined).endsWith('<p class="pg-again">Counting it again in whole numbers…</p>'));
+  assert.ok(view.answerHtml(W, r, "any", { ok: false, why: "its Worker <stopped>" }).endsWith('<p class="pg-again no">The second count could not run: its Worker &lt;stopped&gt;.</p>'));
+  for (const k of Object.keys(WEIGH_HOLDS)) {
+    const a = view.answerHtml(W, r, "any", { ok: true, ...WEIGH_HOLDS, [k]: false });
+    assert.deepEqual([(a.match(/class="pg-not">✗/g) || []).length, (a.match(/class="pg-yes">✓/g) || []).length, a.includes('<p class="pg-again no">')], [1, 4, true], `a second count that fails on ${k} is not said to`);
+  }
+  // a wrong result is caught, each by the part of the count that covers it
+  const copy = (x) => ({ ...x, starts: x.starts.slice(), hand: x.hand.slice(), documents: x.documents.slice(), tokens: x.tokens.slice(), weights: x.weights.slice(), bias: x.bias.slice(), heldWeights: x.heldWeights.slice(), heldBias: x.heldBias.slice(), held: x.held.slice(), rows: x.rows.map((y) => ({ ...y })), view: { ...x.view, out: x.view.out.slice(), decided: x.view.decided.slice(), terms: x.view.terms.slice(), x: x.view.x.slice() } });
+  const faults = [
+    ["parts", (x) => { x.starts[1] += 1; }], ["parts", (x) => { const h = x.hand[0]; x.hand[0] = x.hand[1]; x.hand[1] = h; }], ["parts", (x) => { x.tokens[2] += 1; }], ["parts", (x) => { x.documents[0] -= 1; }], ["parts", (x) => { x.by = "sentences"; }],
+    ["weights", (x) => { x.weights[5] += 1; }], ["weights", (x) => { x.bias[3] -= 1; }], ["weights", (x) => { x.heldWeights[4 * x.k * x.terms + 7] += 1; }], ["weights", (x) => { x.heldBias[2] += 1; }],
+    ["held", (x) => { x.held[19 * x.k + 1] += 1; }], ["held", (x) => { x.held[x.held.length - 1] -= 1; }],
+    ["score", (x) => { x.rows[0].wrong += 1; }], ["score", (x) => { x.rows[1].coverage = "1"; }], ["score", (x) => { x.rows[2].risk = null; }], ["score", (x) => { x.rows[3].asked -= 1; }],
+    ["view", (x) => { x.view.out[0] = String(Number(x.view.out[0]) + 1); }], ["view", (x) => { x.view.decided[1] = -1; }], ["view", (x) => { x.view.tokens += 1; }], ["view", (x) => { x.view.x[0] += 1; }], ["view", (x) => { x.view.s = 1; }],
+  ];
+  for (const [k, spoil] of faults) {
+    const x = copy(r);
+    spoil(x);
+    assert.equal(check(W, x)[k], false, `a wrong result is not caught: ${spoil}`);
+  }
+  assert.deepEqual(check(W, copy(r)), WEIGH_HOLDS, "a copy of the run does not hold");
+  // a text too short to divide: nothing to weigh, and said so; one just long enough has two parts
+  const short = await weighOn("One sentence here. And a second one. A third to end.");
+  assert.deepEqual([short.r.k, short.r.rows, short.r.view, check(short.W, short.r), view.sumSays(short.r, "any")], [0, null, null, WEIGH_HOLDS, "too short to divide"]);
+  assert.ok(view.answerHtml(short.W, short.r, "any", { ok: true, ...WEIGH_HOLDS }).includes("The text is 3 sentences: too short to divide into parts.") && view.textHtml(short.W, short.r, "any")[0].startsWith('<p class="tx"><span class="ws" data-s="0">One sentence here.</span>') && view.rowsHtml(short.r, "any").includes("pg-norow") && view.weightsHtml(short.W, short.r).includes("pg-norow") && view.gridHtml(short.W, short.r, "any") === "");
+  const four = await weighOn("The mill grinds grain. The mill wheel turns.\n\nThe forge burns charcoal. The forge fire glows.", { parts: 8 });
+  assert.deepEqual([four.r.k, four.r.asked, Array.from(four.r.starts), check(four.W, four.r)], [2, 8, [0, 2], WEIGH_HOLDS]);
+  assert.ok(view.answerHtml(four.W, four.r, "any", undefined).includes("divided into <b>2 parts</b>, not the 8 asked for: a part needs two sentences"));
+  // a text's own marks are its words, never markup; a long sentence is drawn as far as the scale draws one
+  const evil = await weighOn(`The <b>mill</b> grinds "grain" & more. The mill wheel turns <i>slowly</i>.\n\nThe forge burns <script>charcoal</script>. The forge fire glows & glows.`, { parts: 2 });
+  for (const out of [view.textHtml(evil.W, evil.r, "any")[0], view.scaleHtml(evil.W, evil.r, evil.r.view, "any"), view.weightsHtml(evil.W, evil.r), view.answerHtml(evil.W, evil.r, "any", undefined)])
+    for (const [tag] of out.matchAll(/<\/?([a-z]+)[^>]*>/g)) assert.match(tag, /^<\/?(?:span|p|b|small|sup|tr|td|button|div|svg|rect|line|polyline|path|ol|li|section)\b/, `the play writes a ${tag}`);
+  assert.deepEqual([...view.textHtml(evil.W, evil.r, "any")[0].matchAll(/<span class="ws[^"]*" data-s="\d+"[^>]*>([\s\S]*?)<\/span>/g)].map((m) => decode(m[1])), evil.W.sentences, "a text's own marks are not kept as its words");
+  const longSentence = `${Array.from({ length: 180 }, (_, i) => ["mill", "grinds", "grain", "slowly", "today", "river"][i % 6]).join(" ")}. The mill wheel turns.\n\nThe forge burns charcoal. The forge fire glows.`;
+  const long = await weighOn(longSentence, { parts: 2 }), lsc = view.scaleOf(long.W, long.r, long.r.view);
+  assert.deepEqual([lsc.cut, lsc.labels.length, lsc.labels.at(-1), lsc.steps.at(-1), check(long.W, long.r)], [true, view.ROWS_MOST + 2, ["and 120 more words", -4], long.r.view.out.map(Number), WEIGH_HOLDS]);
+  assert.equal(view.rowSays(long.W, long.r, long.r.view, view.ROWS_MOST + 1)[0], "The rest of the sentence");
+  // a long text is drawn as far as the page draws one, and the test covers all of it
+  const topics = ["mill", "forge", "hive", "tide"], many = Array.from({ length: 900 }, (_, i) => `The ${topics[Math.floor(i / 225)]}${i % 5} and the ${topics[Math.floor(i / 225)]} wheel${i % 3} turn${i % 15 === 14 ? ".\n\n" : "."}`).join(" ");
+  const big = await weighOn(many), [, bigNote, bigDrawn] = view.textHtml(big.W, big.r, "any");
+  assert.deepEqual([big.r.n, big.r.k, big.r.by, check(big.W, big.r), bigDrawn, bigNote, big.r.rows[0].wrong], [900, 4, "paragraphs", WEIGH_HOLDS, SHOWN.sentences, "The first 400 of the text's 900 sentences are drawn; the play counts and weighs them all.", 0]);
 });
 
 // a control character in a page is a parse error in HTML, and once was a TeX command eaten by an escape: \rfloor
