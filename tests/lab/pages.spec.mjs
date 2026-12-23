@@ -32,6 +32,8 @@ const measure = (page) => page.evaluate(async () => {
 });
 
 test('every formula, a typeset rule or the docs\' own, fits its place at every width, set no smaller than 0.7 of its size, cut at no edge', async ({ page }) => {
+	// every algorithm's page at every width: the sweep grows with the library, so it has room of its own
+	test.setTimeout(240000);
 	expect(DOCS_TEX.length, 'some docs write formulas of their own').toBeGreaterThan(0);
 	const bad = [];
 	for (const code of [...new Set([...Object.keys(F), ...DOCS_TEX])]) {
@@ -1307,7 +1309,7 @@ const LLD = json('../../src/data/lld.json');
 test('the design\'s pages and the site\'s top pages are no wider than the window, their formulas fit, and the menu shows all seven in one line', async ({ page }) => {
 	test.setTimeout(240000);
 	const parts = LLD.headings.filter((h) => h.level === 3 && /^6\.\d+ /.test(h.title)).map((h) => `/lld/${h.title.split(' ')[0].replace('.', '-')}/`);
-	const paths = ['/', '/algorithms/', '/wspds/', '/people/', '/notebook/', '/notebook/scaffold/', '/play/', '/play/find/', '/play/guess/', '/licenses/', '/lld/', ...Array.from({ length: 12 }, (_, k) => `/lld/${k}/`), ...parts];
+	const paths = ['/', '/algorithms/', '/wspds/', '/people/', '/notebook/', '/notebook/scaffold/', '/play/', '/play/find/', '/play/guess/', '/play/turns/', '/licenses/', '/lld/', ...Array.from({ length: 12 }, (_, k) => `/lld/${k}/`), ...parts];
 	expect(parts.length).toBeGreaterThanOrEqual(33);
 	const bad = [];
 	for (const path of paths) {
@@ -1329,7 +1331,7 @@ test('the design\'s pages and the site\'s top pages are no wider than the window
 // stood in from the left edge of all under it.
 test('on a page as wide as the window the breadcrumb begins where the page does, at every width', async ({ page }) => {
 	const bad = [];
-	for (const path of ['/play/', '/play/find/', '/play/guess/', '/algorithms/stack/']) {
+	for (const path of ['/play/', '/play/find/', '/play/guess/', '/play/turns/', '/algorithms/stack/']) {
 		await page.goto(path);
 		expect(await page.evaluate(() => document.body.classList.contains('wide-page')), `${path} is a page as wide as the window`).toBe(true);
 		for (const w of [390, 1024, 1366, 1680, 1920, 2560]) {

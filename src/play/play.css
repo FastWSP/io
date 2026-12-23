@@ -321,3 +321,84 @@ ol.pg-steps { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: step
   .pg-table tr.pg-facts { display: table-row; }
   .pg-gameview tr[data-q]:not(.pg-facts) td { padding-bottom: 2px; }
 }
+
+/* Where it turns (/play/turns/): the cutoff, the button that marks a turn, and the run in a line */
+.pg-turnrow { display: grid; gap: 9px; }
+/* on a narrow screen the cutoff's name stands over its three choices */
+.pg-turning .pg-ctl { flex-wrap: wrap; gap: 5px 8px; min-width: 0; max-width: 100%; }
+.pg-turning .pg-marked { white-space: normal; }
+/* the button keeps its width while it says what it would undo */
+#pg-mark { min-width: 138px; }
+#pg-mark[aria-pressed="true"] { border-color: var(--good); color: var(--good); }
+/* the strip: the text end to end, a lane a line. The stretches the cuts leave, shaded in turn; where it turns; each
+   word followed. A line across the lanes stands at the gap picked. */
+.ts { position: relative; --k: 86px; --gap: 8px; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ts-rows { display: grid; gap: 3px; }
+.ts-row { display: grid; grid-template-columns: var(--k) minmax(0, 1fr); gap: var(--gap); align-items: center; }
+.ts-k { font: 11px/1.2 var(--sans); color: var(--label); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ts-l { display: block; width: 100%; height: 12px; border-radius: 3px; background: var(--bg2); }
+.ts-cuts .ts-l { height: 16px; }
+.ts-a { fill: color-mix(in srgb, var(--accent) 38%, var(--bg)); }
+.ts-b { fill: color-mix(in srgb, var(--accent) 13%, var(--bg)); }
+.ts-c { stroke: var(--accent); stroke-width: 2.5; }
+.ts-t { stroke: var(--good); stroke-width: 2.5; }
+.ts-w { stroke: var(--fg); stroke-width: 1.5; }
+.ts-word .ts-k { color: var(--fg); font-weight: 600; }
+.ts-x { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 1.5px solid var(--fg); pointer-events: none; left: calc(var(--k) + var(--gap) + (100% - var(--k) - var(--gap)) * var(--at, 0)); }
+/* the text in one run: a sequence a span, tinted where it is in a block of the gap picked; a word followed */
+.pg-turns .tx { margin: 0; }
+.tq { border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.tq.bl { background: color-mix(in srgb, var(--act1) 17%, transparent); }
+.tq.br { background: color-mix(in srgb, var(--act2) 17%, transparent); }
+.pw.on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.pg-h .pt.on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+/* a gap: a mark between two words, to press; a flag where the text turns; a line across where fastwsp cuts */
+.tg { display: inline-block; position: relative; width: 15px; height: 1.05em; margin: 0 1px; vertical-align: -0.16em; border-radius: 3px; cursor: pointer; }
+.tg::before { content: ""; position: absolute; left: 6.5px; top: 0; bottom: 0; border-left: 2px dotted var(--label); }
+.tg:hover { background: var(--wash); }
+.tg.hot { background: var(--wash); outline: 1.5px solid var(--fg); }
+.tg.turn, .tg.cut { width: auto; height: auto; font: 700 10.5px/1.2 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.tg.turn { padding: 2px 6px 2px 14px; vertical-align: 0.08em; background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--good); }
+.tg.turn::before { left: 5px; top: 2px; bottom: 2px; border-left: 3px solid var(--good); }
+.tg.turn::after { content: "turn"; }
+.tg.cut { display: flex; align-items: center; gap: 8px; margin: 0.5em 0; padding: 3px 4px; vertical-align: baseline; background: none; color: var(--accent); }
+.tg.cut::before { content: "cut"; position: static; border: 0; }
+.tg.cut::after { content: ""; flex: 1; border-top: 2px solid var(--accent); }
+.tg.cut.turn { color: var(--good); }
+.tg.cut.turn::before { content: "cut at a turn"; }
+.tg.cut.hot { background: var(--wash); }
+.pg-turns .pg-more { margin: 10px 0 0; }
+.pg-turns .pg-more:empty { display: none; }
+/* the curve: a gap's score a dot, its depth a bar, the cutoff a line across the bars; a cut a line down, a turn a flag */
+#pg-curve, #pg-probes { cursor: pointer; }
+.tc-dot { fill: var(--label); }
+.tc-depth { fill: none; stroke: var(--dim); }
+.tc-depth.cut { stroke: var(--accent); }
+.tc-off { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 5 4; }
+.tc-cut { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.tc-turn { fill: var(--good); }
+.tc-bl { fill: color-mix(in srgb, var(--act1) 16%, transparent); }
+.tc-br { fill: color-mix(in srgb, var(--act2) 16%, transparent); }
+.tc-ring { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+.pg-key.tk-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--label); }
+.pg-key.tk-off { height: 2px; background: repeating-linear-gradient(to right, var(--fg) 0 5px, transparent 5px 8px); }
+.pg-key.tk-cut { background: repeating-linear-gradient(to right, var(--accent) 0 4px, transparent 4px 7px); }
+.pg-key.tk-turn { width: 9px; height: 9px; border-radius: 2px; background: var(--good); }
+.pg-key.tk-tick { width: 3px; height: 11px; border-radius: 1px; background: var(--accent); }
+.pg-key.tk-miss { width: 9px; height: 9px; border-radius: 2px; background: var(--accent); }
+/* the score: a lane a line, the probes of each measure dark where it counts them; the probe picked spans the lanes above */
+.tt-chart { padding: 10px 10px 4px; }
+.tp-lane { fill: var(--bg2); }
+.tp-turn { fill: none; stroke: var(--good); stroke-width: 2.5; }
+.tp-cut { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.tp-miss { fill: var(--accent); }
+.tp-win { fill: color-mix(in srgb, var(--fg) 12%, transparent); stroke: var(--fg); stroke-width: 1; }
+.tp-at { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+@container pg-table (max-width: 560px) {
+  .pg-scoreview tr[data-cut]:not(.pg-facts) td { padding-bottom: 2px; }
+}
+@media (max-width: 480px) {
+  .ts { --k: 70px; --gap: 6px; }
+  /* the two buttons share a line, each as wide as its half */
+  .pg-turning .pg-btn, .pg-turning #pg-mark { flex: 1 1 calc(50% - 7px); min-width: 0; padding: 9px 4px; }
+}

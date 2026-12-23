@@ -27,6 +27,8 @@ import * as find from "../src/play/find.js";
 import { TOPICS as FIND_TOPICS, marksOf as findMarks } from "../src/play/topics.js";
 import { termsHtml, rankedHtml, textHtml, answerHtml } from "../src/play/find-view.js";
 import * as guess from "../src/play/guess.js";
+import * as turns from "../src/play/turns.js";
+import * as turnsView from "../src/play/turns-view.js";
 import { askedHtml as guessAsked, textHtml as guessText, boardHtml as guessBoard, boardSize as guessBoardSize, boardSays as guessBoardSays, gameRowsHtml as guessRows, answerHtml as guessAnswer, leftSays as guessLeft } from "../src/play/guess-view.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -915,8 +917,8 @@ ${notebookHtml(SC, { repo: SITE.repo, codes: new Set(caps.map((c) => c.code)), l
 // play's steps at its right, each step an algorithm with its rule. Each play has a page of its own in that frame. The
 // frame and the text built in are written here, so a page reads whole before any script runs; src/play/frame.js and
 // the play's own page script bring it to life.
-const PLAY = "/play/", PLAY_FIND = "/play/find/", PLAY_GUESS = "/play/guess/";
-const PLAYS = [[PLAY, "What lights up"], [PLAY_FIND, "Find and score"], [PLAY_GUESS, "Ask to guess"]];
+const PLAY = "/play/", PLAY_FIND = "/play/find/", PLAY_GUESS = "/play/guess/", PLAY_TURNS = "/play/turns/";
+const PLAYS = [[PLAY, "What lights up"], [PLAY_FIND, "Find and score"], [PLAY_GUESS, "Ask to guess"], [PLAY_TURNS, "Where it turns"]];
 // each play's steps, in the order it takes them: the algorithm, and what it does here
 const LIGHTS = [
   ["LEX-SPLIT", "The text into paragraphs, sentences and words, by the splitter's rules."],
@@ -940,6 +942,14 @@ const GUESS = [
   ["SEED-STREAMS", "Which passage is hidden: a draw from a stream named for this play, fixed by the game's number alone."],
   ["BITS-SET", "The passages that hold a word and the passages still possible, each a set of bits: how many of the possible hold the word is counted on the two, and an answer narrows the possible in place."],
   ["STAT-INFORMATION-GAIN", "What each question is worth, in bits, enclosed between two doubles; the best chosen exactly, a tie given whole."],
+];
+const TURNS = [
+  ["LEX-SPLIT", "The text into sentences and words, by the splitter's rules. Its paragraphs are set aside: they are what the cuts are held against."],
+  ["LEX-PORTER", "Each word into its stem, so tides and tide are one term on either side of a gap."],
+  ["LEX-TEXTTILING", "The text a sequence of words at a time, and each gap between two sequences scored by how alike the words before it and after it are: a cosine, as a whole number."],
+  ["LEX-TEXTTILING-DEPTH", "The scores smoothed, each gap's depth below the peaks either side of it, and the valleys deep enough under each cutoff: the cuts. Every step is exact."],
+  ["STAT-PK", "A probe slid along the text. Where the cuts put a boundary inside it and the turns none, or the turns one and the cuts none, the probe counts: the share of probes that count."],
+  ["STAT-WINDOWDIFF", "The same probe held to more: it counts wherever the cuts and the turns do not put as many boundaries inside it. Read from the same pass as the measure before."],
 ];
 const playSteps = (list) => list.map(([code, does]) => { const c = caps.find((x) => x.code === code); if (!c) throw new Error(`the playground names ${code}, which the library does not hold`); return { c, does }; });
 // The frame, as every play's page has it. What is a play's own: its dials, what its list of words is for, the title
@@ -1205,6 +1215,100 @@ ${playStack(codes)}
   write(path, page({ path, title: `Ask to guess: find a hidden passage by yes or no questions | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/guess-page.js"] }));
 }
 
+// The fourth play. The run the page opens with, on the text built in at the sizes the dials begin at, is counted
+// here as the page's Worker counts it, and written by what the page writes it with (src/play/turns-view.js): the
+// page reads whole before any script runs, and a test holds what is written against a fresh count.
+function turnsPage() {
+  const path = PLAY_TURNS, trail = [["FastWSP", "/"], ["Play", PLAY], ["Where it turns", path]];
+  const steps = playSteps(TURNS), codes = steps.map((s) => s.c.code);
+  const most = PLAY_MOST.toLocaleString("en-GB");
+  const rules = Object.fromEntries(Object.entries(PLAY_RULE_FILES).map(([k, url]) => [k, readFileSync(join(root, "public", url), "utf8")]));
+  const W = playRead(api, rules, PIECES.join("\n\n"), undefined, turns.asks({}));
+  const D = turns.DEFAULTS, r = turns.run(api, W, turns.settle(W, { ...D }));
+  const counted = turns.check(W, r);
+  if (!(counted.scores && counted.depths && counted.cuts && counted.probes)) throw new Error("Where it turns: the run the page opens with is not what a second count gives");
+  // what the page says of its first run is held here: the cuts are scored, they do better than cutting nowhere or
+  // everywhere, the last of them lies within a block of the text's end, and smaller sequences with longer blocks
+  // under the fixed cutoff do better still
+  const row = (x, id) => x.rows.find((y) => y.id === id), val = (x, id, m = "pk") => turns.value(row(x, id)[m]);
+  const cuts = turns.cutsOf(r, D.cut), [nearW, nearK, nearCut] = [turns.WS[0], turns.KS.at(-1), "quarter"];
+  const near = turns.run(api, W, turns.settle(W, { w: nearW, k: nearK }));
+  if (!r.rows || r.own || !(val(r, D.cut) < val(r, "none") && val(r, D.cut) < val(r, "every")) || !(cuts.at(-1) + r.k >= r.units - 1) || cuts.length <= r.seams.length || !(val(near, nearCut) < val(r, D.cut)) || !(val(r, "every", "windowDiff") > val(r, "every")))
+    throw new Error("Where it turns: what the page says of its first run is no longer so");
+  const and = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+  const at = (x, gs) => and(Array.from(gs, (g) => turnsView.num(turnsView.after(x, g))));
+  const [text, drawn] = turnsView.textHtml(W, r, turnsView.marksOf(r, D.cut));
+  const sizes = turns.WS.map((w) => `<option value="${w}"${w === D.w ? " selected" : ""}>${w} words</option>`).join("");
+  const blocks = turns.KS.map((k) => `<option value="${k}"${k === D.k ? " selected" : ""}>${k} sequences</option>`).join("");
+  const cutoffs = turns.CUTOFFS.map((c) => `<button type="button" role="radio" data-cut="${c.id}" aria-checked="${c.id === D.cut}" title="${esc(c.says)}">${esc(c.name)}</button>`).join("");
+  const body = `<header class="page-head play-head">
+  <p class="kicker">fastwsp ${esc(V)} · the playground</p>
+  <h1>Where it turns</h1>
+  <p class="lede">A text moves from one subject to the next, and its words show where. fastwsp reads it a few words at a time, scores every gap by how alike the words on its two sides are, and cuts where that falls into a valley. Then the cuts are scored against the text's own paragraphs. It runs in your browser, on the text built in or on one of your own.</p>
+</header>
+${playFrame({
+    path, steps, hint: "press one to follow",
+    dials: `<label class="pg-ctl"><span>A sequence is</span><select id="pg-w">${sizes}</select></label>
+    <label class="pg-ctl"><span>A block is</span><select id="pg-k">${blocks}</select></label>`,
+    title: `Followed along the text <span class="pg-terms" id="pg-picked"><span class="pt none">no word yet</span></span>`,
+    views: [["text", "the text"], ["curve", "the curve"], ["score", "the score"]],
+    row: `    <div class="pg-turnrow">
+      <div class="pg-time pg-turning">
+        <span class="pg-ctl"><span id="pg-cut-h">Cut a valley</span><span class="pg-seg pg-cuts" id="pg-cut" role="radiogroup" aria-labelledby="pg-cut-h">${cutoffs}</span></span>
+        <button type="button" class="pg-btn" id="pg-mark" aria-pressed="false" disabled>Mark a turn here</button>
+        <button type="button" class="pg-btn" id="pg-reset" disabled>The paragraphs' own</button>
+        <span class="pg-marked" id="pg-sum">${esc(turnsView.sumSays(r, D.cut))}</span>
+      </div>
+      <div class="ts" id="pg-strip" role="img" aria-label="${esc(turnsView.stripSays(r, D.cut))}"><div class="ts-rows" id="pg-lanes">
+${turnsView.stripHtml(W, r, D.cut)}
+      </div><i class="ts-x" id="pg-strip-x" hidden></i></div>
+    </div>`,
+    panes: `    <div class="pg-view pg-text pg-turns" id="pg-view-text" tabindex="0" role="group" aria-label="The text in one run, a mark at each gap between two sequences: a line across where fastwsp cuts it, a flag where it turns. The arrow keys move from gap to gap, and Enter marks a turn at the gap picked">
+      <div id="pg-passages">
+${text}
+      </div>
+      <p class="pg-more" id="pg-drawn">${esc(drawn)}</p>
+    </div>
+    <div class="pg-view pg-steps" id="pg-view-curve" tabindex="0" role="group" aria-label="Each gap's score along the text, and its depth; the arrow keys move from gap to gap, and Enter marks a turn at the gap picked" hidden><svg id="pg-curve" class="pg-chart" role="img" aria-labelledby="pg-curve-cap"></svg><p class="pg-none" id="pg-curve-none" hidden>The text is one sequence, so there is no gap to score. Take a shorter sequence, or load a longer text.</p><p class="pg-cap" id="pg-curve-cap">Above, how alike the words either side of each gap are: <span class="pg-key tk-dot"></span>each gap's score and <span class="pg-key pg-key1"></span>the scores smoothed. Below, each gap's depth, and <span class="pg-key tk-off"></span>the cutoff<span id="pg-curve-floor" hidden> (here under nought, so it lies on the floor and every valley is deep enough to cut)</span>. <span class="pg-key tk-cut"></span>A cut by fastwsp; <span class="pg-key tk-turn"></span>where the text turns.</p></div>
+    <div class="pg-view pg-table pg-scoreview" id="pg-view-score" tabindex="0" role="group" aria-label="The probes of both measures along the text, and the cuts scored under each cutoff; the arrow keys move the probe" hidden>
+      <div class="tt-chart"><svg id="pg-probes" class="pg-chart" role="img" aria-labelledby="pg-probes-cap"></svg><p class="pg-cap" id="pg-probes-cap">The probe at each place along the text, <span class="pg-key tk-miss"></span>dark where a measure counts it against the cuts. Above them, <span class="pg-key tk-turn"></span>where the text turns and <span class="pg-key tk-tick"></span>where fastwsp cuts it.</p></div>
+      <table><thead><tr><th scope="col">The cuts</th><th scope="col" class="n">Cuts</th><th scope="col" class="n pg-wide">Pk</th><th scope="col" class="n pg-wide">WindowDiff</th></tr></thead><tbody id="pg-rows">
+${turnsView.rowsHtml(r, D.cut)}
+      </tbody></table>
+    </div>`,
+    answer: `${turnsView.answerHtml(W, r, D.cut, { ok: true, ...counted })}
+<p class="pg-proof pg-built">Counted when this page was built. With JavaScript, WebAssembly and Web Workers, your browser runs the play itself, on the text built in or on one of your own.</p>`,
+  })}
+<section class="sec play-sec" aria-labelledby="pl-what">
+  <h2 id="pl-what">What you are looking at</h2>
+  <p>${PLAY_RULES}</p>
+  <p>The text is read as one run of words, its paragraph breaks set aside. fastwsp takes it a sequence at a time, ${r.w} words whatever sentence they fall in, and looks at each gap between two sequences: how alike are the words just before it and the words just after? Where the two sides share their words, the text is still on one subject. Where they share few, it has turned. A word that is no term (the, of, and) counts towards a sequence's length and towards nothing else.</p>
+  <p>In the text, each gap is a small mark between two words. A line across the text is a cut fastwsp makes, and a flag is where the text turns by its own paragraphs, each taken at the nearest gap. Pick a gap and the two blocks it compares are tinted, with the words both sides hold and the words only one side does. Press a word in the list to follow it along the strip over the text: a word that stands in one stretch only is what a cut is made of, and the ring beside each word says in how many stretches it stands.</p>
+  <p>With what it found, the page counts the whole run again in exact whole numbers, with nothing of fastwsp's: every gap's score against the floor it should be, the smoothing and every depth as fractions, the cuts under each cutoff, and every probe of both measures. Each run happens in a Web Worker of its own, closed when it is done, and the line at the foot of the frame says how much memory fastwsp's module held.</p>
+</section>
+<section class="sec play-sec" aria-labelledby="pl-cut">
+  <h2 id="pl-cut">How a turn is found</h2>
+  <p>A gap's score is the cosine of two blocks: the ${r.k} sequences before it and the ${r.k} after, each counted term by term. fastwsp gives it as a whole number, the cosine times 2<sup>${r.f}</sup> rounded down, so one text has one score in each of fastwsp's three languages. The scores are smoothed once, each with its neighbour either side, and every gap gets a depth: how far it lies below the nearest peak on its left, and how far below the nearest on its right, added. A gap at the floor of a valley is cut when its depth passes a cutoff.</p>
+  <p>The play offers three cutoffs. Two come from the depths themselves: the liberal one cuts a valley deeper than the mean depth less one standard deviation, the conservative one deeper than the mean less half of one. The third is a depth fixed beforehand, a quarter of the scale. Cuts are taken deepest first and kept at least ${turns.APART} gaps apart. The stage is exact from end to end: a third of a whole number stays a third, and a depth is held against the mean and the deviation by squares, so no cut hangs on a rounding.</p>
+  <p>On the text built in, at ${r.w} words a sequence and ${r.k} sequences a block, the ${esc(turnsView.cutoffOf(D.cut).name)} cutoff cuts after words ${at(r, cuts)}; its paragraphs begin nearest the gaps after words ${at(r, r.seams)}. The last cut is one to distrust: so near the text's end, the block after the gap is cut short. Sequences of ${nearW} words with blocks of ${nearK} find these turns more closely, cutting after words ${at(near, turns.cutsOf(near, nearCut))} under the fixed cutoff. Turn the dials and see.</p>
+</section>
+<section class="sec play-sec" aria-labelledby="pl-score">
+  <h2 id="pl-score">How the cuts are scored</h2>
+  <p>Counting only the cuts that land exactly on a turn is too strict: a cut one sequence early would be wrong twice, a turn missed and a cut where none belongs. Pk and WindowDiff slide a probe along the text instead, a window half as long as the mean stretch between two turns, here ${words(r.probe)} sequences. Pk counts a probe where one side puts a boundary between its two ends and the other puts none. WindowDiff counts a probe wherever the two sides do not put as many boundaries between its ends, so it also sees a cut too many beside a true turn, which Pk lets pass. Each measure is the share of probes counted, an exact fraction: 0 is every probe right.</p>
+  <p>Neither number says much alone, so the table sets beside fastwsp's cuts two that need no reading: no cut at all, and a cut at every gap. Here the ${esc(turnsView.cutoffOf(D.cut).name)} cutoff scores Pk ${val(r, D.cut).toFixed(3)} and WindowDiff ${val(r, D.cut, "windowDiff").toFixed(3)}; cutting nowhere, ${val(r, "none").toFixed(3)} and ${val(r, "none", "windowDiff").toFixed(3)}; cutting everywhere, ${val(r, "every").toFixed(3)} and ${val(r, "every", "windowDiff").toFixed(3)}. Pk is nearly as kind to cutting everywhere as to cutting nowhere, and WindowDiff is not.</p>
+  <p>The turns the cuts are held against are yours to move. Pick a gap, in the text or on the curve, and mark a turn there or take one away: only the scoring runs again, on the cuts as they stand. A link to the text built in carries the dials, the words followed and the turns marked.</p>
+</section>
+${playStack(codes)}
+<section class="sec play-sec" aria-labelledby="pl-own">
+  <h2 id="pl-own">A text of your own</h2>
+  <p>${PLAY_KEPT}</p>
+  <p>On a text of your own the address holds the dials alone, never a word followed or a turn marked. A text with no paragraph breaks has nothing to hold the cuts against until you mark a turn. A text may be up to ${most} characters. The play cuts and scores all of it, and the strip and the curve cover all of it; the text itself is drawn as far as its first ${PLAY_SHOWN.sentences} sentences, or its first ${PLAY_SHOWN.words.toLocaleString("en-GB")} words where those come sooner, and the list holds its ${PLAY_SHOWN.terms} commonest terms, with the rest a search away.</p>
+</section>`;
+  const title = "Where it turns";
+  const description = `Where does a text move from one subject to the next? In your browser, fastwsp ${V} scores every gap by the words on its two sides, cuts at the valleys, and scores the cuts against the text's paragraphs, exactly. Load a text of your own; it stays in your browser.`;
+  write(path, page({ path, title: `Where it turns: cut a text where its subject changes | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/turns-page.js"] }));
+}
+
 // ---------------------------------------------------------------- the licences of what this site serves
 // read from the packages it is built from, at the versions it is built with, and word for word
 function licensesPage() {
@@ -1279,6 +1383,7 @@ scaffoldPage();
 playPage();
 findPage();
 guessPage();
+turnsPage();
 // fastwsp's design, read at the pinned tag (tools/lld.mjs) and taken apart into pages (tools/lld-pages.mjs)
 const LLD = lldPages({ root, L, V, page, write, stackMap, plan: LP });
 licensesPage();
@@ -1292,7 +1397,7 @@ writeFileSync(join(root, "src/lab/registry.json"), JSON.stringify({ version: V, 
 writeFileSync(join(root, "src/lab/version.js"), `// written by tools/pages.mjs: the release of fastwsp this site pins\nexport const VERSION = ${JSON.stringify(V)};\n`);
 
 // for search engines and agents: every page in a sitemap, and the whole site in a few lines (llms.txt)
-const all = ["/", "/algorithms/", STACK_ALL, ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", PLAY, PLAY_FIND, PLAY_GUESS, ...LLD.paths, "/lab/", "/licenses/"];
+const all = ["/", "/algorithms/", STACK_ALL, ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", PLAY, PLAY_FIND, PLAY_GUESS, PLAY_TURNS, ...LLD.paths, "/lab/", "/licenses/"];
 mkdirSync(join(root, "public"), { recursive: true });
 writeFileSync(join(root, "public/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map((p) => `  <url><loc>${SITE.url}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(root, "public/llms.txt"), `# ${SITE.name}: ${SITE.long}
@@ -1311,6 +1416,7 @@ Every algorithm has a page: what it does (from the library's own documentation),
 - [Play in word space](${SITE.url}${PLAY}): a playground for words, run in the reader's browser in a Web Worker: a text (four passages built in, or a text, Markdown or HTML file of the reader's own, kept in the browser's private file system) is split and stemmed by rules served as plain files, its terms joined where they stand near each other, and from a word the reader picks, personalised PageRank's top k is proved in order or given as tie groups, the walk's first steps drawn as they spread; counted again on the page in plain numbers
 - [Find and score](${SITE.url}${PLAY_FIND}): the playground's second play, run in the reader's browser in a Web Worker: a question ranks the passages of a text (a sentence each, a few, or a paragraph) by BM25 in whole numbers at 2^32, each score at most three units a question term under the real one, so a lead of more is a proved order; the reader marks the passages that answer the question (the text built in comes with four questions and this site's own judgments), and the ranking is scored against the marks by precision at k, average precision, cumulated gain and nDCG, each drawn after every rank; counted again on the page in plain numbers; the page ships with its first ranking already counted
 - [Ask to guess](${SITE.url}${PLAY_GUESS}): the playground's third play, run in the reader's browser in a Web Worker: one passage of a text is hidden by a draw from a named stream seeded by the game's number, and found by questions of one kind, does it hold this word; the passages that hold a word and the passages still possible are sets of bits, counted on as they stand, and each question's worth is its information gain in bits, enclosed between two doubles, the best chosen exactly and a tie given whole; the game is drawn against fastwsp's own, its best question every time; counted again on the page in plain numbers; the page ships with its first game already counted
+- [Where it turns](${SITE.url}${PLAY_TURNS}): the playground's fourth play, run in the reader's browser in a Web Worker: a text is read a sequence of words at a time, each gap between two sequences scored by the cosine of the term counts of the blocks before it and after it, a whole number at a fixed point; the scores are smoothed, each gap given a depth, and the valleys deep enough under a liberal, a conservative or a fixed cutoff are the cuts, every step exact; the cuts are scored against where the text's paragraphs begin, or where the reader marks a turn, by Pk and WindowDiff as exact fractions, beside cutting nowhere and at every gap; counted again on the page in exact whole numbers; the page ships with its first run already counted
 - [LLD: the design of fastwsp](${SITE.url}/lld/): the library's low-level design, its design authority, read at ${V} and taken apart into pages to read through: its laws, its names, how each algorithm is scored and how the ${caps.length} rest on one another, and the design of the hard parts, a page for each (${SITE.url}/lld/6-1/ to ${SITE.url}/lld/6-${LLD.paths.filter((p) => /^\/lld\/6-/.test(p)).length}/); every heading keeps the anchor it has on GitHub, every section it cites and every algorithm it names is linked
 - [The lab](${SITE.url}/lab/): a full-screen world with a place for each of several algorithms
 - [Licences](${SITE.url}/licenses/): this site's own licence and how to credit it, and the licences and notices of what it serves

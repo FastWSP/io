@@ -19,10 +19,11 @@ import { textOf, MOST } from "./store.js";
 import * as lights from "./lights.js";
 import * as find from "./find.js";
 import * as guess from "./guess.js";
+import * as turns from "./turns.js";
 
 // a play: asks(opts), what it has read beside the text; settle(W, opts), its options as this text has them;
 // run(fw, W, opts, step); and again(fw, part, opts, step) where a part of it can be run again
-const PLAYS = { lights, find, guess };
+const PLAYS = { lights, find, guess, turns };
 // the glue's init gives back the instance the package already made: its memory is the module's own
 const wasm = await init();
 const memory = () => wasm.memory.buffer.byteLength;

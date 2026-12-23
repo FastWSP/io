@@ -1274,7 +1274,7 @@ test("the playground is a page of its own: its frame, the text built in, its pla
   for (const u of headed) assert.match(html[u], /<nav class="site-nav" aria-label="Site">[\s\S]*?<a href="\/play\/"(?: aria-current="page")?>Play<\/a>[\s\S]*?<\/nav>/, `${u}: its header does not lead to the playground`);
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "the playground's own header does not mark it");
   // the plays, from one to the next: this one marked, the others linked, each a page that is served
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <strong aria-current="page">What lights up</strong> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a></nav>'), "the playground does not lead from its first play to the others");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <strong aria-current="page">What lights up</strong> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a></nav>'), "the playground does not lead from its first play to the others");
   assert.ok(read("dist/sitemap.xml").includes(`<loc>${SITE.url}/play/</loc>`), "the sitemap leaves the playground out");
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}/play/)`), "llms.txt leaves the playground out");
   // the text built in, as the Worker is handed it: a paragraph a passage, word for word
@@ -1408,7 +1408,7 @@ test("Find and score is a page of its own in the playground's frame: its dials, 
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Find and score out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Find and score's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Find and score</span></li></ol></nav>'), "Find and score's breadcrumb is not FastWSP, Play, Find and score");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <strong aria-current="page">Find and score</strong> <a href="/play/guess/">Ask to guess</a></nav>'), "Find and score does not lead to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <strong aria-current="page">Find and score</strong> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a></nav>'), "Find and score does not lead to the other plays");
   assert.match(h, /<h1>Find and score<\/h1>/);
   // the dials offer what the play takes, set at its defaults
   const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2], says: decode(m[3]) }));
@@ -1592,7 +1592,7 @@ test("Ask to guess is a page of its own in the playground's frame: its dial, its
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Ask to guess out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Ask to guess's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Ask to guess</span></li></ol></nav>'), "Ask to guess's breadcrumb is not FastWSP, Play, Ask to guess");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <strong aria-current="page">Ask to guess</strong></nav>'), "Ask to guess does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <strong aria-current="page">Ask to guess</strong> <a href="/play/turns/">Where it turns</a></nav>'), "Ask to guess does not lead back to the other plays");
   assert.match(h, /<h1>Ask to guess<\/h1>/);
   // the dial offers what the play takes, set at its default; the buttons and the views are those its script looks for
   const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
@@ -1780,6 +1780,265 @@ test("Ask to guess, on the text built in: the draw is the library's and its rule
   assert.deepEqual([long.r.N, count, view.boardSize(count), check(long.W, long.r)], [900, 400, "many", GUESS_HOLDS]);
   assert.match(said, /^The first [\d,]+ of the text's [\d,]+ words are drawn; the play counts them all\.$/);
   assert.match(view.boardSays(long.r, count), /900 still possible, 0 ruled out; the first 400 of 900 are drawn\.$/);
+});
+
+// /play/turns/, the fourth play, in the same frame: reached from the other plays and from the sitemap and llms.txt;
+// its dials, its cutoffs, its buttons and its steps as its modules have them; and the run it opens with, written into
+// the page when the site was built, held against the play run here.
+const TURNS_STEPS = ["LEX-SPLIT", "LEX-PORTER", "LEX-TEXTTILING", "LEX-TEXTTILING-DEPTH", "STAT-PK", "STAT-WINDOWDIFF"];
+const TURNS_HOLDS = { scores: true, depths: true, cuts: true, probes: true };
+async function turnsOn(text, opts = {}, step = undefined) {
+  const fw = await import("@fastwsp/fastwsp");
+  const { read: readWords, RULES } = await import("../src/play/words.js");
+  const turns = await import("../src/play/turns.js");
+  const rules = Object.fromEntries(Object.entries(RULES).map(([k, url]) => [k, read(`public${url}`)]));
+  const W = readWords(fw, rules, text, undefined, turns.asks(opts));
+  return { fw, turns, W, r: turns.run(fw, W, turns.settle(W, { ...turns.DEFAULTS, ...opts }), step) };
+}
+test("Where it turns is a page of its own in the playground's frame: its dials, its cutoffs, its buttons, its steps, and the run it opens with, as a fresh count gives it", async () => {
+  const path = "/play/turns/", h = html[path];
+  assert.ok(h, `no ${path}`);
+  const { PIECES } = await import("../src/notebook/tiling.js");
+  const view = await import("../src/play/turns-view.js");
+  const { MOST: TEXT_MOST } = await import("../src/play/store.js");
+  const { SHOWN } = await import("../src/play/words.js");
+  const { turns, W, r, fw } = await turnsOn(PIECES.join("\n\n"));
+  const { WS, KS, CUTOFFS, BASES, DEFAULTS, APART, cutsOf, value } = turns, cut = DEFAULTS.cut;
+  // reached: from the other plays, the sitemap and llms.txt; under Play in the header, and in its breadcrumb
+  assert.ok(read("dist/sitemap.xml").includes(`<loc>${SITE.url}${path}</loc>`), "the sitemap leaves Where it turns out");
+  assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Where it turns out");
+  assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Where it turns's header does not mark the playground");
+  assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Where it turns</span></li></ol></nav>'), "Where it turns's breadcrumb is not FastWSP, Play, Where it turns");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <strong aria-current="page">Where it turns</strong></nav>'), "Where it turns does not lead back to the other plays");
+  assert.match(h, /<h1>Where it turns<\/h1>/);
+  // the dials offer what the play takes, set at its defaults; the cutoffs, the buttons and the views are those its script looks for
+  const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
+  assert.deepEqual(options("pg-w"), WS.map((x) => ({ value: String(x), on: x === DEFAULTS.w })), "the sequence's dial is not the play's sizes");
+  assert.deepEqual(options("pg-k"), KS.map((x) => ({ value: String(x), on: x === DEFAULTS.k })), "the block's dial is not the play's sizes");
+  assert.ok(h.includes(`<span class="pg-seg pg-cuts" id="pg-cut" role="radiogroup" aria-labelledby="pg-cut-h">${CUTOFFS.map((c) => `<button type="button" role="radio" data-cut="${c.id}" aria-checked="${c.id === cut}" title="${esc(c.says)}">${esc(c.name)}</button>`).join("")}</span>`), "the cutoffs offered are not the play's, the default one chosen");
+  for (const [id, says, more] of [["pg-mark", "Mark a turn here", ' aria-pressed="false" disabled'], ["pg-reset", "The paragraphs' own", " disabled"]])
+    assert.ok(h.includes(`<button type="button" class="pg-btn" id="${id}"${more}>${says}</button>`), `the page has no ${says} button as its script takes it`);
+  assert.deepEqual([...h.matchAll(/<button type="button" role="radio" data-view="([a-z]+)" aria-checked="(true|false)">([^<]+)<\/button>/g)].map((m) => m.slice(1)), [["text", "true", "the text"], ["curve", "false", "the curve"], ["score", "false", "the score"]], "the views are not the text, the curve and the score");
+  const script = read("src/play/turns-page.js");
+  for (const [, id] of script.slice(script.indexOf("const ui = {"), script.indexOf("};", script.indexOf("const ui = {"))).matchAll(/\$\("(pg-[a-z-]+)"\)/g)) assert.ok(h.includes(` id="${id}"`), `the page's script looks for #${id}, which the page does not have`);
+  // the run the page opens with is the play run here, written by what the page writes it with
+  const c = turns.check(W, r);
+  assert.deepEqual(c, TURNS_HOLDS, "the run the page opens with does not hold against a second count");
+  assert.deepEqual([r.w, r.k, r.own, r.rows.map((x) => x.id)], [DEFAULTS.w, DEFAULTS.k, false, [...CUTOFFS, ...BASES].map((x) => x.id)], "the page's first run is not the default one, held against the paragraphs");
+  const part = (re, what) => { const m = h.match(re); assert.ok(m, `the page has no ${what}`); return m[1].trim(); };
+  const [text, drawn, gaps] = view.textHtml(W, r, view.marksOf(r, cut));
+  assert.equal(part(/<div id="pg-passages">([\s\S]*?)<\/div>/, "text"), text, "the text in the page, a sequence a span, is not the play's");
+  assert.deepEqual([drawn, gaps], ["", r.units - 1], "the text built in is not drawn whole, a mark at every gap");
+  assert.ok(h.includes(`<div class="ts" id="pg-strip" role="img" aria-label="${esc(view.stripSays(r, cut))}"><div class="ts-rows" id="pg-lanes">\n${view.stripHtml(W, r, cut)}\n      </div><i class="ts-x" id="pg-strip-x" hidden></i></div>`), "the strip in the page is not the play's");
+  assert.equal(part(/<tbody id="pg-rows">([\s\S]*?)<\/tbody>/, "score table"), view.rowsHtml(r, cut), "the score's table in the page is not the play's");
+  assert.ok(h.includes(`<div class="pg-answer" id="pg-answer" aria-live="polite">${view.answerHtml(W, r, cut, { ok: true, ...c })}\n<p class="pg-proof pg-built">Counted when this page was built.`), "the answer in the page is not the play's, or does not say when it was counted");
+  assert.ok(h.includes(`<span class="pg-marked" id="pg-sum">${esc(view.sumSays(r, cut))}</span>`), "the page does not say how many cuts there are and how they score");
+  assert.ok(h.includes('<span class="pg-key tk-off"></span>the cutoff<span id="pg-curve-floor" hidden> (here under nought, so it lies on the floor and every valley is deep enough to cut)</span>.'), "the curve's caption cannot say when a cutoff lies on the floor");
+  // the text itself, word for word and in one run: a sequence a span of exactly its words, a mark at each gap, every term a word to press
+  const whole = W.sentences.join(" "), seqs = [...text.matchAll(/<span class="tq" data-u="(\d+)">([\s\S]*?)<\/span>(?=<span class="tg|<\/p>)/g)];
+  const plain = (x) => decode(x.replace(/<[^>]+>/g, ""));
+  assert.deepEqual(seqs.map((m) => +m[1]), Array.from({ length: r.units }, (_, u) => u), "the sequences are not numbered in the text's order");
+  assert.equal(seqs.map((m) => plain(m[2])).join(""), whole, "the text in the page is not its sentences, word for word");
+  const begins = []; let at = 0;
+  for (let s = 0; s < W.sentences.length; s++) { for (let i = W.first[s]; i < W.first[s + 1]; i++) begins.push(at + W.at[i]); at += W.sentences[s].length + 1; }
+  let upto = 0;
+  seqs.forEach((m, u) => { if (u) assert.equal(upto, begins[u * r.w], `sequence ${u} does not begin at word ${u * r.w}`); upto += plain(m[2]).length; });
+  const marks = [...text.matchAll(/<span class="tg( cut)?( turn)?" data-g="(\d+)" title="([^"]*)">/g)];
+  assert.deepEqual(marks.map((m) => +m[3]), Array.from({ length: r.units - 1 }, (_, g) => g), "the gaps are not marked in the text's order");
+  assert.deepEqual([marks.filter((m) => m[1]).map((m) => +m[3]), marks.filter((m) => m[2]).map((m) => +m[3])], [cutsOf(r, cut), Array.from(r.seams)], "the cuts and the turns marked in the text are not the run's");
+  marks.forEach((m) => assert.equal(m[4], `Gap ${+m[3] + 1}, after word ${(+m[3] + 1) * r.w}`));
+  assert.deepEqual([...text.matchAll(/<span class="pw" data-t="(\d+)">([^<]*)<\/span>/g)].map((m) => +m[1]), Array.from(W.term).filter((t, w) => t >= 0 && W.at[w] >= 0), "the words to press in the text are not its terms, in order");
+  // the strip: a band a stretch, a line a cut, a tick a turn, each where the text has it
+  const lanes = view.stripHtml(W, r, cut, [W.terms.indexOf("moon")]).split("\n"), xs = (lane, cls) => [...lane.matchAll(new RegExp(`<line class="${cls}" x1="([\\d.]+)"`, "g"))].map((m) => +m[1]);
+  const xOf = (word) => +((view.STRIP * word) / r.n).toFixed(1);
+  assert.deepEqual([lanes.length, xs(lanes[0], "ts-c"), xs(lanes[1], "ts-t")], [3, cutsOf(r, cut).map((g) => xOf((g + 1) * r.w)), Array.from(r.seams, (g) => xOf((g + 1) * r.w))], "the strip's cuts and turns are not where the run has them");
+  assert.equal((lanes[0].match(/<rect class="ts-[ab]"/g) || []).length, cutsOf(r, cut).length + 1, "the strip has not a band for each stretch");
+  assert.ok(lanes[2].includes('<span class="ts-k">moon</span>') && xs(lanes[2], "ts-w").length === W.count[W.terms.indexOf("moon")], "a word followed has not a tick wherever it stands");
+  const moonAt = Array.from(W.term, (t, i) => (t === W.terms.indexOf("moon") ? i : -1)).filter((i) => i >= 0);
+  assert.deepEqual(xs(lanes[2], "ts-w"), [...new Set(moonAt.map((i) => ((view.STRIP * (i + 0.5)) / r.n).toFixed(1)))].map(Number), "a word followed has a tick where it does not stand");
+  // what the prose says of this run is this run
+  const and = (xs) => `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`, after = (x, gs) => and(Array.from(gs, (g) => String((g + 1) * x.w)));
+  const row = (x, id) => x.rows.find((y) => y.id === id), near = (await turnsOn(PIECES.join("\n\n"), { w: WS[0], k: KS.at(-1) })).r;
+  assert.deepEqual([cutsOf(r, cut), Array.from(r.seams), r.probe, cutsOf(near, "quarter")], [[6, 15, 22, 30], [7, 15, 23], 4, [15, 31, 47, 62]], "the first run is no longer what the page's words say");
+  assert.ok(h.includes(`the ${view.cutoffOf(cut).name} cutoff cuts after words ${after(r, cutsOf(r, cut))}; its paragraphs begin nearest the gaps after words ${after(r, r.seams)}.`), "the cuts and the turns the page names are not the run's");
+  assert.ok(h.includes(`Sequences of ${near.w} words with blocks of ${near.k} find these turns more closely, cutting after words ${after(near, cutsOf(near, "quarter"))} under the fixed cutoff.`) && value(row(near, "quarter").pk) < value(row(r, cut).pk), "the closer run the page names is not closer, or not as it says");
+  assert.ok(h.includes("half as long as the mean stretch between two turns, here four sequences."), "the page does not say how long its probe is");
+  const three = (x) => value(x).toFixed(3);
+  assert.ok(h.includes(`Here the ${view.cutoffOf(cut).name} cutoff scores Pk ${three(row(r, cut).pk)} and WindowDiff ${three(row(r, cut).windowDiff)}; cutting nowhere, ${three(row(r, "none").pk)} and ${three(row(r, "none").windowDiff)}; cutting everywhere, ${three(row(r, "every").pk)} and ${three(row(r, "every").windowDiff)}.`), "the scores the page's words give are not the run's");
+  assert.ok(value(row(r, "every").windowDiff) - value(row(r, "every").pk) > value(row(r, "none").windowDiff) - value(row(r, "none").pk), "WindowDiff is no harder on cutting everywhere than Pk, as the page says it is");
+  assert.ok(h.includes(`kept at least ${APART} gaps apart`) && h.includes(`the cosine times 2<sup>${r.f}</sup> rounded down`), "the page does not say how far apart cuts are kept, or how a score is held");
+  assert.ok(h.includes(`up to ${TEXT_MOST.toLocaleString("en-GB")} characters`) && h.includes(`its first ${SHOWN.sentences} sentences`) && h.includes(`its ${SHOWN.terms} commonest terms`), "the page does not say how much of a long text it takes and shows");
+  // no inline style, which the site's policy would not apply
+  const frame = h.slice(h.indexOf('<div class="pg"'), h.indexOf('<section class="sec play-sec"'));
+  assert.doesNotMatch(frame, /\sstyle="/, "the frame carries an inline style");
+  playHolds(h, path, TURNS_STEPS, "Where it turns");
+  void fw;
+});
+
+test("Where it turns, on the text built in: every dial counted again without the library, the probes worked by hand and against the library, the cuts scored again are the run whole, its edges, and a wrong result caught", async () => {
+  const { PIECES, probeCount: notebookCount } = await import("../src/notebook/tiling.js");
+  const view = await import("../src/play/turns-view.js");
+  const { SHOWN } = await import("../src/play/words.js");
+  const text = PIECES.join("\n\n");
+  const calls = {};
+  const { fw, turns, W, r } = await turnsOn(text, {}, (code, fn) => { calls[code] = (calls[code] || 0) + 1; return fn(); });
+  const { WS, KS, CUTOFFS, BASES, DEFAULTS, F, LANES, TURNS_MOST, run, again, settle, check, score, seamsOf, probeOf, turnsOf, probes, probeCount, cutsOf, blocksOf, sidesOf, cutoffDepth, stretches, spread, value, starts, tokens } = turns;
+  const plain = (x) => JSON.parse(JSON.stringify(x, (k, v) => (ArrayBuffer.isView(v) ? Array.from(v) : v)));
+  // a whole run: one pass of the block comparison, the depth stage a cutoff, and each row's probe read twice
+  const rows = CUTOFFS.length + BASES.length;
+  assert.deepEqual(calls, { "LEX-TEXTTILING": 1, "LEX-TEXTTILING-DEPTH": CUTOFFS.length, "STAT-PK": rows, "STAT-WINDOWDIFF": rows }, "a run does not take the steps the page lists");
+  // every size the dials offer holds against the second count, and its shape is the text's
+  for (const w of WS) for (const k of KS) {
+    const x = (await turnsOn(text, { w, k })).r, what = `sequences of ${w}, blocks of ${k}`;
+    assert.deepEqual(check(W, x), TURNS_HOLDS, `${what}: the run does not hold against a second count`);
+    assert.deepEqual([x.n, x.units, x.scores.length, x.smoothed.length, x.depths.length], [W.term.length, Math.ceil(W.term.length / w), Math.ceil(W.term.length / w) - 1, x.scores.length, x.scores.length], `${what}: the run is not the text's size`);
+    assert.ok(Array.from(x.scores).every((s) => s >= 0 && s <= 2 ** F), `${what}: a score is no cosine at 2^${F}`);
+    // a cut is a gap deeper than the cutoff the picture draws, and never nearer another than the play keeps them
+    for (const { id } of CUTOFFS) {
+      const cuts = cutsOf(x, id), line = cutoffDepth(x, id);
+      assert.ok(cuts.every((g) => value(x.depths[g]) > line - 1e-6 && value(x.depths[g]) > 0), `${what}, ${id}: a cut is no deeper than the cutoff drawn`);
+      assert.ok(cuts.every((g, i) => !i || g - cuts[i - 1] >= turns.APART), `${what}, ${id}: two cuts are nearer than the play keeps them`);
+    }
+    assert.ok(cutsOf(x, "conservative").every((g) => cutsOf(x, "liberal").includes(g)) || cutsOf(x, "conservative").length <= cutsOf(x, "liberal").length, `${what}: the conservative cutoff cuts more than the liberal one`);
+  }
+  // where the paragraphs begin, and the gaps they are taken at: the nearest, a tie to the later, none past either end
+  assert.deepEqual([Array.from(starts(W)), Array.from(r.starts), Array.from(r.turns), Array.from(r.seams)], [[155, 322, 482], [155, 322, 482], [155, 322, 482], [7, 15, 23]]);
+  assert.deepEqual(Array.from(seamsOf([9, 10, 29, 30, 31, 50, 50, 119, 131], 20, 6)), [0, 1, 2], "a turn is not taken at the nearest gap, a tie to the later, none past the last gap");
+  assert.deepEqual([probeOf(32, 3), probeOf(6, 0), probeOf(2, 5), probeOf(100, 1), probeOf(10, 1), probeOf(11, 2), probeOf(9, 1), probeOf(7, 2)], [4, 3, 1, 25, 3, 2, 2, 1], "the probe is not half the mean stretch, to the nearest sequence, a half going up");
+  assert.deepEqual(Array.from(turnsOf([322, "155", 322, 0, -4, 2.5, 637, 9999, "x", 636], 637)), [155, 322, 636], "a reader's turns are not whole words inside the text, each once, in order");
+  assert.deepEqual([turnsOf(Array.from({ length: 900 }, (_, i) => i + 1), 5000).length, turnsOf(Array.from({ length: 900 }, (_, i) => i + 1), 500).length, TURNS_MOST > 0], [900, 499, true], "a reader's turns are held to fewer than the text has gaps");
+  assert.deepEqual([settle(W, { w: 7, k: "x" }), plain(settle(W, { w: "30", k: "10", turns: ["155", 4000, 0] }))], [{ w: DEFAULTS.w, k: DEFAULTS.k, turns: null }, { w: 30, k: 10, turns: [155] }], "sizes the play does not offer are taken");
+  assert.deepEqual([turns.asks({}), turns.asks({ follow: ["moon", "tide", "loaf", "wall"] }).length], [[], LANES]);
+  const linked = await turnsOn(text, { follow: ["Tides", "zzz", "the", "LOAF"] });
+  assert.deepEqual(linked.W.asked.map((t) => (t < 0 ? null : linked.W.terms[t])), ["tide", null, null], "a link's words are not read as the text's own words are");
+  // the probes, worked by hand: six sequences, a turn at gap 2, cuts at gaps 1 and 2, a probe of two
+  const hand = probes(6, [2], [1, 2], 2);
+  assert.deepEqual([Array.from(hand.ref), Array.from(hand.hyp), probeCount(6, [2], [1, 2], 2)], [[0, 1, 1, 0], [1, 2, 1, 0], { probes: 4, pkPenalties: 1, windowDiffPenalties: 2, pk: "1/4", windowDiff: "1/2" }]);
+  assert.deepEqual(probeCount(4, [1], [1], 2), { probes: 2, pkPenalties: 0, windowDiffPenalties: 0, pk: "0", windowDiff: "0" });
+  assert.deepEqual(probeCount(4, [0], [0, 1, 2], 1), { probes: 3, pkPenalties: 2, windowDiffPenalties: 2, pk: "2/3", windowDiff: "2/3" });
+  // and against the library and the notebook's own count, over segmentations drawn here
+  let seed = 7;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, some = (units, p) => Array.from({ length: units - 1 }, (_, g) => g).filter(() => rnd() < p);
+  for (let i = 0; i < 60; i++) {
+    const units = 2 + Math.floor(rnd() * 60), ref = some(units, 0.2), hyp = some(units, rnd()), k = 1 + Math.floor(rnd() * (units - 1));
+    const mine = probeCount(units, ref, hyp, k), p = fw.measure.stat.segmentProbes(units, ref, hyp, k);
+    assert.deepEqual(mine, { probes: Number(p.probes), pkPenalties: Number(p.pkPenalties), windowDiffPenalties: Number(p.windowDiffPenalties), pk: p.pk, windowDiff: p.windowDiff }, `${units} units, a probe of ${k}: the page's count is not the library's`);
+    assert.deepEqual(mine, notebookCount(units, ref, hyp, k), `${units} units, a probe of ${k}: the page's count is not the notebook's`);
+    p.free();
+  }
+  // the default run's rows: each a cutoff's cuts or one of the two that need no reading, scored as the page's count scores them
+  assert.deepEqual(r.rows.map((x) => [x.id, x.cuts]), [["liberal", 4], ["conservative", 4], ["quarter", 3], ["none", 0], ["every", r.units - 1]]);
+  for (const x of r.rows) assert.deepEqual({ probes: x.probes, pkPenalties: x.pkPenalties, windowDiffPenalties: x.windowDiffPenalties, pk: x.pk, windowDiff: x.windowDiff }, probeCount(r.units, Array.from(r.seams), cutsOf(r, x.id), r.probe), `${x.id}: its row is not the page's count`);
+  assert.deepEqual([r.rows[0].pk, r.rows[2].pk, r.rows[3].pk, r.rows[4].pk, r.rows[4].windowDiff], ["5/28", "1/7", "3/7", "4/7", "1"]);
+  // each cutoff as the picture draws it, worked here from the depths: on this text the liberal one falls under nought
+  // (the curve's caption says so when it does), the conservative one does not, and the fixed one is a quarter of the scale
+  const ds = r.depths.map((d) => value(d)), dMean = ds.reduce((a, d) => a + d, 0) / ds.length, dSd = Math.sqrt(ds.reduce((a, d) => a + (d - dMean) ** 2, 0) / ds.length);
+  assert.deepEqual([Math.abs(cutoffDepth(r, "liberal") - (dMean - dSd)) < 1e-6, Math.abs(cutoffDepth(r, "conservative") - (dMean - dSd / 2)) < 1e-6, cutoffDepth(r, "quarter"), cutoffDepth(r, "liberal") < 0, cutoffDepth(r, "conservative") > 0], [true, true, 2 ** (F - 2), true, true], "a cutoff is not drawn at its depth");
+  // What is written of a run, word for word. With a turn marked beside another a probe can hold two of them and one
+  // cut: WindowDiff counts that and Pk lets it pass, so the two differ and neither can be written for the other.
+  const marked = (await turnsOn(text, { turns: [155, 300, 322, 482] })).r;
+  assert.deepEqual([Array.from(marked.seams), marked.probe, marked.rows[0].pk, marked.rows[0].windowDiff, marked.rows[0].pkPenalties, marked.rows[0].windowDiffPenalties], [[7, 14, 15, 23], 3, "6/29", "8/29", 6, 8], "two turns in one probe: WindowDiff does not count what Pk lets pass");
+  assert.deepEqual([view.sumSays(r, "liberal"), view.sumSays(marked, "liberal"), view.sumSays(marked, "quarter")], ["4 cuts · Pk 0.179 · WindowDiff 0.179", "4 cuts · Pk 0.207 · WindowDiff 0.276", "3 cuts · Pk 0.172 · WindowDiff 0.241"], "the run in a line is not its cuts and its two measures, each its own");
+  assert.deepEqual([view.stripSays(r, "liberal"), view.stripSays(marked, "quarter")], [
+    "The text end to end, 637 words. fastwsp cuts it into 5 stretches, after words 140, 320, 460 and 620. Its paragraphs begin nearest the gaps after words 160, 320 and 480.",
+    "The text end to end, 637 words. fastwsp cuts it into 4 stretches, after words 140, 320 and 460. You say it turns after words 160, 300, 320 and 480.",
+  ], "the strip is not read aloud as it is drawn");
+  const cells = (html, id, facts) => [...html.split("\n").find((l) => l.startsWith(facts ? `<tr class="pg-facts" data-cut="${id}"` : `<tr data-cut="${id}"`)).matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
+  assert.deepEqual([cells(view.rowsHtml(r, "liberal"), "every"), cells(view.rowsHtml(marked, "liberal"), "liberal"), cells(view.rowsHtml(marked, "liberal"), "liberal", true), cells(view.rowsHtml(marked, "liberal"), "none")],
+    [["a cut at every gap", "31", "0.571 4/7", "1.000"], ["liberal", "4", "0.207 6/29", "0.276 8/29"], ["Pk 0.207 6/29, WindowDiff 0.276 8/29"], ["no cut at all", "0", "0.345 10/29", "0.345 10/29"]], "a row of the table is not its cuts, then Pk, then WindowDiff");
+  const answered = view.answerHtml(W, marked, "liberal", undefined).split("\n");
+  assert.deepEqual([answered[0], answered[2], answered[3], answered[4]], [
+    '<p class="pg-said">fastwsp cuts the text into <b>5 stretches</b>, at 4 of its 31 gaps: after words 140, 320, 460 and 620.</p>',
+    '<p class="pg-proof">You say it turns after words 160, 300, 320 and 480. Against your turns, by a probe of 3 sequences: <b>Pk 0.207</b> (6/29) and <b>WindowDiff 0.276</b> (8/29), each the share of 29 probes that the cuts get wrong: 0 is every probe right.</p>',
+    '<p class="pg-proof">For scale, cutting nowhere scores Pk 0.345 and WindowDiff 0.345; cutting at every gap, 0.655 and 1.000.</p>',
+    '<p class="pg-again">Counting it again in whole numbers…</p>',
+  ], "the answer is not the run, in the words the page gives it");
+  // the second count as it is written: all of it holding, a part of it not, and a count that could not run
+  const verdict = (c) => view.answerHtml(W, r, "liberal", c).split("\n").at(-1);
+  assert.ok(verdict({ ok: true, ...TURNS_HOLDS }).startsWith('<p class="pg-again ok">') && !verdict({ ok: true, ...TURNS_HOLDS }).includes("✗") && (verdict({ ok: true, ...TURNS_HOLDS }).match(/✓/g) || []).length === 4, "a second count that holds is not said to");
+  for (const part of Object.keys(TURNS_HOLDS)) {
+    const v = verdict({ ok: true, ...TURNS_HOLDS, [part]: false });
+    assert.ok(v.startsWith('<p class="pg-again no">') && (v.match(/✗/g) || []).length === 1 && (v.match(/✓/g) || []).length === 3, `a second count whose ${part} do not hold is said to hold`);
+  }
+  assert.ok(verdict({ ok: true, ...TURNS_HOLDS, depths: false }).includes('<span class="pg-not">✗ the smoothing and every depth</span>'), "the part of the second count that failed is not the one marked");
+  assert.equal(verdict({ ok: false, why: "a < b" }), '<p class="pg-again no">The second count could not run: a &lt; b.</p>');
+  // the cuts scored again against other turns are the run whole on those turns, and take the measures' steps alone
+  const part = { n: r.n, w: r.w, units: r.units, starts: r.starts, cuts: r.cuts };
+  for (const given of [[100, 300], [155], [], [1, 636], [10, 20, 30], [322, 322, 482, 5000, -3, 2.5], null]) {
+    const took = {}, what = `turns at ${JSON.stringify(given)}`;
+    const scored = again(fw, part, given ? { turns: Array.from(turnsOf(given, r.n)) } : {}, (code, fn) => { took[code] = (took[code] || 0) + 1; return fn(); });
+    const whole = (await turnsOn(text, given ? { turns: given } : {})).r, stood = { ...r, ...scored };
+    assert.deepEqual(plain(stood), plain(whole), `${what}: the cuts scored again are not the run whole`);
+    assert.deepEqual(check(W, stood), TURNS_HOLDS, `${what}: the cuts scored again do not hold against a second count`);
+    assert.equal(stood.own, !!given, `${what}: whose turns they are is not said`);
+    assert.deepEqual(Object.keys(took).filter((code) => !code.startsWith("STAT-")), [], `${what}: scoring again reads the text again`);
+    if (!stood.seams.length) assert.deepEqual([stood.rows, stood.probe], [null, 0], `${what}: with no turn at a gap there is something scored`);
+  }
+  assert.deepEqual(score(fw, part, [322]).rows.map((x) => x.id), r.rows.map((x) => x.id));
+  // what the page shows of a gap: its two blocks, cut short at the text's ends, and the terms of each side
+  assert.deepEqual([blocksOf(r, 6), blocksOf(r, 0), blocksOf(r, r.units - 2)], [{ left: [20, 140], right: [140, 260] }, { left: [0, 20], right: [20, 140] }, { left: [(r.units - 1 - r.k) * r.w, (r.units - 1) * r.w], right: [(r.units - 1) * r.w, r.n] }]);
+  const sides = sidesOf(W, r, 6), inBlock = ([a, b]) => new Set(Array.from(W.term.slice(a, b)).filter((t) => t >= 0)), L = inBlock([20, 140]), R = inBlock([140, 260]);
+  assert.deepEqual([new Set(sides.both), new Set(sides.before), new Set(sides.after)], [new Set([...L].filter((t) => R.has(t))), new Set([...L].filter((t) => !R.has(t))), new Set([...R].filter((t) => !L.has(t)))], "a gap's two sides are not the terms of its two blocks");
+  assert.deepEqual(sides.before.slice(0, 2).map((t) => W.terms[t]), ["dough", "flour"]);
+  assert.deepEqual([Array.from(stretches(5, [1, 3])), Array.from(stretches(3, []))], [[0, 0, 1, 1, 2], [0, 0, 0]], "a sequence is not in the stretch its cuts put it in");
+  const sp = spread(W, r, cutsOf(r, "liberal")), by = (name) => sp[W.terms.indexOf(name)];
+  assert.deepEqual([by("moon"), by("dough"), by("two"), sp.length, Math.max(...sp) <= 5], [1, 1, 4, W.terms.length, true], "a word's stretches are not counted");
+  assert.deepEqual(tokens(W).slice(0, 4), Array.from(W.term.slice(0, 4), (t) => (t < 0 ? null : t)));
+  // edges: a text of one sequence has no gap; one paragraph has no turn to score against; a text that never turns is not cut
+  const one = await turnsOn("Bread.");
+  assert.deepEqual([one.r.units, one.r.scores.length, one.r.cuts.map((c) => c.boundaries.length), one.r.rows, check(one.W, one.r)], [1, 0, [0, 0, 0], null, TURNS_HOLDS]);
+  assert.match(view.answerHtml(one.W, one.r, "liberal", undefined), /^<p class="pg-said">The text is 1 word: one sequence of 20 at most, with no gap to cut at\./);
+  assert.deepEqual([view.sumSays(one.r, "liberal"), view.stripSays(one.r, "liberal")], ["too short to cut", "The text is one sequence: too short to cut."]);
+  const flat = await turnsOn(Array.from({ length: 30 }, (_, i) => `The moon pulls the sea and the tide follows the moon, turn ${i % 3}.`).join(" "));
+  assert.deepEqual([flat.r.starts.length, flat.r.seams.length, flat.r.rows, flat.r.probe, check(flat.W, flat.r)], [0, 0, null, 0, TURNS_HOLDS], "a text of one paragraph is scored against something");
+  assert.ok(view.answerHtml(flat.W, flat.r, "liberal", undefined).includes("The text is one paragraph, so there is nothing to hold the cuts against.") && view.rowsHtml(flat.r, "liberal").includes("There is no turn to hold the cuts against."));
+  assert.equal(view.sumSays(flat.r, "quarter"), `${cutsOf(flat.r, "quarter").length} cuts · no turn to score them against`.replace(/^1 cuts/, "1 cut"));
+  const same = await turnsOn(`${Array.from({ length: 40 }, () => "Bread bread bread bread bread.").join(" ")}\n\n${Array.from({ length: 40 }, () => "Bread bread bread bread bread.").join(" ")}`);
+  assert.deepEqual([same.r.cuts.map((c) => c.boundaries.length), Array.from(same.r.seams), same.r.rows.map((x) => x.pk), check(same.W, same.r)], [[0, 0, 0], [9], ["1/3", "1/3", "1/3", "1/3", "2/3"], TURNS_HOLDS], "a text of one word is cut, or its one turn is not scored");
+  assert.match(view.answerHtml(same.W, same.r, "liberal", undefined), /fastwsp cuts the text <b>nowhere<\/b>: none of its 19 gaps is a valley deep enough\./);
+  const many = await turnsOn(Array.from({ length: 60 }, (_, i) => `Paragraph ${i} speaks of thing${i} and thing${i} alone, thing${i} again.`).join("\n\n"));
+  assert.deepEqual([many.r.seams.length, many.r.probe, many.r.rows[4].pk, check(many.W, many.r)], [many.r.units - 1, 1, "0", TURNS_HOLDS], "a text that turns at every gap does not score a cut at every gap as right");
+  // a wrong result is caught, each kind by its own count
+  const bad = (change, verdict, what, from = r) => { const g = structuredClone(from); change(g); assert.equal(check(W, g)[verdict], false, `${what} is not caught`); };
+  bad((g) => { g.scores[3]++; }, "scores", "a score one too high");
+  bad((g) => { g.scores[9]--; }, "scores", "a score one too low");
+  bad((g) => { g.scores = g.scores.slice(1); }, "scores", "a score left out");
+  bad((g) => { g.units++; }, "scores", "a sequence too many");
+  bad((g) => { g.k = 3; }, "scores", "another block size than the scores were made with");
+  bad((g) => { g.smoothed[2] = g.smoothed[3]; }, "depths", "a smoothed score moved");
+  bad((g) => { g.depths[6] = "1"; }, "depths", "a wrong depth");
+  bad((g) => { g.depths.pop(); }, "depths", "a depth left out");
+  bad((g) => { g.cuts[0].boundaries = g.cuts[0].boundaries.slice(1); }, "cuts", "a cut left out");
+  bad((g) => { g.cuts[2].boundaries = Uint32Array.from([...g.cuts[2].boundaries, 30]); }, "cuts", "a cut the fixed cutoff does not make");
+  bad((g) => { g.cuts[1].boundaries[0]++; }, "cuts", "a cut moved by a gap");
+  bad((g) => { [g.cuts[0], g.cuts[2]] = [g.cuts[2], g.cuts[0]]; }, "cuts", "two cutoffs' cuts changed about");
+  bad((g) => { g.seams[0]--; }, "probes", "a turn taken at another gap");
+  bad((g) => { g.starts[1]++; }, "probes", "a paragraph said to begin a word later");
+  bad((g) => { g.own = true; g.turns = g.turns.slice(1); }, "probes", "turns that are not the ones the gaps are of");
+  bad((g) => { g.probe++; }, "probes", "a probe a sequence too long");
+  bad((g) => { g.rows[0].pkPenalties++; }, "probes", "a penalty too many");
+  bad((g) => { g.rows[0].pk = "3/14"; }, "probes", "another Pk than the probes give");
+  bad((g) => { g.rows[4].windowDiff = "27/28"; }, "probes", "another WindowDiff than the probes give");
+  bad((g) => { g.rows[3].cuts = 1; }, "probes", "a cut where none is made");
+  bad((g) => { g.rows.pop(); }, "probes", "a row left out");
+  bad((g) => { g.rows = null; g.probe = 0; }, "probes", "no score where there are turns to score against");
+  // what is written is escaped: a text's own marks are words, never markup
+  const evil = await turnsOn(`The <img src=x onerror=alert(1)> tide & the "moon" rise. A <b>bold</b> moon sets over the <i>sea</i> again and again, night on night, as the tide comes in.\n\nBread is flour & water, "salt" and <script>yeast</script>, kneaded and left to rise by the fire for a night and a day.`, { w: 10, k: 3 });
+  const term = evil.W.terms.indexOf("tide");
+  for (const out of [view.textHtml(evil.W, evil.r, view.marksOf(evil.r, "liberal"))[0], view.stripHtml(evil.W, evil.r, "liberal", [term]), view.rowsHtml(evil.r, "liberal"), view.answerHtml(evil.W, evil.r, "liberal", { ok: false, why: "<i>x</i>" })]) {
+    assert.doesNotMatch(out, /<img|<b>bold|<i>|<script|onerror=alert\(1\)>/, "a text's markup is written into the page as markup");
+    for (const [tag] of out.matchAll(/<\/?([a-z]+)[^>]*>/g)) assert.match(tag, /^<\/?(?:span|p|b|small|sup|tr|td|button|div|svg|rect|line)\b/, `the play writes a ${tag}`);
+  }
+  const kept = view.textHtml(evil.W, evil.r)[0];
+  assert.equal(decode(kept.replace(/<[^>]+>/g, "")), evil.W.sentences.join(" "), "a text's own marks are not kept as its words");
+  assert.ok(kept.includes("The &lt;") && kept.includes("&amp; the &quot;"), "a text's own marks are not written as its words");
+  // a long text is drawn as far as the page draws one, its gaps with it; the strip and the answer cover all of it
+  const long = await turnsOn(Array.from({ length: 2400 }, (_, i) => `The river${i % 7} turns mill${i % 11} and wheel${i % 13} today${i % 400 ? "." : ".\n\n"}`).join(" "));
+  const [drawnText, said, gaps] = view.textHtml(long.W, long.r);
+  assert.deepEqual([check(long.W, long.r), long.W.sentences.length > SHOWN.sentences, gaps < long.r.units - 1, gaps > 0], [TURNS_HOLDS, true, true, true]);
+  assert.match(said, /^The first [\d,]+ of the text's [\d,]+ words are drawn; the play cuts and scores them all\.$/);
+  assert.equal((drawnText.match(/<span class="tg"/g) || []).length, gaps, "a long text's gaps are not marked as far as it is drawn");
+  assert.ok(view.stripHtml(long.W, long.r, "liberal").split("\n")[0].match(/<line class="ts-c"/g).length >= 1 && view.answerHtml(long.W, long.r, "liberal", undefined).includes(`The text is ${long.r.n.toLocaleString("en-GB")} words`));
 });
 
 // a control character in a page is a parse error in HTML, and once was a TeX command eaten by an escape: \rfloor
