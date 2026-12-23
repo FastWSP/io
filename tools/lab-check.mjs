@@ -206,10 +206,18 @@ const resolves = (path) => {
 const cited = new Map();
 const scan = (d) => { for (const n of readdirSync(join(root, d))) { const p = `${d}/${n}`; if (statSync(join(root, p)).isDirectory()) scan(p); else if (/\.(js|html)$/.test(n)) for (const x of readFileSync(join(root, p), "utf8").matchAll(/(?<![\w:.])[a-z_]+(?:::[A-Za-z_]\w*)+/g)) if (!/^(?:std|core|alloc)::/.test(x[0])) cited.set(x[0], [...(cited.get(x[0]) || []), p]); } };
 scan("src/lab"); scan("lab"); scan("notebook");
-const unknown = [...cited].filter(([path]) => !resolves(path));
+// a form is not an item: the second notebook's own text says a law names its test "as path::function", and the page
+// shows that text as the library stores it. The form is let through on that page and nowhere else, and it is an error
+// to let through what the page no longer says, so that this list cannot outlive its reason
+const FORMS = new Map([["path::function", "notebook/scaffold/index.html"]]);
+const form = (path, where) => FORMS.has(path) && where.every((p) => p === FORMS.get(path));
+const stale = [...FORMS].filter(([path, at]) => !(cited.get(path) || []).includes(at));
+for (const [path, at] of stale) console.error(`BAD the form ${path} is let through in ${at}, which no longer says it`);
+const items = [...cited].filter(([path, where]) => !form(path, where));
+const unknown = items.filter(([path]) => !resolves(path));
 for (const [path, where] of unknown) console.error(`BAD ${path}, named in ${[...new Set(where)].join(", ")}, is not in fastwsp ${pin}`);
-if (unknown.length) failed++;
-else console.log(`the ${cited.size} Rust paths the lab names are all in fastwsp ${pin}`);
+if (unknown.length || stale.length) failed++;
+else console.log(`the ${items.length} Rust paths the lab names are all in fastwsp ${pin}`);
 
 let bad = 0, runs = 0;
 for (const c of cases) {
@@ -225,4 +233,7 @@ for (const c of cases) {
 }
 if (bad) { failed++; console.error(`${bad} of ${cases.length} programs print something other than the page says`); }
 else console.log(`${cases.length} programs, ${runs} runs in Python, JavaScript and Rust against fastwsp ${pin}: each prints what the page says`);
+// the last line is the verdict: a reader of the end of this output alone must not take a failed part above for a pass
+if (failed) console.error(`lab-check FAILED: ${failed} of its parts, each on a line above that starts BAD or says what differs`);
+else console.log("lab-check ok");
 process.exit(failed ? 1 : 0);
