@@ -1,9 +1,9 @@
 {
- "version": "0.8.16",
+ "version": "0.8.17",
  "sources": {
-  "crate": "fastwsp 0.8.16 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.8.16/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.8.16 (PyPI)"
+  "crate": "fastwsp 0.8.17 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.8.17/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.8.17 (PyPI)"
  },
  "strata": [
   {
@@ -221,7 +221,7 @@
   },
   "lex": {
    "stratum": "ground",
-   "doc": "`lex`: sentences, words and terms, by lists and rules the caller hands in, and the hashing\ntrick.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LEX-SPLIT sentences and words by fixed rules over delivered lists: [`Splitter`], [`Pieces`], implemented\n- LEX-PORTER suffix stripping by rules in Porter's notation: [`SuffixRules`], [`TermMap`], implemented\n- LEX-HASHING the hashing trick, on FNV-1a: [`hashed_counts`], [`fnv1a64`], [`Vocabulary`], implemented\n- LEX-TEXTTILING TextTiling's block comparison, gap scores in fixed point: [`block_scores`], implemented\n- LEX-TEXTTILING-DEPTH TextTiling's depths and boundaries, on any exact gap scores: [`tile`], [`Tiling`], [`Cutoff`], implemented\n\n**Nothing here knows a language.** The terminators, abbreviations and list markers of a\n[`Splitter`], the alphabet and suffix rules of [`SuffixRules`], a [`TermMap`] and a\n[`Vocabulary`] are values the caller hands in, as a network is: each is read from a closed\ntext form, refused whole when one line is wrong (every wrong line is named), and named by the\nSHA-256 digest of its bytes, so a run that used one can record which. What the crate keeps is\nthe rules that read them, and what a character is: a letter, a digit, an upper-case letter\nand a space are what the Unicode tables of the Rust that built the crate say they are. A test\nnames the versions the module has been checked under, 17.0.0 and 18.0.0, and fails on any\nother until it is checked and named.\nLower case is taken character by character, so it never depends on a character's neighbours:\n`Σ` becomes `σ` at the end of a word too, and `ς` stays `ς`.\n\nA text value's lines are separated by line breaks; a final line break is optional on reading\nand always written. Items on a line are separated by spaces, and extra spaces are allowed on\nreading; [`Splitter::bytes`] and the others write the one canonical form, so a value's digest\ndoes not depend on how it was spaced."
+   "doc": "`lex`: sentences, words and terms, by lists and rules the caller hands in, the hashing trick,\nand the abbreviations a text's own counts give.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LEX-SPLIT sentences and words by fixed rules over delivered lists: [`Splitter`], [`Pieces`], implemented\n- LEX-PORTER suffix stripping by rules in Porter's notation: [`SuffixRules`], [`TermMap`], implemented\n- LEX-HASHING the hashing trick, on FNV-1a: [`hashed_counts`], [`fnv1a64`], [`Vocabulary`], implemented\n- LEX-TEXTTILING TextTiling's block comparison, gap scores in fixed point: [`block_scores`], implemented\n- LEX-TEXTTILING-DEPTH TextTiling's depths and boundaries, on any exact gap scores: [`tile`], [`Tiling`], [`Cutoff`], implemented\n- LEX-PUNKT Punkt's type stage, abbreviation types learnt from a text's counts: [`PunktFold`], [`PunktTypes`], [`PunktType`], [`PunktVerdict`], [`punkt_types`], implemented\n\n**Nothing here knows a language.** The terminators, abbreviations and list markers of a\n[`Splitter`], the alphabet and suffix rules of [`SuffixRules`], a [`TermMap`] and a\n[`Vocabulary`] are values the caller hands in, as a network is: each is read from a closed\ntext form, refused whole when one line is wrong (every wrong line is named), and named by the\nSHA-256 digest of its bytes, so a run that used one can record which. What the crate keeps is\nthe rules that read them, and what a character is: a letter, a digit, an upper-case letter\nand a space are what the Unicode tables of the Rust that built the crate say they are. A test\nnames the versions the module has been checked under, 17.0.0 and 18.0.0, and fails on any\nother until it is checked and named.\nLower case is taken character by character, so it never depends on a character's neighbours:\n`Σ` becomes `σ` at the end of a word too, and `ς` stays `ς`.\n[`PunktFold`] learns a list instead of being handed one, and from counts alone: which types\ntake a full stop, how often, and how long they are. The full stop is the splitter's.\n\nA text value's lines are separated by line breaks; a final line break is optional on reading\nand always written. Items on a line are separated by spaces, and extra spaces are allowed on\nreading; [`Splitter::bytes`] and the others write the one canonical form, so a value's digest\ndoes not depend on how it was spaced."
   },
   "vec": {
    "stratum": "ground",
@@ -1552,6 +1552,29 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Kiss, T., & Strunk, J.",
+   "people": [
+    {
+     "family": "Kiss",
+     "given": "T."
+    },
+    {
+     "family": "Strunk",
+     "given": "J."
+    }
+   ],
+   "year": 2006,
+   "when": null,
+   "title": "Unsupervised Multilingual Sentence Boundary Detection",
+   "link": "https://aclanthology.org/J06-4003/",
+   "note": "Computational Linguistics, 32(4), 485–525. Punkt. Its first stage decides which word types are abbreviations from a text's own counts: a log-likelihood ratio of \"a full stop follows the type as often as it follows any token\" against \"it follows it with probability 0.99\" (§2.1, eq. 3 to 5), scaled by e^(−length), by the internal full stops plus 1, and by length^(−c) for the c tokens without a full stop (§3, eq. 8 to 11), an abbreviation where the product is at least 0.3 (eq. 12); and a list delivered is added to the one learnt (§6.4.4). Credited in `LEX-PUNKT`, extended: the counts and the probabilities exact, the ratio and the score enclosed, the same on every platform, and a type whose enclosure holds the threshold given as undecided. The paper takes corpora already cut into tokens, so the rule that cuts a text into them is the crate's own reading. Two rows of their Table 2 differ from their equations, which the crate follows: `1990s` prints 0.26 where its counts give 0.03, and `mo`, printed 0.30 and set above the table's line, comes to 0.2989, below it. The two hypotheses compared are theirs; for the likelihood ratio they revise they cite Dunning, T. (1993), [Accurate Methods for the Statistics of Surprise and Coincidence](https://aclanthology.org/J93-1003/), Computational Linguistics, 19(1), 61–74, which has been read here; it is their second stage's, which the crate does not hold.",
+   "credited": [
+    "LEX-PUNKT"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Weinberger, K., Dasgupta, A., Langford, J., Smola, A., & Attenberg, J.",
    "people": [
     {
@@ -2817,8 +2840,8 @@
    ],
    "works": [
     30,
-    55,
-    58
+    56,
+    59
    ],
    "level": 0
   },
@@ -3067,8 +3090,8 @@
     }
    ],
    "works": [
-    59,
-    61
+    60,
+    62
    ],
    "level": 3
   },
@@ -3128,7 +3151,7 @@
     }
    ],
    "works": [
-    76
+    77
    ],
    "level": 2
   },
@@ -3185,8 +3208,8 @@
     }
    ],
    "works": [
-    76,
-    77
+    77,
+    78
    ],
    "level": 3
   },
@@ -3248,7 +3271,7 @@
     }
    ],
    "works": [
-    76
+    77
    ],
    "level": 3
   },
@@ -3362,7 +3385,7 @@
     }
    ],
    "works": [
-    75
+    76
    ],
    "level": 4
   },
@@ -3417,7 +3440,7 @@
    ],
    "works": [
     1,
-    76
+    77
    ],
    "level": 3
   },
@@ -3707,7 +3730,7 @@
    ],
    "works": [
     30,
-    53
+    54
    ],
    "level": 0
   },
@@ -3830,6 +3853,89 @@
    "level": 1
   },
   {
+   "code": "LEX-PUNKT",
+   "name": "Punkt's type stage: abbreviation types learnt from a text's counts",
+   "stratum": "ground",
+   "module": "lex",
+   "entry": [
+    "lex::PunktFold",
+    "lex::PunktTypes",
+    "lex::PunktType",
+    "lex::PunktVerdict",
+    "lex::punkt_types"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Kiss & Strunk 2006",
+   "method": "Punkt's type-based classification of abbreviations",
+   "relation": "extended",
+   "departure": "the revised log-likelihood ratio and its three factors as printed, each score an interval that holds the real value, by the fixed-point binary logarithm with ln 2 and 1/e each between two adjacent doubles, the same on every platform; the verdict against the threshold is proved, or given as undecided where the interval holds the threshold; a token's core runs from its first alphanumeric character to its last with the full stops directly after, the full stop being the splitter's first terminator, which is the crate's reading where the paper takes tokens as given, and the counts of any other tokens are taken as counts; the alternative probability and the threshold are the paper's 99/100 and 3/10 or the caller's; the learnt list joins a splitter's delivered one; the counts are a fold that merges",
+   "status": "implemented",
+   "extension": true,
+   "cds": 87,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-INTERVAL",
+    "NUM-LOG2-FIXED",
+    "LEX-SPLIT"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "lex::PunktFold",
+     "doc": "Punkt's type stage (LEX-PUNKT; Kiss & Strunk 2006, §2.1 and §3): which word types of a text\nare abbreviations, learnt from the text's own counts, with no list and no language.\n\n**The counts.** A token is a run of characters that are not spaces. Its core runs from its\nfirst alphanumeric character to its last (a letter or a numeral of any script, as Unicode\nclasses them), with the full stops that follow that last one directly; what lies outside\n(quotation marks, brackets, commas, a question mark) is not part of it, and a token with no\nsuch character is not counted. The full stop is the first terminator of the\n[`Splitter`] the fold was made with. A core that ends in exactly one full stop is a\n**candidate**: its type is the rest, lower-cased. A core that ends in none is a token of its\ntype without a full stop. A core that ends in two or more is an ellipsis, counted among the\ntokens and nowhere else. The paper takes its corpora already cut into tokens and gives no\nrule, so this one is the crate's reading; [`add_counts`](Self::add_counts) takes the counts of\nany other.\n\n**The score.** With `N` the tokens, `C(•)` those that end in one full stop, and for a type\n`w`, `k` its tokens with a full stop and `c` those without:\n\n- the revised log-likelihood ratio (eq. 3 to 5) compares \"a full stop follows `w` as often as\n  it follows any token\", `p0 = C(•)/N`, with \"it almost always does\", `pA = 99/100`:\n  `log λ = −2·(k·ln(p0/pA) + c·ln((1 − p0)/(1 − pA)))`;\n- it is scaled by three factors: `e^(−length)`, the length being the type's characters less\n  its internal full stops (eq. 8, 9); the internal full stops plus 1 (eq. 10); and\n  `length^(−c)` (eq. 11);\n- `w` is an abbreviation where the product is at least `3/10` (eq. 12).\n\n**Exact where it can be, enclosed where it cannot.** The counts and the two probabilities are\nexact. Each logarithm is [`log2_fixed`] at 48 binary places times `ln 2`; `ln 2` and `1/e` are\neach held between two adjacent doubles; the powers are taken by squaring; and every product is\nstepped outward. So [`PunktType::log_lambda`] and [`PunktType::score`] are intervals that hold\nthe real values, the same on every platform. Each logarithm is held to `2^-47`, so the ratio's\ninterval is about `(k + c)·10^-14` wide whatever the ratio's size, and widest relative to a\nratio near 0; a logarithm of a power of two is exact and adds nothing, so a ratio that is 0\nbecause `p0` is the alternative itself is given as 0. The verdict compares the score's ends with the threshold exactly: an abbreviation when the low end\nreaches it, ordinary when the high end is below it, and [`PunktVerdict::Undecided`] when the\ninterval holds it. Whether a score can equal the threshold is not known, so that third answer\nis kept, and never guessed.\n\n**What it is for.** [`PunktTypes::abbreviations`] is a list a [`Splitter`] takes\n([`Splitter::with_abbreviations`]), beside any list delivered, as the paper's §6.4.4 adds one\nto the other. The splitter's own rules then apply; they are not the paper's second stage,\nwhich decides each full stop from the token after it.\n\nThe fold keeps two counts for every type it has seen, since a type may take its first full\nstop late: its memory grows with the distinct types, not with the text.\n\n# Example\n\n```\nuse fastwsp::ground::lex::{PunktFold, PunktVerdict, Splitter};\n\nlet splitter = Splitter::read(\n    \"splitter\\nterminators . ! ?\\nclosers \\\" ' )\\nopeners \\\" ' (\\nabbreviations\\ninitials no\\n\\\n     list-markers\\napostrophes '\\njoiners . ,\",\n)?;\nlet mut fold = PunktFold::new(&splitter);\nfor _ in 0..4 {\n    fold.add(\"We met Dr. Lee and Dr. Kay at noon. The talk ran late, the room was full.\")?;\n}\nlet types = fold.result()?;\n// `dr` always takes a full stop and is short: an abbreviation. `noon` and `full` take one\n// too, but they are long, so their scores stay under 3/10.\nassert_eq!(types.abbreviations(), [\"dr\"]);\nlet noon = types.types().iter().find(|t| t.word() == \"noon\").expect(\"a candidate\");\nassert_eq!(noon.verdict(), PunktVerdict::Ordinary);\n// The learnt list goes into the splitter, and \"Dr.\" no longer ends a sentence.\nlet learnt = splitter.with_abbreviations(&types.abbreviations())?;\nassert_eq!(learnt.split(\"Dr. Lee came. It rained.\").sentences().len(), 2);\nassert_eq!(splitter.split(\"Dr. Lee came. It rained.\").sentences().len(), 3);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct PunktFold",
+     "python": true
+    },
+    {
+     "entry": "lex::PunktTypes",
+     "doc": "What Punkt's type stage found in the texts counted (LEX-PUNKT): the counts, and every\ncandidate with its score and verdict.",
+     "sig": "pub struct PunktTypes",
+     "python": true
+    },
+    {
+     "entry": "lex::PunktType",
+     "doc": "One candidate of Punkt's type stage (LEX-PUNKT): a type that occurs with a final full stop,\nits counts, its score and what the score says.",
+     "sig": "pub struct PunktType",
+     "python": true
+    },
+    {
+     "entry": "lex::PunktVerdict",
+     "doc": "What Punkt's type stage says of a type (LEX-PUNKT).",
+     "sig": "pub enum PunktVerdict",
+     "python": false
+    },
+    {
+     "entry": "lex::punkt_types",
+     "doc": "Punkt's type stage over one text (LEX-PUNKT): [`PunktFold::new`], [`PunktFold::add`] and\n[`PunktFold::result`] in one call.\n\n# Example\n\n```\nuse fastwsp::ground::lex::{punkt_types, Splitter};\n\nlet splitter = Splitter::read(\n    \"splitter\\nterminators .\\nclosers\\nopeners\\nabbreviations\\ninitials no\\nlist-markers\\n\\\n     apostrophes\\njoiners\",\n)?;\nlet text = \"It was 5 p.m. there. At 6 p.m. we left. By 7 p.m. it was dark there\";\nlet types = punkt_types(&splitter, text)?;\nassert_eq!((types.tokens(), types.periods()), (17, 5));\n// `p.m` has an internal full stop and never lacks its final one; `there` once does.\nassert_eq!(types.abbreviations(), [\"p.m\"]);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn punkt_types(splitter: &Splitter, text: &str) -> Result<PunktTypes, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    53
+   ],
+   "level": 2
+  },
+  {
    "code": "VEC-INT8",
    "name": "int8 codes of vectors, with an exact similarity and a certified bound",
    "stratum": "ground",
@@ -3878,7 +3984,7 @@
     }
    ],
    "works": [
-    71
+    72
    ],
    "level": 1
   },
@@ -4469,8 +4575,8 @@
     }
    ],
    "works": [
-    59,
-    60
+    60,
+    61
    ],
    "level": 2
   },
@@ -4968,7 +5074,7 @@
    ],
    "works": [
     24,
-    56
+    57
    ],
    "level": 0
   },
@@ -5327,7 +5433,7 @@
    ],
    "works": [
     51,
-    63
+    64
    ],
    "level": 2
   },
@@ -5556,7 +5662,7 @@
     }
    ],
    "works": [
-    75
+    76
    ],
    "level": 5
   },
@@ -6530,7 +6636,7 @@
    ],
    "works": [
     17,
-    65
+    66
    ],
    "level": 2
   },
@@ -6586,10 +6692,10 @@
     }
    ],
    "works": [
-    66,
     67,
     68,
-    69
+    69,
+    70
    ],
    "level": 2
   },
@@ -6661,7 +6767,7 @@
    ],
    "works": [
     15,
-    64
+    65
    ],
    "level": 3
   },
@@ -6773,8 +6879,8 @@
     }
    ],
    "works": [
-    62,
-    70
+    63,
+    71
    ],
    "level": 3
   },
@@ -8163,7 +8269,7 @@
    ],
    "works": [
     20,
-    54
+    55
    ],
    "level": 1
   },
@@ -8265,7 +8371,7 @@
     11,
     20,
     29,
-    54
+    55
    ],
    "level": 4
   },
@@ -8795,7 +8901,7 @@
     }
    ],
    "works": [
-    57
+    58
    ],
    "level": 2
   },
@@ -8855,7 +8961,7 @@
     }
    ],
    "works": [
-    57
+    58
    ],
    "level": 2
   },
@@ -10282,7 +10388,7 @@
     }
    ],
    "works": [
-    75
+    76
    ],
    "level": 6
   },
@@ -10334,7 +10440,7 @@
     }
    ],
    "works": [
-    75
+    76
    ],
    "level": 0
   },
@@ -10436,7 +10542,7 @@
     }
    ],
    "works": [
-    75
+    76
    ],
    "level": 0
   },
@@ -10552,7 +10658,7 @@
    ],
    "works": [
     3,
-    75
+    76
    ],
    "level": 0
   }

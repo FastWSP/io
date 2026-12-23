@@ -1,0 +1,12 @@
+69 tokens, 18 of them ending in one full stop, of 12 types
+  capt: 2 with a full stop, 0 without, score about 0.0977, ordinary
+  dr: 3 with a full stop, 0 without, score about 1.0830, abbreviation
+  fell: 1 with a full stop, 1 without, score about -0.0272, ordinary
+  noon: 1 with a full stop, 0 without, score about 0.0489, ordinary
+  p.m: 3 with a full stop, 0 without, score about 2.1659, abbreviation
+learnt: a.m, dr, p.m; the text is 13 sentences before, 9 after
+  alex: log λ about 26.75, score in [0.030625718267311072, 0.030625718267311305], ordinary
+  mo: log λ about 17.67, score in [0.29886327292567166, 0.29886327292567466], ordinary
+  n.h: log λ about 28.08, score in [7.600443562318977, 7.600443562319004], abbreviation
+  ore: log λ about 18.99, score in [0.3151997868774676, 0.3151997868774694], abbreviation
+  u.s.a: log λ about 28.08, score in [4.194070395541486, 4.194070395541504], abbreviation

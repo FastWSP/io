@@ -62,6 +62,7 @@
 /algorithms/ledger-replay/
 /algorithms/lex-hashing/
 /algorithms/lex-porter/
+/algorithms/lex-punkt/
 /algorithms/lex-split/
 /algorithms/lex-texttiling-depth/
 /algorithms/lex-texttiling/
@@ -232,6 +233,7 @@
 /lld/6-35/
 /lld/6-36/
 /lld/6-37/
+/lld/6-38/
 /lld/6-4/
 /lld/6-5/
 /lld/6-6/
@@ -332,6 +334,7 @@
 /people/jaana-kekalainen/
 /people/jacob-cohen/
 /people/james-e-smith/
+/people/jan-strunk/
 /people/jana-hutter/
 /people/jawed-nawabi/
 /people/jayadev-misra-s.webp
@@ -449,6 +452,7 @@
 /people/terry-winograd/
 /people/teruo-sunaga/
 /people/tianqi-chen/
+/people/tibor-kiss/
 /people/tim-dettmers/
 /people/timon-gehr/
 /people/timothy-mann/
@@ -574,6 +578,7 @@
 /run/docs/ledger-replay.mjs
 /run/docs/lex-hashing.mjs
 /run/docs/lex-porter.mjs
+/run/docs/lex-punkt.mjs
 /run/docs/lex-split.mjs
 /run/docs/lex-texttiling-depth.mjs
 /run/docs/lex-texttiling.mjs
@@ -669,6 +674,7 @@
 /run/ledger-hash-chain.mjs
 /run/ledger-replay.mjs
 /run/lex-hashing.mjs
+/run/lex-punkt.mjs
 /run/lex-texttiling-depth.mjs
 /run/lex-texttiling.mjs
 /run/lp-simplex.mjs
@@ -815,6 +821,7 @@
 /wspds/wspds-0.8.14.csv
 /wspds/wspds-0.8.15.csv
 /wspds/wspds-0.8.16.csv
+/wspds/wspds-0.8.17.csv
 /wspds/wspds-0.8.2.csv
 /wspds/wspds-0.8.3.csv
 /wspds/wspds-0.8.4.csv

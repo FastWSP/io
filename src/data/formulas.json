@@ -571,6 +571,31 @@
         "a depth `d` exceeds `s̄ − cσ` exactly when `S − nd < 0` or `(S − nd)² < c²V`."
       ]
     },
+    "LEX-PUNKT": {
+      "math": [
+        {
+          "tex": "p_0 = \\frac{C(\\bullet)}{N},\\qquad p_A = \\frac{99}{100}",
+          "is": "of N tokens, C(•) end in one full stop: the chance that one follows any token, and the chance that one follows an abbreviation"
+        },
+        {
+          "tex": "\\log \\lambda = -2\\,\\Bigl(k \\ln \\frac{p_0}{p_A} + c \\ln \\frac{1 - p_0}{1 - p_A}\\Bigr)",
+          "is": "the revised log-likelihood ratio of a type: k of its tokens end in a full stop and c do not"
+        },
+        {
+          "tex": "s = \\log \\lambda \\cdot e^{-\\ell} \\cdot (i + 1) \\cdot \\ell^{-c}",
+          "is": "scaled three times: ℓ is the type's characters less its i internal full stops, so a long type scores low, and so does one seen without a full stop"
+        },
+        {
+          "tex": "s \\ge \\frac{3}{10}",
+          "is": "an abbreviation where the score reaches the threshold; each score is an interval, and a type whose interval holds 3/10 is undecided"
+        }
+      ],
+      "says": [
+        "the revised log-likelihood ratio (eq. 3 to 5) compares \"a full stop follows `w` as often as it follows any token\", `p0 = C(•)/N`, with \"it almost always does\", `pA = 99/100`: `log λ = −2·(k·ln(p0/pA) + c·ln((1 − p0)/(1 − pA)))`",
+        "it is scaled by three factors: `e^(−length)`, the length being the type's characters less its internal full stops (eq. 8, 9); the internal full stops plus 1 (eq. 10); and `length^(−c)` (eq. 11)",
+        "The verdict compares the score's ends with the threshold exactly: an abbreviation when the low end reaches it, ordinary when the high end is below it, and [`PunktVerdict::Undecided`] when the interval holds it."
+      ]
+    },
     "BOUND-INTERVAL": {
       "math": [
         {

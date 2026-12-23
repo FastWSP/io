@@ -932,6 +932,87 @@ test("each algorithm's JavaScript example a browser can run is served for its pa
   }
 });
 
+// what a page's program says beyond what it prints is held too. The Punkt program takes rows of the paper's Table 2 in
+// a sample of 351,529 tokens, 20,994 of them ending in a full stop, and says that count fits the ratios the table
+// prints: of the counts around it only four give every printed ratio, and the one taken is among them. Its own text
+// learns what its comments say it does. And the release's line on the enclosing doubles is measured here, not quoted
+test("the Punkt program's own claims hold: its count of full stops fits the paper's printed ratios, its text learns what its comments say, and the release's enclosure holds", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const { PunktFold, Splitter, punktTypes } = fw.ground.lex;
+  const src = read("examples/js/lex-punkt.mjs");
+  const rules = JSON.parse((src.match(/Splitter\.read\(("(?:[^"\\]|\\.)*")\)/) || [])[1] || "null");
+  assert.ok(rules && /\nabbreviations\n/.test(rules), "the program's rules list an abbreviation, or were not found");
+  const splitter = Splitter.read(rules);
+  // the rows as the program takes them, and the two sums its last two counts are made of
+  const rows = JSON.parse((src.match(/of (\[\[[^\n]*?\]\]\)) fold\.addCounts/) || ["", "null)"])[1].slice(0, -1));
+  assert.ok(Array.isArray(rows) && rows.length === 5, "the program's rows were not found");
+  const [, stops, lessWith] = (src.match(/fold\.addCounts\("x"\.repeat\(40\), (\d+) - (\d+), 0\)/) || []).map(Number);
+  const [, tokens, stopsAgain, lessWithout] = (src.match(/fold\.addTokens\((\d+) - (\d+) - (\d+)\)/) || []).map(Number);
+  assert.deepEqual([tokens, stops, stopsAgain], [351529, 20994, 20994], "the sample's tokens and full stops, as the program takes them");
+  assert.equal(lessWith, rows.reduce((a, r) => a + r[1], 0), "the rows' tokens with a full stop are not what the program takes off");
+  assert.equal(lessWithout, rows.reduce((a, r) => a + r[2], 0), "the rows' tokens without one are not what the program takes off");
+  // the ratios as the paper's Table 2 prints them, to its two places
+  const PRINTED = { "n.h": "28.08", "u.s.a": "28.08", alex: "26.75", ore: "18.99", mo: "17.67" };
+  assert.deepEqual(rows.map((r) => r[0]).sort(), Object.keys(PRINTED).sort(), "the rows are not the five whose printed ratios this test holds");
+  const table = (n) => {
+    const fold = new PunktFold(splitter);
+    for (const [w, k, c] of rows) fold.addCounts(w, k, c);
+    fold.addCounts("x".repeat(40), n - lessWith, 0);
+    fold.addTokens(tokens - n - lessWithout);
+    const r = fold.result();
+    fold.free();
+    assert.deepEqual([Number(r.tokens), Number(r.periods)], [tokens, n], "the fold's counts are not the sample's");
+    return r;
+  };
+  const fits = [];
+  for (let n = stops - 60; n <= stops + 60; n++) {
+    const r = table(n);
+    if (rows.every(([w]) => { const x = r.types.find((y) => y.word === w); return x.logLambda[0].toFixed(2) === PRINTED[w] && x.logLambda[1].toFixed(2) === PRINTED[w]; })) fits.push(n);
+  }
+  assert.deepEqual(fits, [20993, 20994, 20995, 20996], "the counts of full stops that give every printed ratio");
+  // what the program prints of the table: each ratio as printed, the score's two ends, and the verdict the ends prove
+  const out = read("examples/out/lex-punkt.js.txt").split("\n");
+  const r = table(stops);
+  for (const [w] of rows) {
+    const x = r.types.find((y) => y.word === w);
+    assert.ok(out.includes("  " + w + ": log λ about " + PRINTED[w] + ", score in [" + x.score[0] + ", " + x.score[1] + "], " + x.verdict), w + ": the program's line is not what the library gives");
+    assert.ok(x.score[0] < x.score[1] && x.score[1] - x.score[0] < 1e-12 * x.score[1], w + ": its score is not a narrow interval");
+  }
+  // the table prints 0.30 for mo and sets it above its line; by its equations it is under 3/10, and proved so
+  const mo = r.types.find((y) => y.word === "mo");
+  assert.ok(mo.score[1] < 0.3 && mo.verdict === "ordinary" && mo.score[0].toFixed(4) === "0.2989", "mo is not proved under 3/10");
+  assert.deepEqual(r.abbreviations, ["n.h", "ore", "u.s.a"], "the rows the equations call abbreviations");
+  assert.equal(r.undecided, 0);
+  // the program's own text: what is learnt, what falls short and why, and what the learnt list does to the sentences
+  const text = JSON.parse("[" + (src.match(/const text = ("[\s\S]*?");\n/) || ["", '""'])[1].replace(/" \+\n\s*"/g, '", "') + "]").join("");
+  assert.ok(text.length > 200, "the program's text was not found");
+  const types = punktTypes(splitter, text);
+  assert.deepEqual(types.abbreviations, ["a.m", "dr", "p.m"], "what the text's own counts learn");
+  const of = (w) => types.types.find((y) => y.word === w);
+  // short and always before a full stop
+  for (const w of ["a.m", "dr", "p.m"]) assert.ok(of(w).withoutPeriod === 0 && of(w).length === 2 && of(w).verdict === "abbreviation", w);
+  // long, seen seldom, or seen without one
+  assert.ok(of("capt").withPeriod === 2 && of("capt").withoutPeriod === 0 && of("capt").length === 4 && of("capt").verdict === "ordinary", "capt: seen seldom");
+  assert.ok(of("approx").length === 6 && of("approx").verdict === "ordinary", "approx: long");
+  assert.ok(of("fell").withoutPeriod === 1 && of("fell").score[1] < 0 && of("fell").verdict === "ordinary", "fell: seen without a full stop");
+  assert.ok(of("noon").withoutPeriod === 0 && of("noon").verdict === "ordinary", "noon: a sentence's last word");
+  // seen often enough, the same type of four letters is learnt: seldom is the reason, not its length alone
+  const often = (k) => { const fold = new PunktFold(splitter); fold.add(text); fold.addCounts("capt", k, 0); fold.addTokens(3 * k); const v = fold.result().types.find((y) => y.word === "capt").verdict; fold.free(); return v; };
+  assert.equal(often(2), "ordinary");
+  assert.equal(often(8), "abbreviation");
+  const learnt = splitter.withAbbreviations(types.abbreviations);
+  assert.deepEqual([splitter.split(text).sentences().length, learnt.split(text).sentences().length], [13, 9], "the sentences before and after");
+  assert.ok(out.includes("learnt: a.m, dr, p.m; the text is 13 sentences before, 9 after"), "the program's line on what is learnt");
+  // 0.8.17: the two doubles that enclose an exact value hold it at every size, and are the nearest pair there is
+  const { Interval, Rational } = fw.ground.num;
+  const next = (x) => { const b = new DataView(new ArrayBuffer(8)); b.setFloat64(0, x); b.setBigUint64(0, b.getBigUint64(0) + 1n); return b.getFloat64(0); };
+  for (const q of [new Rational(1n, (2n ** 53n + 3n) * 2n ** 22n), new Rational(2n ** 127n - 1n, 1n), new Rational(1n, 3n * 2n ** 100n), new Rational(1, 10)]) {
+    const i = Interval.of(q);
+    assert.ok(i.contains(q), q + " is not inside the doubles that enclose it");
+    assert.ok(i.lo < i.hi && next(i.lo) === i.hi, q + ": the two doubles are not next to each other");
+  }
+});
+
 // the home page runs every one of them again: a square for each, carrying the digest of what Node printed and how
 // Python's and Rust's outputs compare with it
 test("the home page holds a square for every program a browser can run, with the digest of what Node printed", () => {

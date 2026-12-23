@@ -412,6 +412,7 @@ body.wide-page .page-head, .sa-list { max-width: 1100px; }
 .scaf:has(.n-LEX-HASHING:hover, .n-LEX-HASHING:focus-visible) .c-LEX-HASHING { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-LEX-TEXTTILING:hover, .n-LEX-TEXTTILING:focus-visible) .c-LEX-TEXTTILING { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-LEX-TEXTTILING-DEPTH:hover, .n-LEX-TEXTTILING-DEPTH:focus-visible) .c-LEX-TEXTTILING-DEPTH { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-LEX-PUNKT:hover, .n-LEX-PUNKT:focus-visible) .c-LEX-PUNKT { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-VEC-INT8:hover, .n-VEC-INT8:focus-visible) .c-VEC-INT8 { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-LP-SIMPLEX:hover, .n-LP-SIMPLEX:focus-visible) .c-LP-SIMPLEX { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-GRAPH-ROWS:hover, .n-GRAPH-ROWS:focus-visible) .c-GRAPH-ROWS { opacity: 1; --on: var(--accent); --on-w: 2; }

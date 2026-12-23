@@ -1,5 +1,5 @@
 {
-  "version": "0.8.16",
+  "version": "0.8.17",
   "rs": [
     "arm-majority",
     "arm-no-edit",
@@ -56,6 +56,7 @@
     "ledger-replay",
     "lex-hashing",
     "lex-porter",
+    "lex-punkt",
     "lex-split",
     "lex-texttiling",
     "lex-texttiling-depth",
@@ -192,6 +193,7 @@
     "ledger-replay",
     "lex-hashing",
     "lex-porter",
+    "lex-punkt",
     "lex-split",
     "lex-texttiling",
     "lex-texttiling-depth",
@@ -327,6 +329,7 @@
     "ledger-replay",
     "lex-hashing",
     "lex-porter",
+    "lex-punkt",
     "lex-split",
     "lex-texttiling",
     "lex-texttiling-depth",
@@ -462,6 +465,7 @@
     "ledger-replay": 3,
     "lex-hashing": 3,
     "lex-porter": 4,
+    "lex-punkt": 4,
     "lex-split": 2,
     "lex-texttiling": 1,
     "lex-texttiling-depth": 1,

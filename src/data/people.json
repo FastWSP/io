@@ -567,6 +567,12 @@
    "credited": "O. Khattab",
    "source": "https://rikiyat.github.io/blog/weight-space-programming/"
   },
+  "kiss-t": {
+   "name": "Tibor Kiss",
+   "slug": "tibor-kiss",
+   "credited": "T. Kiss",
+   "source": "https://aclanthology.org/J06-4003/"
+  },
   "kligys-s": {
    "name": "Skirmantas Kligys",
    "slug": "skirmantas-kligys",
@@ -1159,6 +1165,12 @@
    "source": "https://doi.org/10.1007/BF00196791",
    "bio": "Physicist and co-author of the 1991 time-stamping paper.",
    "wikipedia": "https://en.wikipedia.org/wiki/W._Scott_Stornetta"
+  },
+  "strunk-j": {
+   "name": "Jan Strunk",
+   "slug": "jan-strunk",
+   "credited": "J. Strunk",
+   "source": "https://aclanthology.org/J06-4003/"
   },
   "sun-x": {
    "name": "Xu-Sheng Sun",
