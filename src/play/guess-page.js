@@ -3,7 +3,8 @@
 // passages falling away as each is answered, what every word is worth asking now, and the game against fastwsp's own
 // (guess.js counts it, in the frame's Worker; guess-view.js writes what is shown, as it wrote the page's first game
 // when the site was built).
-import { frame, $, el, svg, num, pointed } from "./frame.js";
+import { frame, $, el, svg, num } from "./frame.js";
+import { pointed } from "../site/pointed.js";
 import { SIZES, DEFAULTS, MOST, SEEDS, left, ended, outAt } from "./guess.js";
 import { askedHtml, textHtml, boardHtml, boardSize, boardSays, gameRowsHtml, answerHtml, leftSays, b2, b3 } from "./guess-view.js";
 

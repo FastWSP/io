@@ -2,7 +2,8 @@
 // (frame.js); this is what is this play's own: the text with each term lit by the share of a walk's time it holds,
 // from the word picked; the walk's first steps as they spread, then where it settles, its top k proved in order
 // (lights.js counts it, in the frame's Worker).
-import { frame, $, el, svg, num, pct, list, calm, pointed } from "./frame.js";
+import { frame, $, el, svg, num, pct, list, calm } from "./frame.js";
+import { pointed } from "../site/pointed.js";
 import { D, DEFAULTS, WINDOWS, KS } from "./lights.js";
 import { SHOWN } from "./words.js";
 import { ticks } from "../notebook/chart.js";

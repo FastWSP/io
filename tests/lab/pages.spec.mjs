@@ -2,6 +2,11 @@
 //   npm run build && npm run test:lab
 import { test, expect } from '@playwright/test';
 import { readFileSync, existsSync } from 'node:fs';
+import { pointing } from './pointing.mjs';
+
+// A pointer comes to a thing in more than one step. The first a page hears of a pointer says where it is and not that
+// it moved (src/site/pointed.js), so a test that points at a thing on a page just opened comes to it as a pointer does.
+const point = async (at) => { await at.hover({ position: { x: 3, y: 3 } }); await at.hover(); };
 
 const json = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 const F = json('../../src/data/formulas.json').formulas;
@@ -136,7 +141,7 @@ test('the home page runs every algorithm\'s JavaScript example again, by itself 
 	await expect(page.locator('#three .th-grid a[data-ran="same"]')).toHaveCount(n);
 	await expect(page.locator('#three .th-read')).toContainText(`All ${n} printed, byte for byte, what Node printed`);
 	// a square read by pointer names its algorithm and how it ran
-	await page.locator('#three .th-grid a[data-s="stat-cohen-kappa"]').hover();
+	await point(page.locator('#three .th-grid a[data-s="stat-cohen-kappa"]'));
 	await expect(page.locator('#three .th-read')).toContainText('(STAT-COHEN-KAPPA): run here in');
 	await expect(page.locator('#three .th-read')).toContainText('Python printed the same bytes; Rust, the same bytes.');
 	await page.locator('#three .th-docs a[data-d="lp-simplex"]').hover();
@@ -162,7 +167,7 @@ test('the home page takes a library example as holding only when it makes as man
 	await expect(page.locator('#three')).toHaveAttribute('data-held', String(d - 2));
 	await expect(page.locator('#three .th-docs a[data-held="no"]')).toHaveCount(2);
 	await expect(page.locator('#three .th-read')).toContainText(`2 of the library's own ${d} examples did NOT hold here as they held in Node.`);
-	await page.locator('#three .th-docs a[data-d="lp-simplex"]').hover();
+	await point(page.locator('#three .th-docs a[data-d="lp-simplex"]'));
 	await expect(page.locator('#three .th-read')).toContainText(`run here, and NOT as in Node: ${counts['lp-simplex'] + 1} asserts here, ${counts['lp-simplex']} in Node.`);
 	await page.locator('#three .th-docs a[data-d="sym-copy"]').hover();
 	await expect(page.locator('#three .th-read')).toContainText('run here, and NOT as in Node: assert 2 failed: The expression evaluated to a falsy value');
@@ -422,7 +427,7 @@ test('an algorithm\'s map of how it stacks lights a box\'s paths and moves onto 
 	await expect(fig.locator('.sx-node.self')).toHaveAttribute('data-code', 'NET-VALUE');
 	await expect(fig.locator('.sx-bar')).toBeHidden();
 	const rat = fig.locator('.sx-node[data-code="NUM-RATIONAL"]');
-	await rat.hover();
+	await point(rat);
 	await expect(fig.locator('.sx-say')).toContainText('NUM-RATIONAL: Exact rationals. Level 0');
 	// the stylesheet lights its chain, all resting on it, and sets the rest faint
 	await expect(fig.locator('.sx-node[data-code="SEED-STREAMS"]')).toHaveCSS('opacity', '0.3');
@@ -1460,4 +1465,40 @@ test('the line to credit the site by has a copy button that copies it whole, and
 		expect(fit.scrolls).toBeLessThanOrEqual(0);
 		await expect(page.locator('.foot-rights')).toContainText('crediting Peter Styk, fastwsp.com and the FastWSP project');
 	}
+});
+
+// ---------------------------------------------------------------- a pointer at rest
+// Where the site reads out what a pointer points at, outside the playground: the page, how it is brought to rest, the
+// things pointed at, the line read out, and what shows a thing pointed at (the line begins with its code or its name;
+// a step of a run is the step shown)
+const three = async (page) => {
+	await page.locator('#three .th-grid:not(.th-docs)').scrollIntoViewIfNeeded();
+	await expect(page.locator('#three')).toHaveAttribute('data-done', 'ok', { timeout: 90000 });
+};
+// a run started by the keys, so the page has heard of no pointer when the run is done
+const ran = (id) => async (page) => {
+	await page.locator(`${id} .live-go`).focus();
+	await page.keyboard.press('Enter');
+	await expect(page.locator(id)).toHaveAttribute('data-done', 'ok', { timeout: 60000 });
+};
+const byCode = (s, which) => s.read.startsWith(`${s[which].id}: `), byName = (s, which) => s.read.startsWith(`${s[which].label}: `), byStep = (s, which) => s[which].pressed === 'true';
+const steps = (id) => ({ open: ran(id), sel: `${id} .gr-step`, read: `${id} .live-read`, marks: `${id} .gr-step[aria-pressed="true"]`, points: byStep });
+const AT_REST = [
+	{ what: 'the map of every algorithm', path: '/algorithms/stack/', sel: '.sa-svg .sx-node', read: '.sa-say', points: byCode },
+	{ what: 'the map on an algorithm\'s page', path: '/algorithms/rank-pagerank/', sel: 'figure.sx .sx-node', read: 'figure.sx .sx-say', points: byCode },
+	{ what: 'the squares of the home page', path: '/', open: three, sel: '#three .th-grid:not(.th-docs) a', read: '#three .th-read', points: byName },
+	{ what: 'the library\'s own examples on the home page', path: '/', open: three, sel: '#three .th-docs a', read: '#three .th-read', points: byName },
+	{ what: 'the steps of a network grown', path: '/algorithms/grow-net2deeper/', ...steps('#run-grow') },
+	{ what: 'the steps of a network moved by its symmetries', path: '/algorithms/sym-copy/', ...steps('#run-sym') },
+	{ what: 'the ways a network is mended', path: '/algorithms/repair-by-reading/', ...steps('#run-repair') },
+];
+// The way of it is one for the whole site (pointing.mjs): the page moved under a pointer at rest, the first a page
+// hears of a pointer, a move of one pixel, a finger, and the pointer's own wheel.
+for (const { what, path, open, ...place } of AT_REST) test(`a page that moves under a pointer at rest points at nothing; a pointer that moves does, and a finger, and the pointer's own wheel: ${what}`, async ({ page }) => {
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto(path);
+	if (open) await open(page);
+	await pointing(page, { ...place, writes: true });
+	expect(errors).toEqual([]);
 });

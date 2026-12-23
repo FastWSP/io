@@ -2,7 +2,8 @@
 // (frame.js); this is what is this play's own: a question, the text's passages ranked for it, the marks a reader sets
 // on the passages that answer it, and the ranking scored against those marks (find.js counts it, in the frame's
 // Worker; find-view.js writes what is shown, as it wrote the page's first ranking when the site was built).
-import { frame, $, el, svg, num, pointed } from "./frame.js";
+import { frame, $, el, svg, num } from "./frame.js";
+import { pointed } from "../site/pointed.js";
 import { SIZES, K1, B, KS, DEFAULTS, MOST_GAIN, gainsOf } from "./find.js";
 import { TOPICS, marksOf } from "./topics.js";
 import { termsHtml, rankedHtml, moreHtml, textHtml, answerHtml, markSays, points, shown, proved, frac, TICKS, SAID } from "./find-view.js";

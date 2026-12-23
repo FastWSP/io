@@ -4,6 +4,8 @@
 // Then the library's own examples, the ones its docs give, in the same Worker: each checks itself, and holds here when
 // every assert holds and it made as many as it made in Node (examples/docs/ran.json, through the same assert).
 // It starts by itself the first time the grid is half in view, or at the button.
+import { pointed } from "./pointed.js";
+
 const sec = document.getElementById("three");
 if (sec) {
   const cells = [...sec.querySelectorAll(".th-grid:not(.th-docs) a")], bySlug = new Map(cells.map((c) => [c.dataset.s, c]));
@@ -18,7 +20,7 @@ if (sec) {
   const tellDoc = (c) => `${c.getAttribute("aria-label")}: ${!c.dataset.held ? `${asserts(Number(c.dataset.a))} in Node; not run here yet` : c.dataset.held === "yes" ? `run here in ${ms(Number(c.dataset.ms))}, ${asserts(Number(c.dataset.a))}, every one holding, as many as in Node` : `run here, and NOT as in Node: ${c.dataset.why}`}.`;
   for (const [list, say] of [[cells, tell], [docs, tellDoc]]) {
     for (const c of list) {
-      c.addEventListener("pointerenter", () => { read.textContent = say(c); });
+      pointed(c, "a", () => { read.textContent = say(c); });
       c.addEventListener("focus", () => { read.textContent = say(c); });
     }
   }

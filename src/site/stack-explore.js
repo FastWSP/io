@@ -6,6 +6,7 @@
 // without it.
 import { scaffold, markup, chainsOf, boxClass, boxInner, stackAround } from "./stack-layout.js";
 import graph from "virtual:stack-graph";
+import { pointed } from "./pointed.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const by = Object.fromEntries(Object.entries(graph).map(([c, g]) => [c, { name: g.n, level: g.l, rests_on: g.r, band: g.b, cds: g.s, credit: g.k }]));
@@ -74,7 +75,7 @@ function explorer(fig) {
   svg.replaceChildren();
   draw(false);
   const target = (e) => e.target.closest?.(".sx-node");
-  svg.addEventListener("pointerover", (e) => { const g = target(e); if (g) named(g.dataset.code); });
+  pointed(svg, ".sx-node", (g) => named(g.dataset.code));
   svg.addEventListener("pointerleave", () => named(null));
   svg.addEventListener("focusin", (e) => { const g = target(e); if (g) named(g.dataset.code); });
   svg.addEventListener("focusout", (e) => { if (!svg.contains(e.relatedTarget)) named(null); });

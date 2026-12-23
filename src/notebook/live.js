@@ -1,6 +1,7 @@
 // The notebook's live runs (src/notebook/live-worker.js), drawn as they happen: each run in a fresh Worker, its samples
 // drawn as they arrive, its rows into its chart and its table, and the Worker closed at the end.
 import { actmap, bars, boxmap, funnel, hist, line, netmap, plane, readout, tiles, vanmap } from "./chart.js";
+import { pointed } from "../site/pointed.js";
 import { POINTS, TOP, answer, parse, which } from "./rules.js";
 import { W as SEQ, F as PLACES, CUTOFFS, blocks, checkScores, depthStage, probeCount } from "./tiling.js";
 import { POINTS as VAN, answer as rule, ruleOf, RULES as VAN_RULES, FAULTS, WAYS, BUDGET, LABELS, decideExactly, recovery, frac } from "./repair.js";
@@ -500,7 +501,7 @@ const RUNS = {
       b.innerHTML = `<span class="gr-k"></span><b></b>`;
       b.firstChild.textContent = s.short; b.lastChild.textContent = num(Number(s.params));
       b.addEventListener("click", () => { show(k); read.textContent = say(s); });
-      b.addEventListener("pointerenter", () => { show(k); read.textContent = say(s); });
+      pointed(b, ".gr-step", () => { show(k); read.textContent = say(s); });
       strip.append(b);
       show(k);
       status.textContent = `${s.does}…`;
@@ -561,7 +562,7 @@ const RUNS = {
       b.innerHTML = `<span class="gr-k"></span><b></b>`;
       b.firstChild.textContent = s.short; b.lastChild.textContent = `${s.moved} of ${s.weights}`;
       b.addEventListener("click", () => { show(k); read.textContent = say(s); });
-      b.addEventListener("pointerenter", () => { show(k); read.textContent = say(s); });
+      pointed(b, ".gr-step", () => { show(k); read.textContent = say(s); });
       strip.append(b);
       show(k);
       status.textContent = `${s.does}…`;
@@ -707,7 +708,7 @@ const RUNS = {
         b.innerHTML = `<span class="gr-k"></span><b></b>`;
         b.firstChild.textContent = label(s); b.lastChild.textContent = String(s.right);
         b.addEventListener("click", () => { show(k); read.textContent = say(s); });
-        b.addEventListener("pointerenter", () => { show(k); read.textContent = say(s); });
+        pointed(b, ".gr-step", () => { show(k); read.textContent = say(s); });
         strip.append(b);
       }
     };

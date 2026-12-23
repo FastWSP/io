@@ -8,6 +8,7 @@ import { read, plainText } from '../../src/play/words.js';
 import { run, D, DEFAULTS } from '../../src/play/lights.js';
 import { MOST, FOLDER } from '../../src/play/store.js';
 import { PIECES } from '../../src/notebook/tiling.js';
+import { pointing } from './pointing.mjs';
 
 const file = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const RULES = { splitter: file('public/text/lex-splitter.txt'), porter: file('public/text/lex-porter-1980.txt'), stop: file('public/text/stop-english.txt') };
@@ -758,9 +759,6 @@ test('the plays\' menu at every width: one line, the play\'s own name first and 
 	expect(errors).toEqual([]);
 });
 
-// Every play, every view, in light and in dark: each mark of a chart is told from its ground (3 to 1) and each word can
-// be read on its own (4.5 to 1). The page is asked for every mark and word it shows, so a new one is held to the same
-// floors the day it is drawn. What is quiet on purpose is named here with its reason, and nothing else is let off.
 // ---------------------------------------------------------------- a pointer at rest
 // Where a play reads out what a pointer points at: the page, the things pointed at there, and how the read-out begins
 // for one of them, by the number the thing carries (`shown` are the terms of the text built in, `order` the second
@@ -774,12 +772,9 @@ const POINTED = [
 	['/play/guess/', '#pg-passages .gp', (p) => `Passage ${p + 1} of `],
 	['/play/guess/', '#pg-board li', (p) => `Passage ${p + 1} of `],
 ];
-const begins = (words) => new RegExp('^' + words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-const DOWN = 40;                 // how far the page is moved under the pointer, in px
-// A browser tells a page of the thing that came under a pointer at rest as if the pointer had gone there, at the place
-// the pointer already was. That is no pointing: a line read out, which a visitor at the keys may be listening to, must
-// not be taken over by it.
-for (const [path, sel, says] of POINTED) test(`a page that moves under a pointer at rest points at nothing, and a pointer that moves does, and a finger: ${path} ${sel}`, async ({ page }) => {
+// The way of it is the site's (pointing.mjs): the page moved under a pointer at rest, the first a page hears of a
+// pointer, a move of one pixel, a finger, and the pointer's own wheel.
+for (const [path, sel, says] of POINTED) test(`a page that moves under a pointer at rest points at nothing; a pointer that moves does, and a finger, and the pointer's own wheel: ${path} ${sel}`, async ({ page }) => {
 	const errors = [];
 	page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()}: ${m.text()}`); });
 	page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -788,81 +783,13 @@ for (const [path, sel, says] of POINTED) test(`a page that moves under a pointer
 	await expect(page.locator('#pg-answer .pg-again.ok, #pg-answer .pg-again.no')).toHaveCount(1);
 	if (path.startsWith('/play/?') || path === '/play/') await stepTo(page, 'End');       // the first play's steps are at their end, so a word's line stands still
 	const known = { shown: played(BUILT_IN).W.shown, order: await page.locator('#pg-ranked > li').evaluateAll((es) => es.map((e) => +e.dataset.p)) };
-	// the thing: one with others before it, brought to the middle of the screen, and the place DOWN px above a point of it
-	const at = await page.evaluate(([sel, DOWN]) => {
-		const all = [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length);
-		const e = all[Math.min(all.length - 2, 4)], other = all[all.length - 1];
-		scrollTo({ top: scrollY + e.getClientRects()[0].top - innerHeight / 2, behavior: 'instant' });
-		const box = e.getClientRects()[0];
-		Object.assign(window, { thing: e, other, seen: null, told: 0 });
-		// where the pointer is, as the page is told it, and each time the browser tells of the thing with no move made
-		for (const type of ['pointermove', 'pointerover']) addEventListener(type, (ev) => {
-			if (!ev.isTrusted) return;
-			if (type === 'pointerover' && window.seen && ev.clientX === window.seen[0] && ev.clientY === window.seen[1] && ev.target.closest(sel) === e) window.told += 1;
-			window.seen = [ev.clientX, ev.clientY];
-		}, true);
-		const id = (x) => +(x.dataset.t ?? x.dataset.p);
-		return { n: all.length, id: id(e), other: id(other), x: Math.round(box.left + Math.min(12, box.width / 2)), y: Math.round(box.top + Math.min(8, box.height / 2)) - DOWN, seen: window.seen,
-			room: document.documentElement.scrollHeight - innerHeight - scrollY };
-	}, [sel, DOWN]);
-	expect(at.n, 'there are things to point at').toBeGreaterThan(2);
-	expect(at.id, 'the two things are two').not.toBe(at.other);
-	expect(at.room, 'the page can be moved').toBeGreaterThan(DOWN);
-	const state = () => page.evaluate(([sel, x, y]) => ({
-		read: document.getElementById('pg-read').textContent,
-		hot: [...document.querySelectorAll('.hot')].map((e) => `${e.tagName} ${e.dataset.t ?? e.dataset.p}`).join(', '),
-		under: document.elementFromPoint(x, y)?.closest(sel) === window.thing, told: window.told,
-	}), [sel, at.x, at.y]);
-	const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-	// a thing told of at a place, as a browser tells it: `here` is where the pointer is known to be
-	const tell = (which, pointerType, here = null) => page.evaluate(([which, pointerType, here]) => {
-		const [clientX, clientY] = here || window.seen;
-		window[which].dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType, clientX, clientY }));
-	}, [which, pointerType, here]);
-	// the first a page hears of a pointer: the thing under it where the page opened, which says where the pointer is
-	// and not that it moved
-	expect(at.seen, 'the page has heard of no pointer yet').toBe(null);
-	const opened = await state();
-	await tell('thing', 'mouse', [at.x, at.y + DOWN]);
-	expect(await state(), 'the first a page hears of a pointer').toEqual(opened);
-
-	// the pointer goes to its place by moving, and whatever lies there is pointed at as it always was
-	await page.mouse.move(at.x - 4, at.y - 4);
-	await page.mouse.move(at.x, at.y);
-	const before = await state();
-	expect(before.under, 'the thing is not under the pointer yet').toBe(false);
-	expect(before.read.startsWith(says(at.id, known)), 'the thing is not read out yet').toBe(false);
-
-	// the page moves, the pointer does not: the thing is under it, the browser tells of it, and nothing is read out
-	await page.evaluate((DOWN) => scrollBy({ top: DOWN, behavior: 'instant' }), DOWN);
-	await page.waitForFunction(() => window.told > 0, null, { timeout: 1500 }).catch(() => {});     // a browser that tells nothing has nothing to get wrong
-	await frames();
-	const moved = await state();
-	expect(moved.under, 'the thing came under the pointer').toBe(true);
-	expect([moved.read, moved.hot], `the page moved under the pointer (the browser told of the thing ${moved.told} time(s))`).toEqual([before.read, before.hot]);
-	// the same told by hand, as a browser tells it: the thing, at the place the pointer already was
-	await tell('thing', 'mouse');
-	const told = await state();
-	expect([told.read, told.hot], 'the thing told of at the place the pointer already was').toEqual([before.read, before.hot]);
-
-	// the pointer moves by a pixel, over the thing it already lies on: now it points at it
-	await page.mouse.move(at.x + 1, at.y);
-	await expect(page.locator('#pg-read')).toHaveText(begins(says(at.id, known)));
-	const pointed = await state();
-	expect(pointed.hot, 'the marks follow the pointer').not.toBe(before.hot);
-
-	// another thing told of at that place: by a mouse it is the page that moved, by a finger it is a touch
-	await tell('other', 'mouse');
-	expect(await state(), 'another thing told of at the place the pointer already was').toEqual(pointed);
-	await tell('other', 'touch');
-	await expect(page.locator('#pg-read')).toHaveText(begins(says(at.other, known)));
-	// and the pointer moved straight down by a pixel points at the thing it lies on again
-	await page.mouse.move(at.x + 1, at.y + 1);
-	await expect(page.locator('#pg-read')).toHaveText(begins(says(at.id, known)));
-	expect(await state(), 'the pointer back on the thing').toEqual(pointed);
+	await pointing(page, { sel, read: '#pg-read', marked: true, points: (s, which) => s.read.startsWith(says(+s[which].id, known)) });
 	expect(errors).toEqual([]);
 });
 
+// Every play, every view, in light and in dark: each mark of a chart is told from its ground (3 to 1) and each word can
+// be read on its own (4.5 to 1). The page is asked for every mark and word it shows, so a new one is held to the same
+// floors the day it is drawn. What is quiet on purpose is named here with its reason, and nothing else is let off.
 const PLAYS_SEEN = [
 	['/play/', ['text', 'steps', 'table']],
 	['/play/find/', ['ranking', 'scores', 'text']],

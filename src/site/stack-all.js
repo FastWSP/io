@@ -2,6 +2,8 @@
 // lights a box's chain, all it rests on and all resting on it, while the box is pointed at or has focus; this says what
 // the box is, finds boxes by code or name, and takes the reader to one: Enter goes to the next found, and a link to a
 // box's id (/algorithms/stack/#rank-pagerank) opens the map on it.
+import { pointed } from "./pointed.js";
+
 const fig = document.querySelector(".sa-fig");
 if (fig) {
   const svg = fig.querySelector("svg"), say = fig.querySelector(".sa-say"), rest = say.textContent;
@@ -18,7 +20,7 @@ if (fig) {
     return `${c}: ${name}. Level ${level}; it rests ${d.length ? `directly on ${d.join(", ")}` : "on no other algorithm"}, and ${u.length ? `${u.length} rest${u.length === 1 ? "s" : ""} on it directly` : "none rests on it"}.`;
   };
   const target = (e) => e.target.closest?.(".sx-node");
-  svg.addEventListener("pointerover", (e) => { const g = target(e); if (g) say.textContent = tell(g); });
+  pointed(svg, ".sx-node", (g) => { say.textContent = tell(g); });
   svg.addEventListener("pointerleave", () => { say.textContent = document.activeElement?.closest?.(".sa-svg .sx-node") ? tell(document.activeElement) : rest; });
   svg.addEventListener("focusin", (e) => { const g = target(e); if (g) say.textContent = tell(g); });
   svg.addEventListener("focusout", (e) => { if (!svg.contains(e.relatedTarget)) say.textContent = rest; });
