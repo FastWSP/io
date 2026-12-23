@@ -734,3 +734,39 @@ test('Where it turns at every width: nothing past the screen or its own frame, e
 	}
 	expect(errors).toEqual([]);
 });
+
+// A window can be wide and low. The frame keeps a least height of its own for this play and the curve gives up some
+// margins and some height, so that with three words followed over it and a gap read out under it the curve and its
+// caption stand whole in their place, nothing scrolling inside it, and no word of the chart stands on another. Once
+// the caption was pushed out of sight behind the place's own scrolling.
+test('the curve and its caption stand whole in their place in a window however low, three words followed and a gap picked, no word of the chart on another', async ({ page }) => {
+	const bad = [];
+	for (const [w, h] of [[1920, 1080], [1440, 800], [1366, 768], [1366, 600], [1250, 600], [1200, 560], [1181, 500], [1180, 600], [1000, 560], [800, 600], [761, 500]]) {
+		await page.setViewportSize({ width: w, height: h });
+		await page.goto('/play/turns/?view=curve&words=loaf+dough+water&gap=18');
+		await settled(page);
+		await frames(page);
+		await frames(page);
+		const m = await page.evaluate(() => {
+			const pane = document.querySelector('#pg-view-curve'), chart = document.querySelector('#pg-curve'), cap = document.querySelector('#pg-curve-cap');
+			const ts = [...chart.querySelectorAll('text')].map((t) => [t.textContent, t.getBoundingClientRect()]), over = [];
+			for (let i = 0; i < ts.length; i++) for (let j = i + 1; j < ts.length; j++) {
+				const a = ts[i][1], b = ts[j][1];
+				if (a.left < b.right - 1.5 && b.left < a.right - 1.5 && a.top < b.bottom - 1.5 && b.top < a.bottom - 1.5) over.push(`"${ts[i][0]}" on "${ts[j][0]}"`);
+			}
+			return {
+				scrolls: pane.scrollHeight - pane.clientHeight, chart: chart.getBoundingClientRect().height, lanes: document.querySelectorAll('#pg-lanes .ts-row').length,
+				capBelow: cap.getBoundingClientRect().bottom - pane.getBoundingClientRect().bottom, read: document.querySelector('#pg-read').textContent.slice(0, 7), over,
+				wider: document.documentElement.scrollWidth - innerWidth,
+			};
+		});
+		const at = `${w} x ${h}`;
+		if (m.lanes !== 5 || m.read !== 'Gap 18,') bad.push(`${at}: the strip has ${m.lanes} lanes and the readout begins "${m.read}"`);
+		if (m.scrolls > 1) bad.push(`${at}: the curve's place scrolls ${m.scrolls} px inside itself`);
+		if (m.capBelow > 1) bad.push(`${at}: the caption ends ${m.capBelow.toFixed(1)} px under its place`);
+		if (m.chart < 185) bad.push(`${at}: the chart is ${m.chart.toFixed(0)} px high`);
+		if (m.over.length) bad.push(`${at}: ${m.over.join(', ')}`);
+		if (m.wider > 0) bad.push(`${at}: the page is ${m.wider} px wider than the window`);
+	}
+	expect(bad, bad.join('\n')).toEqual([]);
+});

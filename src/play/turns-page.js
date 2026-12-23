@@ -8,6 +8,7 @@ import { WS, KS, CUTOFFS, DEFAULTS, TURNS_MOST, LANES, value, cutsOf, blocksOf, 
 import { textHtml, marksOf, stripHtml, stripSays, rowsHtml, answerHtml, sumSays, after, esc } from "./turns-view.js";
 
 const WORDS_MOST = 200;                             // the most characters of a link's words
+const CURVE_LEAST = 250, CURVE_TIGHT = 186;            // the curve's least height, and its least in a low place
 const DOTS_MOST = 400;                              // a dot a gap as far as this many gaps; past it, the line alone
 const ui = {
   w: $("pg-w"), k: $("pg-k"), cut: $("pg-cut"), mark: $("pg-mark"), reset: $("pg-reset"), sum: $("pg-sum"),
@@ -307,8 +308,11 @@ function drawCurve() {
   const { cs, width } = placeOf(pane), gaps = r.units - 1, { smoothed, depths } = S.nums, cuts = cutsOf(r, S.cut), isCut = new Set(cuts);
   // as tall as its place leaves it over its caption, where the frame sets the place's height
   const room = cs.maxHeight === "none" ? Math.floor(pane.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - ui.ccap.offsetHeight - 22) : 400;
-  const height = Math.max(250, Math.min(400, Math.floor(width * 0.58), room));
-  const m = { l: 38, r: 14, t: 26, mid: 30, b: 40 }, pw = width - m.l - m.r, low = Math.round((height - m.t - m.mid - m.b) * 0.32), high = height - m.t - m.mid - m.b - low;
+  // In a short window, with a lane for each word followed over it, the place is low: the chart gives up some of its
+  // margins and some of its height before its caption is pushed out of sight.
+  const tight = room < CURVE_LEAST;
+  const height = Math.max(tight ? CURVE_TIGHT : CURVE_LEAST, Math.min(400, Math.floor(width * 0.58), room));
+  const m = tight ? { l: 38, r: 14, t: 22, mid: 24, b: 37 } : { l: 38, r: 14, t: 26, mid: 30, b: 40 }, pw = width - m.l - m.r, low = Math.round((height - m.t - m.mid - m.b) * 0.32), high = height - m.t - m.mid - m.b - low;
   const x = (word) => m.l + (pw * word) / r.n, gx = (g) => x(Math.min(r.n, after(r, g)));
   const y = (v) => m.t + high - high * v, base = m.t + high + m.mid + low;
   const deep = Math.max(...depths, off, 0.1), top = [0.25, 0.5, 0.75, 1, 1.5, 2].find((v) => v >= deep) || 2;
@@ -320,7 +324,8 @@ function drawCurve() {
   for (const v of [0, 0.5, 1]) g.push(svg("line", { class: v ? "ch-grid" : "ch-axis", x1: m.l, x2: m.l + pw, y1: y(v), y2: y(v) }), svg("text", { class: "ch-tick", x: m.l - 7, y: y(v) + 4, "text-anchor": "end" }, String(v)));
   g.push(svg("text", { class: "ch-tick", x: m.l - 30, y: m.t - 12 }, "alike"));
   g.push(svg("line", { class: "ch-axis", x1: m.l, x2: m.l + pw, y1: base, y2: base }), svg("text", { class: "ch-tick", x: m.l - 7, y: base + 4, "text-anchor": "end" }, "0"), svg("text", { class: "ch-tick", x: m.l - 7, y: yd(top) + 4, "text-anchor": "end" }, String(top)));
-  g.push(svg("text", { class: "ch-tick", x: m.l - 30, y: yd(top) - 8 }, "depth"));
+  // in a low place the two panels stand close, and the caption alone says the lower one is the depths
+  if (!tight) g.push(svg("text", { class: "ch-tick", x: m.l - 30, y: yd(top) - 11 }, "depth"));
   const xs = nice(r.n, Math.max(2, Math.floor(pw / 64)));
   for (let v = 0; v <= r.n; v += xs) g.push(svg("text", { class: "ch-tick", x: x(v), y: base + 16, "text-anchor": "middle" }, num(v)));
   g.push(svg("text", { class: "ch-name", x: m.l + pw / 2, y: height - 5, "text-anchor": "middle" }, "words read"));

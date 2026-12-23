@@ -324,6 +324,11 @@ ol.pg-steps { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: step
 
 /* Where it turns (/play/turns/): the cutoff, the button that marks a turn, and the run in a line */
 .pg-turnrow { display: grid; gap: 9px; }
+/* Its row holds the strip, a lane for each word followed, over the view, and what is read out of a gap under it:
+   the frame is never so low that the curve and its caption do not fit their place with three words followed and a
+   gap picked. A short window scrolls the page instead. */
+@media (min-width: 1181px) { .pg:has(.pg-turnrow):not(:fullscreen) { height: clamp(722px, calc(100dvh - var(--head-h, 58px) - 20px), 880px); } }
+@media (min-width: 761px) and (max-width: 1180px) { .pg:has(.pg-turnrow) { grid-template-rows: auto minmax(602px, 74dvh) auto auto auto; } }
 /* on a narrow screen the cutoff's name stands over its three choices */
 .pg-turning .pg-ctl { flex-wrap: wrap; gap: 5px 8px; min-width: 0; max-width: 100%; }
 .pg-turning .pg-marked { white-space: normal; }
