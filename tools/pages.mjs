@@ -33,6 +33,8 @@ import * as weigh from "../src/play/weigh.js";
 import * as weighView from "../src/play/weigh-view.js";
 import * as learn from "../src/play/learn.js";
 import * as learnView from "../src/play/learn-view.js";
+import * as write7 from "../src/play/rules.js";
+import * as writeView from "../src/play/rules-view.js";
 import { askedHtml as guessAsked, textHtml as guessText, boardHtml as guessBoard, boardSize as guessBoardSize, boardSays as guessBoardSays, gameRowsHtml as guessRows, answerHtml as guessAnswer, leftSays as guessLeft } from "../src/play/guess-view.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -921,7 +923,7 @@ ${notebookHtml(SC, { repo: SITE.repo, codes: new Set(caps.map((c) => c.code)), l
 // play's steps at its right, each step an algorithm with its rule. Each play has a page of its own in that frame. The
 // frame and the text built in are written here, so a page reads whole before any script runs; src/play/frame.js and
 // the play's own page script bring it to life.
-const PLAY = "/play/", PLAY_FIND = "/play/find/", PLAY_GUESS = "/play/guess/", PLAY_TURNS = "/play/turns/", PLAY_WEIGH = "/play/weigh/", PLAY_LEARN = "/play/learn/";
+const PLAY = "/play/", PLAY_FIND = "/play/find/", PLAY_GUESS = "/play/guess/", PLAY_TURNS = "/play/turns/", PLAY_WEIGH = "/play/weigh/", PLAY_LEARN = "/play/learn/", PLAY_WRITE = "/play/rules/";
 // The plays: where each is, its name, and a line on what a reader does there (said under every other play).
 const PLAYS = [
   [PLAY, "What lights up", "Pick a word of a text and watch which other words light up around it, step by step."],
@@ -930,6 +932,7 @@ const PLAYS = [
   [PLAY_TURNS, "Where it turns", "See where a text moves from one subject to the next, and how the cuts made there score against the text's own paragraphs."],
   [PLAY_WEIGH, "Weigh the words", "Type a sentence and watch its words pull it towards one part of a text or another, each by a weight counted from the text."],
   [PLAY_LEARN, "Learn by mistakes", "A network that starts at nought learns which part of a text a sentence is from, moving its weights only when it is wrong."],
+  [PLAY_WRITE, "Write the rules", "Write a list of rules, a word and a part each. It is compiled into a network, and read back out of the weights, shuffled or not."],
 ];
 // each play's steps, in the order it takes them: the algorithm, and what it does here
 const LIGHTS = [
@@ -982,6 +985,26 @@ const LEARN = [
   ["NET-FORWARD", "Each sentence held out, through the two networks learned without its hand: the part with the largest sum, a tie to the lowest."],
   ["DATA-NAIVE-BAYES", "The same sentences answered by counting, as Weigh the words counts, without the same hand: something to hold the learning against."],
   ["STAT-MCNEMAR", "Whether learning and counting differ on the sentences neither read: the chance of a split as uneven as theirs, an exact fraction where it fits."],
+];
+const WRITE = [
+  ["LEX-SPLIT", "The text into paragraphs, sentences and words, by the splitter's rules. A sentence is what a rule answers, and the parts are cut at paragraph breaks where the text has enough of them."],
+  ["LEX-PORTER", "Each word into its stem, so a rule on tide is a rule on tides."],
+  ["SEED-STREAMS", "The hands the sentences are dealt into for the test, and the orders and scales of a shuffle: draws from two streams named for this play."],
+  ["STAT-INFORMATION-GAIN", "The next rule's word: of the sentences no rule has answered, the word that tells most of their parts, in bits, chosen exactly."],
+  ["BUILD-DECISION-LIST", "The list compiled into a network: two units a word that make a step, a unit a rule, an output a part, the rules weighed by powers of two."],
+  ["COUNT-PARAMS", "The weights the network has, counted."],
+  ["COUNT-COMPILED", "The weights the size law says the compiler writes for so many rules and parts, said before it compiles."],
+  ["TABLE-EXHAUSTIVE", "The network's outputs at every way the list's words can stand in a sentence."],
+  ["TABLE-AGREEMENT", "The share of those ways at which the network decides as the list does: all of them."],
+  ["READ-STRUCTURE", "The list read back from the weights alone, by what they do: whatever the order of the units and their scale."],
+  ["READ-POSITION", "The reader that looks only where the compiler puts things: the control, which a shuffle leaves with nothing to read."],
+  ["SYM-PERMUTE", "The units of a hidden layer put in another order, the weights into them and out of them moving with them."],
+  ["SYM-RESCALE", "A unit scaled on its way in and by one over that on its way out: every weight about it another number, its work the same."],
+  ["TABLE-SAME-FUNCTION", "Whether the shuffled network gives the compiled one's outputs at every point."],
+  ["COUNT-EDIT", "How many weights the shuffle left other than they were, and how many differ once both are in one form."],
+  ["SYM-CANONICAL", "Both networks brought to one form, each layer's units ordered and scaled the same way, to be held weight against weight."],
+  ["DATA-NAIVE-BAYES", "The sentences of a hand answered by counting, as Weigh the words counts, without that hand: something to hold the lists against."],
+  ["STAT-MCNEMAR", "Whether the lists suggested and counting differ on the sentences neither read: the chance of a split as uneven as theirs, an exact fraction where it fits."],
 ];
 const playSteps = (list) => list.map(([code, does]) => { const c = caps.find((x) => x.code === code); if (!c) throw new Error(`the playground names ${code}, which the library does not hold`); return { c, does }; });
 // The frame, as every play's page has it. What is a play's own: its dials, what its list of words is for, the title
@@ -1576,6 +1599,135 @@ ${playOthers(path)}`;
   write(path, page({ path, title: `Learn by mistakes: watch a network's weights fill in, one mistake at a time | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/learn-page.js"] }));
 }
 
+// The seventh play. The run the page opens with, on the text built in with the dials as they begin, is counted here as
+// the page's Worker counts it, and written by what the page writes it with (src/play/rules-view.js): the page reads
+// whole before any script runs, and a test holds what is written against a fresh count.
+function rulesPage() {
+  const path = PLAY_WRITE, trail = [["FastWSP", "/"], ["Play", PLAY], ["Write the rules", path]];
+  const steps = playSteps(WRITE), codes = steps.map((s) => s.c.code);
+  const most = PLAY_MOST.toLocaleString("en-GB");
+  const rules = Object.fromEntries(Object.entries(PLAY_RULE_FILES).map(([k, url]) => [k, readFileSync(join(root, "public", url), "utf8")]));
+  const D = write7.DEFAULTS, W = playRead(api, rules, PIECES.join("\n\n"), undefined, write7.asks({}));
+  const counts = (c) => c.parts && c.suggested && c.answers && c.network && c.read && c.shuffle && c.held && c.score;
+  const r = write7.run(api, W, write7.settle(W, { ...D })), counted = write7.check(W, r);
+  if (!counts(counted)) throw new Error("Write the rules: the run the page opens with is not what a second count gives");
+  // a part of the play run again, as the page's Worker runs it, and counted again
+  const g = write7.kept(W, r);
+  const again = (opts) => { const x = { ...r, ...write7.again(api, g, opts) }; if (!counts(write7.check(W, x))) throw new Error("Write the rules: a list of the page's own is not what a second count gives"); return x; };
+  // What the page says of its first run is held here. The text is cut at its four paragraphs. The library suggests
+  // as many rules as the page opens with, and they leave some sentences wrong. Their network has the weights the
+  // size law gives, decides as the list at every point, and is read back by both readers. Every shuffle offered
+  // leaves the outputs as they were and the list readable by structure, and by position nothing is read. Asked for
+  // more rules, the library comes to a list that has every sentence right and then has no rule more. On sentences
+  // never read the lists suggested have fewer right than counting, and the exact test tells the two apart.
+  const L = r.list, R = L.rules.length, N = r.n, T = r.tests, word = (c) => esc(writeView.wordOf(W, r, c));
+  const shuffles = Array.from({ length: write7.SHUFFLES }, (_, i) => again({ list: L, shuffle: i + 1 }));
+  let full = r, asked = 0;
+  while (!full.none && full.list.rules.length < write7.RULES_MOST) { full = again({ list: { rules: full.list.rules, def: null }, suggest: true }); asked++; }
+  const ten = again({ list: { rules: Array.from({ length: write7.RULES_MOST }, (_, i) => [i, i % r.k]), def: null } });
+  const added = full.list.rules.slice(R), weights = L.rules.map(([, to], i) => Number(r.net.layers[2][0][to][i])), sizes = r.net.layers.map(([rows, bias]) => rows.length * rows[0].length + bias.length);
+  const span = (xs) => { const lo = Math.min(...xs), hi = Math.max(...xs); return lo === hi ? `${lo}` : `from ${lo} to ${hi}`; };
+  if (r.k !== 4 || r.by !== "paragraphs" || W.paragraphs.length !== 4 || r.terms !== r.all || R !== write7.SUGGESTED || r.tally.right >= N || r.tally.rules.some(([n, ok]) => !n || ok !== n)
+    || r.net.params !== r.net.law || r.net.params !== write7.sizeOf(R, r.k) || r.agrees !== "1" || !r.read.structure?.same || !r.read.position?.same
+    || weights.some((w, i) => w !== 2 ** (R - i)) || r.net.layers[2][1][L.def] !== "1" || sizes.reduce((a, b) => a + b, 0) !== r.net.params
+    || shuffles.some((x) => !x.shuffled.same || !x.shuffled.structure?.same || x.shuffled.position !== null || x.shuffled.canonical !== 0 || !(x.shuffled.moved > 0))
+    || !full.none || added.length < 1 || full.tally.right !== N || full.tally.rest[0] !== full.tally.rest[1] || ten.net.params !== write7.sizeOf(write7.RULES_MOST, r.k)
+    || !(T.rules.right < T.counted.right) || T.wins !== 0 || !writeView.apart(T) || T.exact === null)
+    throw new Error("Write the rules: what the page says of its first run is no longer so");
+  const p0 = write7.pointOf(g, L, 0);
+  const [textHtml, drawn] = writeView.textHtml(W, r, 0);
+  const parts = write7.PARTS.map((k) => `<option value="${k}"${k === D.parts ? " selected" : ""}>${k}</option>`).join("");
+  const units = `<option value="0" selected>as compiled</option>${Array.from({ length: write7.SHUFFLES }, (_, i) => `<option value="${i + 1}">shuffle ${i + 1}</option>`).join("")}`;
+  const and = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+  const points = (n) => (2 ** n).toLocaleString("en-GB");
+  const body = `<header class="page-head play-head">
+  <p class="kicker">fastwsp ${esc(V)} · the playground</p>
+  <h1>Write the rules</h1>
+  <p class="lede">Write a list of rules about a text: a sentence that holds this word goes to that part. fastwsp compiles the list into a network, weight for weight, and then reads the list back out of the weights alone. Shuffle the network's units and scale them: the weights change, no answer does, and the list is still read back. It runs in your browser, on the text built in or on one of your own.</p>
+</header>
+${playFrame({
+    path, steps, hint: "press one to make a rule",
+    dials: `<label class="pg-ctl"><span>Parts</span><select id="pg-parts">${parts}</select></label>
+    <label class="pg-ctl"><span>The units</span><select id="pg-shuffle">${units}</select></label>`,
+    title: "Rules, read from the top",
+    views: [["rules", "rules"], ["network", "network"], ["text", "text"], ["score", "score"]].map(([v, name]) => [v, `<span class="pg-the">the </span>${name}`]),
+    row: `    <div class="pg-turnrow">
+      <div class="pg-time pg-writing">
+        <button type="button" class="pg-btn" id="pg-suggest" disabled>Suggest a rule</button>
+        <button type="button" class="pg-btn" id="pg-anew" disabled>The list suggested</button>
+        <button type="button" class="pg-btn" id="pg-clear" disabled>Clear the list</button>
+        <span class="pg-marked" id="pg-sum">${esc(writeView.sumSays(r))}</span>
+      </div>
+    </div>`,
+    panes: `    <div class="pg-view pg-ruling" id="pg-view-rules">
+      <ol class="rl" id="pg-rules" aria-label="The list of rules, the first at the top">
+${writeView.listHtml(W, r, -2, false)}
+      </ol>
+      <p class="pg-cap" id="pg-rules-cap">${esc(writeView.listCap(r))}</p>
+    </div>
+    <div class="pg-view pg-net" id="pg-view-network" hidden>
+      <p class="rn-held"><span class="pg-k">In the sentence</span> <span class="rn-ts" id="pg-point" role="group" aria-label="The words of the list the sentence holds">${writeView.pointHtml(W, r, p0, false)}</span></p>
+      <div class="rn-box" id="pg-netbox">${writeView.netHtml(W, r, p0)}</div>
+      <p class="pg-none" id="pg-net-none" hidden></p>
+      <p class="pg-cap"><span id="pg-net-cap">${esc(writeView.netCap(r))}</span> <span class="pg-key rk-pos"></span>A weight above nought, <span class="pg-key rk-neg"></span>one under it, <span class="pg-key rk-on"></span>one that carries something as the words stand.</p>
+    </div>
+    <div class="pg-view pg-text pg-weighed pg-ruled" id="pg-view-text" tabindex="0" role="group" aria-label="The text, part by part. Before a sentence stands the number of the rule that answers it, and a sentence the list gives to the wrong part is marked. The arrow keys move from sentence to sentence, and Enter puts a sentence's words in the network" hidden>
+      <div id="pg-passages">
+${textHtml}
+      </div>
+      <p class="pg-more" id="pg-drawn">${esc(drawn)}</p>
+    </div>
+    <div class="pg-view pg-table pg-tested pg-handed" id="pg-view-score" hidden>
+      <table><thead><tr><th scope="col">On sentences never read</th><th scope="col" class="n">Right</th><th scope="col" class="n">Wrong</th><th scope="col" class="n pg-wide">Wins : losses</th><th scope="col" class="n">Chance</th></tr></thead><tbody id="pg-rows">
+${writeView.rowsHtml(r)}
+      </tbody></table>
+      <p class="pg-cap" id="pg-test-cap">${esc(writeView.testSays(r))}</p>
+      <ol class="rl-hands" id="pg-hands" aria-label="The list suggested without each hand">
+${writeView.handsHtml(W, r)}
+      </ol>
+    </div>`,
+    answer: `${writeView.answerHtml(W, r, { ok: true, ...counted })}
+<p class="pg-proof pg-built">Counted when this page was built. With JavaScript, WebAssembly and Web Workers, your browser runs the play itself, on the text built in or on one of your own.</p>`,
+  })}
+<section class="sec play-sec" aria-labelledby="pl-what">
+  <h2 id="pl-what">What you are looking at</h2>
+  <p>${PLAY_RULES}</p>
+  <p>The text is divided into parts: here its ${words(r.k)} paragraphs, on bread, the tides, a hive and a wall. A rule is one word and one part: a sentence that holds the word goes to the part. A list is rules in order. It is read from the top, and the first rule whose word a sentence holds answers it; a sentence that holds none of the list's words goes to the part named last. Nobody wrote the list the page opens with. The library suggested it, rule by rule, and you can change every line of it.</p>
+  <p>The rules' view is the list, with what each rule does beside it: how many sentences it answers that no rule above it answered, and how many of those rightly. Give a rule another part, move it up or down, or take it out. Press a word in the list of words and it becomes the last rule; beside a word stands the part most of the sentences it would answer are of. Suggest a rule asks the library for the next one.</p>
+  <p>The network's view is the list as fastwsp compiled it: a column of words, a column of units that step, a column with a unit for each rule, and a column of parts. The words of one sentence are switched on, and every unit that holds more than nought is lit, with the number it holds. Switch a word on or off and the numbers follow; the page counts them itself, in exact fractions. The text's view puts before each sentence the number of the rule that answers it, and marks the sentences the list gives to the wrong part. Press a sentence twice and its words go into the network.</p>
+  <p>With what it found, the page counts everything again with nothing of fastwsp's: the parts and the hands, the rules suggested, the rule that answers every sentence, the network run weight by weight at every way its words can stand, the list read back, the shuffle, and the test. Each run happens in a Web Worker of its own, closed when it is done, and the line at the foot of the frame says how much memory fastwsp's module held. A change to the list compiles it again and reads no text.</p>
+</section>
+<section class="sec play-sec" aria-labelledby="pl-compile">
+  <h2 id="pl-compile">From a list to weights</h2>
+  <p>The compiler gives each word of the list two units. The first holds how often the word stands. The second starts one later, and holds nothing until the word stands twice. Their difference is a step: nought without the word and one with it, however often it comes. On this page a sentence holds a word or does not, so the first unit of a pair is lit and the second stays dark.</p>
+  <p>Each rule has one unit, which takes the step of its word. Each part has one output, and a rule's unit sends its part a weight that halves down the list: with ${words(R)} rules, ${and(weights.map(String))}. The part named last starts at 1. So the first rule that holds outweighs everything after it together, ${weights[0]} against ${weights[0] - 1} at the most, and the largest output is always the part of the first rule that holds. That is how an order becomes arithmetic.</p>
+  <p>The network for the ${words(R)} rules has ${r.net.params} weights: ${and(sizes.map(String))} into its three layers. fastwsp has a law for the size of what its compiler writes, and the law says ${r.net.law} before anything is compiled. The network is then run at every way the list's words can stand in a sentence, ${points(R)} of them for ${words(R)} words, and each answer is held against the list's. They agree at every one. A list of ${words(write7.RULES_MOST)} rules compiles to ${ten.net.params} weights and has ${points(write7.RULES_MOST)} points to answer at, which is why the list stops at ${words(write7.RULES_MOST)}.</p>
+</section>
+<section class="sec play-sec" aria-labelledby="pl-read">
+  <h2 id="pl-read">Reading the list back</h2>
+  <p>A network is a pile of numbers, and nothing in it says rule. fastwsp has two readers that take a network and give back a list, or nothing. The first looks where the compiler puts things: this unit should be the first word's, that weight should be ${weights[0]}. The second goes by what the weights do: which two units make a step together, which unit takes the step, what it sends to which output, and how those sizes are ordered. On the network as compiled both read the list back, rule for rule.</p>
+  <p>Now set the units to a shuffle. The units of a hidden layer can stand in any order, as long as the weights into them and out of them move with them. And a unit that lets nothing under nought through can be scaled: multiply all that goes into it by a number, divide all that goes out by the same, and what reaches the next layer is what reached it before. Each shuffle puts both hidden layers in an order drawn for them and scales every unit by ${write7.SCALES.slice(0, -1).join(", ")} or ${write7.SCALES.at(-1)}. On the list the page opens with, <a href="${path}?shuffle=1&amp;view=network">shuffle 1</a> leaves ${shuffles[0].shuffled.moved} of the ${r.net.params} weights other numbers than they were. The outputs are the same at all ${points(R)} points, and not nearly the same: the weights are fractions, and the page runs both networks itself to see it.</p>
+  <p>The reader that goes by position reads nothing from a shuffled network, under any of the ${words(write7.SHUFFLES)} shuffles: nothing is where it looks. The reader that goes by structure reads the same list every time. The list was never in the places. It is in what the weights do. fastwsp can also bring two networks to one form, each layer's units ordered and scaled the same way, and in that form the shuffled network and the compiled one are weight for weight the same.</p>
+</section>
+<section class="sec play-sec" aria-labelledby="pl-test">
+  <h2 id="pl-test">Rules against counting</h2>
+  <p>How is a rule suggested? Of the sentences no rule has answered yet, the library takes each word and asks how much it tells of a sentence's part to know whether the sentence holds the word: its information gain, in bits. The word that tells most becomes the next rule, for the part most of its sentences are of. Each gain is enclosed between two numbers, and where two words stand too close for that to settle, the choice is made exactly. On the text built in the ${words(R)} rules are on ${and(L.rules.map(([c]) => word(c)))}, and they give ${r.tally.right} of the ${N} sentences their part. Ask for more and the library adds ${and(added.map(([c]) => word(c)))}, has all ${N} right with ${words(full.list.rules.length)} rules, and then has no rule more to suggest: the sentences left are all of one part, and no word tells anything of them.</p>
+  <p>A list that has every sentence right has read every sentence. What it is worth shows on sentences it has not read. So the sentences are dealt into ${words(write7.FOLDS)} hands, and for each hand the library suggests a list of ${words(write7.SUGGESTED)} rules from the other ${words(write7.FOLDS - 1)}; the hand held out is answered by the list that never read it. Beside the lists stands counting: naive Bayes, as <a href="${PLAY_WEIGH}">Weigh the words</a> counts it, on the same sentences without the same hand.</p>
+  <p>On the text built in the lists have ${T.rules.right} of the ${N} sentences right, and counting ${T.counted.right}. The exact McNemar test looks only at the sentences the two disagree on: the lists have none right that counting has wrong, and counting has ${words(T.losses)} the other way. Were the two as good as each other, a split as uneven would come up with chance ${writeView.chance(T)}. That is under one in twenty: on this text ${words(write7.SUGGESTED)} rules do worse than counting, by more than a deal's luck. A rule looks at one word and stops, and counting weighs every word of the sentence. What a list has that a count has not is that you can read it, and that the network it compiles to can be read back.</p>
+  <p>The hands are a draw for each sentence from a stream named for this play, and a shuffle's orders and scales are draws from another, fixed by the shuffle's number alone. A link to this page carries the dials and, on the text built in, the list itself: <a href="${path}?rules=${L.rules.slice(0, 2).map(([c, to]) => `${encodeURIComponent(writeView.wordOf(W, r, c))}-${to + 1}`).join("+")}">the first ${words(2)} rules alone</a>, for one.</p>
+</section>
+${playStack(codes)}
+<section class="sec play-sec" aria-labelledby="pl-own">
+  <h2 id="pl-own">A text of your own</h2>
+  <p>${PLAY_KEPT}</p>
+  <p>On a text of your own the address holds the dials and a sentence's number alone, never a word of a rule. A text is divided at its paragraph breaks where it has paragraphs enough, and sentence by sentence where it has not. Each part needs two sentences, so a very short text has fewer parts than asked for. A rule may be made of any of a text's ${learn.MOST.terms} commonest terms, and a list holds ${words(write7.RULES_MOST)} rules at the most. A text may be up to ${most} characters. The list answers every sentence of it; the text is drawn as far as its first ${PLAY_SHOWN.sentences} sentences, or its first ${PLAY_SHOWN.words.toLocaleString("en-GB")} words where those come sooner, and the list of words holds its ${PLAY_SHOWN.terms} commonest terms, with the rest a search away.</p>
+</section>
+${playOthers(path)}`;
+  const title = "Write the rules";
+  const description = `A list of rules about a text, a word and a part each. In your browser, fastwsp ${V} compiles the list into a network, weight for weight, and reads it back out of the weights alone, even with the units shuffled. Load a text of your own; it stays in your browser.`;
+  write(path, page({ path, title: `Write the rules: compile a list of rules into a network, and read it back from the weights | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/rules-page.js"] }));
+}
+
 // ---------------------------------------------------------------- the licences of what this site serves
 // read from the packages it is built from, at the versions it is built with, and word for word
 function licensesPage() {
@@ -1653,6 +1805,7 @@ guessPage();
 turnsPage();
 weighPage();
 learnPage();
+rulesPage();
 // fastwsp's design, read at the pinned tag (tools/lld.mjs) and taken apart into pages (tools/lld-pages.mjs)
 const LLD = lldPages({ root, L, V, page, write, stackMap, plan: LP });
 licensesPage();
@@ -1666,7 +1819,7 @@ writeFileSync(join(root, "src/lab/registry.json"), JSON.stringify({ version: V, 
 writeFileSync(join(root, "src/lab/version.js"), `// written by tools/pages.mjs: the release of fastwsp this site pins\nexport const VERSION = ${JSON.stringify(V)};\n`);
 
 // for search engines and agents: every page in a sitemap, and the whole site in a few lines (llms.txt)
-const all = ["/", "/algorithms/", STACK_ALL, ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", PLAY, PLAY_FIND, PLAY_GUESS, PLAY_TURNS, PLAY_WEIGH, PLAY_LEARN, ...LLD.paths, "/lab/", "/licenses/"];
+const all = ["/", "/algorithms/", STACK_ALL, ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", PLAY, PLAY_FIND, PLAY_GUESS, PLAY_TURNS, PLAY_WEIGH, PLAY_LEARN, PLAY_WRITE, ...LLD.paths, "/lab/", "/licenses/"];
 mkdirSync(join(root, "public"), { recursive: true });
 writeFileSync(join(root, "public/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map((p) => `  <url><loc>${SITE.url}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(root, "public/llms.txt"), `# ${SITE.name}: ${SITE.long}
@@ -1688,6 +1841,7 @@ Every algorithm has a page: what it does (from the library's own documentation),
 - [Where it turns](${SITE.url}${PLAY_TURNS}): the playground's fourth play, run in the reader's browser in a Web Worker: a text is read a sequence of words at a time, each gap between two sequences scored by the cosine of the term counts of the blocks before it and after it, a whole number at a fixed point; the scores are smoothed, each gap given a depth, and the valleys deep enough under a liberal, a conservative or a fixed cutoff are the cuts, every step exact; the cuts are scored against where the text's paragraphs begin, or where the reader marks a turn, by Pk and WindowDiff as exact fractions, beside cutting nowhere and at every gap; counted again on the page in exact whole numbers; the page ships with its first run already counted
 - [Weigh the words](${SITE.url}${PLAY_WEIGH}): the playground's fifth play, run in the reader's browser in a Web Worker: a text is divided into parts and each sentence is a document of its part; multinomial naive Bayes is counted as a fold and compiled into a network of one layer, a weight a word a part, each a base 2 logarithm at a fixed point; a sentence, typed or picked in the text, is weighed word by word by a network written in the library's grammar and read back, and answered only where the leading part's lead passes a margin; every sentence of the text is weighed by a network counted without its hand of a seeded deal into five, and how many are answered and the risk of the answers are exact under each margin; counted again on the page in whole numbers; the page ships with its first run already counted
 - [Learn by mistakes](${SITE.url}${PLAY_LEARN}): the playground's sixth play, run in the reader's browser in a Web Worker: a text is divided into parts, and a network of one layer written from all zeros in the library's grammar reads its sentences in a seeded order; where it gives a sentence to the wrong part, the sentence's words are added to the right part's row and taken from the wrong one's (the perceptron), pass after pass until a pass makes no mistake; the page plays the mistakes one at a time, every weight a whole number, with the sentences right after each; every sentence is then answered by the last weights and by the exactly averaged weights of a run that never read it, beside naive Bayes counted without it, and learning is held against counting by the exact McNemar test; counted again on the page in whole numbers; the page ships with its first run already counted
+- [Write the rules](${SITE.url}${PLAY_WRITE}): the playground's seventh play, run in the reader's browser in a Web Worker: a text is divided into parts, and the reader writes an ordered list of rules, a word and a part each, the first rule whose word a sentence holds answering it; the library suggests each next rule by information gain over the sentences still unanswered; the list is compiled into a network of three layers, its size said by a law before it is compiled, tabulated at every way its words can stand and held against the list, and read back from the weights by structure and by position; the hidden units are then permuted and rescaled by seeded draws, which leaves every output as it was, the positional reader with nothing and the structural reader with the same list; lists suggested without a hand are held against naive Bayes on the sentences neither read by the exact McNemar test; counted again on the page in whole numbers and exact fractions; the page ships with its first run already counted
 - [LLD: the design of fastwsp](${SITE.url}/lld/): the library's low-level design, its design authority, read at ${V} and taken apart into pages to read through: its laws, its names, how each algorithm is scored and how the ${caps.length} rest on one another, and the design of the hard parts, a page for each (${SITE.url}/lld/6-1/ to ${SITE.url}/lld/6-${LLD.paths.filter((p) => /^\/lld\/6-/.test(p)).length}/); every heading keeps the anchor it has on GitHub, every section it cites and every algorithm it names is linked
 - [The lab](${SITE.url}/lab/): a full-screen world with a place for each of several algorithms
 - [Licences](${SITE.url}/licenses/): this site's own licence and how to credit it, and the licences and notices of what it serves

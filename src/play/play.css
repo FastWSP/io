@@ -35,12 +35,13 @@
 .pg-bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 9px 12px; border-bottom: 1px solid var(--rule); background: var(--bg2); }
 /* the plays: one line at every width, however many there come to be. The play's own name stands first; a name with no
    room is reached by a swipe or the Tab key, and the row fades at its end: a name brought into it stands clear of the
-   fade, and so does the last name once the row is scrolled through */
+   fade, and so does the last name once the row is scrolled through: after it the row keeps the fade's width and a
+   pixel more, for a row scrolls by whole pixels and its names are not whole pixels wide */
 .pg-plays { margin: 0 6px 0 0; min-width: 0; display: flex; align-items: center; gap: 4px; }
 .pg-play { margin: 0; display: flex; align-items: baseline; gap: 8px; overflow: auto hidden; scroll-padding-inline-end: 22px; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent); }
 .pg-play::-webkit-scrollbar { display: none; }
 .pg-play > * { flex: none; }
-.pg-play::after { content: ""; flex: none; width: 14px; }
+.pg-play::after { content: ""; flex: none; width: 15px; }
 .pg-play .pg-k { order: -2; }
 .pg-play strong { order: -1; }
 /* beside the row where it has more than it shows: a press moves it on, and at its end takes it back. For a pointer:
@@ -581,4 +582,80 @@ html:root[data-theme="dark"] .pg { --down: #f0894f; }
   /* a ring stands clear of the number inside it */
   .lw.up, .lw.dn { outline-offset: -1px; }
   .pg-tested th, .pg-tested td { padding-left: 5px; padding-right: 5px; }
+}
+
+/* Write the rules (/play/rules/): what is done to the whole list, and the list's sum */
+.pg-writing .pg-marked { white-space: normal; }
+/* the list: a rule a row, read from the top. Where the row has no room for all of a rule on one line, what the rule
+   does and what moves it stand under its word: by the list's own width, as the tables go by theirs */
+.pg-view.pg-ruling { container: pg-rl / inline-size; }
+.rl { list-style: none; margin: 0; padding: 0; }
+.rl > li { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto minmax(0, 12.5em) 98px; align-items: center; gap: 4px 12px; padding: 7px 12px; border-top: 1px solid var(--rule); font-size: 14.5px; line-height: 1.35; color: var(--body); }
+.rl > li.rl-rest { border-top: 2px solid var(--rule2); }
+.rl > li:first-child { border-top: 0; }
+.rl > li.on { background: var(--wash); box-shadow: inset 3px 0 0 var(--accent); }
+.rl > li.rl-none { display: block; padding: 34px 18px; text-align: center; font-size: 14px; color: var(--label); }
+.rl-n { text-align: right; font: 600 13px var(--mono); color: var(--label); font-variant-numeric: tabular-nums; }
+.rl-if { min-width: 0; overflow-wrap: anywhere; }
+.rl-if b { color: var(--fg); }
+.rl-then { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--label); white-space: nowrap; }
+.rl-then select { font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--rule2); border-radius: 7px; padding: 5px 7px; }
+.rl-did { font-size: 13px; color: var(--label); font-variant-numeric: tabular-nums; }
+.rl-do { display: inline-flex; gap: 4px; }
+.rl-b { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 1px solid var(--rule2); border-radius: 7px; background: var(--card); color: var(--label); font: 600 15px/1 var(--sans); cursor: pointer; }
+.rl-b:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.rl-b:disabled { border-color: var(--rule); color: var(--dim); cursor: default; }
+.pg-ruling .pg-cap { margin: 10px 12px 10px; }
+@container pg-rl (max-width: 600px) {
+  .rl > li { grid-template-columns: 1.6em minmax(0, 1fr) auto; grid-template-areas: "n if then" ". did do"; gap: 4px 8px; padding: 7px 8px; }
+  .rl-n { grid-area: n; }
+  .rl-if { grid-area: if; }
+  .rl-then { grid-area: then; justify-self: end; }
+  .rl-did { grid-area: did; }
+  .rl-do { grid-area: do; justify-self: end; }
+  .pg-ruling .pg-cap { margin: 10px 8px 8px; }
+}
+@container pg-rl (max-width: 400px) {
+  /* the part's own name says where a sentence goes, and what a rule does begins at the row's edge, to stay on a line */
+  .rl-then > span { display: none; }
+  .rl > li { grid-template-areas: "n if then" "did did do"; }
+}
+/* the network: the words of a sentence to switch, and the drawing. A line is a weight that is not nought, dashed
+   where it is under nought; what carries something as the words stand is drawn in the first series' ink, and the
+   part that leads in the accent */
+.pg-view.pg-net { padding: 10px 12px 6px; }
+.rn-held { margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.rn-ts { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.rn-t { font: 13px/1 var(--sans); color: var(--body); background: var(--card); border: 1px solid var(--rule2); border-radius: 15px; padding: 7px 12px; cursor: pointer; }
+.rn-t:hover:not(:disabled) { border-color: var(--accent); }
+.rn-t[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.rn-t:disabled { cursor: default; }
+.rn-box { min-width: 0; }
+.rn { display: block; max-width: 100%; height: auto; touch-action: pan-y; }
+.rn-h { fill: var(--label); font: 600 11px var(--sans); letter-spacing: 0.05em; }
+.rn-e { stroke: var(--quiet); stroke-width: 1; }
+.rn-e.neg { stroke-dasharray: 4 3; }
+.rn-e.on { stroke: var(--act1); stroke-width: 2.25; }
+.rn-n { fill: none; stroke: var(--label); stroke-width: 1.5; }
+.rn-n.on { fill: var(--act1); stroke: var(--act1); }
+.rn-n.top { fill: var(--accent); stroke: var(--accent); }
+.rn-in { cursor: pointer; }
+.rn-hit { fill: transparent; }
+.rn-in:hover .rn-n { stroke: var(--accent); }
+.rn-w, .rn-p { fill: var(--label); font: 13px var(--sans); }
+.rn-in.on .rn-w, .rn-p.top { fill: var(--fg); font-weight: 600; }
+/* what a unit holds stands clear of the lines and the units about it */
+.rn-v { fill: var(--fg); font: 600 11px var(--mono); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+.pg-net .pg-cap { margin: 8px 2px 6px; }
+.pg-key.rk-pos { height: 2px; background: var(--quiet); }
+.pg-key.rk-neg { height: 2px; background: repeating-linear-gradient(to right, var(--quiet) 0 4px, transparent 4px 7px); }
+.pg-key.rk-on { background: var(--act1); }
+/* the text: before a sentence, the number of the rule that answers it */
+.pg-ruled .ws[data-rule]::before { content: attr(data-rule); margin-right: 4px; font: 700 10.5px/1 var(--mono); color: var(--body); vertical-align: 0.5em; }
+/* the test: under its table, the list suggested without each hand */
+.rl-hands { margin: 2px 12px 12px; padding: 0; list-style: none; font-size: 13px; line-height: 1.45; color: var(--body); }
+.rl-hands li { padding: 5px 0; border-top: 1px solid var(--rule); overflow-wrap: anywhere; }
+.rl-hand { margin-right: 6px; font: 600 11px/1.3 var(--sans); letter-spacing: 0.05em; text-transform: uppercase; color: var(--label); }
+@container pg-table (max-width: 560px) {
+  .rl-hands { margin: 2px 8px 10px; }
 }

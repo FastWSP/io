@@ -477,6 +477,7 @@
 /play/find/
 /play/guess/
 /play/learn/
+/play/rules/
 /play/turns/
 /play/weigh/
 /robots.txt

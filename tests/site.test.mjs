@@ -1274,7 +1274,7 @@ test("the playground is a page of its own: its frame, the text built in, its pla
   for (const u of headed) assert.match(html[u], /<nav class="site-nav" aria-label="Site">[\s\S]*?<a href="\/play\/"(?: aria-current="page")?>Play<\/a>[\s\S]*?<\/nav>/, `${u}: its header does not lead to the playground`);
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "the playground's own header does not mark it");
   // the plays, from one to the next: this one marked, the others linked, each a page that is served
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <strong aria-current="page">What lights up</strong> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a></nav>'), "the playground does not lead from its first play to the others");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <strong aria-current="page">What lights up</strong> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a></nav>'), "the playground does not lead from its first play to the others");
   assert.ok(read("dist/sitemap.xml").includes(`<loc>${SITE.url}/play/</loc>`), "the sitemap leaves the playground out");
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}/play/)`), "llms.txt leaves the playground out");
   // the text built in, as the Worker is handed it: a paragraph a passage, word for word
@@ -1408,7 +1408,7 @@ test("Find and score is a page of its own in the playground's frame: its dials, 
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Find and score out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Find and score's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Find and score</span></li></ol></nav>'), "Find and score's breadcrumb is not FastWSP, Play, Find and score");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <strong aria-current="page">Find and score</strong> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a></nav>'), "Find and score does not lead to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <strong aria-current="page">Find and score</strong> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a></nav>'), "Find and score does not lead to the other plays");
   assert.match(h, /<h1>Find and score<\/h1>/);
   // the dials offer what the play takes, set at its defaults
   const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2], says: decode(m[3]) }));
@@ -1592,7 +1592,7 @@ test("Ask to guess is a page of its own in the playground's frame: its dial, its
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Ask to guess out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Ask to guess's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Ask to guess</span></li></ol></nav>'), "Ask to guess's breadcrumb is not FastWSP, Play, Ask to guess");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <strong aria-current="page">Ask to guess</strong> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a></nav>'), "Ask to guess does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <strong aria-current="page">Ask to guess</strong> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a></nav>'), "Ask to guess does not lead back to the other plays");
   assert.match(h, /<h1>Ask to guess<\/h1>/);
   // the dial offers what the play takes, set at its default; the buttons and the views are those its script looks for
   const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
@@ -1809,7 +1809,7 @@ test("Where it turns is a page of its own in the playground's frame: its dials, 
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Where it turns out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Where it turns's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Where it turns</span></li></ol></nav>'), "Where it turns's breadcrumb is not FastWSP, Play, Where it turns");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <strong aria-current="page">Where it turns</strong> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a></nav>'), "Where it turns does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <strong aria-current="page">Where it turns</strong> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a></nav>'), "Where it turns does not lead back to the other plays");
   assert.match(h, /<h1>Where it turns<\/h1>/);
   // the dials offer what the play takes, set at its defaults; the cutoffs, the buttons and the views are those its script looks for
   const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
@@ -2069,7 +2069,7 @@ test("Weigh the words is a page of its own in the playground's frame: its dials,
   assert.ok(read("dist/llms.txt").includes(`- [Weigh the words](${SITE.url}${path}): the playground's fifth play`), "llms.txt leaves Weigh the words out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Weigh the words's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Weigh the words</span></li></ol></nav>'), "Weigh the words's breadcrumb is not FastWSP, Play, Weigh the words");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <strong aria-current="page">Weigh the words</strong> <a href="/play/learn/">Learn by mistakes</a></nav>'), "Weigh the words does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <strong aria-current="page">Weigh the words</strong> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a></nav>'), "Weigh the words does not lead back to the other plays");
   for (const other of ["/play/", "/play/find/", "/play/guess/", "/play/turns/"]) assert.ok(html[other].includes(`<a href="${path}">Weigh the words</a>`), `${other} does not lead to Weigh the words`);
   assert.match(h, /<h1>Weigh the words<\/h1>/);
   // the dials offer what the play takes, set at its defaults; the margins, the box, the button and the views are those its script looks for
@@ -2319,7 +2319,7 @@ test("Learn by mistakes is a page of its own in the playground's frame: its dial
   assert.ok(read("dist/llms.txt").includes(`- [Learn by mistakes](${SITE.url}${path}): the playground's sixth play`), "llms.txt leaves Learn by mistakes out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Learn by mistakes's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Learn by mistakes</span></li></ol></nav>'), "Learn by mistakes's breadcrumb is not FastWSP, Play, Learn by mistakes");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <strong aria-current="page">Learn by mistakes</strong></nav>'), "Learn by mistakes does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <strong aria-current="page">Learn by mistakes</strong> <a href="/play/rules/">Write the rules</a></nav>'), "Learn by mistakes does not lead back to the other plays");
   for (const other of ["/play/", "/play/find/", "/play/guess/", "/play/turns/", "/play/weigh/"]) assert.ok(html[other].includes(`<a href="${path}">Learn by mistakes</a>`), `${other} does not lead to Learn by mistakes`);
   assert.match(h, /<h1>Learn by mistakes<\/h1>/);
   // the dials offer what the play takes, set at its defaults; the stepper and the views are those its script looks for
@@ -2563,12 +2563,320 @@ test("Learn by mistakes, on the text built in: every dial counted again without 
   assert.equal(view.wordSays(big.W, big.r, Array.from({ length: big.r.all }, (_, t) => t).find((t) => !big.r.cols.includes(t)), standAt(big.r, bX, 0))[1], "The network has no input for it: a long text is learned from its 300 commonest terms.");
 });
 
+// /play/rules/, the seventh play, in the same frame: reached from the other plays and from the sitemap and llms.txt;
+// its dials, its buttons and its steps as its modules have them; and the run it opens with, written into the page
+// when the site was built, held against the play run here.
+const WRITE_STEPS = ["LEX-SPLIT", "LEX-PORTER", "SEED-STREAMS", "STAT-INFORMATION-GAIN", "BUILD-DECISION-LIST", "COUNT-PARAMS", "COUNT-COMPILED", "TABLE-EXHAUSTIVE", "TABLE-AGREEMENT", "READ-STRUCTURE", "READ-POSITION", "SYM-PERMUTE", "SYM-RESCALE", "TABLE-SAME-FUNCTION", "COUNT-EDIT", "SYM-CANONICAL", "DATA-NAIVE-BAYES", "STAT-MCNEMAR"];
+const WRITE_HOLDS = { parts: true, suggested: true, answers: true, network: true, read: true, shuffle: true, held: true, score: true };
+async function writeOn(text, opts = {}, step = undefined) {
+  const fw = await import("@fastwsp/fastwsp");
+  const { read: readWords, RULES } = await import("../src/play/words.js");
+  const rules = await import("../src/play/rules.js");
+  const files = Object.fromEntries(Object.entries(RULES).map(([k, url]) => [k, read(`public${url}`)]));
+  const o = { ...rules.DEFAULTS, ...opts }, W = readWords(fw, files, text, step, rules.asks(o));
+  const r = rules.run(fw, W, rules.settle(W, o), step), g = r.k ? rules.kept(W, r) : null;
+  // a part of the play run again, as the page's Worker runs it, on what the page keeps of the run
+  const again = (more) => ({ ...r, ...rules.again(fw, g, more, step) });
+  return { fw, rules, W, r, g, again };
+}
+test("Write the rules is a page of its own in the playground's frame: its dials, its buttons, its steps, and the run it opens with, as a fresh count gives it", async () => {
+  const path = "/play/rules/", h = html[path];
+  assert.ok(h, `no ${path}`);
+  const { PIECES } = await import("../src/notebook/tiling.js");
+  const view = await import("../src/play/rules-view.js");
+  const { MOST: TEXT_MOST } = await import("../src/play/store.js");
+  const { SHOWN } = await import("../src/play/words.js");
+  const { MOST: TERMS_MOST } = await import("../src/play/learn.js");
+  const TEXT = PIECES.join("\n\n"), { rules, W, r, g, again } = await writeOn(TEXT);
+  const { PARTS, SHUFFLES, DEFAULTS, FOLDS, RULES_MOST, SUGGESTED, SCALES } = rules;
+  // reached: from the other plays, the sitemap and llms.txt; under Play in the header, and in its breadcrumb
+  assert.ok(read("dist/sitemap.xml").includes(`<loc>${SITE.url}${path}</loc>`), "the sitemap leaves Write the rules out");
+  assert.ok(read("dist/llms.txt").includes(`- [Write the rules](${SITE.url}${path}): the playground's seventh play`), "llms.txt leaves Write the rules out");
+  assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Write the rules's header does not mark the playground");
+  assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Write the rules</span></li></ol></nav>'), "Write the rules's breadcrumb is not FastWSP, Play, Write the rules");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <strong aria-current="page">Write the rules</strong></nav>'), "Write the rules does not lead back to the other plays");
+  for (const other of ["/play/", "/play/find/", "/play/guess/", "/play/turns/", "/play/weigh/", "/play/learn/"]) assert.ok(html[other].includes(`<a href="${path}">Write the rules</a>`), `${other} does not lead to Write the rules`);
+  assert.match(h, /<h1>Write the rules<\/h1>/);
+  // the dials offer what the play takes, set at its defaults; the buttons and the views are those its script looks for
+  const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2], says: m[3] }));
+  assert.deepEqual(options("pg-parts"), PARTS.map((x) => ({ value: String(x), on: x === DEFAULTS.parts, says: String(x) })), "the parts' dial is not the play's");
+  assert.deepEqual(options("pg-shuffle"), [{ value: "0", on: true, says: "as compiled" }, ...Array.from({ length: SHUFFLES }, (_, i) => ({ value: String(i + 1), on: false, says: `shuffle ${i + 1}` }))], "the units' dial is not the network as compiled and the play's shuffles");
+  for (const [id, says] of [["pg-suggest", "Suggest a rule"], ["pg-anew", "The list suggested"], ["pg-clear", "Clear the list"]]) assert.ok(h.includes(`<button type="button" class="pg-btn" id="${id}" disabled>${says}</button>`), `the page has no button ${says}, waiting for its script`);
+  assert.match(h, /<div class="pg-view [a-z -]+" id="pg-view-text" tabindex="0" role="group" aria-label="[^"]+"/, "the text cannot take the keys");
+  assert.deepEqual([...h.matchAll(/<button type="button" role="radio" data-view="([a-z]+)" aria-checked="(true|false)"><span class="pg-the">the <\/span>([^<]+)<\/button>/g)].map((m) => m.slice(1)), [["rules", "true", "rules"], ["network", "false", "network"], ["text", "false", "text"], ["score", "false", "score"]], "the views are not the play's four, the rules first");
+  const script = read("src/play/rules-page.js");
+  for (const [, id] of script.slice(script.indexOf("const ui = {"), script.indexOf("};", script.indexOf("const ui = {"))).matchAll(/\$\("(pg-[a-z-]+)"\)/g)) assert.ok(h.includes(` id="${id}"`), `the page's script looks for #${id}, which the page does not have`);
+  // the run the page opens with is the play run here, written by what the page writes it with
+  const c = rules.check(W, r), L = r.list, word = (i) => view.wordOf(W, r, L.rules[i][0]);
+  assert.deepEqual(c, WRITE_HOLDS, "the run the page opens with does not hold against a second count");
+  assert.deepEqual([r.asked, r.k, r.by, r.n, r.terms, r.shuffle, r.shuffled, r.none, L.rules.map(([, to], i) => [word(i), to]), L.def, r.tally, r.net.params, r.net.law, r.agrees, r.read.structure.same, r.read.position.same],
+    [DEFAULTS.parts, 4, "paragraphs", 34, 173, 0, null, false, [["stones", 3], ["loaf", 0], ["dough", 0], ["tides", 1], ["wall", 3], ["moon", 1]], 2, { rules: [[7, 7], [6, 6], [3, 3], [5, 5], [1, 1], [2, 2]], rest: [10, 8], right: 32 }, 190, 190, "1", true, true], "the page's first run is not the default one");
+  assert.deepEqual([L, r.suggested.gains.length], [{ rules: r.suggested.rules, def: r.suggested.def }, SUGGESTED], "the list the page opens with is not the one the library suggests");
+  const part = (re, what) => { const m = h.match(re); assert.ok(m, `the page has no ${what}`); return m[1].trim(); };
+  assert.ok(h.includes(`<p class="pg-h pg-title" id="pg-title">Rules, read from the top</p>`), "the stage has not its title");
+  assert.equal(part(/<ol class="rl" id="pg-rules" aria-label="The list of rules, the first at the top">([\s\S]*?)<\/ol>/, "list"), view.listHtml(W, r, -2, false), "the list in the page is not the play's, waiting for its script");
+  assert.ok(h.includes(`<p class="pg-cap" id="pg-rules-cap">${esc(view.listCap(r))}</p>`) && h.includes(`<span class="pg-marked" id="pg-sum">${esc(view.sumSays(r))}</span>`), "the page does not say how the list is read, or how many sentences it has right");
+  const p0 = rules.pointOf(g, L, 0);
+  assert.ok(h.includes(`<span class="rn-ts" id="pg-point" role="group" aria-label="The words of the list the sentence holds">${view.pointHtml(W, r, p0, false)}</span>`), "the words to switch are not the list's, as the text's first sentence holds them");
+  assert.ok(h.includes(`<div class="rn-box" id="pg-netbox">${view.netHtml(W, r, p0)}</div>`), "the network in the page is not the play's, with the first sentence's words in it");
+  assert.ok(h.includes(`<span id="pg-net-cap">${esc(view.netCap(r))}</span>`), "the page does not say how many weights the network has");
+  const [text, drawn, sentences] = view.textHtml(W, r, 0);
+  assert.equal(part(/<div id="pg-passages">([\s\S]*?)<\/div>/, "text"), text, "the text in the page, part by part, is not the play's");
+  assert.deepEqual([drawn, sentences], ["", r.n], "the text built in is not drawn whole");
+  assert.equal(part(/<tbody id="pg-rows">([\s\S]*?)<\/tbody>/, "test's table"), view.rowsHtml(r), "the test's table in the page is not the play's");
+  assert.ok(h.includes(`<p class="pg-cap" id="pg-test-cap">${esc(view.testSays(r))}</p>`), "the page does not say what the exact test makes of the lists");
+  assert.equal(part(/<ol class="rl-hands" id="pg-hands" aria-label="The list suggested without each hand">([\s\S]*?)<\/ol>/, "lists of the test"), view.handsHtml(W, r), "the lists suggested without each hand are not the play's");
+  assert.ok(h.includes(`<div class="pg-answer" id="pg-answer" aria-live="polite">${view.answerHtml(W, r, { ok: true, ...c })}\n<p class="pg-proof pg-built">Counted when this page was built.`), "the answer in the page is not the play's, or does not say when it was counted");
+  // before its script runs nothing in the list or the network can be pressed
+  const list = view.listHtml(W, r, -2, false);
+  assert.deepEqual([(list.match(/<select class="rl-to" [^>]*disabled>/g) || []).length, (list.match(/<button [^>]* disabled>/g) || []).length, (list.match(/<button /g) || []).length, (view.pointHtml(W, r, p0, false).match(/ disabled>/g) || []).length], [7, 18, 18, 6], "a control of the list or the network is live before the script");
+  const live = view.listHtml(W, r, 2);
+  assert.deepEqual([(live.match(/ disabled>/g) || []).length, live.split("\n")[2].startsWith('<li data-i="2" class="on"><span class="rl-n">3</span><span class="rl-if">holds <b>dough</b></span>'), live.split("\n").at(-1).startsWith('<li class="rl-rest" data-i="-1"><span class="rl-n"></span><span class="rl-if">any other sentence</span>')], [2, true, true], "the live list does not keep the first rule from going up and the last from going down, or does not mark the rule stood at");
+  // the text itself, word for word: a part a section, a sentence a span, before each the rule that answers it; two sentences are wrong
+  const spans = [...text.matchAll(/<span class="ws([a-z ]*)" data-s="(\d+)"(?: data-rule="(\d+)")?(?: data-says="([^"]*)")?>([\s\S]*?)<\/span>/g)];
+  assert.deepEqual(spans.map((m) => +m[2]), Array.from({ length: r.n }, (_, s) => s), "the sentences are not in the text's order");
+  assert.deepEqual(spans.map((m) => decode(m[5])), W.sentences, "the text in the page is not its sentences, word for word");
+  assert.deepEqual(spans.map((m) => (m[3] ? +m[3] - 1 : L.rules.length)), Array.from(r.fired), "a sentence does not carry the number of the rule that answers it");
+  assert.deepEqual(spans.filter((m) => m[1].trim()).map((m) => [+m[2], m[1].trim(), m[4] ?? null]), [[0, "on", null], [9, "no", "→ part 3"], [13, "no", "→ part 3"]], "the first sentence is not the one in the network, or the sentences the list has wrong are not marked");
+  assert.deepEqual([...text.matchAll(/<section class="wp" data-c="(\d)"><p class="wp-h"><b>Part (\d)<\/b> <span>sentences (\d+) to (\d+)<\/span><\/p>/g)].map((m) => m.slice(1).map(Number)), [[0, 1, 1, 9], [1, 2, 10, 18], [2, 3, 19, 26], [3, 4, 27, 34]], "the parts are not the text's four paragraphs");
+  // the network as drawn: a line a weight that is not nought, five a rule; the units, and the outputs with what they hold
+  const net = view.netHtml(W, r, p0);
+  assert.deepEqual([(net.match(/<line class="rn-e/g) || []).length, (net.match(/<line class="rn-e neg/g) || []).length, (net.match(/<line class="rn-e[a-z ]* on"/g) || []).length, (net.match(/<circle /g) || []).length, [...net.matchAll(/<tspan class="rn-v" dx="6">([^<]*)<\/tspan>/g)].map((m) => m[1]), net.includes('<text class="rn-p top"') && net.includes(">part 1<tspan"), net.startsWith(`<svg class="rn" id="pg-net" viewBox="0 0 ${view.NET_WIDE} `)],
+    [30, 6, 4, 28, ["32", "0", "1", "0"], true, true], "the network drawn is not the list's, with the first sentence's words in it");
+  // what the prose says of this run is this run
+  const shuffles = Array.from({ length: SHUFFLES }, (_, i) => again({ list: L, shuffle: i + 1 }));
+  assert.deepEqual(shuffles.map((x) => [rules.check(W, x).shuffle, x.shuffled.same, x.shuffled.structure.same, x.shuffled.position, x.shuffled.canonical, x.shuffled.moved]), [62, 62, 62, 66, 62, 66, 60, 57].map((moved) => [true, true, true, null, 0, moved]), "the eight shuffles are no longer what the page's words say");
+  let full = r;
+  const added = [];
+  while (!full.none) { full = again({ list: { rules: full.list.rules, def: null }, suggest: true }); if (!full.none) added.push(view.wordOf(W, r, full.list.rules.at(-1)[0])); }
+  const ten = again({ list: { rules: Array.from({ length: RULES_MOST }, (_, i) => [i, i % 4]), def: null } });
+  assert.deepEqual([added, full.list.rules.length, full.tally.right, full.tally.rest, ten.net.params, ten.table.length / 4, rules.check(W, full), rules.check(W, ten)], [["pulls", "sea"], 8, 34, [8, 8], 474, 1024, WRITE_HOLDS, WRITE_HOLDS], "what the library adds when asked for more, or a list of ten, is no longer what the page's words say");
+  assert.deepEqual([r.tests.rules, r.tests.counted, r.tests.wins, r.tests.losses, r.tests.exact, view.apart(r.tests)], [{ right: 26, wrong: 8 }, { right: 33, wrong: 1 }, 0, 7, "1/64", true], "the test is no longer what the page's words say");
+  assert.ok(h.includes("with six rules, 64, 32, 16, 8, 4 and 2. The part named last starts at 1. So the first rule that holds outweighs everything after it together, 64 against 63 at the most"), "the page does not say how the rules are weighed");
+  assert.ok(h.includes("The network for the six rules has 190 weights: 84, 78 and 28 into its three layers. fastwsp has a law for the size of what its compiler writes, and the law says 190 before anything is compiled. The network is then run at every way the list's words can stand in a sentence, 64 of them for six words, and each answer is held against the list's. They agree at every one. A list of ten rules compiles to 474 weights and has 1,024 points to answer at, which is why the list stops at ten."), "the page does not say how large the network is");
+  assert.ok(h.includes(`scales every unit by ${SCALES.slice(0, -1).join(", ")} or ${SCALES.at(-1)}. On the list the page opens with, <a href="/play/rules/?shuffle=1&amp;view=network">shuffle 1</a> leaves 62 of the 190 weights other numbers than they were. The outputs are the same at all 64 points`) && SCALES.join() === "2,3,1/2,1/3", "the page does not say what a shuffle does to its first list");
+  assert.ok(h.includes("The reader that goes by position reads nothing from a shuffled network, under any of the eight shuffles: nothing is where it looks. The reader that goes by structure reads the same list every time."), "the page does not say what the two readers make of a shuffle");
+  assert.ok(h.includes("On the text built in the six rules are on stones, loaf, dough, tides, wall and moon, and they give 32 of the 34 sentences their part. Ask for more and the library adds pulls and sea, has all 34 right with eight rules, and then has no rule more to suggest: the sentences left are all of one part, and no word tells anything of them."), "the page does not tell the rules the library suggests");
+  assert.ok(h.includes(`dealt into ${["", "", "", "", "", "five"][FOLDS]} hands, and for each hand the library suggests a list of six rules from the other four`) && h.includes(`as <a href="/play/weigh/">Weigh the words</a> counts it`), "the page does not say how the test is dealt, or where counting is shown");
+  assert.ok(h.includes("On the text built in the lists have 26 of the 34 sentences right, and counting 33. The exact McNemar test looks only at the sentences the two disagree on: the lists have none right that counting has wrong, and counting has seven the other way. Were the two as good as each other, a split as uneven would come up with chance 1/64 (0.02). That is under one in twenty: on this text six rules do worse than counting, by more than a deal's luck."), "the page does not hold the lists against counting as the run has it");
+  assert.ok(h.includes(`on the text built in, the list itself: <a href="/play/rules/?rules=stones-4+loaf-1">the first two rules alone</a>, for one.`), "the page gives no link to a list of the reader's own");
+  assert.ok(h.includes(`any of a text's ${TERMS_MOST.terms} commonest terms, and a list holds ten rules at the most`) && RULES_MOST === 10 && h.includes(`up to ${TEXT_MOST.toLocaleString("en-GB")} characters`) && h.includes(`its first ${SHOWN.sentences} sentences`) && h.includes(`the list of words holds its ${SHOWN.terms} commonest terms`), "the page does not say what a rule may be made of, or how much of a long text it shows");
+  // the list's rows, the network's inks and the rule's number before a sentence are in the stylesheet the page loads
+  const css = read("src/play/play.css");
+  for (const rule of [".pg-view.pg-ruling { container: pg-rl / inline-size; }", '.rl > li { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto minmax(0, 12.5em) 98px;', '@container pg-rl (max-width: 600px) {', '.rl-b { width: 30px; height: 30px;', ".rn-e.neg { stroke-dasharray: 4 3; }", ".rn-e.on { stroke: var(--act1); stroke-width: 2.25; }", ".rn-n.top { fill: var(--accent); stroke: var(--accent); }", ".pg-ruled .ws[data-rule]::before { content: attr(data-rule);", ".rn-v { fill: var(--fg); font: 600 11px var(--mono); paint-order: stroke; stroke: var(--bg);"])
+    assert.ok(css.includes(rule), `the stylesheet does not hold: ${rule}`);
+  // no inline style, which the site's policy would not apply
+  const frame = h.slice(h.indexOf('<div class="pg"'), h.indexOf('<section class="sec play-sec"'));
+  assert.doesNotMatch(frame, /\sstyle="/, "the frame carries an inline style");
+  playHolds(h, path, WRITE_STEPS, "Write the rules");
+});
+
+test("Write the rules, on the text built in: every dial and every shuffle counted again without the library, the rules suggested by hand, the network run by hand at every point, lists of a reader's own, its edges, and a wrong result caught", async () => {
+  const { PIECES } = await import("../src/notebook/tiling.js");
+  const view = await import("../src/play/rules-view.js");
+  const { plainDraw } = await import("../src/play/stream.js");
+  const { SHOWN } = await import("../src/play/words.js");
+  const TEXT = PIECES.join("\n\n"), base = await writeOn(TEXT), { fw, rules, W, r, g, again } = base;
+  const { PARTS, SHUFFLES, FOLDS, RULES_MOST, SUGGESTED, SCALES, SHUFFLE, HANDS, SEED, check, fit, settle, asks, fired, restPart, tallyOf, tables, suggestPlain, shuffling, pointAt, ruleAt, answerAt, readLayers, runAt, valuesAt, leads, listText, sizeOf, partAt, kept, worth, pointOf } = rules;
+  const L = r.list, R = L.rules.length, word = (x, c) => view.wordOf(x.W, x.r, c), col = (w) => Array.from(r.cols).indexOf(W.shown.indexOf(w));
+  // every dial: the run holds against the second count, and the steps it takes are the play's
+  const seen = new Set(), stepped = (code, fn) => { seen.add(code); return fn(); };
+  for (const parts of PARTS) for (let shuffle = 0; shuffle <= SHUFFLES; shuffle += parts === 4 ? 1 : 4) {
+    const x = await writeOn(TEXT, { parts, shuffle }, stepped);
+    assert.deepEqual(check(x.W, x.r), WRITE_HOLDS, `parts ${parts}, shuffle ${shuffle}: the run does not hold against the second count`);
+    assert.deepEqual([x.r.shuffle, !!x.r.shuffled, x.r.list.rules.length <= SUGGESTED, x.r.net.params, x.r.agrees], [shuffle, shuffle > 0, true, sizeOf(x.r.list.rules.length, x.r.k), "1"], `parts ${parts}, shuffle ${shuffle}: not the network of the list suggested`);
+  }
+  assert.deepEqual([...seen].filter((c) => c !== "read").sort(), WRITE_STEPS.slice().sort(), "the steps the play takes are not the ones its page lists");
+  // the hands: each part's sentences in the order of their draws, dealt in turn
+  const hand = new Array(r.n);
+  for (let c = 0; c < r.k; c++) {
+    const end = c + 1 < r.k ? r.starts[c + 1] : r.n, own = [];
+    for (let s = r.starts[c]; s < end; s++) own.push([BigInt.asUintN(64, plainDraw(SEED, HANDS, s)), s]);
+    own.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1])).forEach(([, s], j) => { hand[s] = j % FOLDS; });
+  }
+  assert.deepEqual(Array.from(r.hand), hand, "the hands are not the draws'");
+  // the rules suggested, by hand: of the sentences still unanswered, the word whose holding tells most of the part,
+  // in bits, by the plain formula; the library's gain lies about it, and its part is the commonest among the holders
+  const part = Array.from({ length: r.n }, (_, s) => partAt(r, s)), H = (counts) => { const n = counts.reduce((a, b) => a + b, 0); return counts.reduce((e, v) => (v ? e - (v / n) * Math.log2(v / n) : e), 0); };
+  const holds = (s, c) => g.X[s].c.includes(c), chosen = [];
+  for (let i = 0; i < R; i++) {
+    const open = Array.from({ length: r.n }, (_, s) => s).filter((s) => !chosen.some((c) => holds(s, c)));
+    const prior = H(Array.from({ length: r.k }, (_, p) => open.filter((s) => part[s] === p).length));
+    let best = -1, top = 0, to = 0;
+    for (let c = 0; c < r.terms; c++) {
+      const yes = open.filter((s) => holds(s, c)), no = open.filter((s) => !holds(s, c));
+      if (!yes.length) continue;
+      const by = (set) => Array.from({ length: r.k }, (_, p) => set.filter((s) => part[s] === p).length);
+      const gain = prior - (yes.length / open.length) * H(by(yes)) - (no.length / open.length) * H(by(no));
+      if (gain > top + 1e-12) { top = gain; best = c; to = by(yes).indexOf(Math.max(...by(yes))); }
+    }
+    assert.deepEqual([best, to], L.rules[i], `rule ${i + 1} is not the word that tells most, for the part most of its sentences are of`);
+    assert.ok(r.suggested.gains[i][0] <= top + 1e-9 && top <= r.suggested.gains[i][1] + 1e-9 && r.suggested.gains[i][1] - r.suggested.gains[i][0] < 1e-9, `rule ${i + 1}: the library's gain does not enclose ${top}`);
+    assert.deepEqual(suggestPlain(g.X, g.part, r.k, r.terms, Uint32Array.from({ length: r.n }, (_, s) => s), L.rules.slice(0, i)).slice(0, 2), L.rules[i]);
+    chosen.push(best);
+  }
+  assert.deepEqual(L.rules.map(([c, to]) => [W.shown[r.cols[c]], to]), [["stones", 3], ["loaf", 0], ["dough", 0], ["tides", 1], ["wall", 3], ["moon", 1]]);
+  // the list on sentences, by hand: the first rule whose word a sentence holds
+  const answers = Array.from({ length: r.n }, (_, s) => { const i = L.rules.findIndex(([c]) => holds(s, c)); return i < 0 ? R : i; });
+  assert.deepEqual([Array.from(r.fired), Array.from(fired(g.X, r.terms, L.rules))], [answers, answers], "a sentence is not answered by the first rule whose word it holds");
+  assert.deepEqual([r.tally, tallyOf(r.fired, g.part, L), restPart(g.X, g.part, r.k, r.terms, L.rules, Uint32Array.from({ length: r.n }, (_, s) => s)), restPart(g.X, g.part, r.k, r.terms, [], Uint32Array.from({ length: r.n }, (_, s) => s))], [{ rules: [[7, 7], [6, 6], [3, 3], [5, 5], [1, 1], [2, 2]], rest: [10, 8], right: 32 }, r.tally, 2, 0]);
+  // the network, by hand in plain numbers: two units a word, a unit a rule, an output a part, at every point
+  const [l1, l2, l3] = r.net.layers, relu = (v) => Math.max(0, v), through = (x) => { const a = l1[0].map((row, u) => relu(row.reduce((n, w, i) => n + Number(w) * x[i], Number(l1[1][u])))), b = l2[0].map((row, u) => relu(row.reduce((n, w, i) => n + Number(w) * a[i], Number(l2[1][u])))); return l3[0].map((row, u) => row.reduce((n, w, i) => n + Number(w) * b[i], Number(l3[1][u]))); };
+  assert.deepEqual([l1[0].length, l1[0][0].length, l2[0].length, l2[0][0].length, l3[0].length, l3[0][0].length, l1[2], l2[2], l3[2]], [12, 6, 6, 12, 4, 6, "relu", "relu", "linear"]);
+  assert.deepEqual([l1[1], l2[0][2], l3[0].map((row) => row.join(" ")), l3[1]], [["0", "-1", "0", "-1", "0", "-1", "0", "-1", "0", "-1", "0", "-1"], ["0", "0", "0", "0", "1", "-1", "0", "0", "0", "0", "0", "0"], ["0 32 16 0 0 0", "0 0 0 8 0 2", "0 0 0 0 0 0", "64 0 0 0 4 0"], ["0", "0", "1", "0"]], "the network is not laid out as the page says: a pair a word, a unit a rule, the rules weighed by powers of two");
+  for (let p = 0; p < 64; p++) {
+    const x = pointAt(p, R), outs = through(x), first = x.indexOf(1), want = first < 0 ? L.def : L.rules[first][1];
+    assert.deepEqual([outs, outs.indexOf(Math.max(...outs)), ruleAt(x), answerAt(L, x), runAt(readLayers(r.net.layers), x).map(([a, b]) => Number(a) / Number(b)), valuesAt(readLayers(r.net.layers), x).at(-1).map(Number)], [Array.from(r.table.subarray(p * 4, p * 4 + 4)), want, first < 0 ? R : first, want, outs, outs], `point ${p}: the network run by hand is not the table, or does not decide as the list`);
+  }
+  assert.deepEqual([pointAt(0b100010, 6), sizeOf(6, 4), sizeOf(10, 4), sizeOf(1, 2), listText(L), r.read.structure.text, r.read.position.text], [[1, 0, 0, 0, 1, 0], 190, 474, 11, "if x0 >= 1: 3\nelif x1 >= 1: 0\nelif x2 >= 1: 0\nelif x3 >= 1: 1\nelif x4 >= 1: 3\nelif x5 >= 1: 1\nelse: 2", listText(L), listText(L)]);
+  assert.deepEqual([leads([[1n, 2n], [1n, 2n], [1n, 3n]]), leads([[0n, 1n], [5n, 2n], [7n, 3n]])], [0, 1], "of outputs that lead alike the lowest is not the answer");
+  // a shuffle, by hand: the order and the scale of every hidden unit from plain draws; the outputs in exact fractions
+  const sh = again({ list: L, shuffle: 1 }), S = sh.shuffled, draws = (i) => BigInt.asUintN(64, plainDraw(1, SHUFFLE, i));
+  const order = (n, from) => Array.from({ length: n }, (_, u) => u).sort((a, b) => (draws(from + a) < draws(from + b) ? -1 : draws(from + a) > draws(from + b) ? 1 : a - b)), scale = (n, from) => Array.from({ length: n }, (_, v) => SCALES[Number(draws(from + v) % 4n)]);
+  assert.deepEqual([S.order, S.scales, shuffling(R, (i) => plainDraw(1, SHUFFLE, i))], [[order(12, 0), order(6, 12)], [scale(12, 18), scale(6, 30)], { order: S.order, scales: S.scales }], "a shuffle's orders and scales are not its draws'");
+  const fr = (t) => { const [a, b = "1"] = t.split("/"); return [BigInt(a), BigInt(b)]; }, eq = (x, y) => x[0] * y[1] === y[0] * x[1], times = (x, y) => [x[0] * y[0], x[1] * y[1]];
+  // unit v of the first hidden layer is the compiled unit order[v], scaled: its row and its bias by its scale
+  S.order[0].forEach((u, v) => { const by = fr(S.scales[0][v]); assert.ok(S.layers[0][0][v].every((w, i) => eq(fr(w), times(fr(l1[0][u][i]), by))) && eq(fr(S.layers[0][1][v]), times(fr(l1[1][u]), by)), `hidden unit ${v} is not unit ${u} scaled by ${S.scales[0][v]}`); });
+  // and what goes out of a unit of the second is divided by its scale: the outputs' rows
+  S.order[1].forEach((u, v) => { const by = fr(S.scales[1][v]); assert.ok(S.layers[2][0].every((row, c) => eq(times(fr(row[v]), by), fr(l3[0][c][u]))), `what rule unit ${v} sends is not unit ${u}'s, divided by ${S.scales[1][v]}`); });
+  let differ = 0;
+  r.net.layers.forEach(([rows, bias], l) => { rows.forEach((row, u) => row.forEach((w, i) => { if (w !== S.layers[l][0][u][i]) differ++; })); bias.forEach((b, u) => { if (b !== S.layers[l][1][u]) differ++; }); });
+  assert.deepEqual([S.moved, S.same, S.position, S.structure, S.canonical, sh.shuffle, sh.read.position.same], [differ, true, null, { text: listText(L), same: true }, 0, 1, true]);
+  for (let p = 0; p < 64; p++) assert.deepEqual(valuesAt(readLayers(S.layers), pointAt(p, R)).at(-1), valuesAt(readLayers(r.net.layers), pointAt(p, R)).at(-1), `point ${p}: the shuffled network's outputs are not the compiled one's`);
+  assert.deepEqual(valuesAt(readLayers(S.layers), pointAt(0b100010, 6)), [["1", "0", "0", "0", "1", "0"], ["0", "0", "1/3", "0", "0", "1/2", "0", "0", "0", "0", "0", "0"], ["1/2", "1/2", "0", "0", "0", "0"], ["0", "0", "1", "68"]], "what the shuffled units hold with stones and wall in a sentence is no longer what the tests of the page stand on");
+  // a list of a reader's own: made fit, and the same run whole or as a part run again
+  assert.deepEqual([fit({ rules: [[3, 1], [3, 2], [-1, 0], [5, 9], [2.5, 0], [7, "2"], ["8", 0]], def: 7 }, 173, 4), fit({ rules: Array.from({ length: 14 }, (_, i) => [i, 0]), def: "1" }, 173, 4).rules.length, fit(null, 173, 4), fit({ rules: [] }, 173, 4), fit({ rules: [[1, 1]], def: null }, 173, 4)], [{ rules: [[3, 1], [7, 2], [8, 0]], def: -1 }, RULES_MOST, null, { rules: [], def: -1 }, { rules: [[1, 1]], def: -1 }], "a list is not made fit: a word once, a part the text has, ten rules at the most");
+  assert.deepEqual([settle(W, { parts: 5, shuffle: 99 }), settle(W, { parts: "8", shuffle: "3", suggest: 1 }), settle(W, {}), asks({}), asks({ words: ["a", 2] })], [{ parts: 4, shuffle: 0, list: null, suggest: false }, { parts: 8, shuffle: 3, list: null, suggest: true }, { parts: 4, shuffle: 0, list: null, suggest: false }, [], ["a", "2"]]);
+  const mine = { rules: [[col("tides"), 1], [col("loaf"), 0], [col("moon"), 3]], def: 3 }, whole = await writeOn(TEXT, { list: mine, shuffle: 2 }), part2 = again({ list: mine, shuffle: 2 });
+  for (const k of ["list", "fired", "tally", "net", "table", "agrees", "read", "shuffle", "shuffled", "none"]) assert.deepEqual(part2[k], whole.r[k], `a list run again as a part does not give the whole run's ${k}`);
+  assert.deepEqual([check(W, part2), check(W, whole.r), part2.list, part2.tally], [WRITE_HOLDS, WRITE_HOLDS, mine, { rules: [[5, 5], [6, 6], [2, 0]], rest: [21, 8], right: 19 }]);
+  // a link's rules come as words, read beside the text: a word in another form is its term, and one the text has not is left out
+  const linked = await writeOn(TEXT, { words: ["tide", "Loaf", "nothing", "moons"], to: [1, 0, 2, 3], def: 3 });
+  assert.deepEqual([linked.r.list, check(linked.W, linked.r)], [mine, WRITE_HOLDS], "a link's words do not make the list of their terms");
+  // the next rule suggested after a list of the reader's own, and none when the sentences left are all of one part
+  const next = again({ list: { rules: mine.rules, def: null }, suggest: true });
+  assert.deepEqual([next.list.rules.length, next.none, next.list.rules.slice(0, 3), check(W, next), suggestPlain(g.X, g.part, r.k, r.terms, Uint32Array.from({ length: r.n }, (_, s) => s), mine.rules).slice(0, 2)], [4, false, mine.rules, WRITE_HOLDS, next.list.rules[3]]);
+  const eight = again({ list: { rules: [...L.rules, [col("pulls"), 1], [col("sea"), 1]], def: null }, suggest: true });
+  assert.deepEqual([eight.none, eight.list.rules.length, eight.tally.right, suggestPlain(g.X, g.part, r.k, r.terms, Uint32Array.from({ length: r.n }, (_, s) => s), eight.list.rules)], [true, 8, 34, null]);
+  const full = again({ list: { rules: Array.from({ length: RULES_MOST }, (_, i) => [i, i % 4]), def: 2 }, suggest: true, shuffle: 8 });
+  assert.deepEqual([full.list.rules.length, full.none, full.net.params, full.table.length, full.shuffled.same, full.shuffled.position, full.shuffled.structure.same, check(W, full)], [10, false, 474, 4096, true, null, true, WRITE_HOLDS], "a full list is given another rule, or its network of ten does not hold");
+  // no rule: nothing to compile, and said so
+  const none = again({ list: { rules: [], def: null }, shuffle: 3 });
+  assert.deepEqual([none.list, none.net, none.table, none.agrees, none.read, none.shuffle, none.shuffled, none.tally, check(W, none)], [{ rules: [], def: 0 }, null, null, null, null, 0, null, { rules: [], rest: [34, 9], right: 9 }, WRITE_HOLDS]);
+  assert.deepEqual([view.listHtml(W, none).split("\n").length, view.netHtml(W, none, 0), view.pointHtml(W, none, 0), view.netCap(none), view.netSays(W, none, 0, 34).join(""), view.ruleSays(W, none, -1).join(""), view.sumSays(none)],
+    [1, "", "", "", "No rule, no network. Every sentence goes to part 1. Press a word in the list of words to make a rule of it.", "Every sentence. The list has no rule, so all 34 sentences go to part 1, 9 of them rightly.", "9 of 34 sentences right"]);
+  assert.ok(view.answerHtml(W, none, undefined).includes('<p class="pg-said">The list has no rule: every sentence goes to part 1, and <b>9 of the 34 sentences</b> are of it.</p>') && view.answerHtml(W, none, undefined).includes("A list with no rule compiles to nothing: there is no network to read."));
+  // what is read out: of a rule, of the words in the network, of a sentence
+  assert.deepEqual([view.ruleSays(W, r, 0).join(""), view.ruleSays(W, r, 5).join(""), view.ruleSays(W, r, -1).join("")], [
+    "Rule 1. A sentence that holds stones goes to part 4. It answers 7 sentences that no rule above it answers, all rightly. In the network its unit sends 64 to part 4, and all that comes after it in the list sends 63 at the most.",
+    "Rule 6. A sentence that holds moon goes to part 2. It answers 2 sentences that no rule above it answers, all rightly. In the network its unit sends 2 to part 2, and all that comes after it in the list sends 1 at the most.",
+    "Any other sentence. 10 sentences hold none of the list's words and go to part 3, 8 of them rightly. In the network that part's output starts at 1, before any rule speaks."]);
+  const wrong = again({ list: { rules: [[col("sea"), 2], [col("sea") + 1, 0], [col("tides"), 0]], def: null } });
+  assert.deepEqual([view.didSays(...wrong.tally.rules[0]), view.didSays(7, 7), view.didSays(1, 1), view.didSays(1, 0), view.didSays(0, 0), view.didSays(9, 4), view.ruleSays(W, wrong, 0)[1].split(". ")[1]], ["2 sentences, none right", "7 sentences, all right", "1 sentence, right", "1 sentence, wrong", "no sentence", "9 sentences, 4 right", "It answers 2 sentences that no rule above it answers, none of them rightly"]);
+  const idle = again({ list: { rules: [[col("stones"), 3], [col("stones") + 0, 3], [col("wall"), 3], [col("dry"), 0]], def: null } }), dryAt = idle.list.rules.findIndex(([c]) => c === col("dry"));
+  assert.deepEqual([idle.tally.rules[dryAt], view.ruleSays(W, idle, dryAt)[1].split(". ")[1], view.listHtml(W, idle).split("\n")[dryAt].includes('<span class="rl-did rl-idle">no sentence</span>')], [[0, 0], "It answers no sentence: the rules above it answer every sentence that holds the word", true], "a rule that answers nothing is not said to");
+  const p30 = pointOf(g, L, 30), stands = (p) => Array.from({ length: r.n }, (_, s) => pointOf(g, L, s)).filter((q) => q === p).length;
+  assert.deepEqual([p30, pointOf(g, L, 0), view.netSays(W, r, p30, stands(p30)).join(""), view.netSays(W, r, 0, stands(0)).join(""), view.netSays(W, r, 63, stands(63)).join(""), view.netSays(W, sh, p30).join("")], [0b100010, 0b010000,
+    "With stones and wall. Rule 1 answers first, on stones: part 4. The outputs are 0, 0, 1 and 68, and the largest is part 4's. 6 sentences of the text stand so.",
+    "With none of the list's words. No rule answers, so part 3. The outputs are 0, 0, 1 and 0, and the largest is part 3's. 10 sentences of the text stand so.",
+    "With stones, loaf, dough, tides, wall and moon. Rule 1 answers first, on stones: part 4. The outputs are 48, 10, 1 and 68, and the largest is part 4's. No sentence of the text holds just these of the list's words, and the network answers all the same.",
+    "With stones and wall. Rule 1 answers first, on stones: part 4. The outputs are 0, 0, 1 and 68, and the largest is part 4's."]);
+  assert.deepEqual([view.sentenceSays(W, r, 0).join(""), view.sentenceSays(W, r, 9).join(""), view.sentenceSays(W, r, 20).join("")], [
+    "Sentence 1, of part 1. Rule 2 answers it, on loaf: part 1, right. In the test, a list suggested without it has it right, and counting has it right.",
+    "Sentence 10, of part 2. No rule answers it, so it goes to part 3: wrong, for it is of part 2. In the test, a list suggested without it has it wrong, for part 3, and counting has it right.",
+    "Sentence 21, of part 3. No rule answers it, so it goes to part 3: right. In the test, a list suggested without it has it wrong, for part 2, and counting has it right."]);
+  assert.deepEqual([view.netCap(r), view.netCap(sh), view.netLabel(W, sh, p30)], [
+    "190 weights, as the size law says for 6 rules and 4 parts: each word has two units that step, each rule one unit, each part one output. A unit is lit where it holds more than nought, with the number it holds.",
+    "190 weights, as the size law says for 6 rules and 4 parts: each word has two units that step, each rule one unit, each part one output. Shuffle 1 put the hidden units in another order and scaled each one, in by a number and out by one over it: 62 of the weights are other numbers now, and every output is the same.",
+    "The network the list compiles to, its hidden units shuffled: 6 inputs, a word each; 12 units that step, two a word; 6 units, a rule each; and 4 outputs, a part each. As the words stand, the output of part 4 is the largest."]);
+  // the drawing: the same lines whatever the width, the lit ones those out of a unit that holds something; narrow, the parts' names are short
+  const wide = view.netHtml(W, sh, p30), narrow = view.netHtml(W, sh, p30, 300), lit = (s) => (s.match(/<line class="rn-e[a-z ]* on"/g) || []).length, vals = (s) => [...s.matchAll(/<text class="rn-v"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+  assert.deepEqual([(wide.match(/<line /g) || []).length, (narrow.match(/<line /g) || []).length, lit(wide), lit(narrow), vals(wide), vals(narrow), narrow.includes(">p. 4<tspan") && !narrow.includes(">part 4<"), wide.includes(">part 4<tspan"), narrow.startsWith('<svg class="rn" id="pg-net" viewBox="0 0 300 ')], [30, 30, 8, 8, ["1/3", "1/2", "1/2", "1/2"], ["1/3", "1/2", "1/2", "1/2"], true, true, true]);
+  // what a rule of each word would do, for the list's ring: of the sentences the list leaves, how many hold it, and the part most are of
+  const w = worth(g, L), w0 = worth(g, { rules: [] });
+  assert.deepEqual([w.open, w.holds[col("stones")], w.holds[col("sea")], w.to[col("sea")], w.right[col("sea")], w0.open, w0.holds[col("stones")], w0.to[col("stones")], w0.right[col("stones")], Array.from(kept(W, r).part), kept(W, r).T], [10, 0, 1, 1, 1, 34, 7, 3, 7, part, 173]);
+  // the test, by hand: each hand answered by a list suggested from the others
+  const held = new Array(r.n);
+  for (let h2 = 0; h2 < FOLDS; h2++) {
+    const out = [], rest = [];
+    for (let s = 0; s < r.n; s++) (hand[s] === h2 ? out : rest).push(s);
+    const rs = [];
+    while (rs.length < SUGGESTED) { const n = suggestPlain(g.X, g.part, r.k, r.terms, Uint32Array.from(rest), rs); if (!n) break; rs.push([n[0], n[1]]); }
+    const def = restPart(g.X, g.part, r.k, r.terms, rs, Uint32Array.from(rest));
+    assert.deepEqual(r.tests.lists[h2], { rules: rs, def }, `the list suggested without hand ${h2 + 1} is not the one counted here`);
+    for (const s of out) { const i = rs.findIndex(([c]) => holds(s, c)); held[s] = i < 0 ? def : rs[i][1]; }
+  }
+  assert.deepEqual([Array.from(r.tests.held), r.tests.rules, r.tests.counted, r.tests.wins, r.tests.losses, r.tests.exact, view.chance(r.tests)], [held, { right: 26, wrong: 8 }, { right: 33, wrong: 1 }, 0, 7, "1/64", "1/64 (0.02)"]);
+  assert.equal(view.handsHtml(W, r).split("\n")[0], '<li><span class="rl-hand">Without hand 1</span> stones → 4, tides → 2, pulls → 2, wall → 4, loaf → 1, dough → 1; any other → 3</li>');
+  // the second count, as the answer writes it: while it counts, where it could not run, and each part that fails
+  assert.ok(view.answerHtml(W, r, undefined).endsWith('<p class="pg-again">Counting it again in whole numbers…</p>'));
+  assert.ok(view.answerHtml(W, r, { ok: false, why: "its Worker <stopped>" }).endsWith('<p class="pg-again no">The second count could not run: its Worker &lt;stopped&gt;.</p>'));
+  for (const k of Object.keys(WRITE_HOLDS)) {
+    const a = view.answerHtml(W, r, { ok: true, ...WRITE_HOLDS, [k]: false });
+    assert.deepEqual([(a.match(/class="pg-not">✗/g) || []).length, (a.match(/class="pg-yes">✓/g) || []).length, a.includes('<p class="pg-again no">')], [1, 7, true], `a second count that fails on ${k} is not said to`);
+  }
+  // a wrong result is caught, each by the part of the count that covers it
+  const layers = (ls) => ls.map(([rows, bias, act]) => [rows.map((row) => row.slice()), bias.slice(), act]);
+  const copy = (y) => ({ ...y, starts: y.starts.slice(), cols: y.cols.slice(), hand: y.hand.slice(), suggested: { rules: y.suggested.rules.map((x) => x.slice()), def: y.suggested.def, gains: y.suggested.gains.map((x) => x.slice()) }, list: { rules: y.list.rules.map((x) => x.slice()), def: y.list.def }, fired: y.fired.slice(), tally: { rules: y.tally.rules.map((x) => x.slice()), rest: y.tally.rest.slice(), right: y.tally.right },
+    net: { ...y.net, layers: layers(y.net.layers) }, table: y.table.slice(), read: { structure: { ...y.read.structure }, position: y.read.position && { ...y.read.position } }, shuffled: y.shuffled && { ...y.shuffled, order: y.shuffled.order.map((x) => x.slice()), scales: y.shuffled.scales.map((x) => x.slice()), layers: layers(y.shuffled.layers), structure: { ...y.shuffled.structure } },
+    tests: { ...y.tests, held: y.tests.held.slice(), heldCounted: y.tests.heldCounted.slice(), lists: y.tests.lists.map((l) => l && { rules: l.rules.map((x) => x.slice()), def: l.def }), rules: { ...y.tests.rules }, counted: { ...y.tests.counted } } });
+  const faults = [
+    ["parts", (y) => { y.starts[1] += 1; }], ["parts", (y) => { y.hand[0] = (y.hand[0] + 1) % FOLDS; }], ["parts", (y) => { y.cols[0] = y.cols[1]; }], ["parts", (y) => { y.by = "sentences"; }], ["parts", (y) => { y.terms -= 1; }], ["parts", (y) => { y.n += 1; }],
+    ["suggested", (y) => { y.suggested.rules[5][0] = col("pulls"); }], ["suggested", (y) => { y.suggested.rules[0][1] = 0; }], ["suggested", (y) => { y.suggested.def = 0; }], ["suggested", (y) => { y.suggested.rules.pop(); y.suggested.gains.pop(); }], ["suggested", (y) => { y.suggested.gains[2] = [0.1, 0.2]; }], ["suggested", (y) => { const t = y.suggested.rules[1]; y.suggested.rules[1] = y.suggested.rules[2]; y.suggested.rules[2] = t; }],
+    ["answers", (y) => { y.fired[0] = 0; }], ["answers", (y) => { y.tally.right += 1; }], ["answers", (y) => { y.tally.rules[2][1] -= 1; }], ["answers", (y) => { y.tally.rest[0] += 1; }], ["answers", (y) => { y.list.def = -1; }], ["answers", (y) => { y.list.rules[1][0] = y.list.rules[0][0]; }], ["answers", (y) => { y.list.rules[3][1] = 9; }],
+    ["network", (y) => { y.table[7] += 1; }], ["network", (y) => { y.net.params += 1; }], ["network", (y) => { y.net.law -= 1; }], ["network", (y) => { y.agrees = "63/64"; }], ["network", (y) => { y.net.layers[2][0][3][0] = "63"; }], ["network", (y) => { y.net.layers[0][1][1] = "0"; }], ["network", (y) => { y.net.layers[1][2] = "linear"; }], ["network", (y) => { y.table = y.table.slice(4); }], ["network", (y) => { y.net = null; }],
+    ["read", (y) => { y.read.structure.same = false; }], ["read", (y) => { y.read.structure.text = y.read.structure.text.replace("x1 >= 1: 0", "x1 >= 1: 1"); }], ["read", (y) => { y.read.structure = null; }], ["read", (y) => { y.read.position = null; }], ["read", (y) => { y.read.position.text += "\n"; }],
+    ["held", (y) => { y.tests.held[19] = 0; }], ["held", (y) => { y.tests.heldCounted[33] = 0; }], ["held", (y) => { y.tests.lists[2].rules[0][1] = 1; }], ["held", (y) => { y.tests.lists[4].def = 0; }], ["held", (y) => { y.tests.lists.pop(); }],
+    ["score", (y) => { y.tests.wins += 1; }], ["score", (y) => { y.tests.losses -= 1; }], ["score", (y) => { y.tests.exact = "1/32"; }], ["score", (y) => { y.tests.lo = 0.6; y.tests.hi = 0.7; }], ["score", (y) => { y.tests.rules.right += 1; }], ["score", (y) => { y.tests.counted.wrong += 1; }],
+  ];
+  for (const [k, spoil] of faults) {
+    const y = copy(r);
+    spoil(y);
+    assert.equal(check(W, y)[k], false, `a wrong result is not caught: ${spoil}`);
+  }
+  const shFaults = [(y) => { y.shuffled.order[0][0] = y.shuffled.order[0][1]; }, (y) => { y.shuffled.scales[1][2] = y.shuffled.scales[1][2] === "2" ? "3" : "2"; }, (y) => { y.shuffled.layers[0][0][3][3] = "5"; }, (y) => { y.shuffled.layers[2][0][0][5] = "65"; }, (y) => { y.shuffled.same = false; }, (y) => { y.shuffled.moved += 1; }, (y) => { y.shuffled.structure.same = false; }, (y) => { y.shuffled.structure = null; }, (y) => { y.shuffled.position = { text: "if x0 >= 1: 0\nelse: 1", same: false }; }, (y) => { y.shuffled.canonical = 3; }, (y) => { y.shuffled = null; }, (y) => { y.shuffle = 2; }];
+  for (const spoil of shFaults) {
+    const y = copy(sh);
+    spoil(y);
+    assert.equal(check(W, y).shuffle, false, `a wrong shuffle is not caught: ${spoil}`);
+  }
+  assert.deepEqual([check(W, copy(r)), check(W, copy(sh))], [WRITE_HOLDS, WRITE_HOLDS], "a copy of the run does not hold");
+  // a chance the library gives no fraction for is still held between its two ends
+  assert.equal(check(W, { ...copy(r), tests: { ...r.tests, exact: null } }).score, true);
+  // a text too short to divide: nothing to write, and said so; one just long enough has two parts
+  const short = await writeOn("One sentence here. And a second one. A third to end.");
+  assert.deepEqual([short.r.k, short.r.tests, short.r.suggested, short.r.net, check(short.W, short.r), view.sumSays(short.r), view.listHtml(short.W, short.r), view.listCap(short.r), view.netHtml(short.W, short.r, 0), view.rowsHtml(short.r), view.testSays(short.r), view.handsHtml(short.W, short.r), view.netSays(short.W, short.r, 0).join(""), view.ruleSays(short.W, short.r, 0).join("")],
+    [0, null, null, null, WRITE_HOLDS, "too short to divide", '<li class="rl-none">The text is too short to divide into parts.</li>', "", "", '<tr class="pg-norow"><td colspan="5">The text is too short to divide into parts: each part needs two sentences.</td></tr>', "", "", "The text is too short to divide into parts.", "The text is too short to divide into parts."]);
+  assert.ok(view.answerHtml(short.W, short.r, { ok: true, ...WRITE_HOLDS }).includes("The text is 3 sentences: too short to divide into parts.") && view.textHtml(short.W, short.r)[0].startsWith('<p class="tx"><span class="ws" data-s="0">One sentence here.</span>'), "a text too short to divide is not said to be, or is not drawn");
+  const four = await writeOn("The mill grinds grain. The mill wheel turns.\n\nThe forge burns charcoal. The forge fire glows.", { parts: 8 });
+  assert.deepEqual([four.r.k, four.r.asked, Array.from(four.r.starts), check(four.W, four.r), four.r.list.rules.map(([c, to]) => [word(four, c), to]), four.r.list.def, four.r.tally.right, four.r.net.params, [four.r.tests.rules.right, four.r.tests.counted.right, four.r.tests.wins, four.r.tests.losses, four.r.tests.exact]], [2, 8, [0, 2], WRITE_HOLDS, [["mill", 0]], 1, 4, 11, [4, 4, 0, 0, "1"]]);
+  assert.ok(view.answerHtml(four.W, four.r, undefined).includes("divided into <b>2 parts</b>, not the 8 asked for: a part needs two sentences") && view.answerHtml(four.W, four.r, undefined).includes("Run at all 2 ways its word can stand in a sentence, it decides as the list at every one."));
+  // a text whose parts hold the same words: the library has no rule to suggest, and the page opens on a list with none;
+  // with a hand held out the parts are no longer alike, and the lists of the test have a rule or two
+  const alike = await writeOn(Array.from({ length: 4 }, () => "The mill grinds grain. The mill wheel turns. The grain is ground.").join("\n\n"));
+  assert.deepEqual([alike.r.k, alike.r.suggested, alike.r.list, alike.r.net, alike.r.tally.right, check(alike.W, alike.r), alike.r.tests.lists.map((l) => l && l.rules.length)], [4, { rules: [], def: 0, gains: [] }, { rules: [], def: 0 }, null, 3, WRITE_HOLDS, [1, 1, 2, null, null]], "a text whose parts are alike is given a rule, or a hand that holds no sentence a list");
+  // a text's own marks are its words, never markup
+  const evil = await writeOn(`The <b>mill</b> grinds "grain" & more. The mill wheel turns <i>slowly</i>.\n\nThe forge burns <script>charcoal</script>. The forge fire glows & glows.`, { parts: 2 });
+  const eg = kept(evil.W, evil.r), ep = pointOf(eg, evil.r.list, 0);
+  for (const out of [view.textHtml(evil.W, evil.r, 0)[0], view.listHtml(evil.W, evil.r, 0), view.pointHtml(evil.W, evil.r, ep), view.netHtml(evil.W, evil.r, ep), view.rowsHtml(evil.r), view.handsHtml(evil.W, evil.r), view.answerHtml(evil.W, evil.r, undefined)])
+    for (const [tag] of out.matchAll(/<\/?([a-z]+)[^>]*>/g)) assert.match(tag, /^<\/?(?:span|p|b|tr|th|td|button|select|option|label|li|svg|g|rect|line|circle|text|tspan|section)\b/, `the play writes a ${tag}`);
+  assert.deepEqual([...view.textHtml(evil.W, evil.r, 0)[0].matchAll(/<span class="ws[^"]*" data-s="\d+"[^>]*>([\s\S]*?)<\/span>/g)].map((m) => decode(m[1])), evil.W.sentences, "a text's own marks are not kept as its words");
+  // a long text: every sentence answered by the list, the rules from its commonest terms, the text drawn in part
+  let rng = 20261223;
+  const rnd = () => { rng = (rng + 0x6d2b79f5) | 0; let t = Math.imul(rng ^ (rng >>> 15), 1 | rng); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const syll = ["ba", "ko", "ri", "tu", "len", "mar", "vi", "so", "dra", "pel", "nu", "gha", "te", "wo", "shi", "an"], vocab = Array.from({ length: 900 }, (_, i) => syll[i % 16] + syll[(i >> 4) % 16] + syll[(i >> 8) % 16] + "n");
+  const many = Array.from({ length: 1200 }, (_, i) => { const subject = Math.floor(i / 300), ws = Array.from({ length: 7 + Math.floor(rnd() * 9) }, () => (rnd() < 0.35 ? vocab[600 + subject * 75 + Math.floor(rnd() * rnd() * 75)] : vocab[Math.floor(rnd() * rnd() * 600)])); return `${ws[0][0].toUpperCase()}${ws[0].slice(1)} ${ws.slice(1).join(" ")}.${i % 12 === 11 ? "\n\n" : ""}`; }).join(" ");
+  const big = await writeOn(many), [bigText, bigNote, bigDrawn] = view.textHtml(big.W, big.r, 0);
+  assert.deepEqual([big.r.n, big.r.k, big.r.by, check(big.W, big.r), big.r.terms, big.r.all > 300, big.r.fired.length, big.r.list.rules.length, big.r.tally.rules.reduce((a, [n]) => a + n, 0) + big.r.tally.rest[0], bigDrawn, bigNote, Array.from(big.r.hand).every((h2) => h2 < FOLDS)], [1200, 4, "paragraphs", WRITE_HOLDS, 300, true, 1200, SUGGESTED, 1200, SHOWN.sentences, "The first 400 of the text's 1,200 sentences are drawn.", true], "a long text is not answered sentence by sentence, or its rules are not of its commonest terms");
+  assert.ok((bigText.match(/<span class="ws/g) || []).length === SHOWN.sentences && big.r.tests.rules.right + big.r.tests.rules.wrong === 1200);
+});
+
 // The plays name one another twice. In the bar, a row of one line at every width: the names in the plays' order for a
 // reader of the markup, the play's own set first by the style sheet, and beside the row a button the page's script
 // shows where the row has more than it has room for. Under the play, a list of the others, each with a line on what a
 // reader does there, word for word the same on every page.
 test("every play names the others twice: in a row of one line with its own name first, and under the play with a line on what each does", () => {
-  const PLAYS = [["/play/", "What lights up"], ["/play/find/", "Find and score"], ["/play/guess/", "Ask to guess"], ["/play/turns/", "Where it turns"], ["/play/weigh/", "Weigh the words"], ["/play/learn/", "Learn by mistakes"]];
+  const PLAYS = [["/play/", "What lights up"], ["/play/find/", "Find and score"], ["/play/guess/", "Ask to guess"], ["/play/turns/", "Where it turns"], ["/play/weigh/", "Weigh the words"], ["/play/learn/", "Learn by mistakes"], ["/play/rules/", "Write the rules"]];
   const lines = {};
   for (const [path, name] of PLAYS) {
     const h = html[path];
@@ -2579,7 +2887,7 @@ test("every play names the others twice: in a row of one line with its own name 
     // the list: the others in their order, a link and a line each, and the last of the page's sections
     const sec = h.match(/<section class="sec play-sec" aria-labelledby="pl-plays">\s*<h2 id="pl-plays">The other plays<\/h2>\s*<p>([^<]+)<\/p>\s*<ul class="play-others">([\s\S]*?)<\/ul>\s*<\/section>/);
     assert.ok(sec, `${path}: no list of the other plays`);
-    assert.equal(sec[1], "The playground has six plays, each on a page of its own. A text you load in one is there in the others.");
+    assert.equal(sec[1], "The playground has seven plays, each on a page of its own. A text you load in one is there in the others.");
     const items = [...sec[2].matchAll(/<li><a href="([^"]+)">([^<]+)<\/a> ([^<]+)<\/li>/g)].map((m) => [m[1], m[2], m[3]]);
     assert.deepEqual(items.map(([p, n]) => [p, n]), PLAYS.filter(([p]) => p !== path), `${path}: the list is not the other plays in their order`);
     assert.equal((sec[2].match(/<li>/g) || []).length, items.length, `${path}: an entry of the list is not a link and a line`);
@@ -2597,7 +2905,7 @@ test("every play names the others twice: in a row of one line with its own name 
   for (const rule of [
     ".pg-play strong { order: -1; }", ".pg-play .pg-k { order: -2; }", ".pg-play > * { flex: none; }", ".pg-play::-webkit-scrollbar { display: none; }",
     "overflow: auto hidden; scroll-padding-inline-end: 22px; scrollbar-width: none;", " mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);",
-    '.pg-play::after { content: ""; flex: none; width: 14px; }', ".pg-plays { order: -2; flex: 1 1 calc(100% - 48px); margin-right: 0; }", ".pg-play a:focus-visible { outline-offset: -2px; }",
+    '.pg-play::after { content: ""; flex: none; width: 15px; }', ".pg-plays { order: -2; flex: 1 1 calc(100% - 48px); margin-right: 0; }", ".pg-play a:focus-visible { outline-offset: -2px; }",
   ]) assert.ok(css.includes(rule), `the playground's style sheet has lost: ${rule}`);
   assert.ok(!/\.pg-play \{[^}]*flex-wrap/.test(css), "the plays' row may break over lines again");
   // the script: the button shown where the row has more, and a name given the focus brought whole into the row

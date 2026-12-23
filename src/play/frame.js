@@ -23,6 +23,20 @@ export const pct = (v) => `${(100 * v).toFixed(v >= 0.1 ? 1 : 2)}%`;
 export const list = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 export const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// A thing is pointed at by a pointer that moves. When a page scrolls, or is drawn again, under a pointer at rest, the
+// browser tells of the thing that came under it as if the pointer had gone there, at the place the pointer already
+// was. That is no pointing, and a line read out must not be taken over by it; nor is the first a page hears of a
+// pointer, which says where it is and not that it moved. A finger's touch is always an act.
+let was = null, now = null;                         // where the pointer was before the event being told, and where it is
+for (const type of ["pointerover", "pointermove"]) addEventListener(type, (e) => { was = now; now = [e.clientX, e.clientY]; }, true);
+const moved = (e) => e.pointerType === "touch" || (was !== null && (was[0] !== now[0] || was[1] !== now[1]));
+// `act` is told of the thing of `where` that matches `sel` and lies under a pointer that moved
+export function pointed(where, sel, act) {
+  const on = (e) => { const at = moved(e) && e.target.closest(sel); if (at) act(at); };
+  where.addEventListener("pointerover", on);
+  where.addEventListener("pointermove", on);
+}
+
 export const BUILT_IN = PIECES.join("\n\n");
 const SESSION = "\u0000visit";                      // the select's value for a text kept for this visit only
 const LISTED = SHOWN.terms;

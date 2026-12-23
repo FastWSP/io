@@ -265,7 +265,7 @@ export function within(text, lo, hi) {
 }
 // counting, in plain whole numbers, as Weigh the words counts: each part's logarithms from the sentences given, and
 // the part they give a sentence
-function countedPlain(X, part, rest, out, k, T) {
+export function countedPlain(X, part, rest, out, k, T) {
   const of = new Uint32Array(k * T), documents = new Array(k).fill(0), tokens = new Array(k).fill(0);
   for (const s of rest) { const x = X[s], c = part[s]; documents[c]++; for (let i = 0; i < x.c.length; i++) { of[c * T + x.c[i]] += x.v[i]; tokens[c] += x.v[i]; } }
   const kept = Array.from({ length: k }, () => new Map());

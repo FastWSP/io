@@ -628,7 +628,7 @@ test('the playground at every width: nothing past the screen or its own frame, e
 // by the Tab key, never by the page going wider or the bar taller; and a row with more to it than is shown fades at its
 // end, with a button beside it that moves it on and, from its end, back. Under each play the others are named with a
 // line on what each does, so none is known by its place in a row alone.
-const MENU = [['/play/', 'What lights up'], ['/play/find/', 'Find and score'], ['/play/guess/', 'Ask to guess'], ['/play/turns/', 'Where it turns'], ['/play/weigh/', 'Weigh the words'], ['/play/learn/', 'Learn by mistakes']];
+const MENU = [['/play/', 'What lights up'], ['/play/find/', 'Find and score'], ['/play/guess/', 'Ask to guess'], ['/play/turns/', 'Where it turns'], ['/play/weigh/', 'Weigh the words'], ['/play/learn/', 'Learn by mistakes'], ['/play/rules/', 'Write the rules']];
 test('the plays\' menu at every width: one line, the play\'s own name first and whole, every other play within reach, and all of them named under the play', async ({ page }) => {
 	test.setTimeout(240_000);
 	const errors = [];
@@ -645,8 +645,9 @@ test('the plays\' menu at every width: one line, the play\'s own name first and 
 			const m = await page.evaluate((FADE) => {
 				const nav = document.querySelector('.pg-play'), bar = nav.closest('.pg-bar'), on = document.getElementById('pg-on'), full = document.getElementById('pg-full'), box = (e) => e.getBoundingClientRect();
 				const own = nav.querySelector('[aria-current="page"]'), links = [...nav.querySelectorAll('a')], label = nav.querySelector('.pg-k');
-				// in the row, and clear of the fade at its end (FADE px, as the style sheet has it)
-				const inside = (e) => box(e).left >= box(nav).left - 0.5 && box(e).right <= box(nav).right - FADE + 0.5;
+				// in the row, and clear of the fade at its end (FADE px, as the style sheet has it), to the pixel: a row
+				// scrolls by whole pixels, and a name's edge is not on one
+				const inside = (e) => box(e).left >= box(nav).left - 1 && box(e).right <= box(nav).right - FADE + 1;
 				const mid = (e) => (box(e).top + box(e).bottom) / 2;
 				nav.scrollLeft = 0;
 				const n = box(nav), b = box(bar), o = box(own), css = getComputedStyle(nav);
@@ -687,7 +688,8 @@ test('the plays\' menu at every width: one line, the play\'s own name first and 
 			expect(m.tabbed, `${at}: the Tab key brings the last play into the row`).toBe(true);
 			expect(m.bars, `${at}: the row shows no scroll bar of its own`).toBe('none');
 			expect(m.on, `${at}: the button that moves the row on is there where the row has more (${m.more} px), beside it, and no stop for the Tab key`).toEqual([m.more > 1, true, -1, 'true']);
-			if (width >= 1024) expect(m.more, `${at}: every play is named with room to spare`).toBeLessThanOrEqual(1);
+			// seven names and the menu's label take some 960 px of the bar: on a laptop's screen every play is named at once
+			if (width >= 1366) expect(m.more, `${at}: every play is named with room to spare`).toBeLessThanOrEqual(1);
 			// on a narrow screen the row and the full-screen button have the bar's first line to themselves
 			if (width <= 760 && m.full) expect(m.full, `${at}: the full-screen button stands on the row's line, after it, inside the bar`).toEqual([true, true, true]);
 			expect(m.full === null, `${at}: the browser offers full screen, so the button's place is tested`).toBe(false);
@@ -695,9 +697,9 @@ test('the plays\' menu at every width: one line, the play\'s own name first and 
 		}
 		// the button is there or not by the window's width alone, whichever way the window came to that width
 		const shown = async (widths) => { const out = []; for (const w of widths) { await page.setViewportSize({ width: w, height: 844 }); await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))); out.push(await page.locator('#pg-on').evaluate((b) => !b.hidden)); } return out; };
-		const edge = Array.from({ length: 31 }, (_, i) => 840 + 4 * i), up = await shown(edge), down = (await shown([...edge].reverse())).reverse();
-		expect(down, `${path}: from 960 px down to 840 the button is there at the widths it is there at on the way up`).toEqual(up);
-		expect([up[0], up.at(-1), up.filter((on, i) => i > 0 && on !== up[i - 1]).length], `${path}: the button is there at 840 px, gone at 960, and changes once between`).toEqual([true, false, 1]);
+		const edge = Array.from({ length: 31 }, (_, i) => 1000 + 4 * i), up = await shown(edge), down = (await shown([...edge].reverse())).reverse();
+		expect(down, `${path}: from 1,120 px down to 1,000 the button is there at the widths it is there at on the way up`).toEqual(up);
+		expect([up[0], up.at(-1), up.filter((on, i) => i > 0 && on !== up[i - 1]).length], `${path}: the button is there at 1,000 px, gone at 1,120, and changes once between`).toEqual([true, false, 1]);
 		// the Tab key, pressed from the first of the others to the last: each name it comes to stands whole in the row
 		await page.setViewportSize({ width: 768, height: 844 });
 		await page.locator('.pg-play a').first().focus();
@@ -709,7 +711,7 @@ test('the plays\' menu at every width: one line, the play\'s own name first and 
 			}), `${path} at 768 px: the Tab key comes to the play after ${others[i - 1][1]}, whole in the row`).toEqual([others[i][1], true]);
 		}
 		await page.evaluate(() => { document.activeElement.blur(); document.querySelector('.pg-play').scrollLeft = 0; });
-		// a phone has no room for six names: there the row has more to it than is shown, and the button moves it on,
+		// a phone has no room for seven names: there the row has more to it than is shown, and the button moves it on,
 		// press by press to its end, and from there back to its start
 		await page.setViewportSize({ width: 390, height: 844 });
 		const row = page.locator('.pg-play'), on = page.locator('#pg-on'), left = () => row.evaluate((nav) => Math.round(nav.scrollLeft)), rest = await row.evaluate((nav) => nav.scrollWidth - nav.clientWidth);
@@ -759,6 +761,108 @@ test('the plays\' menu at every width: one line, the play\'s own name first and 
 // Every play, every view, in light and in dark: each mark of a chart is told from its ground (3 to 1) and each word can
 // be read on its own (4.5 to 1). The page is asked for every mark and word it shows, so a new one is held to the same
 // floors the day it is drawn. What is quiet on purpose is named here with its reason, and nothing else is let off.
+// ---------------------------------------------------------------- a pointer at rest
+// Where a play reads out what a pointer points at: the page, the things pointed at there, and how the read-out begins
+// for one of them, by the number the thing carries (`shown` are the terms of the text built in, `order` the second
+// play's passages from the first in rank)
+const POINTED = [
+	['/play/', '#pg-view-text .pw', (t, { shown }) => `${shown[t]} holds `],
+	['/play/', '#pg-list .pg-word', (t, { shown }) => `${shown[t]} holds `],
+	['/play/?view=table', '#pg-rows tr', (t, { shown }) => `${shown[t]} holds `],
+	['/play/find/', '#pg-ranked > li', (p, { order }) => `Rank ${order.indexOf(p) + 1} of `],
+	['/play/find/?view=text', '#pg-inorder > li', (p, { order }) => `Rank ${order.indexOf(p) + 1} of `],
+	['/play/guess/', '#pg-passages .gp', (p) => `Passage ${p + 1} of `],
+	['/play/guess/', '#pg-board li', (p) => `Passage ${p + 1} of `],
+];
+const begins = (words) => new RegExp('^' + words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+const DOWN = 40;                 // how far the page is moved under the pointer, in px
+// A browser tells a page of the thing that came under a pointer at rest as if the pointer had gone there, at the place
+// the pointer already was. That is no pointing: a line read out, which a visitor at the keys may be listening to, must
+// not be taken over by it.
+for (const [path, sel, says] of POINTED) test(`a page that moves under a pointer at rest points at nothing, and a pointer that moves does, and a finger: ${path} ${sel}`, async ({ page }) => {
+	const errors = [];
+	page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()}: ${m.text()}`); });
+	page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+	await page.goto(path);
+	await expect(page.locator('#pg-status')).toHaveText(/^Done in /, { timeout: 60_000 });
+	await expect(page.locator('#pg-answer .pg-again.ok, #pg-answer .pg-again.no')).toHaveCount(1);
+	if (path.startsWith('/play/?') || path === '/play/') await stepTo(page, 'End');       // the first play's steps are at their end, so a word's line stands still
+	const known = { shown: played(BUILT_IN).W.shown, order: await page.locator('#pg-ranked > li').evaluateAll((es) => es.map((e) => +e.dataset.p)) };
+	// the thing: one with others before it, brought to the middle of the screen, and the place DOWN px above a point of it
+	const at = await page.evaluate(([sel, DOWN]) => {
+		const all = [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length);
+		const e = all[Math.min(all.length - 2, 4)], other = all[all.length - 1];
+		scrollTo({ top: scrollY + e.getClientRects()[0].top - innerHeight / 2, behavior: 'instant' });
+		const box = e.getClientRects()[0];
+		Object.assign(window, { thing: e, other, seen: null, told: 0 });
+		// where the pointer is, as the page is told it, and each time the browser tells of the thing with no move made
+		for (const type of ['pointermove', 'pointerover']) addEventListener(type, (ev) => {
+			if (!ev.isTrusted) return;
+			if (type === 'pointerover' && window.seen && ev.clientX === window.seen[0] && ev.clientY === window.seen[1] && ev.target.closest(sel) === e) window.told += 1;
+			window.seen = [ev.clientX, ev.clientY];
+		}, true);
+		const id = (x) => +(x.dataset.t ?? x.dataset.p);
+		return { n: all.length, id: id(e), other: id(other), x: Math.round(box.left + Math.min(12, box.width / 2)), y: Math.round(box.top + Math.min(8, box.height / 2)) - DOWN, seen: window.seen,
+			room: document.documentElement.scrollHeight - innerHeight - scrollY };
+	}, [sel, DOWN]);
+	expect(at.n, 'there are things to point at').toBeGreaterThan(2);
+	expect(at.id, 'the two things are two').not.toBe(at.other);
+	expect(at.room, 'the page can be moved').toBeGreaterThan(DOWN);
+	const state = () => page.evaluate(([sel, x, y]) => ({
+		read: document.getElementById('pg-read').textContent,
+		hot: [...document.querySelectorAll('.hot')].map((e) => `${e.tagName} ${e.dataset.t ?? e.dataset.p}`).join(', '),
+		under: document.elementFromPoint(x, y)?.closest(sel) === window.thing, told: window.told,
+	}), [sel, at.x, at.y]);
+	const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+	// a thing told of at a place, as a browser tells it: `here` is where the pointer is known to be
+	const tell = (which, pointerType, here = null) => page.evaluate(([which, pointerType, here]) => {
+		const [clientX, clientY] = here || window.seen;
+		window[which].dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType, clientX, clientY }));
+	}, [which, pointerType, here]);
+	// the first a page hears of a pointer: the thing under it where the page opened, which says where the pointer is
+	// and not that it moved
+	expect(at.seen, 'the page has heard of no pointer yet').toBe(null);
+	const opened = await state();
+	await tell('thing', 'mouse', [at.x, at.y + DOWN]);
+	expect(await state(), 'the first a page hears of a pointer').toEqual(opened);
+
+	// the pointer goes to its place by moving, and whatever lies there is pointed at as it always was
+	await page.mouse.move(at.x - 4, at.y - 4);
+	await page.mouse.move(at.x, at.y);
+	const before = await state();
+	expect(before.under, 'the thing is not under the pointer yet').toBe(false);
+	expect(before.read.startsWith(says(at.id, known)), 'the thing is not read out yet').toBe(false);
+
+	// the page moves, the pointer does not: the thing is under it, the browser tells of it, and nothing is read out
+	await page.evaluate((DOWN) => scrollBy({ top: DOWN, behavior: 'instant' }), DOWN);
+	await page.waitForFunction(() => window.told > 0, null, { timeout: 1500 }).catch(() => {});     // a browser that tells nothing has nothing to get wrong
+	await frames();
+	const moved = await state();
+	expect(moved.under, 'the thing came under the pointer').toBe(true);
+	expect([moved.read, moved.hot], `the page moved under the pointer (the browser told of the thing ${moved.told} time(s))`).toEqual([before.read, before.hot]);
+	// the same told by hand, as a browser tells it: the thing, at the place the pointer already was
+	await tell('thing', 'mouse');
+	const told = await state();
+	expect([told.read, told.hot], 'the thing told of at the place the pointer already was').toEqual([before.read, before.hot]);
+
+	// the pointer moves by a pixel, over the thing it already lies on: now it points at it
+	await page.mouse.move(at.x + 1, at.y);
+	await expect(page.locator('#pg-read')).toHaveText(begins(says(at.id, known)));
+	const pointed = await state();
+	expect(pointed.hot, 'the marks follow the pointer').not.toBe(before.hot);
+
+	// another thing told of at that place: by a mouse it is the page that moved, by a finger it is a touch
+	await tell('other', 'mouse');
+	expect(await state(), 'another thing told of at the place the pointer already was').toEqual(pointed);
+	await tell('other', 'touch');
+	await expect(page.locator('#pg-read')).toHaveText(begins(says(at.other, known)));
+	// and the pointer moved straight down by a pixel points at the thing it lies on again
+	await page.mouse.move(at.x + 1, at.y + 1);
+	await expect(page.locator('#pg-read')).toHaveText(begins(says(at.id, known)));
+	expect(await state(), 'the pointer back on the thing').toEqual(pointed);
+	expect(errors).toEqual([]);
+});
+
 const PLAYS_SEEN = [
 	['/play/', ['text', 'steps', 'table']],
 	['/play/find/', ['ranking', 'scores', 'text']],
@@ -766,6 +870,7 @@ const PLAYS_SEEN = [
 	['/play/turns/?gap=7&words=moon+loaf+stones', ['text', 'curve', 'score']],
 	['/play/weigh/?s=20', ['scale', 'text', 'weights', 'score']],
 	['/play/learn/?at=6', ['weights', 'text', 'curve', 'score']],
+	['/play/rules/?shuffle=1&s=31', ['rules', 'network', 'text', 'score']],
 ];
 const QUIET = {
 	'ch-grid': 'a chart\'s grid',
@@ -788,6 +893,7 @@ const KEYS = {
 	'/play/guess/ game': [['.pg-key1', '.pg-s1'], ['.pg-key2.gg-key', '.pg-s2']],
 	'/play/weigh/ scale': [['.wk-lead', 'polyline.wl.lead'], ['.wk-next', 'polyline.wl.next'], ['.wk-own', 'polyline.wl.own']],
 	'/play/learn/ curve': [['.pg-key1', '.pg-s1']],
+	'/play/rules/ network': [['.rk-pos', '.rn-e:not(.neg):not(.on)'], ['.rk-neg', '.rn-e.neg:not(.on)'], ['.rk-on', '.rn-e.on']],
 };
 const seenIn = (fallen) => {
 	const x = document.createElement('canvas').getContext('2d', { willReadFrequently: true });

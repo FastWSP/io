@@ -174,7 +174,7 @@ test('Where it turns opens on its first run from the site alone: the run made he
 	expect([...hosts], 'everything came from the site itself').toEqual([host]);
 
 	// the plays lead to each other
-	await expect(page.locator('.pg-play > *')).toHaveText(['The play', 'What lights up', 'Find and score', 'Ask to guess', 'Where it turns', 'Weigh the words', 'Learn by mistakes']);
+	await expect(page.locator('.pg-play > *')).toHaveText(['The play', 'What lights up', 'Find and score', 'Ask to guess', 'Where it turns', 'Weigh the words', 'Learn by mistakes', 'Write the rules']);
 	await page.click('.pg-play a[href="/play/guess/"]');
 	await expect(page).toHaveURL(/\/play\/guess\/$/);
 	await expect(page.locator('.pg-play strong')).toHaveText('Ask to guess');

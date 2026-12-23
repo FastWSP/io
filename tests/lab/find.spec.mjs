@@ -416,8 +416,15 @@ test('the scores as a chart of two measures after each rank, moved along by the 
 	let s = 0; const opens = new Set(); for (const count of W.paragraphs) { if (s) opens.add(s); s += count; }
 	expect(text.flatMap((g) => (g.para ? [g.p] : [])), 'a paragraph\'s first passage opens it').toEqual([...opens]);
 	expect(await page.locator('#pg-drawn').textContent()).toBe('');
-	// a passage under the pointer is read out: its rank, its score and what each of the question's terms gave it
-	const said = async (list, p) => { await page.locator(`${list} > li[data-p="${p}"] .pr-text`).hover(); return page.locator('#pg-read').textContent(); };
+	// a passage under the pointer is read out: its rank, its score and what each of the question's terms gave it. The
+	// pointer comes to it as a pointer does, in more than one step: the first a page hears of a pointer says where it
+	// is and not that it moved, and the last of these is asked just after a page opens
+	const said = async (list, p) => {
+		const at = page.locator(`${list} > li[data-p="${p}"] .pr-text`);
+		await at.hover({ position: { x: 4, y: 4 } });
+		await at.hover();
+		return page.locator('#pg-read').textContent();
+	};
 	const first = await said('#pg-inorder', r.order[0]);
 	expect(first.startsWith(`Rank 1 of 34 scores ${shown(points(r, r.scores[0]))}: `), first).toBe(true);
 	const often = (t) => r.query.filter((x) => x === t).length;

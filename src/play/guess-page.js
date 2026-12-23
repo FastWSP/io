@@ -3,7 +3,7 @@
 // passages falling away as each is answered, what every word is worth asking now, and the game against fastwsp's own
 // (guess.js counts it, in the frame's Worker; guess-view.js writes what is shown, as it wrote the page's first game
 // when the site was built).
-import { frame, $, el, svg, num } from "./frame.js";
+import { frame, $, el, svg, num, pointed } from "./frame.js";
 import { SIZES, DEFAULTS, MOST, SEEDS, left, ended, outAt } from "./guess.js";
 import { askedHtml, textHtml, boardHtml, boardSize, boardSays, gameRowsHtml, answerHtml, leftSays, b2, b3 } from "./guess-view.js";
 
@@ -231,9 +231,9 @@ ui.hide.addEventListener("click", () => fresh(() => { S.seed = another(); }));
 ui.size.addEventListener("change", () => fresh(() => { S.size = +ui.size.value; }));
 ui.list.addEventListener("click", (e) => { const w = e.target.closest(".pg-word"); if (w) ask(+w.dataset.t); });
 ui.view.text.addEventListener("click", (e) => { const w = e.target.closest(".pw"); if (w) ask(+w.dataset.t); });
-ui.view.text.addEventListener("pointerover", (e) => { const at = e.target.closest(".gp"); if (at) hot(+at.dataset.p); });
+pointed(ui.view.text, ".gp", (at) => hot(+at.dataset.p));
 // a tile of the board points at its passage, and a press brings the passage into view
-ui.board.addEventListener("pointerover", (e) => { const at = e.target.closest("li"); if (at) hot(+at.dataset.p); });
+pointed(ui.board, "li", (at) => hot(+at.dataset.p));
 ui.board.addEventListener("click", (e) => { const at = e.target.closest("li"); if (at) { hot(+at.dataset.p); reveal(+at.dataset.p); } });
 
 // ---------------------------------------------------------------- the questions: what every word is worth now

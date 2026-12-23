@@ -2,7 +2,7 @@
 // (frame.js); this is what is this play's own: the text with each term lit by the share of a walk's time it holds,
 // from the word picked; the walk's first steps as they spread, then where it settles, its top k proved in order
 // (lights.js counts it, in the frame's Worker).
-import { frame, $, el, svg, num, pct, list, calm } from "./frame.js";
+import { frame, $, el, svg, num, pct, list, calm, pointed } from "./frame.js";
 import { D, DEFAULTS, WINDOWS, KS } from "./lights.js";
 import { SHOWN } from "./words.js";
 import { ticks } from "../notebook/chart.js";
@@ -294,7 +294,7 @@ function pick(t) {
 }
 for (const where of [ui.view.text, ui.list, ui.rows]) {
   where.addEventListener("click", (e) => { const w = e.target.closest("[data-t]"); if (w && (w.matches(".pw, .pg-word, .pg-pick") || w.closest(".pg-word"))) pick(+w.dataset.t); });
-  where.addEventListener("pointerover", (e) => { const w = e.target.closest("[data-t]"); if (w) hot(+w.dataset.t); });
+  pointed(where, "[data-t]", (w) => hot(+w.dataset.t));
   where.addEventListener("focusin", (e) => { const w = e.target.closest("[data-t]"); if (w) hot(+w.dataset.t); });
 }
 ui.view.text.addEventListener("pointerleave", () => hot(-1));
