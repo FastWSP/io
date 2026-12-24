@@ -63,6 +63,7 @@
 /algorithms/lex-dunning/
 /algorithms/lex-hashing/
 /algorithms/lex-porter/
+/algorithms/lex-punkt-token/
 /algorithms/lex-punkt/
 /algorithms/lex-split/
 /algorithms/lex-texttiling-depth/
@@ -237,6 +238,7 @@
 /lld/6-38/
 /lld/6-39/
 /lld/6-4/
+/lld/6-40/
 /lld/6-5/
 /lld/6-6/
 /lld/6-7/
@@ -583,6 +585,7 @@
 /run/docs/lex-dunning.mjs
 /run/docs/lex-hashing.mjs
 /run/docs/lex-porter.mjs
+/run/docs/lex-punkt-token.mjs
 /run/docs/lex-punkt.mjs
 /run/docs/lex-split.mjs
 /run/docs/lex-texttiling-depth.mjs
@@ -680,6 +683,7 @@
 /run/ledger-replay.mjs
 /run/lex-dunning.mjs
 /run/lex-hashing.mjs
+/run/lex-punkt-token.mjs
 /run/lex-punkt.mjs
 /run/lex-texttiling-depth.mjs
 /run/lex-texttiling.mjs
@@ -829,6 +833,7 @@
 /wspds/wspds-0.8.16.csv
 /wspds/wspds-0.8.17.csv
 /wspds/wspds-0.8.18.csv
+/wspds/wspds-0.8.19.csv
 /wspds/wspds-0.8.2.csv
 /wspds/wspds-0.8.3.csv
 /wspds/wspds-0.8.4.csv

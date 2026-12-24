@@ -634,6 +634,54 @@
         "The verdict compares the score's ends with the threshold exactly: an abbreviation when the low end reaches it, ordinary when the high end is below it, and [`PunktVerdict::Undecided`] when the interval holds it."
       ]
     },
+    "LEX-PUNKT-TOKEN": {
+      "math": [
+        {
+          "tex": "C(w),\\qquad C(\\langle S\\rangle, w),\\qquad C(w_1, w_2),\\qquad N",
+          "is": "what one pass counts, in whole numbers: a type's tokens, those directly after a sure sentence boundary, how often a type follows a single letter or a number, and every token"
+        },
+        {
+          "tex": "u(w),\\quad \\ell(w),\\quad u_{\\text{in}}(w),\\quad \\ell_{S}(w)",
+          "is": "four facts of a type: written upper-case somewhere, lower-case somewhere, upper-case clearly inside a sentence, lower-case after a sure sentence boundary"
+        },
+        {
+          "tex": "\\text{upper-case}:\\quad \\ell(w) \\wedge \\neg\\, u_{\\text{in}}(w) \\Rightarrow \\langle S\\rangle",
+          "is": "the orthographic heuristic, for the token after a full stop. It begins upper-case: a sentence boundary where its type is written lower-case somewhere and never upper-case inside a sentence"
+        },
+        {
+          "tex": "\\text{lower-case}:\\quad u(w) \\vee \\neg\\, \\ell_{S}(w) \\Rightarrow \\text{no } \\langle S\\rangle",
+          "is": "it begins lower-case: no sentence boundary where its type is written upper-case somewhere, or never lower-case after a sure boundary. Anything else is undecided"
+        },
+        {
+          "tex": "\\frac{C(w_1, w_2)}{C(w_1)} > \\frac{C(w_2)}{N} \\;\\wedge\\; -2 \\log \\lambda \\ge 7.88",
+          "is": "a collocation: the second type follows the first more often than it follows a token at large, by whole numbers, and Dunning's ratio of the pair reaches the lower threshold"
+        },
+        {
+          "tex": "\\frac{C(\\langle S\\rangle, w)}{C(\\langle S\\rangle)} > \\frac{C(w)}{N} \\;\\wedge\\; -2 \\log \\lambda \\ge 30",
+          "is": "a frequent sentence starter: the same test of a type after a sure sentence boundary, at the higher threshold"
+        },
+        {
+          "tex": "\\langle A\\rangle \\to \\langle A\\rangle\\langle S\\rangle,\\qquad \\langle E\\rangle \\to \\langle E\\rangle\\langle S\\rangle",
+          "is": "an abbreviation or an ellipsis also ends its sentence where the orthographic heuristic says a boundary, or the next token is upper-case and a frequent sentence starter"
+        },
+        {
+          "tex": "\\langle S\\rangle \\to \\langle A\\rangle",
+          "is": "a single letter or a number with a full stop ends nothing where it and the next type are a collocation, or the orthographic heuristic says no boundary; a single letter also before a name"
+        },
+        {
+          "tex": "\\operatorname{lo} \\ge t",
+          "is": "each ratio is an interval: a tie is taken only where its low end reaches the threshold t, and one whose interval holds t is counted and not taken"
+        }
+      ],
+      "says": [
+        "**Orthographic** (the paper's Figure 3), for the token after a full stop. Upper-case first letter: a sentence boundary if its type is written lower-case somewhere and never upper-case clearly inside a sentence; else undecided. Lower-case first letter: no sentence boundary if its type is written upper-case somewhere, or never lower-case after a sure sentence boundary; else undecided. A first character with no case: undecided.",
+        "**Collocation**: the two types around the full stop, by Dunning's log-likelihood ratio ([`pair_likelihood`]) of `C(w1, w2)`, `C(w1)`, `C(w2)` and `N`: a collocation where the ratio reaches the threshold and the second follows the first more often than it follows a token at large (the paper's eq. 7).",
+        "**Frequent sentence starter**: a type tied in the same way to a sure sentence boundary before it, by `C(<S>, w)`, `C(<S>)`, `C(w)` and `N`, at the higher threshold.",
+        "**An abbreviation longer than one letter, or an ellipsis**, becomes `<A><S>` or `<E><S>` where the orthographic heuristic says a sentence boundary, or the next token is upper-case and a frequent sentence starter.",
+        "**A single letter**, a possible initial whatever the type stage said of it, is `<A>` where it and the next type are a collocation and the next is no frequent sentence starter; or the orthographic heuristic says no sentence boundary; or the next token is upper-case and its type is never written lower-case, a name. It is never made a sentence boundary.",
+        "**A number**, a possible ordinal, is `<A>` by the first two of those, the number type standing for it. With the treatment of numbers off it is a word like any other."
+      ]
+    },
     "BOUND-INTERVAL": {
       "math": [
         {

@@ -1113,6 +1113,230 @@ test("the Dunning program's own claims hold: its text's counts, each ratio by it
   assert.equal(out.filter((l) => l).length, 1 + pairs.length + TABLE2.length + TABLE1.length, "the program prints a line this test does not hold");
 });
 
+// The token-stage program marks every full stop of a short log of its own. Nothing the test holds it to is taken from
+// the library: the text's sentences are written here as a reader cuts them, the type stage's scores are computed again
+// from their equations, and the token stage is written again from the paper's rules as the design states them (where a
+// token stands, the four facts, the two ties by Dunning's ratio in doubles, the marks). Every line the program prints
+// is made here from that count, and the library's marks must be the count's, mark for mark, under each list and
+// threshold the program uses
+test("the token-stage program's own claims hold: its text's sentences, each mark by the paper's rules written again, the four facts, and every pair's ratio by its definition", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const { PunktContextFold, PunktFold, Splitter, punktMarks } = fw.ground.lex;
+  const src = read("examples/js/lex-punkt-token.mjs");
+  const out = read("examples/out/lex-punkt-token.js.txt").split("\n").filter((l) => l);
+  const rules = JSON.parse((src.match(/Splitter\.read\(("(?:[^"\\]|\\.)*")\)/) || [])[1] || "null");
+  // these rules list no abbreviation, and take no single letter for an initial
+  assert.ok(rules && /\nabbreviations\ninitials no\n/.test(rules), "the program's rules list an abbreviation or read initials, or were not found");
+  const splitter = Splitter.read(rules);
+  const text = JSON.parse("[" + (src.match(/const text = ("[\s\S]*?");\n/) || ["", '""'])[1].replace(/" \+\n\s*"/g, '", "') + "]").join("");
+  // the text as a reader cuts it: eight sentences, and nothing else
+  const SENTENCES = [
+    "The boat left at 6 a.m. with Capt. J. Reed at the helm.",
+    "By 9 a.m. the swell stood at two metres.",
+    "Dr. Hale read the glass at noon.",
+    "It fell a point an hour.",
+    "At 2 p.m. Dr. Hale asked Capt. J. Reed to turn for home.",
+    "The boat was back by 5 p.m.",
+    "The wind fell at dusk.",
+    "Dr. Hale wrote it all down at 7 p.m. that night.",
+  ];
+  assert.equal(text, SENTENCES.join(" "), "the program's text is not the eight sentences this test holds");
+  // only what the rules below read: letters, numerals, single spaces, and full stops that end a token or stand inside one
+  assert.match(text, /^[A-Za-z0-9.]+( [A-Za-z0-9.]+)*$/);
+  assert.doesNotMatch(text, /\.\.|^\.| \./, "an ellipsis or a full stop standing alone, which this count does not read");
+  const tokens = text.split(" "), N = tokens.length;
+  const core = (t) => t.replace(/\.$/, ""), type = (t) => core(t).toLowerCase();
+  const single = (t) => /^[A-Za-z]$/.test(core(t)), number = (t) => /^[0-9]+$/.test(core(t));
+  const named = (t) => (number(t) ? "##number##" : type(t));
+  const upper = (t) => /^[A-Z]/.test(t), lower = (t) => /^[a-z]/.test(t);
+  const stopped = tokens.map((t, i) => (t.endsWith(".") ? i : -1)).filter((i) => i >= 0);
+  // where each sentence of the reader's ends, as a token's index
+  const TRUE_ENDS = SENTENCES.map((s, i) => SENTENCES.slice(0, i + 1).join(" ").split(" ").length - 1);
+  assert.deepEqual(TRUE_ENDS.map((i) => tokens[i]), ["helm.", "metres.", "noon.", "hour.", "home.", "p.m.", "dusk.", "night."]);
+
+  // ---- the type stage, by its equations in doubles: which types the text's own counts make abbreviations
+  const C = {}, withStop = {};
+  for (const t of tokens) { C[type(t)] = (C[type(t)] || 0) + 1; if (t.endsWith(".")) withStop[type(t)] = (withStop[type(t)] || 0) + 1; }
+  const p0 = stopped.length / N, pA = 0.99;
+  const score = (w, k = withStop[w] || 0, c = C[w] - (withStop[w] || 0)) => {
+    const inner = (w.match(/\./g) || []).length, length = w.length - inner;
+    return -2 * (k * Math.log(p0 / pA) + c * Math.log((1 - p0) / (1 - pA))) * Math.exp(-length) * (inner + 1) * length ** -c;
+  };
+  const LEARNT = Object.keys(withStop).filter((w) => score(w) >= 0.3).sort();
+  assert.deepEqual(LEARNT, ["a.m", "dr", "j", "p.m"], "what the type stage's equations learn of the text");
+  for (const w of Object.keys(withStop)) assert.ok(Math.abs(score(w) - 0.3) > 0.05, `${w}: its score is too near 3/10 for a double to say`);
+  // Capt. stands twice, too seldom to be learnt: the same type seen four times as often would be
+  assert.deepEqual([withStop.capt, C.capt], [2, 2], "Capt. no longer stands twice, each time with its full stop");
+  assert.ok(score("capt") < 0.3 && score("capt", 8, 0) >= 0.3, "capt: seldom is not the reason it is not learnt");
+  const often = (k) => { const fold = new PunktFold(splitter); fold.add(text); fold.addCounts("capt", k, 0); fold.addTokens(3 * k); const v = fold.result().types.find((y) => y.word === "capt").verdict; fold.free(); return v; };
+  assert.deepEqual([often(0), often(6)], ["ordinary", "abbreviation"], "capt: what the library's type stage says of it, seen twice and seen eight times");
+
+  // ---- the token stage, written again
+  const term = (k, q) => (k === 0 ? 0 : k * Math.log(q));
+  const ratioOf = (k1, n1, k2, n2) => {
+    const p1 = k1 / n1, p2 = k2 / n2, p = (k1 + k2) / (n1 + n2);
+    return 2 * (term(k1, p1 / p) + term(n1 - k1, (1 - p1) / (1 - p)) + term(k2, p2 / p) + term(n2 - k2, (1 - p2) / (1 - p)));
+  };
+  const count = (abbreviations, collocationAt, starterAt) => {
+    const abbr = new Set(abbreviations);
+    // a token after a sure sentence boundary, clearly inside a sentence, or in doubt
+    const stands = tokens.map((t, i) => {
+      if (i === 0) return "doubt";
+      const p = tokens[i - 1];
+      if (!p.endsWith(".")) return "inside";
+      return !abbr.has(type(p)) && !single(p) && !number(p) ? "sure" : "doubt";
+    });
+    const n = {}, afterEnd = {}, pair = {}, facts = {};
+    let sure = 0;
+    tokens.forEach((t, i) => {
+      const w = named(t);
+      n[w] = (n[w] || 0) + 1;
+      if (stands[i] === "sure") { sure += 1; afterEnd[w] = (afterEnd[w] || 0) + 1; }
+      if (!number(t)) {
+        const f = (facts[w] ||= [false, false, false, false]);
+        if (upper(t)) { f[0] = true; if (stands[i] === "inside") f[2] = true; }
+        if (lower(t)) { f[1] = true; if (stands[i] === "sure") f[3] = true; }
+      }
+      if (i > 0 && (single(tokens[i - 1]) || number(tokens[i - 1]))) { const k = `${named(tokens[i - 1])} ${w}`; pair[k] = (pair[k] || 0) + 1; }
+    });
+    // a tie: the ratio reaches its threshold, and the second follows the first more often than a token at large
+    const near = [];
+    const tie = (k1, n1, k2, n2, at) => {
+      if (!(n1 > 0 && n2 > 0 && k1 * n2 > k2 * n1)) return null;
+      const r = ratioOf(k1, n1, k2, n2);
+      if (Math.abs(r - at) < 0.01) near.push(r);
+      return r >= at ? r : null;
+    };
+    const collocations = Object.keys(pair).sort().map((k) => {
+      const [a, b] = k.split(" "), four = [pair[k], n[a], n[b] - pair[k], N - n[a]];
+      return { first: a, second: b, four, ratio: tie(...four, collocationAt) };
+    }).filter((x) => x.ratio !== null);
+    const starters = Object.keys(afterEnd).sort().filter((w) => tie(afterEnd[w], sure, n[w] - afterEnd[w], N - sure, starterAt) !== null);
+    const collocated = (a, b) => collocations.some((x) => x.first === a && x.second === b), starts = (w) => starters.includes(w);
+    // the orthographic heuristic, for the token after a full stop
+    const orthographic = (t) => {
+      const f = facts[type(t)];
+      if (number(t) || !f) return "undecided";
+      if (upper(t)) return f[1] && !f[2] ? "boundary" : "undecided";
+      if (lower(t)) return f[0] || !f[3] ? "none" : "undecided";
+      return "undecided";
+    };
+    const marks = stopped.map((i) => {
+      const t = tokens[i], next = tokens[i + 1], first = abbr.has(type(t)) ? "A" : "S";
+      const mark = (tag, reason) => ({ at: i, first, tag, reason });
+      if (next === undefined) return mark(first, "type");
+      if (single(t)) {
+        if (collocated(named(t), named(next)) && !starts(named(next))) return mark("A", "collocation");
+        if (orthographic(next) === "none") return mark("A", "orthographic");
+        if (upper(next) && !number(next) && !facts[type(next)][1]) return mark("A", "initial");
+        return mark(first, "type");
+      }
+      if (number(t)) {
+        if (collocated(named(t), named(next)) && !starts(named(next))) return mark("A", "collocation");
+        if (orthographic(next) === "none") return mark("A", "orthographic");
+        return mark(first, "type");
+      }
+      if (first === "A") {
+        if (orthographic(next) === "boundary") return mark("AS", "orthographic");
+        if (upper(next) && starts(named(next))) return mark("AS", "starter");
+      }
+      return mark(first, "type");
+    });
+    return { marks, facts, collocations, starters, sure, near, n };
+  };
+  // the library's marks, each by the token its full stop ends
+  const at = (m) => text.slice(0, m.end).split(" ").length - 1;
+  const same = (theirs, ours, what) => {
+    assert.deepEqual(theirs.map((m) => [at(m), m.first, m.tag, m.reason]), ours.map((m) => [m.at, m.first, m.tag, m.reason]), `${what}: the library's marks are not the rules' marks`);
+    for (const m of theirs) assert.ok(text[m.stop] === "." && m.end === m.stop + 1 && m.endsSentence === m.tag.endsWith("S"), `${what}: a mark does not stand at its full stop`);
+  };
+  const before = (m) => tokens[m.at], after = (m) => tokens[m.at + 1];
+  const shown = (m) => `${before(m)} before ${after(m)}: ${m.first}, then ${m.tag} (${m.reason})`;
+  const yes = (f) => (f ? "yes" : "no");
+
+  // ---- the two stages over the text, with the paper's values
+  const one = count(LEARNT, 7.88, 30);
+  same(punktMarks(splitter, text), one.marks, "the two stages");
+  assert.equal(one.marks.length, stopped.length);
+  const tagged = (tag) => one.marks.filter((m) => m.tag === tag).length, ends = one.marks.filter((m) => m.tag.endsWith("S"));
+  assert.deepEqual([stopped.length, tagged("A"), tagged("S"), tagged("AS"), ends.length], [19, 9, 9, 1, 10]);
+  let line = 0;
+  assert.equal(out[line++], `${stopped.length} full stops: ${tagged("A")} tagged A, ${tagged("S")} S, ${tagged("AS")} AS; a sentence ends at ${ends.length} of them`);
+  const spoken = one.marks.filter((m) => m.reason !== "type");
+  assert.deepEqual(spoken.map(shown), ["J. before Reed: A, then A (collocation)", "J. before Reed: A, then A (collocation)", "p.m. before The: A, then AS (orthographic)"]);
+  for (const m of spoken) assert.equal(out[line++], `  ${shown(m)}`);
+  // p.m. is an abbreviation, and The after it is written lower-case too and never upper-case inside a sentence
+  assert.ok(LEARNT.includes("p.m") && one.facts.the[1] && !one.facts.the[2], "the: the two facts the program's comment gives");
+  assert.equal(TRUE_ENDS.includes(spoken[2].at), true, "the end the token stage finds after p.m. is no end of the reader's");
+  // the sentences by the splitter's rule, counted here: a full stop ends one before an upper-case letter or a numeral
+  // (and at the text's end), unless the word before it is a listed abbreviation
+  const cut = (list) => stopped.filter((i) => !list.includes(type(tokens[i])) && (i + 1 === N || /^[A-Z0-9]/.test(tokens[i + 1])));
+  const alone = cut([]), listed = cut(LEARNT);
+  assert.deepEqual([splitter.split(text).sentences().length, splitter.withAbbreviations(LEARNT).split(text).sentences().length], [alone.length, listed.length], "the splitter's sentences are not the rule's");
+  assert.equal(out[line++], `sentences: ${alone.length} by the rules alone, ${listed.length} with the list the type stage learnt (${LEARNT.join(", ")}), ${ends.length} by the marks`);
+  assert.deepEqual([alone.length, listed.length, ends.length], [16, 9, 10]);
+  // the learnt list and the marks both end a sentence after Capt., and nowhere else where the reader does not
+  const false1 = listed.filter((i) => !TRUE_ENDS.includes(i)), false2 = ends.map((m) => m.at).filter((i) => !TRUE_ENDS.includes(i));
+  assert.deepEqual([false1.map((i) => tokens[i]), false2.map((i) => tokens[i])], [["Capt.", "Capt."], ["Capt.", "Capt."]]);
+  // the list alone loses the end after p.m., which the marks find
+  assert.deepEqual([TRUE_ENDS.filter((i) => !listed.includes(i)).map((i) => tokens[i + 1]), TRUE_ENDS.filter((i) => !ends.some((m) => m.at === i))], [["The"], []]);
+
+  // ---- with capt handed in beside the learnt list
+  const LIST = [...LEARNT, "capt"];
+  assert.ok(src.includes('new PunktContextFold(splitter, [...types.abbreviations, "capt"])'), "the list the program hands in");
+  const two = count(LIST, 7.88, 30);
+  const fold = new PunktContextFold(splitter, LIST);
+  fold.add(text);
+  const context = fold.result();
+  same(context.marks(text), two.marks, "with capt handed in");
+  const ends2 = two.marks.filter((m) => m.tag.endsWith("S"));
+  // every sentence of the reader's, and no other
+  assert.deepEqual(ends2.map((m) => m.at), TRUE_ENDS, "with capt handed in the marks do not cut the text as a reader does");
+  assert.equal(out[line++], `with capt handed in: ${ends2.length} sentences, ending ${ends2.map(before).join(" ")}`);
+  // the four facts of the two types the program asks of, and of every other type the text holds
+  for (const w of Object.keys(two.facts)) assert.deepEqual([...context.written(w)], two.facts[w], `${w}: the four facts`);
+  assert.equal(context.written("never"), null);
+  assert.deepEqual([two.facts.the, two.facts.reed], [[true, true, false, false], [true, false, false, false]]);
+  for (const w of ["the", "reed"]) assert.equal(out[line++], `  ${w}: written upper-case ${yes(two.facts[w][0])}, lower-case ${yes(two.facts[w][1])}, upper-case inside a sentence ${yes(two.facts[w][2])}, lower-case after a sure end ${yes(two.facts[w][3])}`);
+  // the two thresholds are the paper's, 7.88 and 30, and no ratio stands near either
+  assert.deepEqual([...context.thresholds], ["197/25", "30"]);
+  assert.equal(197 / 25, 7.88);
+  assert.deepEqual(two.near, [], "a ratio stands too near its threshold for a double to say");
+  assert.deepEqual([Number(context.tokens), Number(context.sure), context.undecided], [N, two.sure, 0], "the tokens, those after a sure sentence boundary, the ties left undecided");
+  assert.equal(out[line++], `thresholds 197/25 and 30: ${two.collocations.length} collocations, ${two.starters.length} frequent sentence starters, 0 ties left undecided`);
+  assert.deepEqual([two.collocations.length, two.starters.length, context.starters.length], [4, 0, 0]);
+  assert.equal(context.collocations.length, two.collocations.length);
+  two.collocations.forEach((x, i) => {
+    const theirs = context.collocations[i];
+    assert.deepEqual([theirs.first, theirs.second, [...theirs.counts].map(Number)], [x.first, x.second, x.four], `${x.first} ${x.second}: the pair and its two binomials`);
+    const [lo, hi] = theirs.ratio;
+    assert.ok(lo <= hi && hi - lo < 1e-11 && Math.abs(x.ratio - lo) < 1e-10 && Math.abs(x.ratio - hi) < 1e-10, `${x.first} ${x.second}: the definition gives ${x.ratio}, the library [${lo}, ${hi}]`);
+    assert.equal(out[line++], `  ${x.first} ${x.second}: ${x.four[0]} of ${x.four[1]} against ${x.four[2]} of ${x.four[3]}, ratio about ${x.ratio.toFixed(2)}`);
+  });
+  // each is a single letter or a number and the type after it
+  assert.deepEqual(two.collocations.map((x) => `${x.first} ${x.second}`), ["##number## a.m", "##number## p.m", "a point", "j reed"]);
+  fold.free(); context.free();
+
+  // ---- the first threshold at 20: no pair reaches it, and J. is still no end, by the rule for an initial before a name
+  assert.ok(src.includes('new PunktContextFold(splitter, [...types.abbreviations, "capt"], 20, 30)'), "the thresholds the program raises");
+  assert.ok(two.collocations.every((x) => x.ratio < 19), "a pair's ratio reaches 20, or stands near it");
+  const three = count(LIST, 20, 30);
+  const strict = new PunktContextFold(splitter, LIST, 20, 30);
+  strict.add(text);
+  const held = strict.result();
+  same(held.marks(text), three.marks, "at 20");
+  assert.deepEqual([three.collocations.length, held.collocations.length, held.undecided], [0, 0, 0]);
+  const initial = three.marks.find((m) => before(m) === "J.");
+  // Reed is upper-case and never written lower-case
+  assert.ok(upper(after(initial)) && !three.facts.reed[1] && !text.includes("reed"), "Reed is written lower-case somewhere");
+  assert.deepEqual(three.marks.filter((m) => before(m) === "J.").map((m) => [m.tag, m.reason]), [["A", "initial"], ["A", "initial"]]);
+  assert.equal(out[line++], `at 20: ${three.collocations.length} collocations; ${shown(initial)}`);
+  // and the sentences are the reader's still
+  assert.deepEqual(three.marks.filter((m) => m.tag.endsWith("S")).map((m) => m.at), TRUE_ENDS);
+  strict.free(); held.free();
+  assert.equal(out.length, line, "the program prints a line this test does not hold");
+});
+
 // the home page runs every one of them again: a square for each, carrying the digest of what Node printed and how
 // Python's and Rust's outputs compare with it
 test("the home page holds a square for every program a browser can run, with the digest of what Node printed", () => {

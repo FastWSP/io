@@ -1,0 +1,14 @@
+19 full stops: 9 tagged A, 9 S, 1 AS; a sentence ends at 10 of them
+  J. before Reed: A, then A (collocation)
+  J. before Reed: A, then A (collocation)
+  p.m. before The: A, then AS (orthographic)
+sentences: 16 by the rules alone, 9 with the list the type stage learnt (a.m, dr, j, p.m), 10 by the marks
+with capt handed in: 8 sentences, ending helm. metres. noon. hour. home. p.m. dusk. night.
+  the: written upper-case yes, lower-case yes, upper-case inside a sentence no, lower-case after a sure end no
+  reed: written upper-case yes, lower-case no, upper-case inside a sentence no, lower-case after a sure end no
+thresholds 197/25 and 30: 4 collocations, 0 frequent sentence starters, 0 ties left undecided
+  ##number## a.m: 2 of 5 against 0 of 66, ratio about 11.49
+  ##number## p.m: 3 of 5 against 0 of 66, ratio about 18.13
+  a point: 1 of 1 against 0 of 70, ratio about 10.51
+  j reed: 2 of 2 against 0 of 69, ratio about 18.22
+at 20: 0 collocations; J. before Reed: A, then A (initial)

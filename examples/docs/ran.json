@@ -1,5 +1,5 @@
 {
-  "version": "0.8.18",
+  "version": "0.8.19",
   "rs": [
     "arm-majority",
     "arm-no-edit",
@@ -58,6 +58,7 @@
     "lex-hashing",
     "lex-porter",
     "lex-punkt",
+    "lex-punkt-token",
     "lex-split",
     "lex-texttiling",
     "lex-texttiling-depth",
@@ -196,6 +197,7 @@
     "lex-hashing",
     "lex-porter",
     "lex-punkt",
+    "lex-punkt-token",
     "lex-split",
     "lex-texttiling",
     "lex-texttiling-depth",
@@ -333,6 +335,7 @@
     "lex-hashing",
     "lex-porter",
     "lex-punkt",
+    "lex-punkt-token",
     "lex-split",
     "lex-texttiling",
     "lex-texttiling-depth",
@@ -470,6 +473,7 @@
     "lex-hashing": 3,
     "lex-porter": 4,
     "lex-punkt": 4,
+    "lex-punkt-token": 4,
     "lex-split": 2,
     "lex-texttiling": 1,
     "lex-texttiling-depth": 1,
