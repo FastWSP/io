@@ -37,6 +37,9 @@ import * as write7 from "../src/play/rules.js";
 import * as writeView from "../src/play/rules-view.js";
 import * as squeeze from "../src/play/squeeze.js";
 import * as squeezeView from "../src/play/squeeze-view.js";
+import * as stops from "../src/play/stops.js";
+import * as stopsView from "../src/play/stops-view.js";
+import { NAME as STOPS_NAME, TEXT as STOPS_TEXT, KEY as STOPS_KEY } from "../src/play/stops-text.js";
 import { askedHtml as guessAsked, textHtml as guessText, boardHtml as guessBoard, boardSize as guessBoardSize, boardSays as guessBoardSays, gameRowsHtml as guessRows, answerHtml as guessAnswer, leftSays as guessLeft } from "../src/play/guess-view.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -927,7 +930,7 @@ ${notebookHtml(SC, { repo: SITE.repo, codes: new Set(caps.map((c) => c.code)), l
 // play's steps at its right, each step an algorithm with its rule. Each play has a page of its own in that frame. The
 // frame and the text built in are written here, so a page reads whole before any script runs; src/play/frame.js and
 // the play's own page script bring it to life.
-const PLAY = "/play/", PLAY_FIND = "/play/find/", PLAY_GUESS = "/play/guess/", PLAY_TURNS = "/play/turns/", PLAY_WEIGH = "/play/weigh/", PLAY_LEARN = "/play/learn/", PLAY_WRITE = "/play/rules/", PLAY_SQUEEZE = "/play/squeeze/";
+const PLAY = "/play/", PLAY_FIND = "/play/find/", PLAY_GUESS = "/play/guess/", PLAY_TURNS = "/play/turns/", PLAY_WEIGH = "/play/weigh/", PLAY_LEARN = "/play/learn/", PLAY_WRITE = "/play/rules/", PLAY_SQUEEZE = "/play/squeeze/", PLAY_STOPS = "/play/stops/";
 // The plays: where each is, its name, and a line on what a reader does there (said under every other play).
 const PLAYS = [
   [PLAY, "What lights up", "Pick a word of a text and watch which other words light up around it, step by step."],
@@ -938,6 +941,7 @@ const PLAYS = [
   [PLAY_LEARN, "Learn by mistakes", "A network that starts at nought learns which part of a text a sentence is from, moving its weights only when it is wrong."],
   [PLAY_WRITE, "Write the rules", "Write a list of rules, a word and a part each. It is compiled into a network, and read back out of the weights, shuffled or not."],
   [PLAY_SQUEEZE, "Squeeze the words", "A text's words are hashed into fewer and fewer slots, the words of a slot sharing one weight. Watch how long the network still tells the text's parts apart."],
+  [PLAY_STOPS, "Where it stops", "A full stop ends a sentence, unless it closes an abbreviation. Watch a text's own counts find which words are which, and its sentences cut again as it is read."],
 ];
 // each play's steps, in the order it takes them: the algorithm, and what it does here
 const LIGHTS = [
@@ -1023,15 +1027,21 @@ const WRITE = [
   ["DATA-NAIVE-BAYES", "The sentences of a hand answered by counting, as Weigh the words counts, without that hand: something to hold the lists against."],
   ["STAT-MCNEMAR", "Whether the lists suggested and counting differ on the sentences neither read: the chance of a split as uneven as theirs, an exact fraction where it fits."],
 ];
+const STOPS = [
+  ["LEX-SPLIT", "The text into sentences by the splitter's rules, more than once: with no list of abbreviations, which gives the pieces; with every type the counts ever make one; with the list as it ends; and with that list and the one delivered."],
+  ["LEX-PORTER", "Each word into its stem, as every play reads a text. This play does not use the stems."],
+  ["LEX-PUNKT", "Each word that stands before a full stop, counted with one and without as the pieces are read. At every step its score, enclosed between two doubles, and what the score makes of it: an abbreviation, an ordinary word, or undecided."],
+];
 const playSteps = (list) => list.map(([code, does]) => { const c = caps.find((x) => x.code === code); if (!c) throw new Error(`the playground names ${code}, which the library does not hold`); return { c, does }; });
 // The frame, as every play's page has it. What is a play's own: its dials, what its list of words is for, the title
 // over its picture, its views (the first one shown), the row under the title, the views' panes, the answer the page
-// opens with, and its steps.
-function playFrame({ path, dials, hint, title, views, row, panes, answer, steps }) {
+// opens with, and its steps; and, where they are not every play's, the name of the text built in and what stands
+// under the list until the page has read the text.
+function playFrame({ path, dials, hint, title, views, row, panes, answer, steps, text = "Four passages, built in", note = "The text's terms, the commonest first, are listed here once the page has read it." }) {
   return `<div class="pg" id="pg" data-view="${views[0][0]}">
   <div class="pg-bar">
     <div class="pg-plays"><nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> ${PLAYS.map(([p, n]) => (p === path ? `<strong aria-current="page">${esc(n)}</strong>` : `<a href="${p}">${esc(n)}</a>`)).join(" ")}</nav><button type="button" class="pg-on" id="pg-on" tabindex="-1" aria-hidden="true" title="More plays" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
-    <label class="pg-ctl"><span>Text</span><select id="pg-text"><option value="">Four passages, built in</option></select></label>
+    <label class="pg-ctl"><span>Text</span><select id="pg-text"><option value="">${esc(text)}</option></select></label>
     <button type="button" class="pg-btn" id="pg-load">Load a text…</button><input type="file" id="pg-file" class="pg-file" accept=".txt,.text,.md,.markdown,.html,.htm,text/plain,text/markdown,text/html" tabindex="-1" aria-hidden="true">
     <button type="button" class="pg-btn" id="pg-forget" hidden>Forget it</button>
     ${dials}
@@ -1041,7 +1051,7 @@ function playFrame({ path, dials, hint, title, views, row, panes, answer, steps 
     <p class="pg-h" id="pg-words-h">The words <span>${hint}</span></p>
     <input type="search" id="pg-find" class="pg-find" placeholder="Find a word" aria-label="Find a word of the text" autocomplete="off" spellcheck="false">
     <ol class="pg-list" id="pg-list"></ol>
-    <p class="pg-note" id="pg-words-note">The text's terms, the commonest first, are listed here once the page has read it.</p>
+    <p class="pg-note" id="pg-words-note">${esc(note)}</p>
   </aside>
   <section class="pg-stage" aria-labelledby="pg-title">
     <div class="pg-stage-head">
@@ -1725,6 +1735,127 @@ ${playOthers(path)}`;
   write(path, page({ path, title: `Squeeze the words: how few weights can hold what a text's words tell | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/squeeze-page.js"] }));
 }
 
+// The ninth play. The run the page opens with, on its own text with the dial as it begins, is counted here as the
+// page's Worker counts it, and written by what the page writes it with (src/play/stops-view.js): the page reads whole
+// before any script runs, and a test holds what is written against a fresh count.
+function stopsPage() {
+  const path = PLAY_STOPS, trail = [["FastWSP", "/"], ["Play", PLAY], ["Where it stops", path]];
+  const steps = playSteps(STOPS), codes = steps.map((s) => s.c.code);
+  const most = PLAY_MOST.toLocaleString("en-GB"), n = (x) => x.toLocaleString("en-GB");
+  const rules = Object.fromEntries(Object.entries(PLAY_RULE_FILES).map(([k, url]) => [k, readFileSync(join(root, "public", url), "utf8")]));
+  const D = stops.DEFAULTS, W = playRead(api, rules, STOPS_TEXT, undefined, stops.asks({}));
+  const played = (opts) => { const r = stops.run(api, W, stops.settle(W, { ...opts, key: STOPS_KEY }), undefined, { text: STOPS_TEXT, rules }); return { r, c: stops.check(W, r), story: stops.storyOf(r) }; };
+  const counts = (c) => c.tokens && c.counts && c.scores && c.lists && c.cuts && c.marks;
+  const { r, c: counted, story } = played({ ...D });
+  if (!counts(counted)) throw new Error("Where it stops: the run the page opens with is not what a second count gives");
+  // What the page says of its first run is held here. The text is read a piece a step, and every end of its own
+  // sentences is a place a full stop could end one. The list learnt has capt, which the list delivered has not, and
+  // is, a mistake; it has neither no nor ebb, which each joined it and left, nor approx, which never did. Its false
+  // ends all stand after no, its lost ends after etc and is; the list delivered's false ends stand after capt and no.
+  // Nothing in this text could end a sentence after a.m or p.m. And the dial's two ends do what the page says of them.
+  const T = r.words.length, last = r.steps, end = story[last], type = (w) => r.words.indexOf(w), learntOf = (x) => x.r.words.filter((w, t) => x.r.v[x.r.steps * T + t] === stops.ABBREVIATION);
+  const learnt = learntOf({ r }), g = stops.marksOf(r, stops.cutGiven(r)), gm = stops.mistakesOf(r, stops.cutGiven(r)), m = stops.mistakesOf(r, stops.cutAt(r, last));
+  const joined = (w) => story.find((s) => s.joined.includes(type(w))), left = (w) => story.find((s) => s.left.includes(type(w))), about = (w, i = last) => stops.aboutOf(r, i, type(w));
+  const captOn = joined("capt"), noOn = joined("no"), noOff = left("no"), ebbOn = joined("ebb"), ebbOff = left("ebb"), isOn = joined("is");
+  const strict = played({ threshold: "1" }), loose = played({ threshold: "1/20" }), strictEnd = strict.story.at(-1), looseEnd = loose.story.at(-1);
+  const strictWrong = [...stops.mistakesOf(strict.r, stops.cutAt(strict.r, strict.r.steps)).wrong.keys()].sort(), keys = (map) => [...map.keys()].sort().join(" ");
+  const said = (ws) => (ws.length < 2 ? ws.join("") : `${ws.slice(0, -1).join(", ")} and ${ws.at(-1)}`);
+  if (last !== r.n || !r.truth || r.beyond || STOPS_KEY.length >= r.n || !["capt", "a.m", "p.m", "is", "etc"].every((w) => learnt.includes(w)) || ["no", "ebb", "approx"].some((w) => learnt.includes(w))
+    || !captOn || !noOn || !noOff || !ebbOn || !ebbOff || !isOn || left("capt") || left("is") || joined("approx") || !(noOn.i < noOff.i) || !(ebbOn.i < ebbOff.i)
+    || keys(m.wrong) !== "no" || keys(m.lost) !== "etc is" || keys(gm.wrong) !== "capt no" || keys(gm.lost) !== "etc" || !(g.wrong > end.wrong) || !(end.sentences > STOPS_KEY.length)
+    || story[noOn.i].wrong !== 0 || about("no", noOff.i).c !== 2 || !(about("capt", captOn.i).k < 8) || about("capt", captOn.i - 1).k !== about("capt", captOn.i).k - 1 || story[noOff.i].wrong !== end.wrong || about("no").c !== 2 || about("no", noOn.i).c !== 1 || !(about("no", noOn.i).k > 2)
+    || story[ebbOn.i].lost - story[ebbOn.i - 1].lost !== 2 || about("ebb", ebbOn.i).k !== 2 || about("ebb", ebbOn.i).c !== 0 || about("ebb").c !== 1
+    || about("is").k !== 1 || about("is").c !== 0 || m.lost.get("is") !== 1 || about("approx").c !== 0 || !(about("approx").k > 2) || about("approx").len !== 6 || about("capt").len !== 4 || about("capt").c !== 0 || !(about("capt", captOn.i).k > 2)
+    || r.stoppers.includes("a.m") || r.stoppers.includes("p.m") || r.given.includes("capt") || r.given.includes("no") || !r.given.includes("approx")
+    || !counts(strict.c) || !counts(loose.c) || strictEnd.lost !== 0 || strictWrong.join(" ") !== "capt no" || !(learntOf(strict).length < learnt.length) || !(looseEnd.lost > end.lost) || !["tugs", "noon", "home"].every((w) => learntOf(loose).includes(w)))
+    throw new Error("Where it stops: what the page says of its first run is no longer so");
+  const thresholds = stops.THRESHOLDS.map((t) => `<option value="${t}"${t === D.threshold ? " selected" : ""}>${t}${t === "3/10" ? " · the paper's" : ""}</option>`).join("");
+  const [textHtml, drawn] = stopsView.textHtml(r, last), order = stops.orderOf(r), first = order[0];
+  const key = `<th scope="col" class="n pg-wide ws-key">False ends</th><th scope="col" class="n pg-wide ws-key">Ends lost</th>`;
+  const body = `<header class="page-head play-head">
+  <p class="kicker">fastwsp ${esc(V)} · the playground</p>
+  <h1>Where it stops</h1>
+  <p class="lede">A full stop ends a sentence, unless it only closes an abbreviation: Dr., a.m., etc. Which words are abbreviations no program knows by itself. Here a text is asked: its words are counted as it is read, with a full stop after them and without, and the words its own counts give away are held together where the text is cut into sentences. It runs in your browser, on the text built in or on one of your own.</p>
+</header>
+${playFrame({
+    path, steps, hint: "before a full stop: press one", text: STOPS_NAME, note: "The words that stand before a full stop are listed here once the play has run.",
+    dials: `<label class="pg-ctl"><span>Threshold</span><select id="pg-thr">${thresholds}</select></label>`,
+    title: `Read as far as <b id="pg-what">${esc(stopsView.whatSays(r, last))}</b>`,
+    views: [["text", `<span class="pg-the">the </span>text`], ["types", `<span class="pg-the">the </span>types`], ["type", "one type"], ["curve", `<span class="pg-the">the </span>curve`]],
+    row: `    <div class="pg-time pg-asking pg-stopping">
+      <button type="button" class="pg-btn" id="pg-replay" aria-pressed="false">Read it again</button>
+      <label class="pg-ctl pg-ctl-t"><span>Read</span><input type="range" id="pg-so" min="0" max="${last}" step="1" value="${last}"><output id="pg-so-out" for="pg-so">${n(r.at[last])}</output></label>
+      <span class="pg-marked" id="pg-sum">${esc(stopsView.sumSays(r, end))}</span>
+    </div>`,
+    panes: `    <div class="pg-view pg-text pg-stops" id="pg-view-text" tabindex="0" role="group" aria-label="The text, a line a sentence as the list cuts it. Left and right read less of the text or more, up and down move from one full stop that could end a sentence to the next, and Enter shows the word before it taken apart">
+      <div id="pg-passages">
+${textHtml}
+      </div>
+      <p class="pg-more" id="pg-drawn">${esc(drawn)}</p>
+      <p class="pg-cap">A line is a sentence, as the list cuts the text at this step. A word in bold stands before a full stop that could end a sentence: <span class="pg-key ws-kheld"></span>tinted, the list holds it and the line runs on. Where the text's own sentences are known, a line's end where the sentence runs on is marked a false end, and a line that runs on over a sentence's end, an end lost. What is not read yet is in grey.</p>
+    </div>
+    <div class="pg-view pg-table pg-stoptypes" id="pg-view-types" tabindex="0" role="group" aria-label="The types that stand before a full stop, a row each. Left and right read less of the text or more, up and down move from type to type, and Enter shows a type taken apart" hidden>
+      <table><thead><tr><th scope="col">Type</th><th scope="col" class="n">With a full stop</th><th scope="col" class="n pg-wide">Without</th><th scope="col" class="n">Score</th><th scope="col" class="pg-wide">Against the threshold</th><th scope="col" class="pg-wide">The counts make it</th></tr></thead><tbody id="pg-types">
+${stopsView.typesHtml(r, order, last, first)}
+      </tbody></table>
+      <p class="pg-cap" id="pg-types-note">${esc(stopsView.typesNote(r, order))}</p>
+      <p class="pg-cap pg-wide">Each bar runs from nought to the type's score, and the line across it is the threshold: a bar that reaches the line is an abbreviation's. A bar is cut off at four times the threshold, and a score under nought runs left of nought, no further than half a threshold.</p>
+    </div>
+    <div class="pg-view pg-table pg-stoptype" id="pg-view-type" tabindex="0" role="group" aria-label="One type: its score taken apart, its score at every step, and the places it stands. The arrow keys read less of the text or more" hidden>
+      <p class="pg-cap" id="pg-type-cap"><b>${esc(r.words[first])}</b>${esc(stopsView.typeSays(r, last, first)[1])}</p>
+      <svg id="pg-tchart" class="pg-chart" role="img" aria-label="${esc(stopsView.typeChartSays(r, first))}"></svg>
+      <p class="pg-cap"><span class="pg-key pg-key1"></span>The type's score as the text is read, from the piece in which it first stands before a full stop. The dashed line is the threshold: at it or over it, the type is on the list. <span class="pg-key ws-kdot"></span>Read before a full stop. <span class="pg-key ws-ksq"></span>Read without one. Press the chart to read the text as far as there.</p>
+      <table><thead><tr><th scope="col">Its score</th><th scope="col" class="n">About</th><th scope="col" class="pg-wide">Why</th></tr></thead><tbody id="pg-make">
+${stopsView.makeHtml(r, last, first)}
+      </tbody></table>
+      <ol class="ws-sights" id="pg-sights" aria-label="Where it stands in the text">
+${stopsView.sightsHtml(r, first, last)}
+      </ol>
+    </div>
+    <div class="pg-view pg-steps pg-table pg-stopcurve" id="pg-view-curve" tabindex="0" role="group" aria-label="How many sentences the text is, cut with the list as it stands at each step. The arrow keys read less of the text or more" hidden>
+      <svg id="pg-curve" class="pg-chart" role="img" aria-label="${esc(stopsView.curveSays(r, story))}"></svg>
+      <p class="pg-cap"><span class="pg-key pg-key1"></span>How many sentences the whole text is, cut with the list as it stands after each piece read. A dot is a step at which the list changed. The dashed lines are the cuts to hold it against. Press the chart, or a number in the table, to read the text as far as there.</p>
+      <table><thead><tr><th scope="col">Read</th><th scope="col">The list</th><th scope="col" class="n pg-wide">Types on it</th><th scope="col" class="n">Sentences</th>${key}</tr></thead><tbody id="pg-rows">
+${stopsView.changesHtml(r, story, last)}
+      </tbody></table>
+    </div>`,
+    answer: `${stopsView.answerHtml(r, story, { ok: true, ...counted })}
+<p class="pg-proof pg-built">Counted when this page was built. With JavaScript, WebAssembly and Web Workers, your browser runs the play itself, on the text built in or on one of your own.</p>`,
+  })}
+<section class="sec play-sec" aria-labelledby="pl-what">
+  <h2 id="pl-what">What you are looking at</h2>
+  <p>A full stop does two jobs. It ends a sentence, and it closes an abbreviation. A program that cuts a text into sentences has to tell the two apart, and fastwsp holds no language of its own: it cannot know that Dr. is short for something. So its splitter is told. <a href="/text/lex-splitter.txt">The splitter's rules</a>, a plain file this page serves, carry a line of abbreviations, ${n(r.given.length)} of them, written by hand: a full stop after a listed word ends no sentence.</p>
+  <p>This play takes that line out and asks the text instead. First it cuts the text with no list at all, at every full stop that could end a sentence. The text built in is a pilot's log of one day, written for this page: it has ${n(STOPS_KEY.length)} sentences, and cut that way it falls into ${n(r.n)} pieces. Then the pieces are read one by one. After each, the play says which words its counts now make abbreviations, and the whole text is cut again with that list.</p>
+  <p>Each line of the picture is a sentence of that cut. Move the slider, or press Read it again, and the text is read from its start: lines join as the list grows. Nothing runs when you do, because the play kept the list as it stood after every piece. The page knows where the log's sentences truly end, so it can mark every cut: a false end where a line ends and the sentence runs on, an end lost where a line runs on over a sentence's end.</p>
+  <p>Like every play here, the page first reads the text by three plain files it serves: <a href="/text/lex-splitter.txt">the splitter's rules</a>, <a href="/text/lex-porter-1980.txt">Porter's rules</a>, which take a word to its stem, and <a href="/text/stop-english.txt">the stop list</a> of common words. This play needs the first alone. It counts words as they are written, and leaves none out.</p>
+  <p>With what it found, the page counts the whole run again in whole numbers, with nothing of fastwsp's: the tokens at every step, each word's two counts, every score to ${n(stops.PLACES)} binary places, held between the two doubles fastwsp gives, what each step makes of each word, and how each piece ends. Each run happens in a Web Worker of its own, closed when it is done, and the line at the foot of the frame says how much memory fastwsp's module held.</p>
+</section>
+<section class="sec play-sec" aria-labelledby="pl-score">
+  <h2 id="pl-score">How a word earns its place</h2>
+  <p>The method is the first stage of Punkt, which <a href="/people/tibor-kiss/">Tibor Kiss</a> and <a href="/people/jan-strunk/">Jan Strunk</a> published in 2006. It needs no list and no other text, only the text in hand. A run of characters between two spaces is a token. A token's type is its letters in lower case, with the marks around it left off, so Capt. and capt are one type. For each type that ever stands before a full stop, two numbers are kept: how often it stands before one, and how often without.</p>
+  <p>An abbreviation nearly always has its full stop. So the method asks how much better a type's two counts fit a word followed by a full stop ${esc(stops.ALTERNATIVE.split("/")[0])} times in ${esc(stops.ALTERNATIVE.split("/")[1])} than a word followed by one as often as any token is: in the log, ${n(r.periods[last])} tokens in ${n(r.tokens[last])}. That ratio of two chances, as a logarithm, is where the score begins. It is then multiplied by three things an abbreviation tends to be. Short: by e to the minus the type's length. Dotted inside, as a.m is: by one more than the full stops inside it. Never seen without its full stop: it is divided by the type's length, once for each time it was.</p>
+  <p>A type whose score is ${esc(D.threshold)} or more is an abbreviation. <a href="${path}?view=type&amp;type=capt">Take capt</a>. It is ${words(about("capt").len)} characters long, and e to the minus ${words(about("capt").len)} is about ${stopsView.scoreSays(about("capt").short)}, so its ratio has to climb high before the score passes. After ${words(about("capt", captOn.i - 1).k)} full stops it scores ${stopsView.scoreSays(about("capt", captOn.i - 1).score)}. The ${["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh"][about("capt", captOn.i).k]} takes it to ${stopsView.scoreSays(about("capt", captOn.i).score)}, at piece ${n(captOn.read)}, and from there every Capt. Reed is one line.</p>
+  <p>fastwsp gives each score enclosed between two doubles. It calls a type an abbreviation only where both ends reach the threshold, and an ordinary word only where both fall short. A score too near the threshold to tell is undecided, and stays off the list. <a href="/algorithms/lex-punkt/">The algorithm's own page</a> has its rule, and the same counts run in three languages.</p>
+</section>
+<section class="sec play-sec" aria-labelledby="pl-wrong">
+  <h2 id="pl-wrong">What a text's own counts get wrong</h2>
+  <p>Read to its end, the log gives away ${words(learnt.length)} abbreviations: ${said(learnt.map(esc))}. Cut with them it is ${n(end.sentences)} sentences, where it has ${n(STOPS_KEY.length)} of its own. The list the rules come with, written with no thought of this text, leaves it at ${n(g.sentences)}: it has no capt, and ${words(gm.wrong.get("capt"))} lines break after Capt. The counts found that one unaided.</p>
+  <p>What the counts get wrong is as plain. No. stands before a berth's number ${words(about("no").k)} times, and at piece ${n(noOn.read)} the counts do make it an abbreviation: for a while the cut has no false end at all. Then the log says “no damage”. It is the second time no stands without a full stop, its score is divided by its length once more, and it falls back under the threshold. The ${words(end.wrong)} false ends return. <a href="${path}?view=type&amp;type=no">Watch no</a>.</p>
+  <p>ebb goes the other way. Twice it ends a sentence, nothing yet says it is a word like any other, and from piece ${n(ebbOn.read)} the list holds it, at the cost of two ends lost. Only “the ebb had turned”, at piece ${n(ebbOff.read)}, takes it off. is ends one sentence, is two letters long, and never stands anywhere else in the log: it stays on the list, and that end stays lost. And approx never joins, though the list delivered has it. It is ${words(about("approx").len)} letters long, and ${words(about("approx").k)} full stops cannot lift a score multiplied by e to the minus ${words(about("approx").len)}.</p>
+  <p>A short text is thin evidence, and the method was made for texts of many thousands of words. The threshold says how much evidence is asked for. <a href="${path}?thr=1">At a threshold of 1</a> only ${words(learntOf(strict).length)} types pass: no end is lost, and ${words(strictEnd.wrong)} false ends stand, after Capt. and No. <a href="${path}?thr=1%2F20">At 1/20</a>, ${n(learntOf(loose).length)} pass, tugs and noon and home among them, and ${n(looseEnd.lost)} of the log's ${n(STOPS_KEY.length)} ends are lost. Nothing in the log could end a sentence after a.m. or p.m., as it happens: each time, a small letter follows. They are learnt all the same.</p>
+</section>
+${playStack(codes)}
+<section class="sec play-sec" aria-labelledby="pl-own">
+  <h2 id="pl-own">A text of your own</h2>
+  <p>${PLAY_KEPT}</p>
+  <p>On a text of your own the address holds the threshold, the view and the step alone, never a word. The page does not know where your text's sentences truly end, so it marks no cut right or wrong: the joins are there to read, and the curve shows how many sentences each list makes of the text. A long text is read in up to ${n(stops.STEPS)} steps, several pieces a step. The play keeps a score for every type at every step, so a text of very many types is read in fewer, to keep about ${n(stops.CELLS)} scores at most, and never in fewer than ${words(stops.LEAST)}. A text may be up to ${most} characters. The play counts all of it; the text is drawn as far as its first ${PLAY_SHOWN.sentences} pieces, or its first ${PLAY_SHOWN.words.toLocaleString("en-GB")} words where those come sooner, the table draws the ${n(stopsView.TYPES_MOST)} types that end with the highest scores, and the list holds ${PLAY_SHOWN.terms}, with the rest a search away.</p>
+</section>
+${playOthers(path)}`;
+  const title = "Where it stops";
+  const description = `A full stop ends a sentence unless it closes an abbreviation. In your browser, fastwsp ${V} learns a text's abbreviations from its own counts, by the first stage of Punkt, and cuts its sentences again after every piece read. Load a text of your own; it stays in your browser.`;
+  write(path, page({ path, title: `Where it stops: a text's abbreviations learnt from its own full stops | ${SITE.name}`, description, type: "website", ld: playLd({ path, title, description, steps }), trail, section: "play", body, bodyClass: "wide-page play-page", scripts: ["/src/play/stops-page.js"] }));
+}
+
 // The seventh play. The run the page opens with, on the text built in with the dials as they begin, is counted here as
 // the page's Worker counts it, and written by what the page writes it with (src/play/rules-view.js): the page reads
 // whole before any script runs, and a test holds what is written against a fresh count.
@@ -1933,6 +2064,7 @@ weighPage();
 learnPage();
 rulesPage();
 squeezePage();
+stopsPage();
 // fastwsp's design, read at the pinned tag (tools/lld.mjs) and taken apart into pages (tools/lld-pages.mjs)
 const LLD = lldPages({ root, L, V, page, write, stackMap, plan: LP });
 licensesPage();
@@ -1946,7 +2078,7 @@ writeFileSync(join(root, "src/lab/registry.json"), JSON.stringify({ version: V, 
 writeFileSync(join(root, "src/lab/version.js"), `// written by tools/pages.mjs: the release of fastwsp this site pins\nexport const VERSION = ${JSON.stringify(V)};\n`);
 
 // for search engines and agents: every page in a sitemap, and the whole site in a few lines (llms.txt)
-const all = ["/", "/algorithms/", STACK_ALL, ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", PLAY, PLAY_FIND, PLAY_GUESS, PLAY_TURNS, PLAY_WEIGH, PLAY_LEARN, PLAY_WRITE, PLAY_SQUEEZE, ...LLD.paths, "/lab/", "/licenses/"];
+const all = ["/", "/algorithms/", STACK_ALL, ...L.strata.map((t) => `/algorithms/${t.name}/`), ...caps.map((c) => `/algorithms/${slug(c.code)}/`), "/wspds/", "/people/", ...ORDER.map((q) => `/people/${q.slug}/`), "/notebook/", "/notebook/scaffold/", PLAY, PLAY_FIND, PLAY_GUESS, PLAY_TURNS, PLAY_WEIGH, PLAY_LEARN, PLAY_WRITE, PLAY_SQUEEZE, PLAY_STOPS, ...LLD.paths, "/lab/", "/licenses/"];
 mkdirSync(join(root, "public"), { recursive: true });
 writeFileSync(join(root, "public/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${all.map((p) => `  <url><loc>${SITE.url}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(join(root, "public/llms.txt"), `# ${SITE.name}: ${SITE.long}
@@ -1970,6 +2102,7 @@ Every algorithm has a page: what it does (from the library's own documentation),
 - [Learn by mistakes](${SITE.url}${PLAY_LEARN}): the playground's sixth play, run in the reader's browser in a Web Worker: a text is divided into parts, and a network of one layer written from all zeros in the library's grammar reads its sentences in a seeded order; where it gives a sentence to the wrong part, the sentence's words are added to the right part's row and taken from the wrong one's (the perceptron), pass after pass until a pass makes no mistake; the page plays the mistakes one at a time, every weight a whole number, with the sentences right after each; every sentence is then answered by the last weights and by the exactly averaged weights of a run that never read it, beside naive Bayes counted without it, and learning is held against counting by the exact McNemar test; counted again on the page in whole numbers; the page ships with its first run already counted
 - [Write the rules](${SITE.url}${PLAY_WRITE}): the playground's seventh play, run in the reader's browser in a Web Worker: a text is divided into parts, and the reader writes an ordered list of rules, a word and a part each, the first rule whose word a sentence holds answering it; the library suggests each next rule by information gain over the sentences still unanswered; the list is compiled into a network of three layers, its size said by a law before it is compiled, tabulated at every way its words can stand and held against the list, and read back from the weights by structure and by position; the hidden units are then permuted and rescaled by seeded draws, which leaves every output as it was, the positional reader with nothing and the structural reader with the same list; lists suggested without a hand are held against naive Bayes on the sentences neither read by the exact McNemar test; counted again on the page in whole numbers and exact fractions; the page ships with its first run already counted
 - [Squeeze the words](${SITE.url}${PLAY_SQUEEZE}): the playground's eighth play, run in the reader's browser in a Web Worker: a text is divided into parts and multinomial naive Bayes is counted from it by the hashing trick, each word's stem hashed by FNV-1a at 64 bits into one of a number of slots, a power of two, the words of a slot sharing one weight towards each part; the network is counted at every number of slots from two up to the first no fewer than the text's terms, each tested on sentences dealt into five hands and answered by a network counted without their hand, and held against the network where every word has a weight of its own by the exact McNemar test; the slots are drawn a square each with the words that share them, a word followed from slot to slot as the slots halve, and one sentence shown slot by slot; counted again on the page in whole numbers
+- [Where it stops](${SITE.url}${PLAY_STOPS}): the playground's ninth play, run in the reader's browser in a Web Worker: a text (a pilot's log built in, its sentences known, or a file of the reader's own) is cut by the splitter's rules with their list of abbreviations taken out, at every full stop that could end a sentence, and the pieces are read one by one; after each, the first stage of Punkt (Kiss and Strunk, 2006) scores every type that stands before a full stop from two counts, with a full stop and without, each score enclosed between two doubles and a type made an abbreviation only where both ends reach the threshold; the text is cut again with the list as it stands at every step, and held against its own sentences: false ends and ends lost, beside the cut with no list and the cut with the list the rules deliver; a type is shown taken apart, its score at every step and the places it stands; counted again on the page in whole numbers, every score to ${stops.PLACES} binary places
 - [LLD: the design of fastwsp](${SITE.url}/lld/): the library's low-level design, its design authority, read at ${V} and taken apart into pages to read through: its laws, its names, how each algorithm is scored and how the ${caps.length} rest on one another, and the design of the hard parts, a page for each (${SITE.url}/lld/6-1/ to ${SITE.url}/lld/6-${LLD.paths.filter((p) => /^\/lld\/6-/.test(p)).length}/); every heading keeps the anchor it has on GitHub, every section it cites and every algorithm it names is linked
 - [The lab](${SITE.url}/lab/): a full-screen world with a place for each of several algorithms
 - [Licences](${SITE.url}/licenses/): this site's own licence and how to credit it, and the licences and notices of what it serves

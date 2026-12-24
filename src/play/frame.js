@@ -30,7 +30,10 @@ const LISTED = SHOWN.terms;
 // One play's page. `play` says what is its own:
 //   name          the play, as its Workers know it
 //   walking       what the foot says while the play runs
+//   text          { name, text }: the text built in, where the play has one of its own
 //   listNote      what the note under the words adds for this play
+//   listOf(asked) where the play lists something other than the text's terms: the rows of its list for what Find
+//                 asks, each { t, word, n, pressed, ring }, and the note under them
 //   ask()         the options of the run asked for now
 //   onStart()     a run begins
 //   onText()      another text was chosen, loaded or forgotten (S.name says which)
@@ -70,7 +73,7 @@ export function frame(play) {
     const said = await store({ op: "list" });
     S.stored = said.ok;
     const kept = said.ok ? said.texts : [];
-    ui.text.replaceChildren(new Option("Four passages, built in", ""), ...kept.map((t) => new Option(`${t.name} · ${size(t.bytes)}`, t.name)), ...(S.visit ? [new Option(`${S.visit.name} · this visit only`, SESSION)] : []));
+    ui.text.replaceChildren(new Option(play.text?.name || "Four passages, built in", ""), ...kept.map((t) => new Option(`${t.name} · ${size(t.bytes)}`, t.name)), ...(S.visit ? [new Option(`${S.visit.name} · this visit only`, SESSION)] : []));
     S.name = [...ui.text.options].some((o) => o.value === select) ? select : "";
     ui.text.value = S.name;
     ui.forget.hidden = !S.name;
@@ -136,7 +139,7 @@ export function frame(play) {
         // from the Worker's start to its word that the module stands: fetched (or taken from the cache), compiled, begun
         S.load = { version: m.version, ms: performance.now() - started };
         status(`fastwsp ${m.version} ready in ${ms(S.load.ms)}. ${again ? play.walking : "Reading the text…"}`);
-        const text = again ? { again } : S.name === SESSION ? { text: S.visit.text } : S.name ? { name: S.name } : { text: BUILT_IN };
+        const text = again ? { again } : S.name === SESSION ? { text: S.visit.text } : S.name ? { name: S.name } : { text: play.text?.text ?? BUILT_IN };
         w.postMessage({ play: play.name, ...text, opts: play.ask() });
       } else if (m.type === "step") {
         const s = (S.spent[m.code] ||= { ms: 0, calls: 0 });
@@ -188,23 +191,29 @@ export function frame(play) {
   // ---------------------------------------------------------------- the words, to pick from
   function drawList() {
     const W = S.W, asked = ui.find.value.trim().toLowerCase();
-    let terms = [...W.terms.keys()];
-    if (asked) terms = terms.filter((t) => W.shown[t].includes(asked) || W.terms[t].includes(asked));
-    terms.sort((a, b) => W.count[b] - W.count[a] || a - b);
-    const all = terms.length;
-    ui.list.replaceChildren(...terms.slice(0, LISTED).map((t) => {
-      const li = el("li"), b = el("button", "pg-word"), mark = play.wordMark(t);
-      b.type = "button"; b.dataset.t = t;
-      b.setAttribute("aria-pressed", mark.pressed ? "true" : "false");
-      b.append(el("span", "pg-w", W.shown[t]));
-      if (mark.ring) b.append(el("span", "pg-place", mark.ring));
-      b.append(el("span", "pg-n", `×${W.count[t]}`));
+    let rows, note;
+    if (play.listOf) ({ rows, note } = play.listOf(asked));
+    else {
+      let terms = [...W.terms.keys()];
+      if (asked) terms = terms.filter((t) => W.shown[t].includes(asked) || W.terms[t].includes(asked));
+      terms.sort((a, b) => W.count[b] - W.count[a] || a - b);
+      const all = terms.length;
+      rows = terms.slice(0, LISTED).map((t) => ({ t, word: W.shown[t], n: `×${W.count[t]}`, ...play.wordMark(t) }));
+      note = asked
+        ? `${num(all)} of the text's ${num(W.terms.length)} terms${all > LISTED ? `, the first ${LISTED} listed` : ""}.`
+        : `${num(W.terms.length)} terms among ${num(W.term.length)} words in ${num(W.sentences.length)} sentences${all > LISTED ? `: the ${LISTED} commonest are listed, and Find reaches the rest` : ""}. ${play.listNote}`;
+    }
+    ui.list.replaceChildren(...rows.map((x) => {
+      const li = el("li"), b = el("button", "pg-word");
+      b.type = "button"; b.dataset.t = x.t;
+      b.setAttribute("aria-pressed", x.pressed ? "true" : "false");
+      b.append(el("span", "pg-w", x.word));
+      if (x.ring) b.append(el("span", "pg-place", x.ring));
+      b.append(el("span", "pg-n", x.n));
       li.append(b);
       return li;
     }));
-    ui.wordsNote.textContent = asked
-      ? `${num(all)} of the text's ${num(W.terms.length)} terms${all > LISTED ? `, the first ${LISTED} listed` : ""}.`
-      : `${num(W.terms.length)} terms among ${num(W.term.length)} words in ${num(W.sentences.length)} sentences${all > LISTED ? `: the ${LISTED} commonest are listed, and Find reaches the rest` : ""}. ${play.listNote}`;
+    ui.wordsNote.textContent = note;
     play.onList?.();
   }
 

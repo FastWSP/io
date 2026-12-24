@@ -486,6 +486,7 @@
 /play/learn/
 /play/rules/
 /play/squeeze/
+/play/stops/
 /play/turns/
 /play/weigh/
 /robots.txt

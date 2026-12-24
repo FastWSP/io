@@ -235,7 +235,7 @@ test('Squeeze the words opens on its first run from the site alone: the run made
 	expect([...hosts], 'everything came from the site itself').toEqual([host]);
 
 	// the plays lead to each other
-	await expect(page.locator('.pg-play > *')).toHaveText(['The play', 'What lights up', 'Find and score', 'Ask to guess', 'Where it turns', 'Weigh the words', 'Learn by mistakes', 'Write the rules', 'Squeeze the words']);
+	await expect(page.locator('.pg-play > *')).toHaveText(['The play', 'What lights up', 'Find and score', 'Ask to guess', 'Where it turns', 'Weigh the words', 'Learn by mistakes', 'Write the rules', 'Squeeze the words', 'Where it stops']);
 	await expect(page.locator('.pg-play strong')).toHaveText('Squeeze the words');
 	await page.click('.pg-play a[href="/play/weigh/"]');
 	await expect(page).toHaveURL(/\/play\/weigh\/$/);

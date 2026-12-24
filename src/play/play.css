@@ -710,3 +710,75 @@ html:root[data-theme="dark"] .pg { --down: #f0894f; }
 .sq-hash b { color: var(--fg); }
 .sq-with { font-size: 13px; color: var(--label); }
 .sq-adds { font: 12px/1.3 var(--mono); white-space: nowrap; }
+
+/* Where it stops (/play/stops/): the text read as far as the slider stands, and the run in a line */
+.pg-stopping .pg-marked { white-space: normal; }
+/* the slider with its name and what it stands at is never narrower than they are: the line of the run goes under it */
+.pg-stopping .pg-ctl-t { flex: 1 1 300px; min-width: min(100%, 300px); }
+.pg-stopping .pg-ctl-t output { min-width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
+/* the button keeps its width while it says Stop */
+.pg-stopping #pg-replay { min-width: 122px; }
+.pg-stopping #pg-replay[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+/* the text: a line a sentence. A mark after a piece ends the line where the cut ends a sentence there, and is
+   nothing where the list holds the full stop; a piece not read yet is quiet, and still to be read */
+.pg-stops .ws-p { color: var(--fg); }
+.pg-stops .ws-p.un { color: var(--label); }
+.pg-stops p.tx { max-width: none; }
+.ws-m.end::after { content: "\A"; white-space: pre; }
+.ws-m[data-says]::before { content: attr(data-says); display: inline-block; margin: 0 2px 0 7px; padding: 1px 6px; border-radius: 4px; background: #c2410c; color: #fff; font: 700 10.5px/1.2 var(--sans); letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; vertical-align: 0.12em; }
+/* the word before a full stop that could end a sentence: tinted where the list holds it */
+.ws-e { padding: 1px 3px; margin: 0 -3px; border-radius: 4px; font-weight: 700; cursor: pointer; }
+.ws-e.on, .pg-key.ws-kheld { background: color-mix(in srgb, var(--act1) 19%, transparent); }
+/* on its tint a word is in full ink, in a piece not read yet too: the quiet ink is too faint there */
+.pg-stops .ws-e.on { color: var(--fg); }
+.ws-e.hot, .ws-e:hover { outline: 1.5px solid var(--fg); }
+.ws-e.at { outline: 1.5px solid var(--fg); box-shadow: 0 0 0 3px var(--wash); }
+.ws-t { border-radius: 3px; cursor: pointer; }
+.ws-t:hover { background: var(--wash); }
+/* the type in view, wherever it stands */
+.ws-t.pk, .ws-e.pk { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.pg-key.ws-kheld { width: 13px; height: 11px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--rule2); }
+.pg-stops .pg-cap { margin: 12px 0 0; }
+/* the types: a row each, the score against the threshold as a bar from the threshold's line */
+.pg-stoptypes .pg-cap { margin: 8px 12px; }
+/* the type in view keeps its mark while another row is pointed at */
+.pg-stoptypes tr.pk td { background: var(--wash); }
+.pg-stoptypes tr.pk td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.pg-stoptypes tr.un td { color: var(--label); }
+.pg-stoptypes .pg-pick[aria-pressed="true"] { text-decoration-color: var(--fg); text-decoration-thickness: 2px; }
+.ws-b { width: 30%; min-width: 96px; }
+.ws-bar { display: block; width: 100%; height: 12px; }
+.ws-fill { fill: var(--quiet); }
+.ws-fill.up { fill: var(--act1); }
+.ws-thr { stroke: var(--fg); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.ws-zero { stroke: var(--label); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ws-v { font-size: 13px; color: var(--label); white-space: nowrap; }
+tr.ab .ws-v, .pg-stoptypes tr.pg-facts.up td { color: var(--fg); font-weight: 600; }
+/* one type: its score taken apart, its score at every step, and the places it stands */
+.pg-stoptype #pg-type-cap { margin: 12px 12px 8px; font-size: 13.5px; color: var(--body); }
+.pg-stoptype #pg-type-cap b { color: var(--fg); }
+/* the chart is drawn as wide as its place: it has its own room at its sides */
+.pg-stoptype .pg-chart { margin: 12px 0 0; }
+.pg-stoptype .pg-cap { margin: 6px 12px 8px; }
+.ws-why { font-size: 13px; color: var(--label); }
+.ws-total td { border-top: 2px solid var(--rule2); font-weight: 600; color: var(--fg); }
+.ws-total .ws-why { font-weight: 400; }
+.ws-total.ab .ws-why { color: var(--fg); font-weight: 600; }
+.ws-sq { fill: var(--s2); }
+.pg-key.ws-kdot { width: 8px; height: 8px; border-radius: 50%; background: var(--act1); }
+.pg-key.ws-ksq { width: 8px; height: 8px; border-radius: 0; background: var(--s2); }
+.ws-sights { list-style: none; margin: 4px 12px 12px; padding: 0; font-size: 13.5px; line-height: 1.45; }
+.ws-sights li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 5px 0; border-top: 1px solid var(--rule); }
+/* a place to press is as high as its line: room for a finger, and the line no taller for it */
+.ws-sights .pg-pick { font-size: 13px; white-space: nowrap; padding: 5px 4px; margin: -5px -4px; }
+.ws-where { flex: 1 1 200px; min-width: 0; color: var(--body); }
+.ws-where b { color: var(--fg); }
+.ws-sights li.un .ws-where, .ws-sights li.un .ws-where b { color: var(--label); }
+.ws-dot { font: 600 11px/1.3 var(--sans); letter-spacing: 0.05em; text-transform: uppercase; color: var(--label); white-space: nowrap; }
+.ws-dot.yes { color: var(--fg); }
+.ws-rest { color: var(--label); }
+/* the curve, and under it a row for each change of the list; last, the cuts it is held against */
+.pg-stopcurve table { margin-top: 10px; }
+.pg-stopcurve .ws-ref td { color: var(--label); font-style: italic; }
+.pg-stopcurve .ws-ref td.n { font-style: normal; }
+.pg-stopcurve.nokey .ws-key { display: none; }

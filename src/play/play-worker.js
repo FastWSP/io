@@ -24,10 +24,12 @@ import * as weigh from "./weigh.js";
 import * as learn from "./learn.js";
 import * as rules from "./rules.js";
 import * as squeeze from "./squeeze.js";
+import * as stops from "./stops.js";
 
 // a play: asks(opts), what it has read beside the text; settle(W, opts), its options as this text has them;
-// run(fw, W, opts, step); and again(fw, part, opts, step) where a part of it can be run again
-const PLAYS = { lights, find, guess, turns, weigh, learn, rules, squeeze };
+// run(fw, W, opts, step, more), where `more` holds the text as it was read and the rules it was read by, for a play
+// that reads the text again itself; and again(fw, part, opts, step) where a part of it can be run again
+const PLAYS = { lights, find, guess, turns, weigh, learn, rules, squeeze, stops };
 // the glue's init gives back the instance the package already made: its memory is the module's own
 const wasm = await init();
 const memory = () => wasm.memory.buffer.byteLength;
@@ -58,7 +60,7 @@ onmessage = async ({ data }) => {
     const W = read(fw, { splitter, porter, stop }, text, step, play.asks(data.opts));
     if (!W.terms.length) throw new Error("the text has no word that counts as a term");
     postMessage({ type: "words", W, chars: text.length, bytes: new TextEncoder().encode(text).length });
-    const result = play.run(fw, W, play.settle(W, data.opts), step);
+    const result = play.run(fw, W, play.settle(W, data.opts), step, { text, rules: { splitter, porter, stop } });
     postMessage({ type: "done", result, total: performance.now() - t0, memory: memory() });
   } catch (e) {
     postMessage({ type: "error", message: e?.message || String(e) });

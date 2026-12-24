@@ -7,6 +7,8 @@ import * as fw from '@fastwsp/fastwsp';
 import { read, plainText } from '../../src/play/words.js';
 import { run, D, DEFAULTS } from '../../src/play/lights.js';
 import { MOST, FOLDER } from '../../src/play/store.js';
+import * as stops from '../../src/play/stops.js';
+import { TEXT as STOPS_TEXT } from '../../src/play/stops-text.js';
 import { PIECES } from '../../src/notebook/tiling.js';
 import { pointing } from './pointing.mjs';
 
@@ -629,7 +631,7 @@ test('the playground at every width: nothing past the screen or its own frame, e
 // by the Tab key, never by the page going wider or the bar taller; and a row with more to it than is shown fades at its
 // end, with a button beside it that moves it on and, from its end, back. Under each play the others are named with a
 // line on what each does, so none is known by its place in a row alone.
-const MENU = [['/play/', 'What lights up'], ['/play/find/', 'Find and score'], ['/play/guess/', 'Ask to guess'], ['/play/turns/', 'Where it turns'], ['/play/weigh/', 'Weigh the words'], ['/play/learn/', 'Learn by mistakes'], ['/play/rules/', 'Write the rules'], ['/play/squeeze/', 'Squeeze the words']];
+const MENU = [['/play/', 'What lights up'], ['/play/find/', 'Find and score'], ['/play/guess/', 'Ask to guess'], ['/play/turns/', 'Where it turns'], ['/play/weigh/', 'Weigh the words'], ['/play/learn/', 'Learn by mistakes'], ['/play/rules/', 'Write the rules'], ['/play/squeeze/', 'Squeeze the words'], ['/play/stops/', 'Where it stops']];
 test('the plays\' menu at every width: one line, the play\'s own name first and whole, every other play within reach, and all of them named under the play', async ({ page }) => {
 	test.setTimeout(240_000);
 	const errors = [];
@@ -689,7 +691,7 @@ test('the plays\' menu at every width: one line, the play\'s own name first and 
 			expect(m.tabbed, `${at}: the Tab key brings the last play into the row`).toBe(true);
 			expect(m.bars, `${at}: the row shows no scroll bar of its own`).toBe('none');
 			expect(m.on, `${at}: the button that moves the row on is there where the row has more (${m.more} px), beside it, and no stop for the Tab key`).toEqual([m.more > 1, true, -1, 'true']);
-			// eight names and the menu's label take some 1,110 px of the bar: on a laptop's screen every play is named at once
+			// nine names and the menu's label take some 1,330 px of the window: on a laptop's screen every play is named at once
 			if (width >= 1366) expect(m.more, `${at}: every play is named with room to spare`).toBeLessThanOrEqual(1);
 			// on a narrow screen the row and the full-screen button have the bar's first line to themselves
 			if (width <= 760 && m.full) expect(m.full, `${at}: the full-screen button stands on the row's line, after it, inside the bar`).toEqual([true, true, true]);
@@ -698,9 +700,9 @@ test('the plays\' menu at every width: one line, the play\'s own name first and 
 		}
 		// the button is there or not by the window's width alone, whichever way the window came to that width
 		const shown = async (widths) => { const out = []; for (const w of widths) { await page.setViewportSize({ width: w, height: 844 }); await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))); out.push(await page.locator('#pg-on').evaluate((b) => !b.hidden)); } return out; };
-		const edge = Array.from({ length: 36 }, (_, i) => 1100 + 4 * i), up = await shown(edge), down = (await shown([...edge].reverse())).reverse();
-		expect(down, `${path}: from 1,240 px down to 1,100 the button is there at the widths it is there at on the way up`).toEqual(up);
-		expect([up[0], up.at(-1), up.filter((on, i) => i > 0 && on !== up[i - 1]).length], `${path}: the button is there at 1,100 px, gone at 1,240, and changes once between`).toEqual([true, false, 1]);
+		const edge = Array.from({ length: 36 }, (_, i) => 1200 + 4 * i), up = await shown(edge), down = (await shown([...edge].reverse())).reverse();
+		expect(down, `${path}: from 1,340 px down to 1,200 the button is there at the widths it is there at on the way up`).toEqual(up);
+		expect([up[0], up.at(-1), up.filter((on, i) => i > 0 && on !== up[i - 1]).length], `${path}: the button is there at 1,200 px, gone at 1,340, and changes once between`).toEqual([true, false, 1]);
 		// the Tab key, pressed from the first of the others to the last: each name it comes to stands whole in the row
 		await page.setViewportSize({ width: 768, height: 844 });
 		await page.locator('.pg-play a').first().focus();
@@ -712,7 +714,7 @@ test('the plays\' menu at every width: one line, the play\'s own name first and 
 			}), `${path} at 768 px: the Tab key comes to the play after ${others[i - 1][1]}, whole in the row`).toEqual([others[i][1], true]);
 		}
 		await page.evaluate(() => { document.activeElement.blur(); document.querySelector('.pg-play').scrollLeft = 0; });
-		// a phone has no room for eight names: there the row has more to it than is shown, and the button moves it on,
+		// a phone has no room for nine names: there the row has more to it than is shown, and the button moves it on,
 		// press by press to its end, and from there back to its start
 		await page.setViewportSize({ width: 390, height: 844 });
 		const row = page.locator('.pg-play'), on = page.locator('#pg-on'), left = () => row.evaluate((nav) => Math.round(nav.scrollLeft)), rest = await row.evaluate((nav) => nav.scrollWidth - nav.clientWidth);
@@ -772,7 +774,15 @@ const POINTED = [
 	['/play/guess/', '#pg-passages .gp', (p) => `Passage ${p + 1} of `],
 	['/play/guess/', '#pg-board li', (p) => `Passage ${p + 1} of `],
 	['/play/squeeze/', '#pg-grid .sq-c', (j) => `Slot ${j} `],
+	// the ninth play stands at a step a link names: a first run with no step named reads itself through
+	['/play/stops/?at=57', '#pg-passages .ws-e', (x, { ends }) => `“${ends[x]}” `],
+	['/play/stops/?view=types&at=57', '#pg-types tr[data-t]', (t, { types }) => `${types[t]} has `],
 ];
+// what the ninth play's things are known by: the word each piece of its text ends with, and its types, from a run made here
+function stopped() {
+	const W = read(fw, RULES, STOPS_TEXT, undefined, stops.asks({})), r = stops.run(fw, W, stops.settle(W, {}), undefined, { text: STOPS_TEXT, rules: RULES });
+	return { ends: r.pieces.map((p) => stops.tokensOf(p).at(-1)), types: r.words };
+}
 // The way of it is the site's (pointing.mjs): the page moved under a pointer at rest, the first a page hears of a
 // pointer, a move of one pixel, a finger, and the pointer's own wheel.
 for (const [path, sel, says] of POINTED) test(`a page that moves under a pointer at rest points at nothing; a pointer that moves does, and a finger, and the pointer's own wheel: ${path} ${sel}`, async ({ page }) => {
@@ -783,7 +793,7 @@ for (const [path, sel, says] of POINTED) test(`a page that moves under a pointer
 	await expect(page.locator('#pg-status')).toHaveText(/^Done in /, { timeout: 60_000 });
 	await expect(page.locator('#pg-answer .pg-again.ok, #pg-answer .pg-again.no')).toHaveCount(1);
 	if (path.startsWith('/play/?') || path === '/play/') await stepTo(page, 'End');       // the first play's steps are at their end, so a word's line stands still
-	const known = { shown: played(BUILT_IN).W.shown, order: await page.locator('#pg-ranked > li').evaluateAll((es) => es.map((e) => +e.dataset.p)) };
+	const known = { shown: played(BUILT_IN).W.shown, order: await page.locator('#pg-ranked > li').evaluateAll((es) => es.map((e) => +e.dataset.p)), ...(path.startsWith('/play/stops/') ? stopped() : {}) };
 	await pointing(page, { sel, read: '#pg-read', marked: true, points: (s, which) => s.read.startsWith(says(+s[which].id, known)) });
 	expect(errors).toEqual([]);
 });
@@ -800,6 +810,7 @@ const PLAYS_SEEN = [
 	['/play/learn/?at=6', ['weights', 'text', 'curve', 'score']],
 	['/play/rules/?shuffle=1&s=31', ['rules', 'network', 'text', 'score']],
 	['/play/squeeze/?s=20', ['slots', 'text', 'curve', 'sentence']],
+	['/play/stops/?at=20&type=no', ['text', 'types', 'type', 'curve']],
 ];
 const QUIET = {
 	'ch-grid': 'a chart\'s grid',
@@ -824,6 +835,8 @@ const KEYS = {
 	'/play/learn/ curve': [['.pg-key1', '.pg-s1']],
 	'/play/rules/ network': [['.rk-pos', '.rn-e:not(.neg):not(.on)'], ['.rk-neg', '.rn-e.neg:not(.on)'], ['.rk-on', '.rn-e.on']],
 	'/play/squeeze/ curve': [['.pg-key1', '.pg-s1']],
+	'/play/stops/ type': [['.pg-key1', '.pg-s1']],
+	'/play/stops/ curve': [['.pg-key1', '.pg-s1']],
 };
 const seenIn = (fallen) => {
 	const x = document.createElement('canvas').getContext('2d', { willReadFrequently: true });

@@ -41,7 +41,7 @@ export async function pointing(page, { sel, read, marks = '.hot', points, marked
 	expect(at.two, 'the two things are two').toBe(true);
 	expect(at.room, 'the page can be moved').toBeGreaterThan(DOWN);
 	const state = () => page.evaluate(([sel, read, marks, x, y]) => {
-		const about = (e) => ({ id: e.dataset.t ?? e.dataset.p ?? e.dataset.code ?? e.dataset.s ?? e.dataset.d ?? e.dataset.j ?? null, label: e.getAttribute('aria-label'), pressed: e.getAttribute('aria-pressed') });
+		const about = (e) => ({ id: e.dataset.t ?? e.dataset.p ?? e.dataset.code ?? e.dataset.s ?? e.dataset.d ?? e.dataset.j ?? e.dataset.x ?? null, label: e.getAttribute('aria-label'), pressed: e.getAttribute('aria-pressed') });
 		return {
 			read: document.querySelector(read).textContent,
 			marks: [...document.querySelectorAll(marks)].map((e) => `${e.tagName} ${about(e).id ?? e.textContent.trim().slice(0, 24)}`).join(', '),

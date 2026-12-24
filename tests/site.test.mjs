@@ -1455,7 +1455,7 @@ test("the playground is a page of its own: its frame, the text built in, its pla
   for (const u of headed) assert.match(html[u], /<nav class="site-nav" aria-label="Site">[\s\S]*?<a href="\/play\/"(?: aria-current="page")?>Play<\/a>[\s\S]*?<\/nav>/, `${u}: its header does not lead to the playground`);
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "the playground's own header does not mark it");
   // the plays, from one to the next: this one marked, the others linked, each a page that is served
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <strong aria-current="page">What lights up</strong> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a></nav>'), "the playground does not lead from its first play to the others");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <strong aria-current="page">What lights up</strong> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a> <a href="/play/stops/">Where it stops</a></nav>'), "the playground does not lead from its first play to the others");
   assert.ok(read("dist/sitemap.xml").includes(`<loc>${SITE.url}/play/</loc>`), "the sitemap leaves the playground out");
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}/play/)`), "llms.txt leaves the playground out");
   // the text built in, as the Worker is handed it: a paragraph a passage, word for word
@@ -1589,7 +1589,7 @@ test("Find and score is a page of its own in the playground's frame: its dials, 
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Find and score out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Find and score's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Find and score</span></li></ol></nav>'), "Find and score's breadcrumb is not FastWSP, Play, Find and score");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <strong aria-current="page">Find and score</strong> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a></nav>'), "Find and score does not lead to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <strong aria-current="page">Find and score</strong> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a> <a href="/play/stops/">Where it stops</a></nav>'), "Find and score does not lead to the other plays");
   assert.match(h, /<h1>Find and score<\/h1>/);
   // the dials offer what the play takes, set at its defaults
   const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2], says: decode(m[3]) }));
@@ -1773,7 +1773,7 @@ test("Ask to guess is a page of its own in the playground's frame: its dial, its
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Ask to guess out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Ask to guess's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Ask to guess</span></li></ol></nav>'), "Ask to guess's breadcrumb is not FastWSP, Play, Ask to guess");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <strong aria-current="page">Ask to guess</strong> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a></nav>'), "Ask to guess does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <strong aria-current="page">Ask to guess</strong> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a> <a href="/play/stops/">Where it stops</a></nav>'), "Ask to guess does not lead back to the other plays");
   assert.match(h, /<h1>Ask to guess<\/h1>/);
   // the dial offers what the play takes, set at its default; the buttons and the views are those its script looks for
   const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
@@ -1990,7 +1990,7 @@ test("Where it turns is a page of its own in the playground's frame: its dials, 
   assert.ok(read("dist/llms.txt").includes(`](${SITE.url}${path})`), "llms.txt leaves Where it turns out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Where it turns's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Where it turns</span></li></ol></nav>'), "Where it turns's breadcrumb is not FastWSP, Play, Where it turns");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <strong aria-current="page">Where it turns</strong> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a></nav>'), "Where it turns does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <strong aria-current="page">Where it turns</strong> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a> <a href="/play/stops/">Where it stops</a></nav>'), "Where it turns does not lead back to the other plays");
   assert.match(h, /<h1>Where it turns<\/h1>/);
   // the dials offer what the play takes, set at its defaults; the cutoffs, the buttons and the views are those its script looks for
   const options = (id) => [...(h.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`)) || [, ""])[1].matchAll(/<option(?: value="([^"]*)")?( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1] ?? m[3], on: !!m[2] }));
@@ -2250,7 +2250,7 @@ test("Weigh the words is a page of its own in the playground's frame: its dials,
   assert.ok(read("dist/llms.txt").includes(`- [Weigh the words](${SITE.url}${path}): the playground's fifth play`), "llms.txt leaves Weigh the words out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Weigh the words's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Weigh the words</span></li></ol></nav>'), "Weigh the words's breadcrumb is not FastWSP, Play, Weigh the words");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <strong aria-current="page">Weigh the words</strong> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a></nav>'), "Weigh the words does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <strong aria-current="page">Weigh the words</strong> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a> <a href="/play/stops/">Where it stops</a></nav>'), "Weigh the words does not lead back to the other plays");
   for (const other of ["/play/", "/play/find/", "/play/guess/", "/play/turns/"]) assert.ok(html[other].includes(`<a href="${path}">Weigh the words</a>`), `${other} does not lead to Weigh the words`);
   assert.match(h, /<h1>Weigh the words<\/h1>/);
   // the dials offer what the play takes, set at its defaults; the margins, the box, the button and the views are those its script looks for
@@ -2500,7 +2500,7 @@ test("Learn by mistakes is a page of its own in the playground's frame: its dial
   assert.ok(read("dist/llms.txt").includes(`- [Learn by mistakes](${SITE.url}${path}): the playground's sixth play`), "llms.txt leaves Learn by mistakes out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Learn by mistakes's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Learn by mistakes</span></li></ol></nav>'), "Learn by mistakes's breadcrumb is not FastWSP, Play, Learn by mistakes");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <strong aria-current="page">Learn by mistakes</strong> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a></nav>'), "Learn by mistakes does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <strong aria-current="page">Learn by mistakes</strong> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a> <a href="/play/stops/">Where it stops</a></nav>'), "Learn by mistakes does not lead back to the other plays");
   for (const other of ["/play/", "/play/find/", "/play/guess/", "/play/turns/", "/play/weigh/"]) assert.ok(html[other].includes(`<a href="${path}">Learn by mistakes</a>`), `${other} does not lead to Learn by mistakes`);
   assert.match(h, /<h1>Learn by mistakes<\/h1>/);
   // the dials offer what the play takes, set at its defaults; the stepper and the views are those its script looks for
@@ -2775,7 +2775,7 @@ test("Write the rules is a page of its own in the playground's frame: its dials,
   assert.ok(read("dist/llms.txt").includes(`- [Write the rules](${SITE.url}${path}): the playground's seventh play`), "llms.txt leaves Write the rules out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Write the rules's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Write the rules</span></li></ol></nav>'), "Write the rules's breadcrumb is not FastWSP, Play, Write the rules");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <strong aria-current="page">Write the rules</strong> <a href="/play/squeeze/">Squeeze the words</a></nav>'), "Write the rules does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <strong aria-current="page">Write the rules</strong> <a href="/play/squeeze/">Squeeze the words</a> <a href="/play/stops/">Where it stops</a></nav>'), "Write the rules does not lead back to the other plays");
   for (const other of ["/play/", "/play/find/", "/play/guess/", "/play/turns/", "/play/weigh/", "/play/learn/"]) assert.ok(html[other].includes(`<a href="${path}">Write the rules</a>`), `${other} does not lead to Write the rules`);
   assert.match(h, /<h1>Write the rules<\/h1>/);
   // the dials offer what the play takes, set at its defaults; the buttons and the views are those its script looks for
@@ -3083,7 +3083,7 @@ test("Squeeze the words is a page of its own in the playground's frame: its dial
   assert.ok(read("dist/llms.txt").includes(`- [Squeeze the words](${SITE.url}${path}): the playground's eighth play`), "llms.txt leaves Squeeze the words out");
   assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Squeeze the words's header does not mark the playground");
   assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Squeeze the words</span></li></ol></nav>'), "Squeeze the words's breadcrumb is not FastWSP, Play, Squeeze the words");
-  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <strong aria-current="page">Squeeze the words</strong></nav>'), "Squeeze the words does not lead back to the other plays");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <strong aria-current="page">Squeeze the words</strong> <a href="/play/stops/">Where it stops</a></nav>'), "Squeeze the words does not lead back to the other plays");
   for (const other of ["/play/", "/play/find/", "/play/guess/", "/play/turns/", "/play/weigh/", "/play/learn/", "/play/rules/"]) assert.ok(html[other].includes(`<a href="${path}">Squeeze the words</a>`), `${other} does not lead to Squeeze the words`);
   assert.match(h, /<h1>Squeeze the words<\/h1>/);
   // the dials offer what the play takes, set at its defaults; the slider stands at the slots the page opens with, a stop a number of slots
@@ -3309,8 +3309,255 @@ test("Squeeze the words, on the text built in: every dial counted again without 
   assert.deepEqual([wide.r.terms, wide.r.levels.at(-1), (view.gridHtml(wide.r, wR).match(/<li /g) || []).length, view.gridHtml(wide.r, wR).startsWith('<ol class="sq-grid dense" data-slots="4096">'), view.gridSays(wide.r, wR).endsWith("The first 1,024 of the 4,096 slots are drawn; the play counts them all."), view.gridSays(big.r, bR).includes("are drawn;"), check(wide.W, wide.r)], [2805, 4096, view.GRID_MOST, true, true, false, SQUEEZE_HOLDS], "a text of thousands of terms is not squeezed as far as the play goes, or more squares are drawn than the grid draws");
 });
 
+// /play/stops/, the ninth play, in the same frame, on a text of its own: a pilot's log whose sentences are known.
+// Reached from the other plays, the sitemap and llms.txt; its dial, its slider and its steps as its modules have
+// them; and the run it opens with, written into the page when the site was built, held against the play run here.
+const STOPS_STEPS = ["LEX-SPLIT", "LEX-PORTER", "LEX-PUNKT"];
+const STOPS_HOLDS = { tokens: true, counts: true, scores: true, lists: true, cuts: true, marks: true };
+async function stopsOn(text, opts = {}, key = undefined, step = undefined) {
+  const fw = await import("@fastwsp/fastwsp");
+  const { read: readWords, RULES } = await import("../src/play/words.js");
+  const stops = await import("../src/play/stops.js");
+  const rules = Object.fromEntries(Object.entries(RULES).map(([k, url]) => [k, read(`public${url}`)]));
+  const o = { ...stops.DEFAULTS, ...opts, key }, W = readWords(fw, rules, text, step, stops.asks(o));
+  return { fw, stops, rules, W, r: stops.run(fw, W, stops.settle(W, o), step, { text, rules }) };
+}
+// Where a cut's sentences end, each by how many of the text's characters that are not spaces stand before it: two
+// cuts of one text are laid against each other by these, with nothing of the play's.
+const endsBy = (sentences) => { const ends = []; let sum = 0; for (const s of sentences) ends.push((sum += s.replace(/\s+/g, "").length)); return ends; };
+test("Where it stops is a page of its own in the playground's frame: its dial, its slider, its steps, and the run it opens with, as a fresh count gives it", async () => {
+  const path = "/play/stops/", h = html[path];
+  assert.ok(h, `no ${path}`);
+  const view = await import("../src/play/stops-view.js");
+  const { TEXT, KEY, LOG, NAME } = await import("../src/play/stops-text.js");
+  const { MOST: TEXT_MOST } = await import("../src/play/store.js");
+  const { SHOWN } = await import("../src/play/words.js");
+  const { stops, W, r } = await stopsOn(TEXT, {}, KEY);
+  const { THRESHOLDS, DEFAULTS, STEPS, CELLS, LEAST } = stops, last = r.steps, story = stops.storyOf(r), end = story[last], order = stops.orderOf(r), first = order[0];
+  const OTHERS = ["/play/", "/play/find/", "/play/guess/", "/play/turns/", "/play/weigh/", "/play/learn/", "/play/rules/", "/play/squeeze/"];
+  // reached: from the other plays, the sitemap and llms.txt; under Play in the header, and in its breadcrumb
+  assert.ok(read("dist/sitemap.xml").includes(`<loc>${SITE.url}${path}</loc>`), "the sitemap leaves Where it stops out");
+  assert.ok(read("dist/llms.txt").includes(`- [Where it stops](${SITE.url}${path}): the playground's ninth play`), "llms.txt leaves Where it stops out");
+  assert.ok(h.includes('<a href="/play/" aria-current="page">Play</a>'), "Where it stops's header does not mark the playground");
+  assert.ok(h.includes('<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">FastWSP</a></li><li><a href="/play/">Play</a></li><li><span aria-current="page">Where it stops</span></li></ol></nav>'), "Where it stops's breadcrumb is not FastWSP, Play, Where it stops");
+  assert.ok(h.includes('<nav class="pg-play" aria-label="The plays"><span class="pg-k">The play</span> <a href="/play/">What lights up</a> <a href="/play/find/">Find and score</a> <a href="/play/guess/">Ask to guess</a> <a href="/play/turns/">Where it turns</a> <a href="/play/weigh/">Weigh the words</a> <a href="/play/learn/">Learn by mistakes</a> <a href="/play/rules/">Write the rules</a> <a href="/play/squeeze/">Squeeze the words</a> <strong aria-current="page">Where it stops</strong></nav>'), "Where it stops does not lead back to the other plays");
+  for (const other of OTHERS) assert.ok(html[other].includes(`<a href="${path}">Where it stops</a>`), `${other} does not lead to Where it stops`);
+  assert.match(h, /<h1>Where it stops<\/h1>/);
+  // the text it opens with is its own, and named; every other play opens with the passages still, and says of its list what it said
+  assert.ok(h.includes(`<select id="pg-text"><option value="">${esc(NAME)}</option></select>`) && h.includes('<p class="pg-note" id="pg-words-note">The words that stand before a full stop are listed here once the play has run.</p>'), "the play does not name its own text, or its own list");
+  for (const other of OTHERS) assert.ok(html[other].includes('<select id="pg-text"><option value="">Four passages, built in</option></select>') && html[other].includes(`<p class="pg-note" id="pg-words-note">The text's terms, the commonest first, are listed here once the page has read it.</p>`), `${other} no longer opens with the passages, or says otherwise of its list`);
+  // the dial offers what the play takes, set at the paper's; the slider stands at the text read to its end, a stop a step
+  const options = [...(h.match(/<select id="pg-thr">([\s\S]*?)<\/select>/) || [, ""])[1].matchAll(/<option value="([^"]*)"( selected)?>([^<]*)<\/option>/g)].map((m) => ({ value: m[1], on: !!m[2], says: m[3] }));
+  assert.deepEqual(options, THRESHOLDS.map((t) => ({ value: t, on: t === "3/10", says: t === "3/10" ? "3/10 · the paper's" : t })), "the threshold's dial is not the play's");
+  assert.equal(DEFAULTS.threshold, "3/10");
+  assert.ok(h.includes(`<label class="pg-ctl pg-ctl-t"><span>Read</span><input type="range" id="pg-so" min="0" max="${last}" step="1" value="${last}"><output id="pg-so-out" for="pg-so">${r.at[last]}</output></label>`), "the slider is not a stop a step, standing at the text read to its end");
+  assert.ok(h.includes('<button type="button" class="pg-btn" id="pg-replay" aria-pressed="false">Read it again</button>'), "the page has no button to read the text again");
+  // the places the arrow keys work in can be reached by the keyboard in any browser, scrolling or not
+  for (const id of ["pg-view-text", "pg-view-types", "pg-view-type", "pg-view-curve"]) assert.match(h, new RegExp(`<div class="pg-view [a-z -]+" id="${id}" tabindex="0" role="group" aria-label="[^"]+"`), `#${id} cannot take the keys`);
+  assert.deepEqual([...h.matchAll(/<button type="button" role="radio" data-view="([a-z]+)" aria-checked="(true|false)">(?:<span class="pg-the">the <\/span>)?([^<]+)<\/button>/g)].map((m) => m.slice(1)), [["text", "true", "text"], ["types", "false", "types"], ["type", "false", "one type"], ["curve", "false", "curve"]], "the views are not the text, the types, one type and the curve");
+  const script = read("src/play/stops-page.js");
+  for (const [, id] of script.slice(script.indexOf("const ui = {"), script.indexOf("};", script.indexOf("const ui = {"))).matchAll(/\$\("(pg-[a-z-]+)"\)/g)) assert.ok(h.includes(` id="${id}"`), `the page's script looks for #${id}, which the page does not have`);
+  // what the page reads out under a pointer goes by the site's one rule of what a pointer points at
+  assert.ok(script.includes('import { pointed } from "../site/pointed.js";') && script.includes('pointed(ui.passages, ".ws-e", (e) => hot(+e.dataset.x));') && script.includes('pointed(ui.types, "tr[data-t]", (tr) => hotType(+tr.dataset.t));')
+    && !/addEventListener\("(?:pointerover|pointerenter|mouseover|mouseenter|pointermove)"/.test(script.replace('chart.addEventListener("pointermove", over(chart, of));', "")), "a full stop or a type is read out under a pointer by another rule than the site's");
+  // no class of the play's is one the site's own style sheet already has a rule for: such a rule set two of the
+  // curve table's head cells as flex boxes once
+  const siteCss = read("src/site/site.css"), mine = new Set([...read("src/play/stops-view.js").matchAll(/\bws-[a-z]+/g), ...script.matchAll(/\bws-[a-z]+/g)].map((m) => m[0]));
+  assert.ok(mine.size > 15, "the play's classes were not found");
+  for (const cls of mine) assert.ok(!new RegExp(`\\.${cls}(?![a-z0-9-])`).test(siteCss), `.${cls} is a rule of the site's own style sheet`);
+  // and whatever they are called, no rule of that sheet ends in classes the play's own markup carries
+  const stage = h.slice(h.indexOf('<div class="pg-view'), h.indexOf('<p class="pg-proof pg-built">')), carried = new Set([...stage.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/).filter(Boolean)));
+  assert.ok(carried.size > 40 && carried.has("ws-ref") && carried.has("on") && carried.has("pg-facts"), "the classes the play's markup carries were not found");
+  for (const [selectors] of siteCss.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/[^{}]+(?=\{)/g)) for (const one of selectors.split(",")) {
+    const tail = one.trim().split(/[\s>+~]+/).at(-1).replace(/:{1,2}[a-z-]+(\([^)]*\))?/g, ""), named = [...tail.matchAll(/\.([A-Za-z0-9_-]+)/g)].map((m) => m[1]);
+    assert.ok(!(tail.startsWith(".") && named.length && named.every((c) => carried.has(c))), `the site's own sheet styles .${named.join(".")}, which the play's markup carries`);
+  }
+  // the run the page opens with is the play run here: the log read a piece a step, with its own sentences known
+  const c = stops.check(W, r);
+  assert.deepEqual(c, STOPS_HOLDS, "the run the page opens with does not hold against a second count");
+  const given = read("public/text/lex-splitter.txt").split("\n").find((l) => l.startsWith("abbreviations ")).split(" ").slice(1);
+  // the text's own counts by patterns: its tokens, those ending in one full stop, and the types those are of
+  const toks = TEXT.split(/\s+/).filter((t) => /[\p{L}\p{N}]/u.test(t)), dotted = toks.filter((t) => /[\p{L}\p{N}]\.(?!\.)[^\p{L}\p{N}]*$/u.test(t)), core = (t) => t.match(/[\p{L}\p{N}](?:.*[\p{L}\p{N}])?/u)[0].toLowerCase();
+  assert.deepEqual([r.threshold, r.n, last, r.at[last], r.tokens[last], r.periods[last], [...r.words].sort(), r.given, !!r.truth, r.beyond], ["3/10", 57, 57, 57, toks.length, dotted.length, [...new Set(dotted.map(core))].sort(), given, true, 0], "the page's first run is not the log read a piece a step at the paper's threshold, or its counts are not the text's");
+  assert.deepEqual([toks.length, dotted.length, r.words.length, given.length, KEY.length], [403, 71, 40, 22, 36], "the log's counts are not the ones the page's words rest on");
+  // written by what the page writes it with
+  const part = (re, what) => { const m = h.match(re); assert.ok(m, `the page has no ${what}`); return m[1].trim(); };
+  assert.ok(h.includes(`<p class="pg-h pg-title" id="pg-title">Read as far as <b id="pg-what">${esc(view.whatSays(r, last))}</b></p>`) && view.whatSays(r, last) === "57 of 57 pieces", "the page does not say how far the text is read");
+  const [text, drawn, pieces] = view.textHtml(r, last);
+  assert.equal(part(/<div id="pg-passages">([\s\S]*?)<\/div>/, "text"), text, "the text in the page, line by line, is not the play's");
+  assert.deepEqual([drawn, pieces], ["", r.n], "the log is not drawn whole");
+  assert.ok(h.includes('<p class="pg-more" id="pg-drawn"></p>'));
+  assert.equal(part(/<tbody id="pg-types">([\s\S]*?)<\/tbody>/, "table of the types"), view.typesHtml(r, order, last, first), "the table of the types in the page is not the play's");
+  assert.ok(h.includes(`<p class="pg-cap" id="pg-types-note">${esc(view.typesNote(r, order))}</p>`), "the page does not say how many types there are");
+  assert.ok(h.includes(`<p class="pg-cap" id="pg-type-cap"><b>${esc(r.words[first])}</b>${esc(view.typeSays(r, last, first)[1])}</p>`) && r.words[first] === "p.m", "the type the page opens with is not the one with the highest score, or is said otherwise");
+  assert.equal(part(/<tbody id="pg-make">([\s\S]*?)<\/tbody>/, "score taken apart"), view.makeHtml(r, last, first), "the score taken apart in the page is not the play's");
+  assert.ok(h.includes(`<svg id="pg-tchart" class="pg-chart" role="img" aria-label="${esc(view.typeChartSays(r, first))}"></svg>`), "the chart of one type does not say what it shows to a reader who cannot see it");
+  assert.equal(part(/<ol class="ws-sights" id="pg-sights" aria-label="Where it stands in the text">([\s\S]*?)<\/ol>/, "places of the type"), view.sightsHtml(r, first, last), "the places the type stands at are not the play's");
+  assert.ok(h.includes(`<svg id="pg-curve" class="pg-chart" role="img" aria-label="${esc(view.curveSays(r, story))}"></svg>`), "the curve does not say what it shows to a reader who cannot see it");
+  assert.equal(part(/<tbody id="pg-rows">([\s\S]*?)<\/tbody>/, "table of the list's changes"), view.changesHtml(r, story, last), "the table of the list's changes in the page is not the play's");
+  assert.ok(h.includes(`<div class="pg-answer" id="pg-answer" aria-live="polite">${view.answerHtml(r, story, { ok: true, ...c })}\n<p class="pg-proof pg-built">Counted when this page was built.`), "the answer in the page is not the play's, or does not say when it was counted");
+  assert.ok(h.includes(`<span class="pg-marked" id="pg-sum">${esc(view.sumSays(r, end))}</span>`) && view.sumSays(r, end) === "8 abbreviations · 37 sentences · 4 false ends, 3 lost", "the page does not say what the list learnt makes of the text");
+  // the text itself, word for word: a paragraph a paragraph of the log, a piece a span, all of it read
+  assert.deepEqual([...text.matchAll(/<p class="tx">([\s\S]*?)<\/p>/g)].map((m) => decode(m[1].replace(/<[^>]+>/g, ""))), LOG.map((p) => p.join(" ")), "the text in the page is not the log, word for word");
+  assert.deepEqual([...text.matchAll(/<span class="ws-p( un)?" data-x="(\d+)">/g)].map((m) => [+m[2], !!m[1]]), Array.from({ length: r.n }, (_, x) => [x, false]), "the pieces are not in the text's order, each read");
+  // The lines the page draws, read off its markup alone: a mark that is an end closes a line, and one that holds
+  // lets it run on. Laid against the log's own sentences, they are the cut the page says: so many lines, so many
+  // ending where no sentence ends, each after No., and so many sentence ends held, after etc. and is.
+  const MARK = /<span class="ws-m (end|held)( no)?" data-x="(\d+)"(?: data-says="([^"]*)")?><\/span>/g;
+  const marks = [...text.matchAll(MARK)].map((m) => ({ x: +m[3], end: m[1] === "end", no: !!m[2], says: m[4] ?? "" }));
+  const lines = [...text.matchAll(/<p class="tx">([\s\S]*?)<\/p>/g)].flatMap((m) => m[1].replace(MARK, (all, kind) => (kind === "end" ? "\u0001" : "")).replace(/<[^>]+>/g, "").split("\u0001").map((l) => decode(l).trim()));
+  const lineEnds = endsBy(lines), keyEnds = endsBy(KEY), wrong = lines.filter((l, j) => !keyEnds.includes(lineEnds[j])), lost = KEY.filter((s, j) => !lineEnds.includes(keyEnds[j]));
+  assert.equal(lines.join(" "), KEY.join(" "), "the lines the page draws are not the log");
+  assert.deepEqual([marks.length, marks.every((m, j) => !j || m.x > marks[j - 1].x), lines.length, wrong.length, lost.length], [r.n - LOG.length, true, end.sentences, end.wrong, end.lost], "the lines the page draws are not the cut it says they are");
+  assert.deepEqual([lines.length, wrong.map((l) => l.split(" ").at(-1)), lost.map((s) => s.split(" ").at(-1)).sort()], [37, ["No.", "No.", "No.", "No."], ["etc.", "etc.", "is."]], "the list learnt does not cut the log into 37 lines, four ending falsely after No. and three ends lost after etc. and is");
+  assert.deepEqual([marks.filter((m) => m.says === "false end").map((m) => [m.end, m.no]), marks.filter((m) => m.says === "end lost").map((m) => [m.end, m.no]), marks.filter((m) => m.no !== !!m.says).length], [Array(4).fill([true, true]), Array(3).fill([false, true]), 0], "the page does not mark its four false ends and three lost ends as such, and no other");
+  // a word in bold is tinted where the list holds its full stop, and nowhere else: here, after six of the eight
+  // types learnt, since nothing in the log could end a sentence after a.m. or p.m.
+  const tinted = [...text.matchAll(/<b class="ws-e( on)?" data-x="(\d+)">([^<]*)<\/b>/g)].filter((m) => m[1]).map((m) => ({ x: +m[2], word: core(decode(m[3])) }));
+  assert.deepEqual([tinted.map((b) => b.x), [...new Set(tinted.map((b) => b.word))].sort()], [marks.filter((m) => !m.end).map((m) => m.x), ["capt", "dr", "etc", "is", "mr", "st"]], "a word is not tinted just where the list holds its full stop");
+  assert.ok(h.includes("holds <b>3</b> that do end (after etc. and is.)") && h.includes("ends <b>4</b> where none ends (after no.)"), "the answer does not say after which words the cut goes wrong");
+  // what the prose says of this run is this run
+  assert.ok(h.includes(`carry a line of abbreviations, ${given.length} of them, written by hand`) && h.includes(`it has ${KEY.length} sentences, and cut that way it falls into ${r.n} pieces.`), "the page does not say how long the list delivered is, or how the log is cut with none");
+  assert.ok(h.includes("Read to its end, the log gives away eight abbreviations: a.m, capt, dr, etc, is, mr, p.m and st. Cut with them it is 37 sentences, where it has 36 of its own.") && h.includes("leaves it at 44: it has no capt, and six lines break after Capt. The counts found that one unaided."), "the lists the page's words give are not the run's");
+  assert.ok(h.includes("No. stands before a berth's number four times, and at piece 42 the counts do make it an abbreviation: for a while the cut has no false end at all.") && h.includes("The four false ends return.") && h.includes("from piece 8 the list holds it, at the cost of two ends lost. Only “the ebb had turned”, at piece 56, takes it off."), "what the page's words say of no and ebb is not the run");
+  assert.ok(h.includes("After four full stops it scores 0.25. The fifth takes it to 0.31, at piece 36, and from there every Capt. Reed is one line."), "what the page's words say of capt is not the run");
+  assert.ok(h.includes(`A long text is read in up to ${STEPS} steps, several pieces a step. The play keeps a score for every type at every step, so a text of very many types is read in fewer, to keep about ${CELLS.toLocaleString("en-GB")} scores at most, and never in fewer than ${["", "one", "two", "three", "four"][LEAST]}. A text may be up to ${TEXT_MOST.toLocaleString("en-GB")} characters.`) && h.includes(`its first ${SHOWN.sentences} pieces`) && h.includes(`the table draws the ${view.TYPES_MOST} types that end with the highest scores, and the list holds ${SHOWN.terms}`), "the page does not say how much of a long text it takes and shows");
+  // no inline style, which the site's policy would not apply
+  const frame = h.slice(h.indexOf('<div class="pg"'), h.indexOf('<section class="sec play-sec"'));
+  assert.doesNotMatch(frame, /\sstyle="/, "the frame carries an inline style");
+  playHolds(h, path, STOPS_STEPS, "Where it stops");
+});
+
+test("Where it stops, on its own text: every threshold's list and cut as the library gives them from the whole text, every step's list by a fold of its own, a type's counts by a pattern, the second count and each wrong result it catches, its edges, and texts that are long, bare or hostile", async () => {
+  const view = await import("../src/play/stops-view.js");
+  const { TEXT, KEY, LOG } = await import("../src/play/stops-text.js");
+  const { SHOWN } = await import("../src/play/words.js");
+  const base = await stopsOn(TEXT, {}, KEY), { fw, stops, rules, W, r } = base;
+  const { THRESHOLDS, DEFAULTS, STEPS, CELLS, LEAST, ABBREVIATION, ORDINARY, check, storyOf, learntAt, stepsOf, readAt, settle, bared, listsOf, aboutOf, orderOf, tokensOf } = stops;
+  const { Splitter, PunktFold } = fw.ground.lex, bare = Splitter.read(bared(rules.splitter)), keyEnds = endsBy(KEY), T = r.words.length, last = r.steps, story = storyOf(r);
+  // the text module: the text is its sentences, a space between two and a blank line between two paragraphs
+  assert.deepEqual([LOG.length, KEY.length, TEXT === LOG.map((p) => p.join(" ")).join("\n\n"), KEY.every((s) => /^\S.*[.!?]$/.test(s) && !/\s\s/.test(s))], [4, 36, true, true], "the log is not its sentences joined");
+  // the rules with their list taken out are the rules, line for line, but for the list
+  const lists = listsOf(rules.splitter), lines = rules.splitter.split("\n");
+  assert.deepEqual([lists.stop, listsOf(bared(rules.splitter)).abbreviations, bared(rules.splitter).split("\n").map((l, j) => l === lines[j] || (l === "abbreviations" && lines[j].startsWith("abbreviations "))).every(Boolean), lists.abbreviations.length > 10], [".", [], true, true], "the rules read with no list are not the rules but for their list");
+  // Every threshold. The list at the end is the one a single fold of the whole text gives; the cut is the library's
+  // own with that list; and the false ends and lost ends are counted here, by laying that cut against the log's
+  // sentences. What the page's words say of each threshold is held last.
+  const SEEN = { "1/20": [22, 25, 4, 15], "1/10": [10, 35, 4, 5], "3/10": [8, 37, 4, 3], 1: [5, 46, 10, 0], 3: [2, 57, 21, 0] };
+  for (const threshold of THRESHOLDS) {
+    const codes = [], x = await stopsOn(TEXT, { threshold }, KEY, (code, fn) => { codes.push(code); return fn(); }), end = storyOf(x.r).at(-1);
+    assert.deepEqual(check(x.W, x.r), STOPS_HOLDS, `threshold ${threshold}: the run does not hold against a second count`);
+    const fold = new PunktFold(bare, undefined, threshold);
+    fold.add(TEXT);
+    const whole = fold.result(), learnt = learntAt(x.r, x.r.steps).map((t) => x.r.words[t]).sort();
+    fold.free();
+    assert.deepEqual(learnt, [...whole.abbreviations].sort(), `threshold ${threshold}: the list at the end is not the one the whole text gives`);
+    const listed = bare.withAbbreviations(learnt), cut = listed.split(TEXT), ends = endsBy(cut.sentences());
+    cut.free?.(); listed.free?.();
+    const made = [learnt.length, ends.length, ends.filter((e) => !keyEnds.includes(e)).length, keyEnds.filter((e) => !ends.includes(e)).length];
+    assert.deepEqual([learnt.length, end.sentences, end.wrong, end.lost], made, `threshold ${threshold}: the cut the play derives is not the library's with the list learnt, laid against the log's sentences`);
+    assert.deepEqual(made, SEEN[threshold], `threshold ${threshold}: not what the page's words say of it`);
+    // the calls it makes: the text read once by the frame, cut five times here, and folded once whole and once to each step short of the last
+    const calls = (code) => codes.filter((k) => k === code).length;
+    assert.deepEqual([[...new Set(codes)].sort(), calls("LEX-SPLIT"), calls("LEX-PUNKT")], [["LEX-PORTER", "LEX-PUNKT", "LEX-SPLIT", "read"], 5, x.r.steps], `threshold ${threshold}: the steps the play takes are not its own`);
+  }
+  // every step's list, by a fold of its own on the text as far as the step reads it
+  for (let i = 1; i <= last; i++) {
+    const fold = new PunktFold(bare);
+    fold.add(r.pieces.slice(0, r.at[i]).join(" "));
+    const so = fold.result();
+    assert.deepEqual([learntAt(r, i).map((t) => r.words[t]).sort(), r.tokens[i], r.periods[i]], [[...so.abbreviations].sort(), Number(so.tokens), Number(so.periods)], `step ${i}: the list or the counts are not what the text read so far gives`);
+    fold.free();
+  }
+  // the list's changes, as the page's table and words have them
+  assert.deepEqual(story.filter((s) => s.joined.length || s.left.length).map((s) => [s.read, view.changeSays(r, s)]), [[1, "a.m joins"], [4, "st joins"], [6, "mr joins"], [8, "ebb joins"], [16, "dr joins"], [25, "p.m joins"], [36, "capt joins"], [38, "etc joins"], [42, "no joins"], [50, "no leaves"], [53, "is joins"], [56, "ebb leaves"]], "the list does not change as the page says it does");
+  // the row of the table that is the list as a step has it: the last change at or before the step, a leaving as much as a joining
+  assert.deepEqual([0, 1, 3, 49, 50, 52, 55, 56, 57].map((i) => view.changeAt(story, i)), [0, 1, 1, 42, 50, 50, 53, 56, 56], "the list as a step has it is not the last change at or before the step");
+  assert.deepEqual([...view.changesHtml(r, story, 52).matchAll(/<tr data-step="(\d+)" class="hot">/g)].map((m) => m[1]), ["50"], "the table does not mark the row of the list as the step has it");
+  // the text at a step short of its end: a piece not read yet is quiet, from the first of them, and the cut is that
+  // step's, which the page's words give as 32 sentences with no false end and four ends lost
+  const mid = view.textHtml(r, 42)[0], midMarks = [...mid.matchAll(/<span class="ws-m (end|held)( no)?" data-x="\d+"(?: data-says="([^"]*)")?><\/span>/g)].map((m) => ({ end: m[1] === "end", says: m[3] ?? "" }));
+  assert.deepEqual([[...mid.matchAll(/<span class="ws-p( un)?" data-x="\d+">/g)].map((m) => !!m[1]), midMarks.filter((m) => m.end).length + LOG.length, midMarks.filter((m) => m.says === "false end").length, midMarks.filter((m) => m.says === "end lost").length],
+    [Array.from({ length: r.n }, (_, x) => x >= 42), 32, 0, 4], "the text at piece 42 is not read as far as there, or is not cut by that step's list");
+  // one type by a pattern: no stands four times before a full stop and twice without, and the read-outs say so
+  const no = r.words.indexOf("no"), stood = (w) => { const all = TEXT.split(/\s+/).filter((t) => (t.match(/[\p{L}\p{N}](?:.*[\p{L}\p{N}])?/u) || [""])[0].toLowerCase() === w); return [all.filter((t) => /[\p{L}\p{N}]\.(?!\.)[^\p{L}\p{N}]*$/u.test(t)).length, all.filter((t) => /[\p{L}\p{N}][^\p{L}\p{N}.]*$/u.test(t)).length]; };
+  for (const w of ["no", "capt", "ebb", "is", "approx", "a.m"]) assert.deepEqual([aboutOf(r, last, r.words.indexOf(w)).k, aboutOf(r, last, r.words.indexOf(w)).c], stood(w), `${w}: its two counts are not the text's`);
+  assert.deepEqual(stood("no"), [4, 2]);
+  assert.equal(view.typeSays(r, last, no).join(""), "no has stood 4 times before a full stop and twice without, among 403 tokens of which 71 end in one. Its score is −0.13, under 3/10: an ordinary word.");
+  assert.equal(view.stepSays(r, story, 42).join(""), "42 of 57 pieces read: no joins. The list holds 9 types, and cut with it the whole text is 32 sentences, with no false ends and 4 ends lost.");
+  assert.equal(view.typeChartSays(r, no), "The score of no as the text is read, against the threshold 3/10: on the list from piece 42, off it from piece 50; it ends at −0.13.");
+  // a score taken apart for a reader is the library's, as near as doubles come: the product within a part in 10^12
+  // of the score's low end, and the ratio between the ratio's two ends
+  for (let t = 0; t < T; t++) {
+    const a = aboutOf(r, last, t), x = last * T + t, product = a.lam * a.short * a.inside * a.pen;
+    assert.ok(a.score === r.lo[x] && Math.abs(product - r.lo[x]) <= 1e-12 * Math.abs(r.lo[x]) && a.lam > r.lamLo[t] - 1e-9 && a.lam < r.lamHi[t] + 1e-9 && r.lo[x] <= r.hi[x] && r.hi[x] - r.lo[x] <= 1e-12 * Math.abs(r.hi[x]), `${r.words[t]}: its score taken apart is not the library's`);
+  }
+  // a wrong result is caught, each by the part of the second count it belongs to
+  const copy = () => ({ ...r, tokens: [...r.tokens], periods: [...r.periods], k: r.k.slice(), c: r.c.slice(), lo: r.lo.slice(), hi: r.hi.slice(), v: r.v.slice(), single: r.single.slice(), word: r.word.slice(), fixed: r.fixed.slice(), truth: r.truth.slice() });
+  const capt = r.words.indexOf("capt"), at = last * T + capt, held = Array.from(r.single).indexOf(1), wrongs = [
+    ["tokens", (x) => { x.tokens[3]++; }], ["tokens", (x) => { x.periods[last]--; }],
+    ["counts", (x) => { x.k[at]++; }], ["counts", (x) => { x.c[last * T + no]--; }],
+    ["scores", (x) => { x.lo[at] *= 1 + 1e-9; x.hi[at] *= 1 + 1e-9; }], ["scores", (x) => { x.hi[at] = x.lo[at] * (1 - 1e-9); }],
+    ["lists", (x) => { x.v[at] = ORDINARY; }], ["lists", (x) => { x.v[last * T + no] = ABBREVIATION; }],
+    ["cuts", (x) => { x.single[held] = 0; }], ["cuts", (x) => { x.word[held] = (x.word[held] + 1) % x.stoppers.length; }],
+    ["marks", (x) => { x.truth[0] ^= 1; }], ["marks", (x) => { x.beyond = 1; }],
+  ];
+  assert.deepEqual([check(W, copy()), r.v[at], r.v[last * T + no]], [STOPS_HOLDS, ABBREVIATION, ORDINARY], "a copy of the run does not hold as the run does");
+  for (const [aim, spoil] of wrongs) { const x = copy(); spoil(x); assert.equal(check(W, x)[aim], false, `a wrong result is not caught by the count of the ${aim}: ${spoil}`); }
+  // the options as the play takes them, and in how many steps a text is read
+  assert.deepEqual([settle(W, { threshold: "7", key: "x" }), settle(W, { threshold: "1", key: ["A."] })], [{ threshold: DEFAULTS.threshold, key: null }, { threshold: "1", key: ["A."] }], "the options are not taken as the play says");
+  assert.deepEqual([stepsOf(57, 40), stepsOf(4500, 5), stepsOf(6000, 6000), stepsOf(6000, 50000), stepsOf(3, 50000), stepsOf(1, 0), Array.from(readAt(5, 5)), Array.from(readAt(10, 4)), STEPS, Math.floor(CELLS / 6000), LEAST], [57, STEPS, 16, LEAST, 3, 1, [0, 1, 2, 3, 4, 5], [0, 3, 5, 8, 10], 64, 16, 4], "a text is not read in the steps the page says");
+  // nothing, a text with no full stop, one sentence: each holds, and the page has words for it
+  const none = await stopsOn(""), bareText = await stopsOn("Hello there"), one = await stopsOn("It rained.");
+  assert.deepEqual([none.r.n, none.r.steps, none.r.words, check(none.W, none.r), view.textHtml(none.r, 0), view.typesHtml(none.r, [], 0).includes("pg-norow"), view.makeHtml(none.r, 0, -1).includes("No type is in view.")], [0, 0, [], STOPS_HOLDS, ["", "", 0], true, true]);
+  assert.ok(view.answerHtml(none.r, storyOf(none.r), undefined).includes("there is <b>nothing to count</b>. The text is 0 sentences."));
+  assert.deepEqual([bareText.r.n, bareText.r.steps, bareText.r.words, check(bareText.W, bareText.r)], [1, 1, [], STOPS_HOLDS]);
+  assert.deepEqual([one.r.n, one.r.words, one.r.truth, check(one.W, one.r)], [1, ["rained"], null, STOPS_HOLDS]);
+  assert.ok(view.answerHtml(one.r, storyOf(one.r), undefined).includes("make <b>no abbreviation</b>: no type scores 3/10. Cut with no list the text is <b>1 sentence</b>"));
+  // a text whose sentences the page does not know: no cut is marked right or wrong, and the table has no columns for it
+  const own = await stopsOn("We met Dr. Lee. Dr. Lee came. Dr. Lee went. Dr. Lee sang."), ownStory = storyOf(own.r);
+  assert.deepEqual([own.r.n, own.r.truth, learntAt(own.r, own.r.steps).map((t) => own.r.words[t]), ownStory[0].sentences, ownStory.at(-1).sentences, check(own.W, own.r)], [8, null, ["dr"], 8, 4, STOPS_HOLDS]);
+  assert.ok(view.answerHtml(own.r, ownStory, undefined).includes("Where this text's sentences truly end the page does not know") && !view.changesHtml(own.r, ownStory, own.r.steps).includes("false end") && !view.textHtml(own.r, own.r.steps)[0].includes("data-says") && view.sumSays(own.r, ownStory.at(-1)) === "1 abbreviation · 4 sentences");
+  // A full stop before a line of a list ends its sentence whatever word stands before it: the library cuts there with
+  // dr on its list, the page holds nothing there, leaves the word untinted and says why.
+  const itemText = "We met Dr. Lee. Then came Dr.\n- Lee sang. Dr. Lee went. Dr. Lee ran.", item = await stopsOn(itemText), itemLearnt = learntAt(item.r, item.r.steps).map((t) => item.r.words[t]);
+  const itemListed = bare.withAbbreviations(itemLearnt), itemCut = itemListed.split(itemText), itemSentences = itemCut.sentences();
+  itemCut.free?.(); itemListed.free?.();
+  assert.deepEqual([item.r.pieces, Array.from(item.r.fixed), itemLearnt, itemSentences, storyOf(item.r).at(-1).sentences, check(item.W, item.r)], [["We met Dr.", "Lee.", "Then came Dr.", "- Lee sang.", "Dr.", "Lee went.", "Dr.", "Lee ran."], [0, 0, 1, 0, 0, 0, 0, 0], ["dr"], ["We met Dr. Lee.", "Then came Dr.", "- Lee sang.", "Dr. Lee went.", "Dr. Lee ran."], 5, STOPS_HOLDS], "a full stop before a line of a list is not left to end its sentence");
+  const itemHeld = stops.cutAt(item.r, item.r.steps), itemDrawn = view.textHtml(item.r, item.r.steps)[0];
+  assert.ok(itemDrawn.includes('<b class="ws-e on" data-x="0">Dr.</b>') && itemDrawn.includes('<b class="ws-e" data-x="2">Dr.</b></span><span class="ws-m end" data-x="2"></span>') && itemDrawn.includes('<b class="ws-e on" data-x="4">Dr.</b>'), "the word before a list's line is tinted, or its line does not end");
+  assert.equal(view.stopSays(item.r, item.r.steps, 2, stops.typesOf(item.r), itemHeld).join(""), "“Dr.” ends a line of a list, or the line before one: no list of abbreviations holds a full stop there.");
+  // an end of the text's own that falls inside a piece is one no list can find: it is lost at every step, and said
+  const within = await stopsOn("One two three. Four five. Six.", {}, ["One two", "three.", "Four five.", "Six."]), wStory = storyOf(within.r);
+  assert.deepEqual([within.r.n, Array.from(within.r.truth), within.r.beyond, wStory.map((st) => [st.sentences, st.wrong, st.lost]), check(within.W, within.r)], [3, [1, 1, 1], 1, Array(4).fill([3, 0, 1]), STOPS_HOLDS], "an end of the text's own inside a piece is not counted lost");
+  assert.ok(view.answerHtml(within.r, wStory, undefined).includes("With no list: none and 1. 1 end of the text's own no list could find: no full stop that could end a sentence stands there.") && view.sumSays(within.r, wStory.at(-1)) === "0 abbreviations · 3 sentences · 0 false ends, 1 lost", "an end no list could find is not said");
+  // sentences given that are not the text's are refused
+  await assert.rejects(stopsOn("One. Two.", {}, ["One.", "Three."]), /are not this text/);
+  // A text's own marks are its words, never markup. Two hostile texts: one with tags among its words, in a word that
+  // is counted and in the words about it; and one whose abbreviation is itself half a tag, so a tag stands in a word
+  // before a full stop, in a type, in the list's changes and in the answer.
+  const evil = await stopsOn(`Dr. <b>Lee</b> & "Capt." O'Neil came. Dr. <script>x</script> went. Dr. Lee sang & Dr. <i>Lee</i> ran. Then <dr came> home. See p. <u>9</u>.`), eDr = evil.r.words.indexOf("dr");
+  const tagged = await stopsOn("We met D<i. Lee at noon. D<i. Lee came by boat. D<i. Lee went home again. D<i. Lee sang a song."), tType = tagged.r.words.indexOf("d<i");
+  const written = (x, t) => { const st = storyOf(x.r), order = orderOf(x.r), end = x.r.steps; return { text: view.textHtml(x.r, end)[0], types: view.typesHtml(x.r, order, end, t), make: view.makeHtml(x.r, end, t), unmet: view.makeHtml(x.r, 0, t), sights: view.sightsHtml(x.r, t, end), changes: view.changesHtml(x.r, st, end), answer: view.answerHtml(x.r, st, { ok: true, ...STOPS_HOLDS }) }; };
+  const eOut = written(evil, eDr), tOut = written(tagged, tType);
+  assert.deepEqual([check(evil.W, evil.r), check(tagged.W, tagged.r), learntAt(tagged.r, tagged.r.steps).map((t) => tagged.r.words[t])], [STOPS_HOLDS, STOPS_HOLDS, ["d<i"]]);
+  for (const [name, outs] of [["the text of tags", eOut], ["the text whose abbreviation is a tag", tOut]]) for (const [part, out] of Object.entries(outs))
+    for (const [tag] of out.matchAll(/<\/?([a-z]+)[^>]*>/g)) assert.match(tag, /^<\/?(?:span|p|b|tr|td|button|li|svg|rect|line)(?=[\s>\/])/, `${name}: the play writes a ${tag} in its ${part}`);
+  for (const x of [evil, tagged]) assert.equal(decode(view.textHtml(x.r, x.r.steps)[0].replace(/<[^>]+>/g, "")), x.r.pieces.flatMap((p) => tokensOf(p)).join(" "), "a text's own marks are not kept as its words");
+  // and the two texts do put a tag wherever a word is written: were one of these gone, the loop above would hold nothing of that place
+  assert.ok(eOut.text.includes("&lt;script&gt;x&lt;/script&gt;") && eOut.text.includes(`<span class="ws-t" data-t="${eDr}">&lt;dr</span>`) && eOut.sights.includes("&lt;i&gt;Lee&lt;/i&gt; ran. Then <b>&lt;dr</b> came&gt; home. See")
+    && tOut.text.includes('<b class="ws-e on" data-x="0">D&lt;i.</b>') && tOut.types.includes('aria-pressed="true">d&lt;i</button>') && tOut.unmet.includes("d&lt;i has not stood before a full stop") && tOut.changes.includes("<td>d&lt;i joins</td>") && tOut.answer.includes("make <b>1 abbreviation</b>: d&lt;i. Cut with it") && tOut.sights.includes("We met <b>D&lt;i.</b> Lee at noon."), "the hostile texts no longer put a tag where each kind of word is written");
+  // a long text: read in as many steps as the play takes, drawn as far as the page draws one
+  const many = Array.from({ length: 900 }, (_, s) => `Capt. Reed met Dr. Hale at berth No. ${s % 7} near St. Anne${s % 15 === 14 ? ".\n\n" : "."}`).join(" ");
+  const big = await stopsOn(many), [, bigNote, bigDrawn] = view.textHtml(big.r, big.r.steps);
+  assert.deepEqual([big.r.n, big.r.steps, big.r.at[1], check(big.W, big.r), bigDrawn, bigNote], [4500, STEPS, 71, STOPS_HOLDS, SHOWN.sentences, "The first 400 of the text's 4,500 pieces are drawn; the play counts them all."]);
+  // very many types: fewer steps, so no more scores than the play keeps, and the table draws its first and the one in view
+  const wide = await stopsOn(Array.from({ length: 3000 }, (_, s) => `Item w${s}. Next q${s}x.`).join(" ")), wOrder = orderOf(wide.r), rows = (html) => (html.match(/<tr data-t=/g) || []).length;
+  assert.deepEqual([wide.r.words.length, wide.r.steps, wide.r.steps * wide.r.words.length <= CELLS, rows(view.typesHtml(wide.r, wOrder, wide.r.steps)), rows(view.typesHtml(wide.r, wOrder, wide.r.steps, wOrder.at(-1))), view.typesNote(wide.r, wOrder).includes("6,000 types stand before a single full stop somewhere in the text: the 60 that end with the highest scores are drawn"), check(wide.W, wide.r)], [6000, 16, true, view.TYPES_MOST, view.TYPES_MOST + 1, true, STOPS_HOLDS], "a text of thousands of types is not read in fewer steps, or more rows are drawn than the table draws");
+});
+
 test("every play names the others twice: in a row of one line with its own name first, and under the play with a line on what each does", () => {
-  const PLAYS = [["/play/", "What lights up"], ["/play/find/", "Find and score"], ["/play/guess/", "Ask to guess"], ["/play/turns/", "Where it turns"], ["/play/weigh/", "Weigh the words"], ["/play/learn/", "Learn by mistakes"], ["/play/rules/", "Write the rules"], ["/play/squeeze/", "Squeeze the words"]];
+  const PLAYS = [["/play/", "What lights up"], ["/play/find/", "Find and score"], ["/play/guess/", "Ask to guess"], ["/play/turns/", "Where it turns"], ["/play/weigh/", "Weigh the words"], ["/play/learn/", "Learn by mistakes"], ["/play/rules/", "Write the rules"], ["/play/squeeze/", "Squeeze the words"], ["/play/stops/", "Where it stops"]];
   const lines = {};
   for (const [path, name] of PLAYS) {
     const h = html[path];
@@ -3321,7 +3568,7 @@ test("every play names the others twice: in a row of one line with its own name 
     // the list: the others in their order, a link and a line each, and the last of the page's sections
     const sec = h.match(/<section class="sec play-sec" aria-labelledby="pl-plays">\s*<h2 id="pl-plays">The other plays<\/h2>\s*<p>([^<]+)<\/p>\s*<ul class="play-others">([\s\S]*?)<\/ul>\s*<\/section>/);
     assert.ok(sec, `${path}: no list of the other plays`);
-    assert.equal(sec[1], "The playground has eight plays, each on a page of its own. A text you load in one is there in the others.");
+    assert.equal(sec[1], "The playground has nine plays, each on a page of its own. A text you load in one is there in the others.");
     const items = [...sec[2].matchAll(/<li><a href="([^"]+)">([^<]+)<\/a> ([^<]+)<\/li>/g)].map((m) => [m[1], m[2], m[3]]);
     assert.deepEqual(items.map(([p, n]) => [p, n]), PLAYS.filter(([p]) => p !== path), `${path}: the list is not the other plays in their order`);
     assert.equal((sec[2].match(/<li>/g) || []).length, items.length, `${path}: an entry of the list is not a link and a line`);
