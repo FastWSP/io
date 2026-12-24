@@ -216,6 +216,3981 @@
    "since": "0.1.0"
   }
  ],
+ "second": {
+  "NUM-RATIONAL": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 15,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "Rational is a reduced i128/i128 pair; checked_add/mul/div/new are exact equalities and an overflow or zero denominator returns Overflow/OutsideDomain, never a wrapped or rounded value.",
+    "k": "Any second party re-evaluates with bignum fractions and compares reduced forms (cross-multiplication); the tests do exactly this against a general-path reference.",
+    "c": "Each operation is a fixed-width i128 gcd and multiply (constant, at most ~128 Euclid steps) and from_str is one pass over the characters, so linear.",
+    "s": "Scalar impl for Rational refuses tanh (InexactRefused) and everything is capped at i128, so exact mode covers relu/linear networks only."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "second: i128 bounds every gcd, so each operation is constant (pass)",
+    "s": "second: Rational refuses tanh (refusal)"
+   }
+  },
+  "NUM-INTERVAL": {
+   "exposed": false,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 92
+   },
+   "second": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "why": {
+    "g": "Interval add/mul move both ends outward by one ulp (outward) and relu is exact on ends, so the true value always lies inside; it may be loose and overflow to infinity is refused, but never wrong.",
+    "k": "Re-evaluate the exact Rational result and test Interval::contains (enclose of the exact value inside [lo,hi]), trusting nothing of the producer.",
+    "c": "One bounded set of float ops per scalar operation (Interval::of/enclose walks at most a few ulps), so a network pass is linear in weights.",
+    "s": "Interval::tanh returns OutsideDomain (no proven error bound), so only relu/linear networks are covered."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "second: Interval refuses tanh (refusal)"
+   }
+  },
+  "NUM-FLOAT": {
+   "exposed": true,
+   "first": {
+    "class": "B",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 79
+   },
+   "second": {
+    "class": "C",
+    "k": 18,
+    "c": 8,
+    "s": 10,
+    "score": 68
+   },
+   "why": {
+    "g": "float_error accumulates gamma_(n+1)*sum|fl(W)||h| + weight-representation error + propagated error with every operation rounded up (add_up/mul_up/next_up), a sound upper bound that may be loose and is exactly 0 only where exact_in_floats proves every value a double.",
+    "k": "A bound over a domain can be confirmed only by enumerating the finite grid and comparing exact against float output at every point (as the tests do); no cheaper certificate is returned.",
+    "c": "grid() materializes the whole product of the per-input value lists, so the cost is exponential in the number of inputs and polynomial (weights per point) otherwise.",
+    "s": "A tanh layer is refused (OutsideDomain, no proven bound) and the bound holds only over the finite grid domain given, so relu/linear on a finite domain."
+   },
+   "settled": {
+    "g": "second: float_error returns a sound bound, rounded up, which may be loose (entry)",
+    "k": "second: a bound over every point of the grid (every)",
+    "c": "second: it visits the product of the input lists (grid)",
+    "s": ""
+   }
+  },
+  "NUM-LOG2-FIXED": {
+   "exposed": false,
+   "first": {
+    "class": "B",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 79
+   },
+   "second": {
+    "class": "B",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 79
+   },
+   "why": {
+    "g": "log2_fixed returns r with r <= floor(log2(x)*2^f) <= r+1: the start of y is floored to 62 bits and each squaring and halving truncates, which only lowers y, so the result is never above the floor; the truncations lower it by less than 2^(f-60) of a unit, so one below is reachable when the floor is that close, and the result is one integer, not an enclosure (entry).",
+    "k": "A second party computes log2(x) without the producer, by a float or a high-precision logarithm, and tests r <= t < r+1 within that method's tolerance; the test does this on 20,000 seeded draws, and it is cheaper than f squarings (recompute).",
+    "c": "At most 62 - n long-division steps to form y, then f <= 48 squarings, each one u128 product, so one pass per input bit and per output bit, nothing formed past u128 (pass).",
+    "s": "It takes every positive i128/i128 Rational and refuses x <= 0 and frac_bits > 48 with OutsideDomain; both limits are closed sets the crate names, so a declared subclass (refusal, finite)."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "NUM-COS-FIXED": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "cos_fixed returns exactly sign(dot)*floor(|dot|*2^f/sqrt(na*nb)): q = floor(dot^2*2^(2f)/(na*nb)) by exact long division, then the exact integer root, and floor(sqrt(floor(x))) = floor(sqrt(x)); inputs it cannot answer exactly are refused with OutsideDomain or Overflow, never rounded (entry).",
+    "k": "A second party checks a result c with two products, c^2*na*nb <= dot^2*2^(2f) < (|c|+1)^2*na*nb, trusting nothing of the producer; the test runs it on 5,000 draws, and it is cheaper than the producer's division and root (recompute).",
+    "c": "2f <= 124 checked long-division steps and at most 64 rounds of the integer root, linear in the bits of the input and in frac_bits, nothing repeated over units, pairs or a grid (pass, depth).",
+    "s": "It takes whole numbers only, i128 dot and squared norms, and refuses a squared norm <= 0, frac_bits > 62, dot^2 > na*nb and any product past u128; whole-number inputs are a declared subclass, so not the no-refusal 15 (refusal, finite)."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "SEED-STREAMS": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "S",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 72
+   },
+   "why": {
+    "g": "Seed::stream keys a counter-based SplitMix/Mix13 generator by mix(seed xor fnv1a(name)); every draw is reproducible from seed, name and position, but its meaning (uniformity, independence) is a distribution that nothing in the code proves.",
+    "k": "One draw is confirmed exactly by recomputing mix/FNV-1a from the published constants (the tests carry the vectors of a second implementation).",
+    "c": "stream is one FNV pass over the name bytes, at(k) is O(1) with no earlier draws needed, and below rejects with expected under two draws, so linear.",
+    "s": "No network is involved and nothing is refused except below(0); it serves every seeded draw of the crate."
+   },
+   "settled": {
+    "g": "first: each draw is a fixed function of seed, name and position, given by published constants (seeded)",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "NET-VALUE": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "Layer::new and Network::new check counts, chaining, layer names and uniqueness and return the stored values unchanged; Address/get/set read and write one weight by name and place with out-of-range refused; no approximation.",
+    "k": "A second party recounts shapes against the widths and re-reads each weight at its address (recount), independent of the producer.",
+    "c": "Construction, entries(), weights() and map() are single passes over the weights; layer lookup is a scan over the few layers.",
+    "s": "Network<S> holds any layers with relu, tanh or linear in any widths (Act has all three, nothing refused), so the whole core class; Network::random, a seeded constructor, was not scored as the entry."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "NET-FORWARD": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "forward sums W[i,j]*h[j] in order then adds b and applies act; on Rational it is the exact output with overflow refused and decide takes the arg max, a tie to the lowest index, so an equality; tanh is refused with InexactRefused.",
+    "k": "Re-evaluate the network with independent exact fractions and compare the outputs and the arg max.",
+    "c": "One multiply-add per weight in a single pass, plus one scan of the outputs for decide.",
+    "s": "Exact mode refuses tanh (Scalar::tanh for Rational), so the guarantee covers relu/linear; the generic Float path accepts tanh but states no error bound."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "NET-REJECT-OPTION": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "decide_or_abstain(_among) runs the exact forward pass and compares the exact gap of the two largest outputs with the margin using Rational subtraction and ordering, so the answer or abstention is an equality; a tie or a gap not above the margin abstains.",
+    "k": "Re-evaluate the outputs exactly and recompute the gap between the two largest (or the legal ones) against the margin.",
+    "c": "One forward pass plus one linear scan of the outputs (leaders) and an O(outputs) legality check.",
+    "s": "Exact mode refuses tanh; Float mode (margin.to_f64, f64 gap) accepts it but carries no stated bound, and Interval mode is refused, so the guaranteed class is relu/linear."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "NET-SCALED": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "scaled multiplies each layer by the lcm of its denominators (lcm overflow refused) and bounds every weight, product and partial sum over the box; Scaled::forward answers exactly (f64 on whole numbers, divided back by C) only when bound < 2^53, else InexactRefused, and refuses points off the domain.",
+    "k": "Compare against the plain exact Rational forward pass at the same point (or check whole = C times the original), an independent recomputation.",
+    "c": "scaled is one pass over the weights computing lcms and the magnitude bound; forward is one f64 pass over the whole weights.",
+    "s": "A tanh layer is refused (tanh(c z) is not c tanh(z)) and the proof holds only over the given finite domain box, so relu/linear on a declared domain."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "TEXT-GRAMMAR": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 15,
+    "score": 95
+   },
+   "why": {
+    "g": "parse builds the network from the arch line and statements in exact Rational, refuses the whole text and lists every bad line (GrammarError), checks counts and overflow; render with Digits::Exact satisfies parse(render(t))==t (Fixed(d) is a deterministic rounding rule).",
+    "k": "Re-parse the rendered text and compare with the network (round trip), or re-read each line with a second parser.",
+    "c": "Parse reads each line once but a short broadcast statement such as L1.W[:, :] *= 2 writes every place (places() run twice, each get/set scans layer names), so cost is statements times places, polynomial; render is linear.",
+    "s": "The arch line accepts relu, tanh and linear with any widths and layer names; a text only writes and reads weights, so the whole core class."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "first: one pass over each statement's places (pass, depth)",
+    "s": ""
+   }
+  },
+  "TEXT-LENGTH": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "length is render(...).chars().count(), an exact integer fixed by the weights, layout and digits.",
+    "k": "Recount: render the network by an independent writer (or add up the number strings and separators) and count the characters.",
+    "c": "render is one pass over the weights with a number string each (Fixed(d) adds d steps per number), then one count.",
+    "s": "render accepts any Network<Rational> including tanh layers and writes its activation name, so the whole core class."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "EDIT-PROGRAM": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 15,
+    "score": 95
+   },
+   "why": {
+    "g": "apply reads statements with =, +=, -=, *= in exact Rational, checks every statement against the network before running, applies whole or not at all, and refuses overflow (Overflow) and any misfit line (GrammarError).",
+    "k": "Re-apply the statements with independent exact fractions, or diff the result against the input and compare the edit, trusting nothing of the producer.",
+    "c": "Each statement writes rows times columns places, each get/set scanning layer names, and statements repeat, so cost is statements times places (polynomial), not one pass.",
+    "s": "Edits run on a Network<Rational> of any architecture and activation; nothing is evaluated so tanh is not refused, so the whole core class."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "first: one pass over each statement's places (pass, depth)",
+    "s": ""
+   }
+  },
+  "EDIT-DIFF": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "diff zips the two networks' entries in the one order and emits one = statement per differing weight, with apply(a, diff(a,b)) == b exact, after refusing different architectures (same_shape).",
+    "k": "Apply the diff to a and compare with b, or recount the positions where the weights differ; both are cheap and independent.",
+    "c": "One zip over the entries of the two networks, linear in weights.",
+    "s": "Accepts any two networks of one architecture with any activations, so the whole class, but the diff is positional (addresses), so function-equal networks under permutation or rescaling give a large diff; scored as accepted, not as a claim about function."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "EDIT-PROJECT": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 15,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "project_out computes W'_j = W_j - (d.W_j / d.d) d in exact Rational (no square root), skips already orthogonal columns, and refuses a zero d, a wrong length, a missing layer or column.",
+    "k": "Check that d.W'_j = 0 and that W'_j - W_j is a multiple of d in exact fractions: a short independent certificate.",
+    "c": "For each distinct column one dot product and one update over the rows, so linear in the weights touched (after sorting the column list).",
+    "s": "Works on any layer of any Network<Rational> (no activation refused), though d is given in the layer's unit order; scored as the whole core class."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "second: one dot product and one update for each column (pass)",
+    "s": ""
+   }
+  },
+  "GATE-VALIDITY": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "check returns the failing gates in order shape, finite, bound (|v| <= 10^6, exact on Rational and on doubles), size (rows*(cols+1) summed vs max_params); it is total (ragged, empty, unknown activation, Value::Other give [Shape]) and a deterministic predicate.",
+    "k": "Recount shapes, scan for non-finite or large values and recompute the parameter count; the check is cheap and independent.",
+    "c": "well_shaped and the value scans are single passes over the layers' values.",
+    "s": "Accepts any candidate layers with relu, tanh or linear (Act::from_name) in any architecture, and answers for unreadable ones too, so the whole class."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "GATE-SPOT-CHECK": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "why": {
+    "g": "spot_check evaluates each stated case with the exact forward/decide and compares Rational outputs or the arg max for equality, returning the wrong case indices; it refuses mismatched lengths and out-of-range decisions.",
+    "k": "Re-evaluate every stated case with independent exact arithmetic and compare.",
+    "c": "One exact forward pass per case, so cases times weights (a product of two sizes, polynomial).",
+    "s": "Evaluated exactly, so a tanh layer is refused with InexactRefused; only relu/linear networks are covered."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "first: one forward pass for each case (pass)",
+    "s": ""
+   }
+  },
+  "BLOCK-VALUE": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "from_i32, from_i64 and from_rationals reduce by the gcd and put the values over their least common denominator exactly, in i128, never approximating; what cannot be held is refused with Overflow or OutsideDomain, and equal values give equal bytes and digests (entry).",
+    "k": "A second party rebuilds the canonical form from its closed rules (the gcd-reduced numerators, the least denominator, 1 for all zeros, the narrowest kind) and compares bytes, trusting nothing of the producer; read does exactly this and refuses bytes that do not write back (recompute).",
+    "c": "Each constructor is one gcd pass, one divide pass and one narrowing pass over the numerators, each gcd bounded by the integer width; bytes, digest, read, values and rows are each one pass over the places or the header (pass, depth).",
+    "s": "No network goes in: it takes any shape of at least one dimension, but only numerators and a common denominator that fit i64, refusing the rest with Overflow, a declared subclass narrower than the crate's i128 Rational (refusal, finite)."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "LEX-SPLIT": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "why": {
+    "g": "split and words return exactly what the rules of the doc comment give on the text and the lists handed in, with no tolerance, seed, float or hash order; Pieces::new, read and text are exact, and equal values give equal bytes (entry).",
+    "k": "A second party writes the rules again from the doc comment and the lists' text, and compares the paragraphs, sentences and words for equality; only Rust's Unicode tables, pinned by a test, are shared (recompute).",
+    "c": "words, split and list_marker are single passes, but holds_back rebuilt and scanned the run's prefix at each full stop it held open, so a run of abbreviations or initials cost a pass for each stop (repeat).",
+    "s": "No network goes in: split and words refuse no text, but the rules fix a class (a sentence ends only before an upper-case letter, a digit or an opener; a word is a run of alphabetic characters), and the lists are finite tables a closed grammar reads (finite, refusal)."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "code: holds_back read the whole run before each full stop it held open; it now reads only the word before the stop, so a run is one pass (pass)",
+    "s": "first: split and words refuse no text; the lists are values the caller hands in, as a network's weights are (no-refusal)"
+   }
+  },
+  "LEX-PORTER": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "why": {
+    "g": "stem, measure, map and get are exact functions of the rules or the map handed in: the longest matching suffix, then the first rule whose condition holds; read refuses a text whole or gives a value whose text and digest are canonical (entry).",
+    "k": "A second party interprets the notation again and recomputes any stem or lookup; the tests compare Porter's table of 1980 with the stems of NLTK's ORIGINAL_ALGORITHM mode (recompute).",
+    "c": "run tests each candidate rule's condition, and each leaf reads the stem's consonants again, so a stem costs the size of the rules times the length of the word; read finds repeats by scanning; TermMap uses an ordered map (repeat, sort).",
+    "s": "No network goes in: SuffixRules reads only a closed notation over a declared alphabet, and a word with a character outside its letters, or shorter than shortest, comes back unchanged; TermMap is a finite table (refusal, finite)."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "second: each condition tested reads the stem again, so a stem costs the rules times the word (repeat)",
+    "s": ""
+   }
+  },
+  "LEX-HASHING": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "hashed_counts adds each token's sign to slot h mod slots, h the 64-bit FNV-1a hash of its UTF-8 bytes (fnv1a64, with the published test vectors) and the sign -1 when h's top bit is set, as exact i64 sums in increasing slot order with the zeros dropped; Vocabulary::counts is an exact count; no tolerance and no seed (entry).",
+    "k": "A second party runs any FNV-1a, reduces mod slots, takes the top bit, sums, sorts and drops the zeros, and recounts a vocabulary's counts, trusting nothing of the producer (recompute).",
+    "c": "One hash pass over each token's bytes and one ordered-map entry per token, then one pass to drop the zeros; Vocabulary::new, read and counts are one map operation per term or token (pass, sort).",
+    "s": "No network goes in: it accepts any list of tokens, empty ones included, and any slots from 1 to u64::MAX, signed or not, refusing only slots = 0, where no slot exists, and a count that leaves i64; a vocabulary counts the tokens it does not hold rather than refusing them (no-refusal)."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "second: it refuses no token list, only slots = 0, where no slot exists (no-refusal)"
+   }
+  },
+  "LEX-TEXTTILING": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "block_scores returns, for each gap, exactly floor(cos*2^f) of the two blocks' term-count vectors: the sums are i128 integers and cos_fixed takes the integer square root of floor(dot^2*2^(2f)/(na*nb)), which has the same floor; a block with no term scores exactly 0 (entry).",
+    "k": "A second party recounts both blocks from the tokens at every gap, forms dot, na and nb, and checks c^2*na*nb <= dot^2*2^(2f) < (c+1)^2*na*nb with two products; the tests' block_scores_by_recount is such a recount, without the incremental bookkeeping (recompute).",
+    "c": "Each token enters and leaves each block a constant number of times and k does not multiply the work; one cos_fixed per gap of fixed cost; the only super-linear part is the sort that numbers the terms densely (pass, sort).",
+    "s": "Inputs are whole-number term ids and positive w and k; it refuses w = 0, k = 0 and frac_bits > 62, and Overflow once a pair of blocks has na*nb past u128 (about 2^32 tokens of one term): the cap and the overflow make a declared subclass (finite, refusal)."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "LEX-TEXTTILING-DEPTH": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 15,
+    "score": 95
+   },
+   "why": {
+    "g": "tile returns the exact answer to its own definition: smoothing is a Rational mean, the climbs and depths are exact Rational differences compared with >=, and the cutoff is decided by exact squares (S - nd < 0, or scale*x^2 < spread); an overflow is refused as Overflow, never rounded (entry).",
+    "k": "A second party recomputes every output from the definitions without the producer: a windowed mean, a left and right climb, the integer test (S-nd)^2 < c^2*(n*sum d^2 - S^2) and a deepest-first greedy spacing; the squares comparison is the exact-variance form with no square root (recompute).",
+    "c": "The climbs, depths, sums and candidate scan are one pass each, and the sort and the BTreeSet inserts count as linear; but each round of smoothing re-sums every gap's window, about n*min(width+1, n) a round, times rounds: a product of declared counts (repeat, sort, pass).",
+    "s": "It accepts scores of any length and any signed rationals, both cutoffs, any even width, any rounds and any min_apart >= 1, refusing only a malformed parameter (odd width, min_apart 0) and an i128 overflow, which are not a subclass of the gap scores (refusal, no-refusal)."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "second: smoothing repeats a pass over the gaps for each round, a product of declared counts (repeat)",
+    "s": "second: it takes any exact scores and refuses only an odd width, min_apart 0 and a result past i128 (no-refusal)"
+   }
+  },
+  "LEX-PUNKT": {
+   "exposed": false,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "second": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "why": {
+    "g": "log_lambda and score are Intervals built to hold the real value, every product stepped outward; verdict gives Abbreviation or Ordinary only when the ends prove it and Undecided otherwise, and abbreviations() never lists an Undecided type; the counts are exact, but the answer is a sound enclosure that may say unknown. (entry, proved)",
+    "k": "A second party recounts the tokens, the periods and each type's counts from the text, evaluates −2·(k·ln(p0/pA) + c·ln((1−p0)/(1−pA)))·e^−len·(internal+1)·len^−c in closed form and compares it with the interval and the threshold, with nothing from the producer. (recompute)",
+    "c": "add is one pass over the tokens with a BTreeMap lookup for each; result does constant work for each candidate, 48 squarings in log2_fixed, at most 64 in power and a bounded enclose; merge is one pass over the other fold's types. (pass, sort)",
+    "s": "Whole-number u64 counts and texts read against a closed-form Splitter; it refuses an alternative outside (0,1), a threshold not held between adjacent doubles, a count past u64 (Overflow) and an alternative whose fraction overflows i128; it does not cover every input: a declared subclass. (finite, refusal)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "LEX-DUNNING": {
+   "exposed": false,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "second": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "why": {
+    "g": "log_likelihood and pair_likelihood return a LogLikelihood whose ratio() is an Interval of doubles that encloses −2 log λ, from exact rationals and log2_fixed at 48 places with explicit slack and outward rounding, about (n1+n2)·10^-14 wide and never an equality; ordering() is exact, but the ratio is the output that decides the class; reaches answers Some(true) or Some(false) only when the interval clears the threshold, and None otherwise. (entry, proved)",
+    "k": "A second party recomputes the ratio from the four counts with the closed formula in any arbitrary-precision arithmetic and checks that the interval holds it; the ordering is rechecked by cross-multiplying whole numbers, k1·n2 against k2·n1, and the equal case is [0,0]; no trust in the producer is needed. (recompute)",
+    "c": "Each call does one fixed amount of work for each input count: at most four log2_fixed calls of 48 squarings each, plus gcds and one checked_div a term, so it is one pass over the four counts. (pass)",
+    "s": "The inputs are four whole numbers, u64 counts; log_likelihood refuses a total of 0, a count above its total, and Overflow where a quotient leaves i128, and pair_likelihood adds its own refusals: a declared subclass of whole-number inputs, not the whole core class. (finite, refusal)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "LEX-PUNKT-TOKEN": {
+   "exposed": false,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "second": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "why": {
+    "g": "Counts, facts and the ordering (LogLikelihood::ordering) are exact integers. The only inexact part is the ratio, held as an interval by pair_likelihood and log_likelihood. punkt_tie and result take a starter or collocation only where ordering() is Greater and reaches() is Some(true), so every change marks makes to a first tag is proved. An unproved tie is left untaken and counted in undecided(). The marks are the exact rules' marks only where undecided() is 0, and punkt_marks does not report that count. (entry, proved)",
+    "k": "A second party recounts C(w), C(<S>,w), the four facts, the pairs and sure in one pass over the texts. It recomputes each ratio from four integers with exact rationals and re-applies the five rules of \"The marks\" to each full stop and its next token. None of this trusts the producer. (recompute)",
+    "c": "punkt_tokens, add and marks are one pass each, with BTreeMap lookups and a binary search over the collocations. result makes one constant-cost decision (at most 4 log2_fixed of 48 steps each) per distinct type and per pair, and both are at most the tokens. The terminators.contains call in punkt_tokens costs the list's length per tail character, but the list is the splitter's declared closed set. (pass, sort)",
+    "s": "The entry tags only token-final full stops of whitespace-delimited tokens, with five tags, and its terminators are a closed list the splitter names. Its refusals also leave out some texts. punkt_marks returns Err(OutsideDomain) for texts whose learnt list holds a type ending in a non-letter (finding 1), and Overflow past 2^64 tokens. It is not a refuse-nothing 15. (finite, refusal)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "VEC-INT8": {
+   "exposed": false,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "second": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "why": {
+    "g": "Codes, scales, code_dot, cosine (cos_fixed's exact floor), similarity, bytes and digest are exact values of fixed rules; bound is a sound enclosure of the dot product of the vectors read, never wrong but loose by construction, and the entry's weakest output sets the class, as NUM-FLOAT's float_error does (entry, proved).",
+    "k": "A second party recomputes everything without the producer: the scale is a ceiling formula, the codes round half to even, the similarity and bound are closed forms, the cosine an integer root two products confirm; the bound's soundness is checked by the exact dot product in rationals (recompute).",
+    "c": "One pass per vector for its peak and one for its codes, constant-width u128 work an element; code_dot, bound, bytes and read one pass each; cosine adds cos_fixed's constant work; measured 25, 97 and 373 ms at 1, 4 and 16 million values (pass).",
+    "s": "similarity and bound refuse finite inputs with Overflow once the scales' product is not a ratio of two i128 (peaks below about 2^-33 or above about 2^60 for equal peaks), from_f64 refuses non-finite values and cosine a zero vector: a declared subclass (refusal, finite)."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "LP-SIMPLEX": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 8,
+    "s": 15,
+    "score": 88
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 8,
+    "s": 15,
+    "score": 88
+   },
+   "why": {
+    "g": "maximize returns the exact maximum as a Rational with a point x and multipliers u, or an exact ray or Farkas y, all in checked i128 rationals; it never returns an enclosure or an unknown, and its only non-answer is a refusal: Overflow from checked arithmetic or OutsideDomain for a row of the wrong width (entry).",
+    "k": "verify recomputes the certificate from the rows and g alone, exactly, without running the simplex: unmet rows, negative multipliers, the rows combined by u equal to g and g·x = value = Σ u_r β_r, a_r·ray ≤ 0 with g·ray > 0, and y ≥ 0 with Σ y_r a_r = 0 and Σ y_r β_r < 0; each certificate is complete by weak duality or Farkas, and the check is O(mn) (recompute).",
+    "c": "Each pivot is polynomial, about n(m+n) rational operations, but the simplex loop has no polynomial bound on pivots: Bland's rule only rules out repeating a basis, so the count is bounded by the number of bases, exponential in the dimension, and the rule has exponential worst cases; no reading fits, and repeat does not apply.",
+    "s": "maximize accepts every program max g·x over rows a_r·x ≤ β_r with x free in Q^n, degenerate, redundant, repeated and zero rows, variables in no row, n = 0 and m = 0 included, each with one of the three answers; it refuses only a row of the wrong width and a number past 128 bits, the representation limit of every exact capability (no-refusal)."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "GRAPH-ROWS": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "Rows::from_counts and from_weights keep whole u64 weights, sum repeated edges with checked_add (Overflow, never wrapped), and share() returns the exact Rational weight/total with no tolerance; the f64 shares are crate-private and not the entry's output. (entry)",
+    "k": "A second party recounts the rows from the same edge list: sum weights per (from,to) pair, drop zero weights, sort by target, and compare row(), total() and share(); the unit test does exactly this against a BTreeMap. (recompute)",
+    "c": "build() reads the edges twice (count, place), sorts each row and merges repeats in one sweep, then one pass for the shares; from_weights adds one sort and a gcd per edge: linear in edges plus nodes. (pass, sort)",
+    "s": "Refuses n past u32::MAX, more than u32::MAX edges, a node not below n, a negative weight, and counts or per-row lcm past u64; it takes whole-number weights over a finite table, not every graph or network. (finite)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "GRAPH-PROPAGATE": {
+   "exposed": false,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 82
+   },
+   "second": {
+    "class": "C",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 82
+   },
+   "why": {
+    "g": "propagate returns integer lower ends at 2^-62 plus one slack that counts every floor (spread remainders over dd, spread minus given, start floors); each true x_t lies in [lower, lower+slack], sound and possibly loose, not an equality. (proved)",
+    "k": "A second party re-runs the integer iteration written again, or checks the enclosure against the exact rational iteration (the unit test exact()), trusting nothing of the producer. (recompute)",
+    "c": "The loop runs steps times, each a pass over all n nodes and all edges of the rows (vec of n, one inner loop per edge): a product of the declared step count and the graph size, so polynomial, not one pass. (repeat)",
+    "s": "Refuses d outside [0,1], a node not below n, negative weights, weights not summing to 1, and denominators of d or v past 2^64; rows are whole u64 weights, so a declared finite subclass of graphs. (refusal, finite)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "BITS-SET": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "Bits keeps its tail bits at 0 through new, full, insert, from_words (refuses a bit past n) and the word-wise zip, so count() (sum of count_ones over the words), count_and, and, or, and_not and members() (increasing order) are the set-theoretic answers, equalities with no tolerance. (entry)",
+    "k": "A second party recounts without the producer: a BTreeSet or Vec<bool> per member, contains() over 0..n, or popcounts of words(); the unit test holds every operation against BTreeSet at the word boundaries. (recompute)",
+    "c": "new, full, and, or, and_not, the in-place forms, count, count_and and members each make one pass over the ceil(n/64) words; from_members is one pass over its members; no nested loop. (pass)",
+    "s": "Members are whole numbers below n with n at most MAX_MEMBERS = 2^32 - 1: new refuses more, insert refuses m >= n, every two-set operation refuses sets of different n; a finite domain of whole numbers, not a network family. (finite)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "COUNT-PARAMS": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "params is the closed form sum of (n_{l-1}+1)*n_l in u128 with checked_mul/checked_add; width counts under 2 or a zero width are refused and a count past u128 is Overflow, so the answer is an exact integer or a refusal",
+    "k": "a second party recounts by the formula or by counting the weights and biases of a written network (Network::len), an equality of two integers that trusts nothing of the producer",
+    "c": "one windows(2) fold over the widths, linear in the number of widths",
+    "s": "takes widths only and no activation, so it covers every fully connected architecture of the core class under either activation"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "COUNT-EDIT": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "edit_size counts entries with x != y after same_shape (widths, activations, layer names) and edit_share returns changed/total as an exact Rational, refusing total 0, changed>total and i128 overflow; no tolerance anywhere",
+    "k": "recount by diffing the two weight lists entry by entry, an equality of integers or of one fraction",
+    "c": "one zip over entries() of both networks (an Address is built per entry but the pass is one scan), linear in the weights",
+    "s": "no forward pass so tanh and relu networks are both taken, any architecture so long as the two share one shape"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "COUNT-COMPILED": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 5,
+    "score": 90
+   },
+   "why": {
+    "g": "compiled_size is params([d,2*lambda,r,a]) or params([d,2*lambda,r,r,a]) for Layered, exact u128, zero counts refused through params, lambda*2 overflow refused",
+    "k": "recompute (d+1)2l+(2l+1)r+(r+1)a by hand, or compile and count the weights of the written network and compare, an equality of integers",
+    "c": "constant arithmetic on five integers through one params fold, linear in its inputs",
+    "s": "the formula is the size of the one family of networks the crate's compiler writes (rules over comparisons and actions, weighted or layered), not of arbitrary networks"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "second: a law of the networks the compiler writes (family)"
+   }
+  },
+  "COUNT-SIGNATURE": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "signature returns Rational::new(zeros, len) and the BTreeSet distinct count over all weights and biases, exact on Rational weights; no tolerance",
+    "k": "recount the exact zeros and the distinct values in the weight list, equalities of integers",
+    "c": "one scan of the weights to count zeros plus an ordered set insert per weight, near linear in the weights",
+    "s": "accepts any Network<Rational> of any activation and architecture since it runs no forward pass; it is a statistic of the weights as written (a rescale changes the distinct count) so a reading of it as a property of the function would rest on the layout, but the code takes the whole class"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "COUNT-ROUNDING": {
+   "exposed": false,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 92
+   },
+   "second": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 92
+   },
+   "why": {
+    "g": "rounding_shift returns delta*(||x||_1+1) exactly in Rational, delta=1/(2*10^decimals): a sound bound on how far rounding moves a unit, reached at the extreme but loose for a given unit (the test sees 28/33 of it), and past the i128 range it is refused as Overflow",
+    "k": "recompute the bound from x and decimals, or round a unit and test that its shift stays under it, a cheap check that trusts nothing of the producer",
+    "c": "one fold over x adding |v| in exact rationals, linear in the inputs",
+    "s": "a bound on a unit's pre-activation shift from its input vector only, with no activation or architecture restriction, so it covers every unit of the core class"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "SYM-PERMUTE": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "permute reorders the rows and bias of a hidden layer and the next layer's columns by order, which must be a true permutation (seen[] check); pure data movement, so the function is exactly unchanged; the output layer and a bad order are refused",
+    "k": "check order is a permutation and that every moved row, bias and column equals the original at order[r], an equality on the weights",
+    "c": "Pair::take, reorder and put copy the layers once, linear in the weights",
+    "s": "runs no evaluation, takes relu, tanh and linear hidden layers of any architecture, only the output layer is refused"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "SYM-RESCALE": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "rescale multiplies a unit's row and bias by c and its outgoing column by 1/c in checked Rational arithmetic, allowed only for c>0 on relu and c!=0 on linear; tanh and a non-symmetric c are refused, so the exact function is preserved",
+    "k": "recompute the scaled row, bias and column and compare, or compare the outgoing product row-by-column, an equality of rationals",
+    "c": "one row, one bias and one column scaled then the layers put back, linear in the weights",
+    "s": "declared subclass: relu with c>0 and linear hidden layers only, tanh is refused in the Act match and the output layer is refused"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "SYM-SIGN-FLIP": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "flip is scale by -1 of a unit's row, bias and outgoing column, exact; it keeps the function on an odd activation and is refused on relu (and on the output layer)",
+    "k": "recompute the negated row, bias and column and compare, an equality of rationals",
+    "c": "one unit negated and the layers put back, linear in the weights",
+    "s": "declared subclass: tanh and linear hidden layers only, relu is refused by the Act::Relu check"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "SYM-CANONICAL": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 15,
+    "score": 95
+   },
+   "second": {
+    "class": "B",
+    "k": 25,
+    "c": 15,
+    "s": 15,
+    "score": 79
+   },
+   "why": {
+    "g": "canonical normalizes each unit by its activation (coprime integers for relu, first entry positive for tanh via -1, both for linear) then sorts units by row and then column, in exact rationals; it is complete only when hidden units have distinct rows: with two identical-row units the column tie-break depends on the next layer's order so a permuted copy can give another form (the crate's own doc says same function need not share a form, and Network::random avoids duplicate rows), and i128 overflow in integer_factor is refused",
+    "k": "check the output is normalized unit by unit and sorted, that it is its own canonical form, and re-run the rule independently on the input for an equality of exact networks",
+    "c": "per hidden layer a gcd pass and a sort whose comparisons build row and column vectors, plus a full-network clone in each put, so polynomial and a little above linear in the weights",
+    "s": "works on weights alone with no forward pass, so relu, tanh and linear layers and every architecture are taken; the output layer is left alone"
+   },
+   "settled": {
+    "g": "code: two units of a layer with one incoming row, or a unit whose incoming row is zero, gave a symmetric copy another form; both are now refused, and the form is exact on what it takes",
+    "k": "",
+    "c": "reading: a pass, a sort and a copy for each layer (pass, sort, depth)",
+    "s": "code: it now refuses those networks (refusal)"
+   }
+  },
+  "SYM-COPY": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "S",
+    "k": 25,
+    "c": 15,
+    "s": 15,
+    "score": 67
+   },
+   "why": {
+    "g": "symmetric_copy draws permutations and moves from the stream sym.copy of the seed (Fisher-Yates by below(), then one admitted move per unit), reproducible from the seed; the function is kept by construction but the output is one draw from many copies",
+    "k": "the copy is confirmed by canonical(copy)==canonical(net) or by matching units, and by re-running the same seed for an identical network, both independent of the producer's draw",
+    "c": "per hidden unit one rescale or flip that clones the whole network through put, so about hidden units times weights, polynomial",
+    "s": "every hidden activation (relu, tanh, linear scales or flips) and any architecture with at least one hidden layer; only a one-layer network or a draw that moves nothing is refused"
+   },
+   "settled": {
+    "g": "first: every draw computes the same function and has the same canonical form (seeded)",
+    "k": "",
+    "c": "second: each move copies the whole network (repeat)",
+    "s": ""
+   }
+  },
+  "TABLE-EXHAUSTIVE": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 8,
+    "s": 10,
+    "score": 83
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 8,
+    "s": 10,
+    "score": 83
+   },
+   "why": {
+    "g": "tabulate runs exact Rational forward at every grid point, first input slowest, so each row is the exact output with no sampling error; a domain that does not fit the inputs or has an empty list is refused",
+    "k": "any row is re-evaluated independently with one forward pass and compared as exact rationals, and the point count is the product of the list lengths",
+    "c": "the grid is the product of the per-input value lists, exponential in the number of inputs (the declared small parameter, as bits for a bit domain) and polynomial in the network size per point",
+    "s": "finite domain only and exact arithmetic: forward on Rational returns InexactRefused for any tanh layer, so relu and linear networks only"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "TABLE-SAME-FUNCTION": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 8,
+    "s": 10,
+    "score": 83
+   },
+   "second": {
+    "class": "E",
+    "k": 18,
+    "c": 8,
+    "s": 10,
+    "score": 76
+   },
+   "why": {
+    "g": "same_function compares exact outputs at every domain point and returns an exact boolean for that domain only (the doc says it says nothing outside it); different input widths are refused and different output widths return false",
+    "k": "a true answer is confirmed only by enumerating the whole finite domain with both networks (a false answer by one witness point)",
+    "c": "grid() materialises the full product of the domain lists before comparing, exponential in the number of inputs and polynomial otherwise",
+    "s": "finite domain and exact forward, so tanh is refused (InexactRefused) and only relu and linear networks are taken"
+   },
+   "settled": {
+    "g": "",
+    "k": "second: a true answer is a claim about every point (every)",
+    "c": "",
+    "s": ""
+   }
+  },
+  "TABLE-AGREEMENT": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 8,
+    "s": 10,
+    "score": 83
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "agreement, AgreementFold, score and majority_floor return k/n as an exact Rational from an exact count (decide ties to the lowest index); interval mode is refused, and Mode::Float counts decisions taken in f64 so the share is of those decisions",
+    "k": "recount: decide every point again and recount, or recount the labels for the majority floor; folds also write bytes plus a sha256 digest that reads back identical",
+    "c": "one decide (a forward pass) per point and one count, linear in the points given",
+    "s": "score and the exact mode go through Rational forward and refuse tanh (agreement alone takes tanh in float mode), so across the entry functions it is relu and linear networks; empty point lists are refused"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "second: its entries take points, one forward pass each (pass)",
+    "s": ""
+   }
+  },
+  "TABLE-SUPPORT": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 8,
+    "s": 10,
+    "score": 83
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 8,
+    "s": 10,
+    "score": 83
+   },
+   "why": {
+    "g": "support returns every grid place with its exact outputs, per-part integer counts and reached as an exact share; duplicate domain values, off-domain points and no parts are refused, and the counts of each part add up to its points",
+    "k": "recount each part's points into places and check that counts sum to the part's size, plus re-evaluate any place's outputs",
+    "c": "assemble builds the whole grid and a forward pass at every place (and SupportFold allocates a count row per place), exponential in the number of inputs and polynomial otherwise",
+    "s": "finite domain and exact forward, so tanh is refused and only relu and linear networks are taken"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "TABLE-KEEP": {
+   "exposed": false,
+   "first": {
+    "class": "B",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 84
+   },
+   "second": {
+    "class": "B",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 84
+   },
+   "why": {
+    "g": "Keep, Filter, Role, Form and Outcome are a closed vocabulary that parses and prints exactly and refuses what a fold does not take; all, last w and only a filter are exact, but commonest k is the k-reduced bag of Misra and Gries, a bounded count (an item above seen/(k+1) keeps a counter), and the entry declares it",
+    "k": "read the policy text back through parse and Display and compare, recount the kept items for last and only, and test commonest against exact counts, all independent of the fold",
+    "c": "FromStr splits the text once and Filter.matches is constant, linear in the characters of the policy",
+    "s": "no network is taken, so the vocabulary has no activation or architecture restriction; each fold's own check() refuses the policies it cannot take"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "BUILD-STEP": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "step() writes relu(a.x-c+1)-relu(a.x-c) and whole() refuses non-whole coefficients or threshold, so the net equals [a.x>=c] exactly on whole a.x in exact rationals (the module says every net but the soft step is exact)",
+    "k": "the two-unit identity is closed-form and any second party re-evaluates it on integer forms without enumerating a domain (the domain is all integers, which cannot be enumerated)",
+    "c": "two_layers copies the coefficients twice and builds two biases: one pass over the weights written",
+    "s": "whole() refusal at coefficients and threshold limits it to integer forms: a declared relu/integer subclass"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "second: whole-number forms and relu (finite)"
+   }
+  },
+  "BUILD-MCCULLOCH-PITTS": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 18,
+    "c": 20,
+    "s": 10,
+    "score": 88
+   },
+   "why": {
+    "g": "conj, disj, neg and xor write fixed relu/linear formulas whose output equals AND/OR/NOT/XOR at every point of {0,1}^m in exact rationals (tests tabulate it)",
+    "k": "the claim is over {0,1}^m so a second party enumerates the 2^m bits (tests use tabulate over bits(m)); no certificate shorter than the enumeration is returned",
+    "c": "each weight is written once by two_layers (m weights for conj and disj, constants for neg and xor): linear in weights",
+    "s": "relu and linear layers only and Boolean 0/1 inputs: a declared subclass"
+   },
+   "settled": {
+    "g": "",
+    "k": "first: the gates' weights are a published construction, written again (recompute)",
+    "c": "",
+    "s": "second: 0/1 inputs and relu layers (finite)"
+   }
+  },
+  "BUILD-PARITY": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 18,
+    "c": 20,
+    "s": 10,
+    "score": 88
+   },
+   "why": {
+    "g": "parity(n) writes hidden unit k = relu(s-k) with output weights 1,-2,2,-2,... and equals parity at every point of {0,1}^n exactly (tests check all 2^n inputs)",
+    "k": "confirmed only by enumerating {0,1}^n (tests do 2^n tabulate), the output is a network and no certificate comes with it",
+    "c": "n*n first-layer weights plus n output weights each written once: linear in the weights of the net it writes",
+    "s": "relu net on 0/1 inputs, exact only on bits: a declared subclass"
+   },
+   "settled": {
+    "g": "",
+    "k": "first: a published construction, written again (recompute)",
+    "c": "",
+    "s": "second: 0/1 inputs and relu layers (finite)"
+   }
+  },
+  "BUILD-PRIORITY": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 18,
+    "c": 20,
+    "s": 10,
+    "score": 88
+   },
+   "why": {
+    "g": "priority(r) gives 2^(r-i+1) so each weight beats all later ones plus the default by exactly 1, and priority_layer is relu(z_i - sum_{j<i} z_j) giving the one-hot of the first 1 on {0,1}^r exactly; r>127 is refused with Overflow",
+    "k": "weights are closed-form but the layer is confirmed only by enumerating {0,1}^r (tests use grid), so the weaker of the two outputs sets it",
+    "c": "priority is r shifts; priority_rows writes r*r weights once each: linear in the weights written",
+    "s": "relu layer correct on 0/1 vectors only and r<=127 cap on the weights: a declared subclass"
+   },
+   "settled": {
+    "g": "",
+    "k": "first: a closed-form layer, written again (recompute)",
+    "c": "",
+    "s": "second: 0/1 inputs and relu layers (finite)"
+   }
+  },
+  "BUILD-DECISION-LIST": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 18,
+    "c": 15,
+    "s": 10,
+    "score": 83
+   },
+   "why": {
+    "g": "compile_rules normalizes comparisons to steps, ANDs them, and a weighted or layered output so the net decides as the list at every point (tie to the lower index); the module says exact, and the steps are exact on any whole point",
+    "k": "checked only by enumerating the declared domain with grid against the list (tests do it in both layouts); the net carries no certificate",
+    "c": "steps.iter().position dedupe over literals times distinct steps times inputs plus r x 2S dense layer-2 and r x r layered weights: polynomial in the list",
+    "s": "refuses non-whole coefficients, rhs and domain values, no rules, bad actions, and Weighted past 126 rules (Overflow): integer inputs and relu only"
+   },
+   "settled": {
+    "g": "",
+    "k": "first: the compiler's construction, written again (recompute)",
+    "c": "second: each step is found by a linear search of the steps (repeat)",
+    "s": "second: whole-number coefficients and relu (finite)"
+   }
+  },
+  "BUILD-PIECEWISE": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "curve() writes one relu(x-x_i) per segment with output weights s_i-s_{i-1} and bias y_0, so it is the piecewise-linear interpolant exactly on all of R (constant before, last slope after)",
+    "k": "a second party re-evaluates the net at the k+1 knots and one point past each end; the function is determined by those, so no enumeration of a domain is needed",
+    "c": "slopes loop and two_layers write k units once each: linear in the knots",
+    "s": "one input, one hidden relu layer, strictly increasing x (refused otherwise), fewer than 2 knots refused: a declared subclass"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "second: one input, one relu layer (refusal)"
+   }
+  },
+  "BUILD-SOFT-STEP": {
+   "exposed": false,
+   "first": {
+    "class": "B",
+    "k": 18,
+    "c": 20,
+    "s": 10,
+    "score": 72
+   },
+   "second": {
+    "class": "B",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 79
+   },
+   "why": {
+    "g": "soft_step writes one tanh unit with W=g and b=-g*c; its function is only near the step, missing 1 by 2/(e^{2gm}+1), between e^{-2gm} and 2e^{-2gm} (module says it is bounded instead of exact; exact mode refuses tanh)",
+    "k": "the miss has a closed form that a second party recomputes with its own tanh at any m; tests check 1-tanh <= 2exp(-2gm)",
+    "c": "one unit, two weights written: linear",
+    "s": "tanh only, positive gain (refused otherwise), one input: a declared subclass"
+   },
+   "settled": {
+    "g": "",
+    "k": "second: the miss is a closed form, recomputed (recompute)",
+    "c": "",
+    "s": ""
+   }
+  },
+  "BUILD-SYMMETRIC": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 18,
+    "c": 20,
+    "s": 10,
+    "score": 88
+   },
+   "why": {
+    "g": "compile_symmetric writes relu(s-k) units with coefficients Delta_k - Delta_{k-1} and bias f(0), so the net returns f(sum z) exactly on {0,1}^n; non-whole values and fewer than 2 values are refused",
+    "k": "confirmed by enumerating {0,1}^n (tests tabulate all inputs) or by trusting the sum structure; no certificate is returned",
+    "c": "n*n ones plus n coefficients written once, one loop over n: linear in the weights written",
+    "s": "whole-number values and 0/1 inputs, relu only: integer inputs subclass"
+   },
+   "settled": {
+    "g": "",
+    "k": "first: a closed-form hinge in the sum, written again (recompute)",
+    "c": "",
+    "s": ""
+   }
+  },
+  "BUILD-TRUTH-TABLE": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 18,
+    "c": 8,
+    "s": 15,
+    "score": 81
+   },
+   "second": {
+    "class": "E",
+    "k": 18,
+    "c": 8,
+    "s": 10,
+    "score": 76
+   },
+   "why": {
+    "g": "compile_truth_table turns every non-default entry into an AND of its bits and calls compile_rules, so the net equals the table at every point of {0,1}^n exactly",
+    "k": "confirmed by enumerating the 2^n points (tests tabulate all of them against the table)",
+    "c": "one rule per entry so 2^n rules and n is capped (16 by default, refused past it): exponential in one declared small parameter, polynomial otherwise",
+    "s": "refuses length not a power of two, entry outside actions, all-default table, n past cap; relu net on bits: a declared subclass"
+   },
+   "settled": {
+    "g": "",
+    "k": "reading: one rule for each entry, compiled again (recompute)",
+    "c": "",
+    "s": "second: 0/1 inputs and relu layers (finite)"
+   }
+  },
+  "BUILD-RECIPE": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 18,
+    "c": 15,
+    "s": 10,
+    "score": 83
+   },
+   "why": {
+    "g": "realize builds each leaf with its build function and then, beside and pad merge exactly (matrix product V.W, V.c+d), all in rationals, so the result is exactly the described network",
+    "k": "confirmed by enumerating a box of inputs against the parts (tests grid over squares) or by rebuilding; no certificate returned",
+    "c": "then() is a triple loop matrix product, ident(m,k) writes 4m^2 per layer, parse recomputes line numbers: polynomial in the network built",
+    "s": "only the 11 leaves and 3 compositions are accepted, depth capped at 32, truth-table leaf capped at 16, relu/linear integer-form nets: a declared subclass"
+   },
+   "settled": {
+    "g": "",
+    "k": "first: the recipe realized again (recompute)",
+    "c": "second: a composition multiplies weight matrices (repeat)",
+    "s": "second: eleven leaves and three compositions, relu (finite)"
+   }
+  },
+  "GROW-SILENT-UNIT": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "add_silent_unit appends one unit and gives every next-layer unit weight 0 for it, so the outputs are unchanged for every activation, in exact arithmetic",
+    "k": "a second party diffs the old and new weights: all old weights unchanged at their addresses, new column all zero; no enumeration of inputs",
+    "c": "widen() copies each weight once and adds n+1+k weights: linear",
+    "s": "accepts any hidden layer of any activation and any architecture; only the output layer and a wrong incoming length are refused"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "GROW-NET2WIDER": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "split_unit copies a unit last and halves its outgoing weights with checked_div by 2, so W h is unchanged for every activation in exact arithmetic (Net2WiderNet)",
+    "k": "a second party checks the copied row and bias equal the original and the two outgoing columns are half the old one: a direct weight comparison",
+    "c": "widen() copies each weight once plus one halved column: linear",
+    "s": "every activation and architecture; only the output layer and a missing unit are refused"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "GROW-NET2DEEPER": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "add_identity_layer plain is relu W=I b=0 (refused unless after is relu) and the paired form [I;-I] with [W,-W] uses x=relu(x)-relu(-x), exact after any layer incl. tanh and linear, with a join layer after the last",
+    "k": "a second party reads the inserted layer and the changed next-layer columns and sees the identity directly; no input enumeration",
+    "c": "eye(w) builds w*w, next layer rewritten once: linear in the weights of the grown net",
+    "s": "the paired form accepts any layer of any activation, only the plain form refuses non-relu: the whole core class through the widest mode"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "GROW-DEEPER-TANH": {
+   "exposed": true,
+   "first": {
+    "class": "B",
+    "k": 18,
+    "c": 20,
+    "s": 15,
+    "score": 77
+   },
+   "second": {
+    "class": "B",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 84
+   },
+   "why": {
+    "g": "add_near_identity_layer inserts tanh(eps h) and folds 1/eps into the next layer, but tanh has no exact identity: it stays within eps^2|h|^3/3 per unit (stated bound; the next layer carries it), so only bounded",
+    "k": "the inserted weights eps*I and W/eps are checked directly and the per-unit error is the closed form eps^2|h|^3/3 a second party re-evaluates (tests sample float mode)",
+    "c": "eye(w, eps) and one pass over the next layer: linear in weights",
+    "s": "any layer of any network accepted, only eps<=0 refused: the whole core class"
+   },
+   "settled": {
+    "g": "",
+    "k": "second: the inserted weights and the cube-law miss are closed forms (recompute)",
+    "c": "",
+    "s": ""
+   }
+  },
+  "GROW-SILENT-INPUT": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "add_silent_input appends a column of zeros to the first layer, so on the old inputs and any value of the new one the outputs do not change, for every activation",
+    "k": "a second party checks the first layer gained one last column of zeros and all else is the same",
+    "c": "one pass copying each first-layer row and pushing a zero: linear",
+    "s": "every network accepts it (docstring); no activation or architecture refused"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "DATA-RULE-TABLE": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "why": {
+    "g": "every point of the domain gets the rule's answer computed from the rule by answer() (never from a net) and the reference is compile_rules weighted, so the table equals its rule exactly; D1,D2,D6,D8 draw parameters from a seed but the table is then exact",
+    "k": "a second party re-evaluates the rule at each listed point and the reference at each point, one pass over the table (output size), trusting nothing",
+    "c": "grid of the domain, rule evaluation per point, plus compile_rules (quadratic dedupe): polynomial",
+    "s": "from_rules refuses what compile_rules refuses (non-whole values); eight named tables or whole-number rule lists over a finite domain: integer inputs subclass"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "reading: from_rules visits the product of the domain's lists (grid)",
+    "s": ""
+   }
+  },
+  "DATA-OBSERVED-TABLE": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "why": {
+    "g": "from_points computes the ceiling as sum of per-input commonest counts over N and the conflicts as inputs seen in two classes, both exact rationals, with a layered compile_rules lookup as reference; split_given is a seeded split but the headline output is the exact ceiling and conflicts",
+    "k": "a second party recounts the points per input and class and recomputes the ceiling and conflicts in one pass; Observed::read recomputes them and refuses a mismatch",
+    "c": "BTreeMap counting then compile_rules layered with R rules: R x R priority weights and quadratic dedupe: polynomial",
+    "s": "whole-number domain values only (compile_rules refuses others), no points, no classes, off-domain points refused: integer inputs subclass"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "DATA-COUNT-THEN-COMPILE": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "why": {
+    "g": "ObservedFold counts exactly and result() compiles the majority lookup, equal to from_points over the points kept, with slack as an exact count of dropped points under the k-commonest policy",
+    "k": "a second party recounts the stream with its own counter and compares rules, ceiling, slack and conflicts; read() refuses counts that do not hold together and bytes that do not write back",
+    "c": "per point a BTreeMap update (a scan of held keys on a drop) and a compile_rules at result(): polynomial",
+    "s": "whole-number finite domain, report role refused, no merge for k-commonest: integer inputs subclass"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "DATA-EVERY-DRAW": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 8,
+    "s": 10,
+    "score": 83
+   },
+   "second": {
+    "class": "E",
+    "k": 18,
+    "c": 15,
+    "s": 5,
+    "score": 78
+   },
+   "why": {
+    "g": "check_every_draw builds all 9, 72 and 325 tables the ranges allow, compiles both layouts and tests agreement==1 on every point, returning exact count, smallest share and a boolean",
+    "k": "only by enumerating every allowed draw and every point (406 tables), which is what the function does; no short certificate",
+    "c": "fixed finite set of tables each a grid, two compiles and an agreement scan: polynomial, no free parameter",
+    "s": "refuses any name but D1, D2 and D6: only the crate's compiled nets for three named table families"
+   },
+   "settled": {
+    "g": "",
+    "k": "second: a claim about every draw and every point (every)",
+    "c": "first: every table each range allows, each a product of lists (grid)",
+    "s": "second: three named families the crate compiles (family)"
+   }
+  },
+  "DATA-TWINS": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "relabel_twin moves output rows and permutes labels and feature_twin swaps two input columns and comparison coefficients, so no number changes (same multiset, test) and the reference stays exact on the twin",
+    "k": "a second party diffs the weights (rows moved, columns swapped) and relabels the points one pass; same multiset check",
+    "c": "one pass over points and one copy of the weights plus a HashMap of points: linear",
+    "s": "works on any table of finite domain; relabel refuses a curve, bad permutation, equal or absent features: finite-domain tables"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "second: tables of a finite domain (finite)"
+   }
+  },
+  "DATA-SPLIT": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "S",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 67
+   },
+   "why": {
+    "g": "split shuffles inputs by Fisher-Yates on the named stream data.split: a seeded random partition (aim n/2, select n/4, report rest), no input in two parts, exact only for a given seed",
+    "k": "replay from the documented SplitMix counter stream and Seed gives the same partition, and disjointness, cover and sizes are recounted in one pass",
+    "c": "by_input hashing, shuffle O(n), sort of each part: linear up to a log factor in the table points",
+    "s": "any table of a finite domain (curve counts as one class); refuses minimum 0 or a part under minimum: finite-domain tables"
+   },
+   "settled": {
+    "g": "first: every split is a partition into parts of the stated sizes (seeded)",
+    "k": "",
+    "c": "",
+    "s": "second: tables of a finite domain (finite)"
+   }
+  },
+  "DATA-TABLE-BYTES": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "why": {
+    "g": "bytes() writes ledger fields exactly (rationals p/q, reference in grammar) and read() re-parses and refuses unless written_back equals the input bytes, so the round trip is exact",
+    "k": "a second party recomputes the bytes or the SHA-256 digest and compares; read itself checks the write-back",
+    "c": "writing and parsing is one pass per field, but Observed::read runs from_points with a layered compile (R x R weights): polynomial",
+    "s": "tables, splits and observed tables of whole-number finite domains; refuses malformed fields, off-domain points, mismatched reference widths: finite-domain tables"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "second: reading an observed table compiles it again (repeat)",
+    "s": "second: tables of a finite domain (finite)"
+   }
+  },
+  "DATA-NAIVE-BAYES": {
+   "exposed": false,
+   "first": {
+    "class": "B",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 79
+   },
+   "second": {
+    "class": "B",
+    "k": 25,
+    "c": 20,
+    "s": 5,
+    "score": 74
+   },
+   "why": {
+    "g": "scores returns floors, each logarithm by log2_fixed within 2 units below, so S_c lies in (R_c − 2(1 + n), R_c]: an error bound, not the real log posterior, and the choice by the scores may differ within it (entry)",
+    "k": "recount the documents, tokens and pairs, and recompute each score from its closed definition with a high-precision logarithm (recompute)",
+    "c": "add and merge are one pass over the document or the pairs, scores one pass over the document's terms for each class, network one pass over classes × terms; the BTreeMap's log factor counts as linear (pass, sort)",
+    "s": "the entry writes one construction, a one-layer linear network of classes × |V| weights; the finite reading, whole-number term indices, would give 10 (family)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "first: it takes any documents of whole-number term indices over a vocabulary of |V| and every fold of them, and its scores hold for each, not only for the networks one construction writes; DATA-COUNT-THEN-COMPILE, which compiles its counts into a network the same way, is scored so (finite)"
+   }
+  },
+  "FAULT-VARAM": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 5,
+    "score": 90
+   },
+   "why": {
+    "g": "plant multiplies one first-layer unit by 20, adds 3 to an output bias, swaps two output rows or two input columns in exact rationals, and planting a swap twice restores the net",
+    "k": "a second party diffs the weights against the original (edit size 2, 1, 6, 8 on D5) and exchanging again restores it",
+    "c": "clones the layers and touches one row, column or bias: linear in weights",
+    "s": "the capability is the crate's four planted faults only (refuses any other kind), applied to a chosen unit, row or column"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "first: plant puts each of the four faults into any network; the repairs are what holds only for them (no-refusal)"
+   }
+  },
+  "FAULT-INVISIBLE": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 15,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "is_invisible is true iff widths and activations match and each layer has the same multiset of weights and biases, an exact comparison with no tolerance",
+    "k": "a second party sorts the weights and biases per layer and compares: a recount of the output of the producer's data",
+    "c": "sorting each layer's weights and biases once: linear up to a log factor in the weights",
+    "s": "compares any two networks of any activation (a tanh layer differs from a relu one) and any architecture: whole core class"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "second: one sort of each layer's values (sort)",
+    "s": ""
+   }
+  },
+  "BOUND-INTERVAL": {
+   "exposed": true,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "second": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "why": {
+    "g": "interval_layers/interval give a sound enclosure in exact rationals (checked ops, Overflow refused), never rounded, but loose: each unit's range ignores correlation between units",
+    "k": "a second party recomputes the same closed-form sign-picked endpoint sums and relu clamps from the weights and compares exactly; nothing of the producer is trusted",
+    "c": "one pass over every layer's rows x cols (w*lo/hi per weight), linear in the weights",
+    "s": "check() refuses a tanh layer (Act::Tanh) and a reversed or wrong-length box, so relu and linear layers only: a declared subclass"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "BOUND-LINEAR-RELAXATION": {
+   "exposed": false,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 82
+   },
+   "second": {
+    "class": "C",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 82
+   },
+   "why": {
+    "g": "linear_layers back-substitutes chords and alpha lines (DeepPoly) in exact rationals and intersects each layer with the interval step (max/min), so a sound enclosure never looser than interval, but still an enclosure, not the exact range",
+    "k": "deterministic closed form in exact rationals: a second party re-derives the relaxation lines and back-substitution and compares the bounds equal, trusting nothing of the producer",
+    "c": "back() for every unit of layer k walks all earlier layers (rows x cols each), so the total is quadratic-like in the weights: polynomial, not linear",
+    "s": "check() refuses tanh; relax() treats only relu as non-identity, so relu and linear only"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "BOUND-BRANCH-AND-BOUND": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 8,
+    "s": 10,
+    "score": 83
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 8,
+    "s": 10,
+    "score": 83
+   },
+   "why": {
+    "g": "complete() returns the exact maximum of the objective over the box (exact two-phase simplex in rationals at every leaf, every relu unit fixed or split), a point x attaining it, and a proof tree; refused past cap leaves, never answered in part",
+    "k": "verify() rebuilds every row from the network and path, checks each multiplier list is non-negative and combines exactly to the form, and that x lies in the box and forward(x) equals bound; time linear in the certificate, trusting nothing of the search",
+    "c": "the tree has up to 2^(unstable units) leaves, each an LP polynomial in size; leaf count is capped by the declared cap argument, otherwise polynomial",
+    "s": "check() refuses tanh (not bounded exactly), so relu and linear layers only; box inputs only"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "BOUND-SAFE-DECISION": {
+   "exposed": true,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "second": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "why": {
+    "g": "decision_safe returns true only when the exact decision's lower bound is strictly above every other output's upper bound after widening each layer by delta*(norm1+1): sound for any rounding of weights and biases by at most delta, but false only means not proven (a tie is never safe)",
+    "k": "a second party recomputes the same widened interval pass in exact rationals and the strict comparison, and compares the boolean",
+    "c": "one forward decide plus one interval pass with an l1 norm per layer, linear in the weights",
+    "s": "check() on the point refuses tanh, a point of the wrong length and a negative delta, so relu and linear only"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "BOUND-UNIT-STATUS": {
+   "exposed": false,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "second": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "why": {
+    "g": "unit_status labels a unit Dead (hi<=0) or Active (lo>=0) as a proof from interval bounds, and Unstable when neither is proven, which may be a false alarm: sound, may answer unknown",
+    "k": "recompute the interval bounds from the weights and read the sign test; each Dead or Active label is re-derived exactly by anyone",
+    "c": "one interval_layers pass plus a sign test per unit, linear in the weights",
+    "s": "interval_layers refuses tanh; only relu layers get statuses (others None), so relu and linear only"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "READ-DECISION-LIST": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "RuleList::decide evaluates the first-match list exactly in rationals; parse and from_rules are exact and refuse non-whole coefficients or right-hand sides; lookup agrees with its table at every point; equality is by normal form",
+    "k": "a second party re-evaluates the list by hand at a point, or round-trips parse and to_string, and compares exactly",
+    "c": "decide scans each comparison once and parse reads the text line by line, linear in the characters or comparisons of the list (lookup is linear in the table points)",
+    "s": "the form is first-match lists of linear comparisons with whole coefficients and right-hand side (integer features) over rule lists only, a declared subclass"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "second: whole-number features (finite)"
+   }
+  },
+  "READ-GRADE": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 8,
+    "s": 10,
+    "score": 83
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "grade counts the points of the full grid where reading.decide equals the exact decide of the network and returns the exact rational share and the reading's size; no tolerance",
+    "k": "a second party recounts agreement point by point from the network and the list (re-evaluate); nothing of the grader is trusted",
+    "c": "one forward pass and one list decide for each grid point, linear in the table points",
+    "s": "decide on Rational refuses a tanh layer (InexactRefused) and the domain is a finite grid, so relu and linear networks on a finite domain"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "first: it visits the product of the domain's lists (grid)",
+    "s": ""
+   }
+  },
+  "READ-STRUCTURE": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 5,
+    "score": 85
+   },
+   "second": {
+    "class": "E",
+    "k": 18,
+    "c": 8,
+    "s": 5,
+    "score": 71
+   },
+   "why": {
+    "g": "by_structure reads the reading from the exact rational weights up to permutation and positive rescaling; every structural condition (equal directions, 1/g gaps, opposite effective weights, 2^r weights, default bias) forces the compiled function on whole-number inputs, and it returns None for any other network",
+    "k": "the only confirmation is grading the reading against the network over the finite domain (grade, exhaustive); no certificate comes with the reading",
+    "c": "tries every perfect matching of first-layer units into steps (stack search over pairings) up to MATCHINGS=4096, refused beyond; worst case exponential in the pairings, polynomial otherwise",
+    "s": "three() accepts only the compiler's relu, relu, linear weighted shape (at most 126 rules) and the compiler's own weight pattern: one construction family, any permutation or rescaling of it"
+   },
+   "settled": {
+    "g": "",
+    "k": "first: the reading compiled again and compared up to the symmetries (recompute)",
+    "c": "second: a search of unit pairings up to a declared cap (grid)",
+    "s": ""
+   }
+  },
+  "READ-POSITION": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 0,
+    "score": 85
+   },
+   "second": {
+    "class": "E",
+    "k": 18,
+    "c": 20,
+    "s": 0,
+    "score": 78
+   },
+   "why": {
+    "g": "by_position returns the exact reading when every unit sits where the compiler writes it and None otherwise; exact on the compiler's layout over whole-number inputs",
+    "k": "the only confirmation is grading the reading against the network over the finite domain (exhaustive); recompiling and comparing weights would work only for the compiler's own order",
+    "c": "one pass over layer 1 rows, layer 2 rows and output columns, linear in the weights",
+    "s": "it trusts the position of every unit and scale (pairs at 2k and 2k+1, weights exactly 2^(r-i+1)), so a permutation or rescaling of the hidden units makes it return None: one convention"
+   },
+   "settled": {
+    "g": "",
+    "k": "first: the reading compiled again and compared weight by weight (recompute)",
+    "c": "",
+    "s": ""
+   }
+  },
+  "READ-GENERAL": {
+   "exposed": false,
+   "first": {
+    "class": "B",
+    "k": 25,
+    "c": 8,
+    "s": 10,
+    "score": 67
+   },
+   "second": {
+    "class": "B",
+    "k": 18,
+    "c": 8,
+    "s": 10,
+    "score": 60
+   },
+   "why": {
+    "g": "general returns a list that agrees with the network on every domain point (re-checked by agrees()), but its size is least only among candidate lists within cap and None when none is found within cap; smallest proves a lower bound only for its declared weight class",
+    "k": "agreement can only be confirmed by enumerating the finite domain, and the minimality claim only by enumerating the finite class of lists up to the cap",
+    "c": "the synthesis searches lists by total size 0..cap over conjunctions of candidate literals, exponential in the cap (stated in the doc comment), polynomial in the domain otherwise",
+    "s": "decide on Rational refuses tanh (InexactRefused), drop_dead refuses tanh, so relu networks on a finite domain (a declared domain)"
+   },
+   "settled": {
+    "g": "",
+    "k": "second: agreement everywhere and the least size are claims about every point and every list (every)",
+    "c": "",
+    "s": ""
+   }
+  },
+  "SHRINK-DEAD": {
+   "exposed": false,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 82
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "drop_dead removes only units proven dead by interval upper bound <= 0, so the function is exactly unchanged on the box; it may miss dead units the intervals cannot prove, but what it returns is exact on the box",
+    "k": "recompute unit_status on the box for each removed unit and compare the remaining weights with the input (one linear check), trusting nothing of the producer",
+    "c": "unit_status is one interval pass and the sweep drops rows and columns, linear in the weights",
+    "s": "unit_status refuses a tanh layer, so networks with relu and linear layers only; function guaranteed on the box only"
+   },
+   "settled": {
+    "g": "first: it removes only units the intervals prove dead (proved)",
+    "k": "",
+    "c": "second: one interval pass and a copy for each layer (depth)",
+    "s": ""
+   }
+  },
+  "SHRINK-MERGE": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 15,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 15,
+    "score": 95
+   },
+   "why": {
+    "g": "merge_duplicates merges a unit whose row and bias are exactly c times an earlier unit's when the activation allows c (relu c>0, tanh c=+-1, linear c!=0) and adds c times its outgoing column, so the function is unchanged everywhere, exactly",
+    "k": "a second party checks each removed unit's row is c times a kept row and the kept column gained c times it, or recomputes the deterministic merge, and compares weights equal",
+    "c": "compares every pair of units (j,k) of each hidden layer, restarting after each merge, so polynomial (cubic in units times inputs), not linear",
+    "s": "allowed() handles relu, tanh and linear, with no refusal of either activation, on every hidden layer of every architecture: the whole core class"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "SHRINK-SILENT": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "drop_unheard removes hidden units whose outgoing column is all exactly zero, sweeping last hidden layer to first, so the function is unchanged everywhere, exactly; an output is never dropped",
+    "k": "check that each removed unit's outgoing column in the input was all zero and that every other weight is copied unchanged: a linear scan trusting nothing of the producer",
+    "c": "one backward sweep scanning each next-layer column once, plus copying, linear in the weights",
+    "s": "no activation is inspected or refused (no arithmetic is done on tanh), so every hidden layer of every network of the core class"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "SHRINK-IDENTITY": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "why": {
+    "g": "drop_identity_layers removes only exact identity layers (relu W=I,b=0 after a relu layer; the pair [I;-I] with [V,-V] folded or removed at the end), so the function is unchanged everywhere, exactly; a near identity (tanh) is kept",
+    "k": "verify that each removed layer was exactly I with bias 0 after a relu layer, or the [I;-I] pair with the folded V, by comparing weights: a cheap exact check",
+    "c": "repeats a scan of every layer after each removal until none is left, so polynomial in layers and weights (each scan linear)",
+    "s": "drop_one_identity acts only on relu layers (l.act() != Relu is skipped), so only relu identities are removed: linear and tanh identities are not covered"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "first: at most one rescan for each layer it removes (depth)",
+    "s": "first: it refuses no network and keeps every function (no-refusal)"
+   }
+  },
+  "SHRINK-UNHEARD-INPUT": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "drop_unheard_input removes input column only when every first-layer weight on it is exactly 0, refusing otherwise and refusing the only input, so the function on the remaining inputs is unchanged exactly",
+    "k": "check that the removed column of the input network was all zero and the remaining weights are copied unchanged: a linear scan",
+    "c": "one scan of the first layer's column and one copy of its weights, linear in the first layer's weights",
+    "s": "it never looks at an activation, so it holds for any activation and any architecture with at least two inputs"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "ORACLE-BUDGET": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "Budget(u32) is an exact count of scored calls: Host::offer refuses with BudgetSpent once calls >= budget, and a gate failure returns before the count, so the accounting is an equality (Budget(0) refuses every scored call)",
+    "k": "a second party recounts scored calls against B from the ledger's out.calls, Host::calls and the BudgetSpent refusals, trusting nothing of the producer",
+    "c": "O(1) per offer: one comparison and one increment, whatever the network",
+    "s": "a bare counter with no look at the network, so every architecture and both activations are metered alike"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "ORACLE-FREE-GATES": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "check() is a total decision procedure that returns the exact list of failed gates (shape, finite, bound |v|<=10^6, size<=max_params) and never an error; Host::offer returns that list before the budget test, so a failing candidate costs no call",
+    "k": "re-inspect the candidate: shapes, finiteness, the 10^6 bound and the parameter count are directly recountable",
+    "c": "well_shaped and the value scans are single passes over weights and biases: linear in the candidate",
+    "s": "gates look only at shapes and numbers and Act::from_name admits relu, tanh and linear, so any core-class architecture is answered; unreadable input simply fails Shape"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "ORACLE-HOST": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "Host::score is share() = agreement/score: points decided right over n as an exact Rational; keeps compares two exact shares with >=; report is read once (ReportRead); record builds Run from exact shares; the batch draws are fixed at offer from the seed",
+    "k": "re-evaluate the network on the same points (rescore_exact) and recount calls and failed gates",
+    "c": "one forward pass per point of the part, plus n counter draws for a batch: linear in points and weights",
+    "s": "classes scored in exact or float mode accept relu, tanh and linear nets (Candidate::network); interval mode refused and a curve is exact-mode only, so tanh there is refused; float-mode tanh has no proven error bound"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "reading: it takes a tanh layer only in float mode, and a curve only in exact mode (mode)"
+   }
+  },
+  "ORACLE-BATCH": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "S",
+    "k": 10,
+    "c": 20,
+    "s": 15,
+    "score": 57
+   },
+   "why": {
+    "g": "Batch(n) fixes only the size (n=0 refused); the picks are stream.below(|aim|) on the seeded stream oracle.batch, with replacement, so a batch score is a sample whose meaning is a distribution",
+    "k": "freshness and uniformity are confirmed only across repeated batches or seeds with a standard error; replaying one seed repeats the producer's own draws",
+    "c": "n counter draws per call, each uniform by rejection with expected under two tries: linear in n",
+    "s": "draws indices into the aim part of any table (classes or curve); nothing depends on the network class"
+   },
+   "settled": {
+    "g": "second: a batch score is a sample of the aim part's score (seeded)",
+    "k": "second: a sample (sample)",
+    "c": "",
+    "s": ""
+   }
+  },
+  "ORACLE-RESCORE": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "rescore_exact is agreement(net, points, Mode::Exact): the count of decide(net,x)==y over the points as an exact Rational, empty points refused, i128 overflow refused rather than rounded",
+    "k": "recount by hand or with any independent exact evaluator of the network",
+    "c": "one exact forward pass per point: linear in points and weights",
+    "s": "Rational::tanh returns InexactRefused, so a tanh layer is refused and only ReLU and linear networks are accepted"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "ORACLE-RUN-BYTES": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "Run::bytes writes fixed-order ledger fields with exact p/q scores and dense exact network text; Run::read refuses wrong or missing fields and any run that does not write back to the same bytes (written_back), so it is an exact round trip",
+    "k": "re-serialise and compare the bytes, or recompute the SHA-256 digest; the read-back is itself an independent check",
+    "c": "render and parse of three networks plus a few fields: linear in weights",
+    "s": "the network grammar reads relu, tanh and linear layers of any widths, and scores are plain rationals, so the whole class round-trips"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "STAT-STANDARD-ERROR": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "se_variance and se_paired_variance return p(1-p)/m and (w+l-(w-l)^2/m)/m^2 as exact Rationals; se and se_paired are f64 square roots of those with no stated bound, scored as exact because the exact squares are in the entry",
+    "k": "recompute the closed form from p and m, or from w, l and m",
+    "c": "a constant number of exact rational operations",
+    "s": "needs only an accuracy or win/loss counts and an item count, whatever the network; refuses p outside [0,1], m=0 and w+l>m"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "STAT-OPTIMIZERS-CURSE": {
+   "exposed": true,
+   "first": {
+    "class": "S",
+    "k": 10,
+    "c": 20,
+    "s": 15,
+    "score": 57
+   },
+   "second": {
+    "class": "S",
+    "k": 10,
+    "c": 15,
+    "s": 15,
+    "score": 52
+   },
+   "why": {
+    "g": "selection_gain simulates trials x k x m Bernoulli items from the seeded stream stat.selection; the gain is an exact rational of one seeded sample and the bound sqrt(2 ln k)*SE is a float, so the meaning is a distribution",
+    "k": "an exact rerun reproduces the producer's sample only; the claim (false gain against the bound) is confirmed across seeds with a standard error",
+    "c": "trials*k*m draws, a product of three declared parameters: polynomial",
+    "s": "network-free model of k equal-quality candidates, so any classifier; p must lie in [0,1] with a u64 numerator and denominator"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "second: trials times k times m draws (repeat)",
+    "s": ""
+   }
+  },
+  "STAT-OFFER": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "offer is 1-(1-q)^k by exact repeated squaring, random_pick is q, random_pick_cases is the exact mean of right/offered; q outside [0,1], k<1 and right>offered are refused and i128 overflow is refused, never rounded",
+    "k": "recompute the closed form with any exact rational calculator",
+    "c": "power by squaring is O(log k) multiplications and random_pick_cases is one pass over the cases",
+    "s": "closed forms in probabilities and counts, independent of the network class"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "STAT-WIDTH-DEPTH": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "width is offer, 1-(1-q)^k, and depth is 1-(1-q)(1-rho)^(k-1), both exact Rationals by checked repeated squaring; probabilities outside [0,1] and k<1 refused",
+    "k": "recompute the closed forms exactly",
+    "c": "O(log k) exact multiplications",
+    "s": "closed forms in probabilities, independent of the network class"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "STAT-GAINS": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "gains() takes exact differences and means of the Rational scores held in each Run (seen, true, held-out, in-place, recovery with None when the ceiling equals the start) and counts full repairs; no estimate is involved",
+    "k": "recompute from the Run fields, or re-score the run's networks with rescore_exact",
+    "c": "one pass over the runs: linear in their number",
+    "s": "arithmetic on recorded rationals, independent of the network class; zero runs refused"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "STAT-PREREGISTERED": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "SuccessRule::new fixes the values and digests the rule text with SHA-256; judge refuses a digest that differs and applies the conditions in exact rational arithmetic (above() tests d^2 > k^2 V with no square root) to give success, partial or failed with the unmet conditions named",
+    "k": "re-apply the stated conditions to the evidence and recompute the digest",
+    "c": "one pass over the bits of every run: linear in repeats times items",
+    "s": "a closed set of six problem rules P1 to P6 with fixed evidence forms; other problems and mismatched evidence are refused"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "second: six problem rules, a closed set (finite)"
+   }
+  },
+  "STAT-SELECTIVE": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "selective counts right, wrong and asked item by item and gives coverage and risk as exact Rationals; selective_paired counts wins and losses; the folds merge, serialise and read back with a result equal to selective over the kept items",
+    "k": "recount the answers against the key",
+    "c": "one pass over the items; a fold holds a few counters whatever the stream length",
+    "s": "answers are Option<usize> against a key, so any classifier; empty items and length mismatch refused"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "STAT-SELECTIVE-LEAN": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "selective_lean counts right, wrong, asked and nothing with each ask's lean and tie as exact counts, coverage and risk exact; reply() takes decide_or_abstain's answer or an ask leaning to the top output",
+    "k": "recount the replies against the key",
+    "c": "one pass over the replies; the folds hold eight counters",
+    "s": "counting is classifier-free; reply accepts relu and tanh in float mode, and exact mode refuses tanh and interval mode is refused"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "reading: its reply takes a tanh layer only in float mode (mode)"
+   }
+  },
+  "STAT-TWO-WAY-ANOVA": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "TwoWay holds only exact Rational sums of squares, degrees of freedom, mean squares and ratios; Fisher's z, a logarithm, is never returned, so no float enters (entry)",
+    "k": "the closed forms of the sums of squares are recomputed from the table with Fraction (recompute)",
+    "c": "add_row is one pass over the cells; merge and result are one pass over the columns (pass)",
+    "s": "it refuses only tables under two rows or two columns, ragged rows and Overflow, and takes any exact value, not only whole counts (refusal, no-refusal)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "STAT-PERMUTATION-TEST": {
+   "exposed": false,
+   "first": {
+    "class": "S",
+    "k": 25,
+    "c": 15,
+    "s": 15,
+    "score": 67
+   },
+   "second": {
+    "class": "S",
+    "k": 10,
+    "c": 20,
+    "s": 15,
+    "score": 57
+   },
+   "why": {
+    "g": "where N − 1 > draws the arrangements are drawn and the p-value (b + 1)/(m + 1) is valid but above the exact one; exhaustive it is exact, but the entry takes the drawn case too, so the weaker mode decides (seeded)",
+    "k": "arrangement k is a pure function of seed, name and k and p_value is a recount, but the drawn output is one sample of the arrangements, as ARM-RANDOM-SEARCH's seeded output is scored (sample)",
+    "c": "new, arrangement and p_value are each one pass over the units or the statistics; the caller's loop over m arrangements is one pass for each (pass)",
+    "s": "it takes any blocks and any exact statistic; its refusals are degenerate (no blocks, an empty block, no draws, units past usize), and the drawn mode covers a total past u128 (no-refusal)"
+   },
+   "settled": {
+    "g": "",
+    "k": "second: a second party deals each drawn arrangement again from its seed and recounts, but what that confirms is one sample of the arrangements, not the exact p-value; ARM-RANDOM-SEARCH is scored so (sample)",
+    "c": "first: the test is the caller's loop over m arrangements, each dealt in a pass over the units and its statistic computed by the caller, so its cost is m passes, m a declared count (repeat)",
+    "s": ""
+   }
+  },
+  "STAT-COHEN-KAPPA": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "InterCoder holds only exact Rationals and whole counts; kappa is (N·D − Σ r_k c_k)/(N² − Σ r_k c_k) over whole numbers, reduced on 128-bit magnitudes before it must fit i128, so no float enters (entry)",
+    "k": "kappa is recomputed from the two lists of labels with Fraction by Artstein & Poesio's definition, and their Table 4 is matched exactly (recompute)",
+    "c": "add is one step, add_all one pass over the items; merge and result are one pass over the categories (pass)",
+    "s": "any two coders over any number of categories; it refuses only the 0/0 where both coders put every item in one category, no items, a label past the categories, lists of different lengths and Overflow (refusal, no-refusal)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "STAT-SCOTT-PI": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "InterCoder holds only exact Rationals and whole counts; pi is (4N·D − Σ n_k²)/(4N² − Σ n_k²) over whole numbers, reduced on 128-bit magnitudes before it must fit i128, so no float enters (entry)",
+    "k": "pi is recomputed from the two lists of labels with Fraction by Artstein & Poesio's definition, and their Table 4 is matched exactly (recompute)",
+    "c": "add is one step, add_all one pass over the items; merge and result are one pass over the categories (pass)",
+    "s": "any two coders over any number of categories; it refuses only the 0/0 where both coders put every item in one category, no items, a label past the categories, lists of different lengths and Overflow (refusal, no-refusal)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "STAT-PK": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "SegmentProbes holds whole counts of probes and Pk as an exact Rational, a share of two whole counts, so no float enters (entry)",
+    "k": "Pk is recomputed by counting each probe's boundaries in the two segmentations by Pevzner & Hearst's definition and dividing by the probes, without the sweep (recompute)",
+    "c": "the two lists of boundaries are each passed once, the probes counted from change to change, so the cost is in the boundaries and never in the units (pass)",
+    "s": "any two segmentations of one text and any probe that fits it; it refuses only a probe of 0 or of the text's length or more, a boundary past the text's gaps and boundaries that do not increase (no-refusal)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "STAT-WINDOWDIFF": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "SegmentProbes holds whole counts of probes and WindowDiff as an exact Rational, a share of two whole counts, so no float enters (entry)",
+    "k": "WindowDiff is recomputed by counting each probe's boundaries in the two segmentations by Pevzner & Hearst's definition and dividing by the probes, without the sweep (recompute)",
+    "c": "the two lists of boundaries are each passed once, the probes counted from change to change, so the cost is in the boundaries and never in the units (pass)",
+    "s": "any two segmentations of one text and any probe that fits it; it refuses only a probe of 0 or of the text's length or more, a boundary past the text's gaps and boundaries that do not increase (no-refusal)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "STAT-INFORMATION-GAIN": {
+   "exposed": false,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 82
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "why": {
+    "g": "information_gain and split_gain hold N*gain as sum a_k*log2 k with exact i128 coefficients; is_zero is the u128 cross-product test c*N = n*c_j; order and choose settle the sign by fixed-point ends only when they separate, else by exact coprime-base exponents (all 0 is a tie) or by multiplying out whole numbers, so Choice::best lists every tied index with no tolerance and refuses (Overflow past 2^20 bits or i128) rather than guess; the values in bits are outward-rounded interval enclosures, a secondary output. (entry)",
+    "k": "A second party recomputes the closed form N^N * prod c_ij^c_ij / (prod c_j^c_j * prod n_i^n_i) as whole numbers and cross-multiplies (R_a^m against R_b^n), or checks is_zero by c*N = n*c_j, as the unit test ratio() does; nothing of the producer is trusted. (recompute)",
+    "c": "information_gain is one pass over the cells (BTreeMap of counts, 48 squarings per distinct count), but order and choose, on ties and near ties, run coprime_base (each value scanned against the base with a gcd, pairwise) and multiply_out (chunks times words, bounded by the 2^20-bit cap), so the law is polynomial, not one pass. (repeat)",
+    "s": "The input is a table of whole-number u64 counts, any number of rows and classes; refused: no rows or classes, ragged rows, no items, sums past u64; a declared subclass of whole-number inputs, not a network family. (finite)"
+   },
+   "settled": {
+    "g": "first: its values in bits are enclosures, and order refuses two gains it cannot separate within its whole-number limit rather than answer (proved, entry)",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "STAT-MCNEMAR": {
+   "exposed": false,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "second": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "why": {
+    "g": "mcnemar gives exact() as Option<Rational>, None once the fraction or a binomial summed to it passes i128, every unequal pair past 127 discordant items; bounds() is then mcnemar_walk's enclosure, sound but possibly loose, and it refuses m past MCNEMAR_STEPS; right whenever it answers, but it may leave the equality unstated. (entry, proved)",
+    "k": "A second party recomputes min(1, 2·Σ_{x≤m} C(n,x)/2^n) from a Pascal row or big integers, without the producer, and checks bounds() by Interval::contains on the exact value. (recompute)",
+    "c": "The exact path stops within about 128 next_binomial steps, the binomials passing u128 once n passes 255; the walk is one pass of m = min(wins, losses) steps, O(1) each, with no memory, refused above 2^28. (pass)",
+    "s": "Two whole-number counts; it refuses a sum past u64::MAX (Overflow) and m past MCNEMAR_STEPS (OutsideDomain): a declared subclass, not the whole core. (finite, refusal)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "STAT-MCNEMAR-MID-P": {
+   "exposed": false,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "second": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "why": {
+    "g": "mid_exact() is None sooner than exact(): dyadic(c, n) needs e ≤ 126 and every C(127, x) is odd, so it fits to n = 126 or where a power of two cancels; mid_bounds() then comes from mcnemar_walk as 2s − t, or 1 − t/2 for equal counts; sound, but it may decline the equality. (entry, proved)",
+    "k": "A closed form, the exact p less C(n, wins)/2^n, or 1 − C(n, m)/2^(n+1) for equal counts, recomputed from a Pascal row, and the enclosure checked with contains. (recompute)",
+    "c": "The same function and cost as STAT-MCNEMAR: constant on the exact path, one pass of m steps on the walk, capped at 2^28. (pass)",
+    "s": "The same two whole-number counts and the same refusals: a declared subclass. (finite, refusal)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "RANK-BM25": {
+   "exposed": false,
+   "first": {
+    "class": "B",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 79
+   },
+   "second": {
+    "class": "B",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 79
+   },
+   "why": {
+    "g": "bm25 returns S with R − 3q < S ≤ R, R the real score at 2^f: an error bound, not the mathematical answer, so bounded, as log2_fixed which it calls (entry)",
+    "k": "recount N, L and n, recompute R from the closed form with a high-precision logarithm, and check R − 3q < S ≤ R (recompute)",
+    "c": "add sorts a document's terms into a set, merge walks the other's terms, bm25 makes one pass over the query and one over the document with a map lookup each, and each distinct query term costs at most 48 squarings (pass, sort)",
+    "s": "term indices and counts; refuses k1 < 0, b outside [0, 1], f past 48, an empty collection, a collection of no terms where k1·b > 0, and Overflow past i128 (finite, refusal)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "RANK-PAGERANK": {
+   "exposed": false,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 82
+   },
+   "second": {
+    "class": "C",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 82
+   },
+   "why": {
+    "g": "pagerank returns doubles whose radius is proved by residual(): ‖r‖1/(1-d) from outward-rounded interval arithmetic over exact shares (share_ends), so every true PageRank lies within radius; groups put nodes in order only where estimates differ by more than twice the radius, else leave them as groups. (proved)",
+    "k": "The certificate (estimates, radius) is verified by one exact-rational residual pass r=(1-d)v+d x P - x and norm/(1-d) against radius, cheaper than the iteration; the exact linear solve in the tests is a second independent check. (recompute)",
+    "c": "Up to max_steps iterations each a pass over n nodes and all edges plus a top-k+1 scan or selection per step, then one or two interval residual passes and a sort: a product of the declared step cap and the graph size, polynomial. (repeat, sort)",
+    "s": "Refuses d outside (0,1) (both ends), a node not below n, negative weights and weights not summing to 1; rows are whole u64 weights, so a declared finite subclass of graphs and not the core class of networks. (refusal, finite)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "RANK-PRECISION-AT-K": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "precision_at_k returns Rational::new(relevant, k), the exact count of gains above 0 among the first k over k; no tolerance, and k as i128 cannot overflow. (entry)",
+    "k": "A second party recounts the gains above 0 in the first k places and divides by k, without the producer. (recompute)",
+    "c": "One take(k) pass over the gains, then one gcd. (pass)",
+    "s": "Inputs are &[u64] gains and a usize k; the only refusal is k == 0, so whole-number inputs, a declared subclass, and no networks. (finite)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "RANK-AVERAGE-PRECISION": {
+   "exposed": false,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "second": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "why": {
+    "g": "average_precision returns an AveragePrecision whose exact() is Option<Rational>, None when a checked add overflows i128, and bounds() always an Interval, sound: S the sum of the floors and c the inexact ones, enclose_quotient outward over S and S + c; right whenever it answers, but it may give no exact value and may be loose. (entry, proved)",
+    "k": "A second party recomputes the sum of j/i over the relevant ranks in big rationals and checks that bounds contains it. (recompute)",
+    "c": "One pass over the gains, with constant u128 and i128 work per relevant rank. (pass)",
+    "s": "Whole-number gains and a u64 recall base; it refuses only the undefined cases: nothing relevant with no base, base 0, or base below the relevant retrieved. (finite)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "RANK-DCG": {
+   "exposed": false,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "second": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "why": {
+    "g": "cumulated_gain is exact, but discounted_cumulated_gain returns Vec<Interval>: each term G/log_b i enclosed by discounted from log2_fixed at 48 places, floored and ceiled at 2^s, the sums enclosed outward; the interval always holds the real value, though it may be loose, and the capability's weakest output decides. (entry, proved)",
+    "k": "A second party recomputes CG as a sum, and DCG in rationals or high-precision logarithms, and checks containment. (recompute)",
+    "c": "One pass over the gains, each rank a constant: at most 64 steps in whole_log and 48 squarings in log2_fixed. (pass)",
+    "s": "Whole-number gains, and a base that is a whole number of at least 2. (finite)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "RANK-NDCG": {
+   "exposed": false,
+   "first": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "second": {
+    "class": "C",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 87
+   },
+   "why": {
+    "g": "normalized_cumulated_gain is an exact Rational per rank, but normalized_discounted_cumulated_gain returns Intervals, the DCG enclosures divided as [a.lo/b.hi, a.hi/b.lo], exactly through from_f64 and enclose where the doubles read back, else by next_down or next_up; the ideal's b.lo is at least 1, so no division by 0; it holds the real value but may be loose. (entry, proved)",
+    "k": "A second party recomputes the ideal, both cumulations and the quotients, and checks that each interval contains the real ratio. (recompute)",
+    "c": "ideal filters and sorts the recall base, then two linear cumulation or DCG passes and a zip. (pass, sort)",
+    "s": "Whole-number gains and recall base, and a base of at least 2; it refuses a recall base with no gain above 0. (finite)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "LEDGER-HASH-CHAIN": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "each record's prev is the SHA-256 of the previous record's bytes (crate FIPS 180-4 code, tested on the published vectors); first_break compares hashes exactly, an end record counts the records, and append refuses after end and malformed names",
+    "k": "recompute the hashes with any independent SHA-256 and compare each prev field",
+    "c": "SHA-256 and field parsing are linear in bytes and first_break is one pass over the records",
+    "s": "records are arbitrary byte fields, with no network restriction"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "LEDGER-REPLAY": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "replay re-derives the header, gates, batches, scores, report and end record from the seed, task and settings plus the recorded answers, and returns the first differing field or None: an exact byte comparison",
+    "k": "running replay is the independent check: it trusts only the recorded answers and the seed",
+    "c": "one offer and score per record on a fixed catalogue table: linear in the records",
+    "s": "Session and replay run only on the eight catalogue tables D1 to D8 (from_rule refuses others) in exact or float mode: a finite declared set"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "second: sessions run only on the eight catalogue tables (finite)"
+   }
+  },
+  "ARM-NO-EDIT": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "no_edit calls host.record(start,start,start,None): best and final are the start itself and every score is an exact p/q count of decisions (share/agreement), so the Run is fixed by arithmetic with no tolerance (float host mode only changes how each decision is taken)",
+    "k": "a second party re-decides the start on the aim and report parts and recounts (rescore_exact, Run::bytes/digest, Run::read round trip), trusting nothing of the host",
+    "c": "a constant number of passes of the forward pass over the aim, report and reference scoring in Host::record, linear in table points and weights; no call spent",
+    "s": "takes any Network<Rational> of the core class and refuses nothing itself; tanh is refused only in Exact host mode (forward -> InexactRefused) and scored in Float mode with the crate's own tanh; only the table's widths must fit"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "reading: it takes a tanh layer only in float mode, and a curve only in exact mode (mode)"
+   }
+  },
+  "ARM-REFERENCE": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "reference refuses another shape (same_shape on names, widths, acts) then records the healthy network as best and final, so the result is the healthy network itself and its exact scores; recovery 1 by definition",
+    "k": "final == healthy is an equality and the scores recount by re-deciding the report part",
+    "c": "same constant passes of Host::record as no_edit plus one shape comparison, linear",
+    "s": "any two same-shaped networks of the core class, relu or linear layers exact and tanh only in Float host mode; the only refusal is a different shape"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "reading: it takes a tanh layer only in float mode, and a curve only in exact mode (mode)"
+   }
+  },
+  "ARM-PLACEBO": {
+   "exposed": false,
+   "first": {
+    "class": "S",
+    "k": 10,
+    "c": 20,
+    "s": 15,
+    "score": 57
+   },
+   "second": {
+    "class": "S",
+    "k": 10,
+    "c": 15,
+    "s": 15,
+    "score": 52
+   },
+   "why": {
+    "g": "random_edit draws k positions by Fisher-Yates and each value from the network's own distinct values on the stream arm.placebo of the seed, left in place whatever it scores; one draw of a distribution, reproducible from the seed (test a == b) but with no guarantee",
+    "k": "one edit replays and its changed-weight count is checkable (edit_size) but the arm means a mean recovery, and the tests confirm that only across 200 seeds with gains",
+    "c": "random_edit collects and sorts the weights (P log P) and filters the distinct values k times (up to k*P), then Host::record's linear scoring passes: polynomial",
+    "s": "any Network<Rational> with 2 or more distinct values and 1 <= size <= P (random_edit refuses 0, more than P, one value); relu and linear exact, tanh only in Float host mode"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "second: the distinct values filtered for each of k edits (repeat)",
+    "s": "reading: a tanh layer refused on a curve (refusal)"
+   }
+  },
+  "ARM-RANDOM-SEARCH": {
+   "exposed": false,
+   "first": {
+    "class": "S",
+    "k": 10,
+    "c": 20,
+    "s": 15,
+    "score": 57
+   },
+   "second": {
+    "class": "S",
+    "k": 10,
+    "c": 15,
+    "s": 15,
+    "score": 52
+   },
+   "why": {
+    "g": "edits drawn from stream arm.search and batches from oracle.batch; a strictly better aim score replaces the best and the host keeps it only if the select part does not object; reproducible from the seed (tests a == b) but only a distribution of outcomes, no optimality or repair promise",
+    "k": "only across seeds: the tests run 24 seeds per cell and compare mean recovery and seen vs true gain; one run replays but is not an independent check of the search's worth",
+    "c": "exactly B scored calls (loop while aim.remaining() > 0), each a random_edit plus one scoring, with up to MISSES = 1000 gate failures in a row per success: polynomial in budget, aim points and weights",
+    "s": "any core-class network that passes the free gates (shape, finite, bound 10^6, size <= reference); a start that fails the gates or an edit stream that always fails is refused; tanh scored only in Float host mode"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "second: the budget times an edit and a scoring (repeat)",
+    "s": "reading: a tanh layer refused on a curve (refusal)"
+   }
+  },
+  "ARM-MAJORITY": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "commonest() counts the aim labels (lowest class on a tie) and the floor is zeros_like(start) with the output bias of that class set to 1, so it answers that class at every input; an exact construction and exact scores",
+    "k": "recount the aim labels and decide the floor on any input (the test checks all 512 states answer one class); the report share recomputes exactly",
+    "c": "one pass over the aim labels, one zero network and the constant Host::record passes: linear",
+    "s": "uses only the start's shape, so any architecture of the core class, but refuses a curve (no classes) and a network with no layers; zeros_like keeps the layer activations, so a tanh start is scored only in Float host mode"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "reading: it takes a tanh layer only in float mode, and refuses a curve (mode)"
+   }
+  },
+  "ARM-TRAINED": {
+   "exposed": false,
+   "first": {
+    "class": "S",
+    "k": 10,
+    "c": 15,
+    "s": 10,
+    "score": 47
+   },
+   "second": {
+    "class": "S",
+    "k": 10,
+    "c": 15,
+    "s": 15,
+    "score": 52
+   },
+   "why": {
+    "g": "seeded sample of labels (Fisher-Yates on arm.trained), seeded uniform init, f64 full-batch gradient descent and weights rounded to 4 decimals: reproducible bits but no promise of any fit (the curve test meets none of its points); its meaning is a distribution over seeds",
+    "k": "statistical across seeds (the seeds.rs sweep runs it under seeds 0..99); a single fit replays but nothing independent confirms it",
+    "c": "steps x labels x parameters (forward and backward per label per step) then one rounding pass: polynomial, no call spent",
+    "s": "handles relu, linear and tanh layers (act_f64, slope_f64) and any widths that fit the table; refuses 0 or too many labels, widths that do not fit and a diverged fit; tanh scores only on a class table in Float host mode (curves are exact only)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "first: a tanh layer refused on a curve (refusal)"
+   }
+  },
+  "REPAIR-VISIBLE": {
+   "exposed": false,
+   "first": {
+    "class": "B",
+    "k": 18,
+    "c": 15,
+    "s": 5,
+    "score": 62
+   },
+   "second": {
+    "class": "C",
+    "k": 18,
+    "c": 20,
+    "s": 5,
+    "score": 75
+   },
+   "why": {
+    "g": "returns Some only after full() finds grade == 1 at every domain point (exact), so a returned repair is sound; None only means this method found none (swapped outputs and mirrored inputs give None), not that none exists",
+    "k": "the claim is agreement at every point of the finite domain, confirmed only by re-grading the whole domain against the specification",
+    "c": "two grades (before and after) over the domain plus one gcd pass over the first layer and the output biases: linear in domain points and weights",
+    "s": "the two edits (divide a first-layer row with whole common factor g by g; set output biases to the margin law 1 on the default, 0 elsewhere) assume the compiler's primitive integer rows and bias convention and cover the planted hot-unit and output-bias faults; tanh is refused (grade -> decide -> InexactRefused)"
+   },
+   "settled": {
+    "g": "second: a repair is returned only once it agrees at every point, and none means only that this method found none (proved)",
+    "k": "",
+    "c": "reading: it grades over the product of the domain's lists (grid)",
+    "s": ""
+   }
+  },
+  "REPAIR-INVISIBLE": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 18,
+    "c": 15,
+    "s": 5,
+    "score": 78
+   },
+   "second": {
+    "class": "C",
+    "k": 18,
+    "c": 15,
+    "s": 10,
+    "score": 75
+   },
+   "why": {
+    "g": "tries every single transposition of two output rows then two input columns and returns the first that agrees at every domain point (full()); sound, complete only for that one-transposition class (a three-cycle or both faults give None)",
+    "k": "re-enumerate the finite domain to regrade the repaired network, or the finite class of C(a,2)+C(d,2) candidates; there is no cheaper certificate",
+    "c": "(C(a,2)+C(d,2)+1) exact gradings, each over the whole domain and the weights: polynomial in widths, domain and weights",
+    "s": "any relu/linear network and any specification of the same widths on a finite domain, with no layout assumed (works on output rows and input columns of any network); tanh refused through grade/decide (InexactRefused)"
+   },
+   "settled": {
+    "g": "second: sound, and complete only for one transposition (proved)",
+    "k": "",
+    "c": "reading: it grades over the product of the domain's lists (grid)",
+    "s": "second: any relu or linear network, no layout assumed (refusal)"
+   }
+  },
+  "REPAIR-BY-READING": {
+   "exposed": false,
+   "first": {
+    "class": "B",
+    "k": 18,
+    "c": 15,
+    "s": 5,
+    "score": 62
+   },
+   "second": {
+    "class": "C",
+    "k": 18,
+    "c": 8,
+    "s": 5,
+    "score": 63
+   },
+   "why": {
+    "g": "by_structure reads the network, then each output renaming and each input renaming whose renamed reading equals the specification is applied and kept only if full() holds on the domain; sound, None when unreadable or no renaming works, and it reaches cycles that invisible does not",
+    "k": "the repaired network is regraded exhaustively over the finite domain; the renamed-reading equality is an extra symbolic check but the agreement claim still needs the domain",
+    "c": "tries up to n! renamings of outputs and of inputs with n capped by RENAMINGS = 40320 (orders refuses more than 8) and up to MATCHINGS = 4096 unit pairings in by_structure: factorial in a declared small cap, polynomial otherwise",
+    "s": "by_structure reads only 3-layer relu-relu-linear networks of the compiler's weighted kind (three()) and returns None for any other network and for tanh; invariant to unit order and positive rescaling within that family"
+   },
+   "settled": {
+    "g": "second: sound; none when unreadable or no renaming works (proved)",
+    "k": "",
+    "c": "second: renamings up to a declared cap, over the product of the lists (grid)",
+    "s": ""
+   }
+  },
+  "REPAIR-PERCEPTRON": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "why": {
+    "g": "perceptron returns Figure 2's run in exact Rational arithmetic, with no tolerance: the network, the diff edit, every Mistake and the pass count, converged an exact flag (entry)",
+    "k": "a second party rewrites the loop or replays the mistakes, and checks apply(start, edit) == network and decide at every point of a converged run (recompute)",
+    "c": "up to passes repeats of a pass over the points, each point one pass over the layer's rows × cols: a product of declared counts (repeat)",
+    "s": "refuses any start that is not exactly one linear layer, so it is scoped to a declared subclass of the core class (refusal)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "REPAIR-WINNOW": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "why": {
+    "g": "winnow returns the exact Rational weights, the edit and the mistakes; the run is deterministic, every step checked, with no tolerance (entry)",
+    "k": "a second party reruns the paper's rule from all ones, or replays the listed mistakes and checks one pass with no mistake (recompute)",
+    "c": "passes × points × n rational operations, passes a declared count multiplied into each pass's cost (repeat)",
+    "s": "refuses values outside {0, 1} and classes past 1, so it is scoped to a declared finite subclass; the output is always one linear layer of two outputs (refusal, finite)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "CHOOSE-BEST-OF-K": {
+   "exposed": false,
+   "first": {
+    "class": "B",
+    "k": 10,
+    "c": 20,
+    "s": 15,
+    "score": 69
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "pick returns the index of the highest exact select score, the lowest index on a tie, skipping candidates that do not read or fail the free gates and giving None when none passes; a deterministic arg max with no tolerance (the worth of the rule is statistical, the output is not)",
+    "k": "recompute each candidate's score on the select part and compare indices; cheap re-evaluation, though only the host holds the select part so the second party needs the host",
+    "c": "k gate checks and k scoring passes over the select part, linear in the candidates' weights and the points; costs no call",
+    "s": "candidates of any core-class architecture that pass the gates (shape, finite, bound, size vs reference); an empty list is refused; tanh scored only in Float host mode (in Exact mode InexactRefused propagates out of pick through the select score)"
+   },
+   "settled": {
+    "g": "second: pick returns the exact arg max of exact scores; what choosing is worth is statistical, the output is not (entry)",
+    "k": "second: each candidate's score computed again (recompute)",
+    "c": "",
+    "s": "reading: it takes a tanh layer only in float mode (mode)"
+   }
+  },
+  "TASK-PROBLEMS": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "Task::score returns exact Rational verdicts (agreement via decide in Mode::Exact, same_function equality, grade, edit_share) and Task::view/digest are deterministic bytes; no tolerance anywhere.",
+    "k": "A second party re-parses the answer, re-evaluates it on the table and recounts the right points (or re-hashes the view bytes with SHA-256), trusting nothing of the producer.",
+    "c": "Scoring is one pass over the table points (agreement, same_function, grade, odds loop over candidates) with a forward pass per point; no search, no exponential step.",
+    "s": "Exact arithmetic makes tanh fail with InexactRefused at scoring (Task::repair/healthy fail at construction via right()), Points::Values curves are refused (points()), so ReLU/linear on a finite class table only."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "second: exact scoring refuses tanh, and class tables only (refusal)"
+   }
+  },
+  "PROTOCOL-RUN": {
+   "exposed": false,
+   "first": {
+    "class": "E",
+    "k": 10,
+    "c": 20,
+    "s": 15,
+    "score": 85
+   },
+   "second": {
+    "class": "O",
+    "k": 25,
+    "c": 0,
+    "s": 10,
+    "score": 35
+   },
+   "why": {
+    "g": "plan fixes order (cyclic Latin square), positions and refusals but every judgement in judge() is a verdict on answers the arms (programmers) gave; the crate hosts, scores and records them (Record), and P2 also leans on seeded controls.",
+    "k": "Given the answers, judge() is recomputed by rescoring each answer with Task::score and stat::judge (exact rationals); Record::read checks write-back and replay() compares runs; the arms themselves are not repeatable.",
+    "c": "No law for the run: cost is arms x repeats sessions of whatever the programmers spend within budget B (host side is only scoring plus placebo and random_search at budget).",
+    "s": "Every kind P1-P6 goes through Task::score and Mode::Exact, so tanh is refused and curves are refused (classes()); ReLU on finite class tables only."
+   },
+   "settled": {
+    "g": "first: plan and judge are exact functions of the record; the arms run outside the entry (entry)",
+    "k": "second: the judgement computed again from the record (recompute)",
+    "c": "reading: for a read task the plan makes a symmetric copy of the whole network for each repeat (repeat)",
+    "s": "second: every kind is scored exactly (refusal)"
+   }
+  },
+  "SOCKET-PROGRAMMER": {
+   "exposed": false,
+   "first": {
+    "class": "O",
+    "k": 10,
+    "c": 0,
+    "s": 15,
+    "score": 25
+   },
+   "second": {
+    "class": "O",
+    "k": 25,
+    "c": 0,
+    "s": 10,
+    "score": 35
+   },
+   "why": {
+    "g": "Session shows the view, takes candidates through Host::offer/score and one Answer, then submit() scores it; the answer is decided by the programmer outside the crate, which only hosts, measures (Outcome.verdict, calls) and records it.",
+    "k": "Outcome carries the answer, so a second party re-parses it and recounts its agreement on the table, and recomputes the view digest and the calls spent.",
+    "c": "No law: what the programmer computes is its own spend within the budget; the host part (admit, offer, score, submit) is only per-call scoring.",
+    "s": "Verdicts come from Task::score in exact arithmetic over class tables: ReLU/linear, finite domain (tanh gives InexactRefused, curves refused)."
+   },
+   "settled": {
+    "g": "",
+    "k": "second: the verdict recounted exactly (verdict)",
+    "c": "",
+    "s": "second: exact scoring on class tables (refusal)"
+   }
+  },
+  "SOCKET-ZERO-FEEDBACK": {
+   "exposed": false,
+   "first": {
+    "class": "O",
+    "k": 18,
+    "c": 20,
+    "s": 15,
+    "score": 53
+   },
+   "second": {
+    "class": "O",
+    "k": 25,
+    "c": 0,
+    "s": 10,
+    "score": 35
+   },
+   "why": {
+    "g": "Setting::Once admits only a host with no calls left (admit), every offer scores BudgetSpent, one answer is taken and scored; the answer is the programmer own, the crate hosts and records it.",
+    "k": "The answer text and its exact verdict are re-evaluated on the table by a second party; calls is 0 and the view digest is re-hashable.",
+    "c": "No law: the programmer spends whatever it likes before its one answer; host cost is a single score.",
+    "s": "Same scoring path (Task::score, exact, class tables): ReLU/linear on a finite domain only; tanh is InexactRefused."
+   },
+   "settled": {
+    "g": "",
+    "k": "second: the verdict recounted exactly (verdict)",
+    "c": "second: the programmer's search, however long it runs (open-cost)",
+    "s": "second: exact scoring on class tables (refusal)"
+   }
+  },
+  "SOCKET-BUDGETED": {
+   "exposed": false,
+   "first": {
+    "class": "O",
+    "k": 10,
+    "c": 0,
+    "s": 15,
+    "score": 25
+   },
+   "second": {
+    "class": "O",
+    "k": 25,
+    "c": 0,
+    "s": 10,
+    "score": 35
+   },
+   "why": {
+    "g": "Setting::Budgeted lets the programmer have up to B candidates scored on the aim part (Host::offer counts the call, gates are free) and then answers; what it offers and answers is its own decision, the crate hosts, scores and records the calls spent.",
+    "k": "Second party rescoring the submitted answer by exact recount, and the calls spent are recorded in Outcome.calls; scores of tickets are deterministic and order-free.",
+    "c": "No law: cost is whatever the programmer spends deciding its candidates within the budget B; host work is at most B scorings of the aim part.",
+    "s": "Answer scored exactly by Task::score, so ReLU/linear on finite class tables; a tanh answer or candidate in exact mode is InexactRefused, curves refused."
+   },
+   "settled": {
+    "g": "",
+    "k": "second: the verdict recounted exactly (verdict)",
+    "c": "",
+    "s": "second: exact scoring on class tables (refusal)"
+   }
+  },
+  "SOCKET-RECIPE": {
+   "exposed": false,
+   "first": {
+    "class": "O",
+    "k": 18,
+    "c": 20,
+    "s": 15,
+    "score": 53
+   },
+   "second": {
+    "class": "O",
+    "k": 25,
+    "c": 0,
+    "s": 5,
+    "score": 30
+   },
+   "why": {
+    "g": "Setting::Recipe takes only an Answer::Recipe (anything else is Verdict::Refused not a recipe) and the host realizes it exactly with make::build::realize; which recipe is written is the programmer choice, the crate hosts, realizes, scores and records it.",
+    "k": "The recipe is data: a second party re-realizes it, rewrites it as network text and recounts agreement and nonzero weights exactly (judged() then Task::score).",
+    "c": "No law: the programmer writes the recipe at its own cost; realize and scoring are the host side only.",
+    "s": "Only write and grow tasks (admit refuses other kinds) and only networks the crate compiler leaves in realize can come out: one construction family."
+   },
+   "settled": {
+    "g": "",
+    "k": "second: the verdict recounted exactly (verdict)",
+    "c": "second: the programmer's search, however long it runs (open-cost)",
+    "s": "second: only networks the compiler's realize writes (family)"
+   }
+  },
+  "SOCKET-READER": {
+   "exposed": false,
+   "first": {
+    "class": "O",
+    "k": 18,
+    "c": 8,
+    "s": 15,
+    "score": 41
+   },
+   "second": {
+    "class": "O",
+    "k": 25,
+    "c": 0,
+    "s": 10,
+    "score": 35
+   },
+   "why": {
+    "g": "Reader::start poses four networks (network, relabelled twin, symmetric copy, random) in a seeded order and submit() grades the programmer readings with Task::score, plus same, exists (general within cap) and random_right; the readings are the programmer choice and only hosted and graded here.",
+    "k": "Each reading is re-graded by recounting its agreement over the whole domain (grade) and its size, same is a parse-and-compare; only exists (no reading within cap) needs an exhaustive search.",
+    "c": "No law for the programmer reading cost; the host side general() at cap is exponential in the cap but the output cost is whatever the programmer spends.",
+    "s": "Refuses non-P4 tasks, curves, one-layer nets and tanh (general and Task::read scoring give InexactRefused): ReLU on a finite domain."
+   },
+   "settled": {
+    "g": "",
+    "k": "second: the verdict recounted exactly (verdict)",
+    "c": "second: the programmer's reading, however long it runs (open-cost)",
+    "s": "second: exact scoring on class tables (refusal)"
+   }
+  },
+  "SOCKET-HEALTHY": {
+   "exposed": false,
+   "first": {
+    "class": "O",
+    "k": 18,
+    "c": 20,
+    "s": 15,
+    "score": 53
+   },
+   "second": {
+    "class": "O",
+    "k": 25,
+    "c": 0,
+    "s": 10,
+    "score": 35
+   },
+   "why": {
+    "g": "Setting::Healthy admits only a P5 task and counts Answer::Nothing as the empty edit; what edit (if any) the programmer sends is its own decision, the crate scores unchanged and damage exactly and records them.",
+    "k": "A second party re-applies the edit text to the healthy network (ground::edit::apply) and recounts right before and after, as Verdict::Healthy shows.",
+    "c": "No law: the programmer spends whatever it wants within the host budget (0 or more); host side is two agreements.",
+    "s": "Task::healthy needs a network right on the whole table in exact arithmetic: ReLU/linear on a finite class table, tanh InexactRefused."
+   },
+   "settled": {
+    "g": "",
+    "k": "second: the verdict recounted exactly (verdict)",
+    "c": "second: the programmer's search, however long it runs (open-cost)",
+    "s": "second: exact scoring on class tables (refusal)"
+   }
+  }
+ },
  "releases": [
   {
    "version": "0.1.0",

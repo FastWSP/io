@@ -596,6 +596,147 @@ test("how the algorithms stack is the library's: each level is the one its index
   }
 });
 
+// Every part of an algorithm's score was scored twice, and the library's index carries both scores, the second
+// scorer's reason for each of its own and how each difference was settled (the design's §4.5). The site's copy of
+// those columns is held here to the design's own tables at the tag, which count them: how often the two scorings and
+// the published score agree, the three means, and the rulings by kind. Then each page: under each part, that reason
+// word for word, the value the second scoring gave where it is not the published one, and the ruling wherever the
+// three do not all agree, and nowhere else
+test("each part of an algorithm's score carries the reason the second scoring gave for it and how a difference was settled, counted as the design's §4.5 counts them", () => {
+  const S = W.second, KEYS = ["g", "k", "c", "s"];
+  assert.deepEqual(Object.keys(S).sort(), caps.map((c) => c.code).sort(), "the second scoring is not of the pinned release's algorithms");
+  const points = Object.fromEntries(W.method.parts.find((p) => p.key === "g").rows.map((r) => [r.letter, r.points]));
+  const by = (x, who, k) => (k === "g" ? points[x[who].class] : x[who][k]);
+  const now = (c, k) => c[k].points;
+  // each scoring's parts add up to its score
+  for (const c of caps) for (const who of ["first", "second"]) assert.equal(KEYS.reduce((a, k) => a + by(S[c.code], who, k), 0), S[c.code][who].score, `${c.code}: the ${who} scoring's parts do not add up`);
+  // the design's table of agreement, as §4.5 prints it at the tag
+  const section = LLD.text.slice(LLD.text.indexOf("### 4.5 The second scoring"), LLD.text.indexOf("\n## 5. "));
+  assert.ok(section.length > 2000, "§4.5 of the design was not found");
+  const printed = (label) => { const m = section.match(new RegExp(`\\| ${label} \\| (\\d+) \\| (\\d+) \\| (\\d+) \\| (\\d+) \\| (\\d+) \\|`)); assert.ok(m, `§4.5 has no row "${label}"`); return m.slice(1).map(Number); };
+  const agree = (a, b) => [...KEYS.map((k) => caps.filter((c) => a(c, k) === b(c, k)).length), caps.filter((c) => KEYS.every((k) => a(c, k) === b(c, k))).length];
+  const first = (c, k) => by(S[c.code], "first", k), second = (c, k) => by(S[c.code], "second", k);
+  assert.deepEqual(agree(second, first), printed("The second agrees with the first"), "how often the second scoring agrees with the first");
+  assert.deepEqual(agree(now, first), printed("The final score agrees with the first"), "how often the published score agrees with the first");
+  assert.deepEqual(agree(now, second), printed("The final score agrees with the second"), "how often the published score agrees with the second");
+  const mean = (f) => (caps.reduce((a, c) => a + f(c), 0) / caps.length).toFixed(1);
+  const means = section.match(/The mean CDS is ([\d.]+) by the first scoring, ([\d.]+) by the second and ([\d.]+) as settled\./);
+  assert.deepEqual([mean((c) => S[c.code].first.score), mean((c) => S[c.code].second.score), mean((c) => c.cds)], means && means.slice(1), "the three means");
+  assert.equal(Object.values(S).filter((x) => x.exposed).length, Number((section.match(/Of the (\d+) capabilities marked exposed/) || [])[1]), "how many are marked exposed");
+  // a ruling exactly where the three do not all agree, and the rulings by kind as the design counts them
+  const kinds = {};
+  for (const c of caps) for (const k of KEYS) {
+    const x = S[c.code], all = first(c, k) === second(c, k) && second(c, k) === now(c, k);
+    assert.ok(x.why[k].length > 20, `${c.code}: the second scoring gave no reason for ${k.toUpperCase()}`);
+    assert.equal(!!x.settled[k], !all, `${c.code}, ${k.toUpperCase()}: ${first(c, k)}, ${second(c, k)} and ${now(c, k)}, with the ruling "${x.settled[k]}"`);
+    if (x.settled[k]) { const kind = x.settled[k].split(": ")[0]; kinds[kind] = (kinds[kind] || 0) + 1; }
+  }
+  for (const kind of ["first", "second", "reading", "code"]) assert.equal(kinds[kind], Number((section.match(new RegExp(`\\| \\*\\*${kind}\\*\\* \\| [^|]+ \\| (\\d+) \\|`)) || [])[1]), `the rulings of the kind "${kind}"`);
+  assert.deepEqual(Object.keys(kinds).sort(), ["code", "first", "reading", "second"]);
+  // a ruling "first" keeps the first score, and "second" takes the second
+  for (const c of caps) for (const k of KEYS) { const r = S[c.code].settled[k]; if (r.startsWith("first: ")) assert.equal(now(c, k), first(c, k), `${c.code}, ${k.toUpperCase()}: ruled first`); if (r.startsWith("second: ")) assert.equal(now(c, k), second(c, k), `${c.code}, ${k.toUpperCase()}: ruled second`); }
+
+  // each page: the four parts in order, each with its reason and, where there is one, its ruling
+  let told = 0, ruled = 0;
+  for (const c of caps) {
+    const h = html[`/algorithms/${slug(c)}/`], sec = h.match(/<section id="score"[\s\S]*?<\/section>/)?.[0] || "";
+    const parts = [...sec.matchAll(/<div class="sp"><dt><b>([GKCS])<\/b>[\s\S]*?<span class="sp-n">(\d+)<small> of \d+<\/small><\/span><span class="sp-m">([\s\S]*?)<\/span><\/dd><\/div>/g)];
+    assert.deepEqual(parts.map((m) => m[1].toLowerCase()), KEYS, `${c.code}'s page does not show its score's four parts`);
+    parts.forEach((m, i) => {
+      const k = KEYS[i], x = S[c.code], a = first(c, k), b = second(c, k), n = now(c, k);
+      assert.equal(Number(m[2]), n, `${c.code}, ${k.toUpperCase()}: the points shown`);
+      const why = [...m[3].matchAll(/<span class="sp-why( sp-set)?"><b>([^<]*)<\/b> ([^<]*)<\/span>/g)];
+      assert.equal(why.length, x.settled[k] ? 2 : 1, `${c.code}, ${k.toUpperCase()}: a reason, and a ruling only where one was made`);
+      assert.deepEqual([why[0][1], why[0][2], decode(why[0][3])], [undefined, b === n ? "The second scoring's reason." : `The second scoring gave ${b}.`, x.why[k]], `${c.code}, ${k.toUpperCase()}: the second scoring's reason`);
+      if (b !== n) told += 1;
+      if (!x.settled[k]) return;
+      ruled += 1;
+      assert.deepEqual([why[1][1], why[1][2], decode(why[1][3])], [" sp-set", `${a === n ? "" : `The first scoring gave ${a}. `}Settled:`, x.settled[k]], `${c.code}, ${k.toUpperCase()}: how it was settled`);
+    });
+    assert.ok(sec.includes('<a href="/lld/4/#45-the-second-scoring">§4.5 of the design</a>'), `${c.code}'s page does not lead to the design's account of the second scoring`);
+  }
+  // as many rulings shown as the design counts, and a second score that is not the published one said on every part it differs
+  assert.equal(ruled, Object.values(kinds).reduce((a, n) => a + n, 0));
+  assert.equal(told, caps.length * 4 - printed("The final score agrees with the second").slice(0, 4).reduce((a, n) => a + n, 0));
+  assert.ok(/id="45-the-second-scoring"/.test(html["/lld/4/"]), "the design's page of §4 has no §4.5 to land on");
+});
+
+// When each algorithm arrived is read here from what the site publishes of every release, the CSV of its scores as
+// that release's own index gave them, and from nothing the pages are made by: the releases in the order of their
+// numbers, and an algorithm's arrival the first whose CSV holds its code. Its page must say that release, and lay out
+// all it rests on, down to level 0, by the release each layer arrived in; the record must name each release's row and
+// link what arrived in it
+test("each algorithm's page says the release it arrived in and lays all it rests on by the release each arrived in, as the published record has them", () => {
+  const byCode = Object.fromEntries(caps.map((c) => [c.code, c]));
+  const files = readdirSync(join(dist, "wspds")).map((f) => f.match(/^wspds-(\d+)\.(\d+)\.(\d+)\.csv$/)).filter(Boolean);
+  const order = files.map((m) => m.slice(1).map(Number)).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).map((v) => v.join("."));
+  assert.ok(order.length > 70 && order.at(-1) === pin, `the releases' CSVs end at ${order.at(-1)}, and the pin is ${pin}`);
+  // a release's codes: the first column of its CSV, under the header every release's CSV has
+  const held = {};
+  for (const v of order) {
+    const [head, ...rows] = readFileSync(join(dist, "wspds", `wspds-${v}.csv`), "utf8").trim().split("\n");
+    assert.ok(head.startsWith("code,name,"), `wspds-${v}.csv does not start with the codes`);
+    held[v] = new Set(rows.map((r) => r.split(",")[0]));
+    assert.equal(held[v].size, rows.length, `wspds-${v}.csv holds a code twice`);
+  }
+  const arrived = {};
+  for (const v of order) for (const code of held[v]) arrived[code] ??= v;
+  for (const c of caps) assert.ok(arrived[c.code], `${c.code} is in no release's CSV`);
+  assert.deepEqual([arrived["NUM-RATIONAL"], arrived["LP-SIMPLEX"], arrived["LEX-PUNKT"], arrived["LEX-DUNNING"]], ["0.1.0", "0.8.4", "0.8.17", "0.8.18"], "four arrivals as the changelog dates them");
+  // no code has left the index and come back: an arrival is the only one
+  for (const c of caps) assert.ok(order.slice(order.indexOf(arrived[c.code])).every((v) => held[v].has(c.code)), `${c.code} left the index after it arrived`);
+  const at = (v) => order.indexOf(v);
+  const reach = (code, seen = new Set()) => { for (const r of byCode[code].rests_on) if (!seen.has(r)) { seen.add(r); reach(r, seen); } return seen; };
+  const tree = (c) => c.rests_on.filter((b) => !c.rests_on.some((o) => o !== b && reach(o).has(b)));
+  let layered = 0, later = 0;
+  for (const c of caps) {
+    const sec = html[`/algorithms/${slug(c)}/`].match(/<section id="stack"[\s\S]*?<\/section>/)?.[0] || "";
+    const row = sec.match(/<dt>In the library<\/dt><dd>([\s\S]*?)<\/dd>/)?.[1];
+    assert.ok(row, `${c.code}'s page does not say when it arrived`);
+    const v = arrived[c.code];
+    assert.ok(row.startsWith(`<span class="st-in"><a href="/wspds/#fastwsp-${v}">since fastwsp ${v}</a>${v === order[0] ? ", the first release published" : ""}</span>`), `${c.code} arrived in fastwsp ${v}, and its page says otherwise`);
+    const below = [...reach(c.code)];
+    const laid = [...row.matchAll(/<li><a class="st-v" href="\/wspds\/#fastwsp-([\d.]+)">([\d.]+)<\/a><span class="st-chips">([\s\S]*?)<\/span><\/li>/g)];
+    if (!below.length) { assert.ok(!row.includes("st-laid") && laid.length === 0, `${c.code} rests on nothing, and its page lays layers under it`); continue; }
+    layered += 1;
+    assert.ok(row.includes(`<span class="st-why">all it rests on, down to level 0, by the release each arrived in</span><ol class="st-laid">`), `${c.code}: the list is not said to be what it is`);
+    // down to level 0: the lowest it rests on rests on nothing
+    assert.equal(Math.min(...below.map((x) => byCode[x].level)), 0, `${c.code} rests on nothing of level 0`);
+    // the releases in order, each once, each with the layers that arrived in it and no other
+    const want = order.map((r) => [r, [c.code, ...below].filter((x) => arrived[x] === r)]).filter(([, xs]) => xs.length);
+    assert.deepEqual(laid.map((m) => [m[1], m[2]]), want.map(([r]) => [r, r]), `${c.code}: the releases its layers arrived in`);
+    laid.forEach((m, i) => {
+      const got = [...m[3].matchAll(/<a class="st (under|through)" href="\/algorithms\/([a-z0-9-]+)\/#stack"[^>]*>|<span class="st self">this one<\/span>/g)].map((x) => (x[2] ? [x[2].toUpperCase(), x[1]] : [c.code, "self"]));
+      assert.deepEqual(got.map((g) => g[0]).sort(), [...want[i][1]].sort(), `${c.code}: what arrived in fastwsp ${m[1]}`);
+      // each as the page's other rows mark it: resting on it directly, or through another
+      for (const [code, kind] of got) assert.equal(kind, code === c.code ? "self" : tree(c).includes(code) ? "under" : "through", `${c.code}: how it rests on ${code}`);
+      assert.equal(m[3].replace(/<a class="st (?:under|through)"[^>]*>[^<]*<\/a>|<span class="st self">this one<\/span>/g, ""), "", `${c.code}: something else stands among the layers of fastwsp ${m[1]}`);
+    });
+    assert.equal(laid.filter((m) => m[3].includes("this one")).length, 1, `${c.code} is not among its own layers once`);
+    if (below.some((x) => at(arrived[x]) > at(v))) later += 1;
+  }
+  // most rest on something; and a few rest today on what arrived after them, which the list shows as it is
+  assert.ok(layered > caps.length / 2, `${layered} algorithms rest on another`);
+  const late = caps.filter((c) => [...reach(c.code)].some((x) => at(arrived[x]) > at(arrived[c.code]))).map((c) => c.code);
+  assert.equal(later, late.length);
+  assert.ok(late.includes("BOUND-BRANCH-AND-BOUND") && arrived["BOUND-BRANCH-AND-BOUND"] === "0.1.0" && reach("BOUND-BRANCH-AND-BOUND").has("LP-SIMPLEX"), "branch and bound no longer rests on the simplex method that arrived after it");
+
+  // the record: a row for every release, the newest first, each under its own id, saying and linking what arrived in it
+  const rows = [...html["/wspds/"].matchAll(/<tr id="fastwsp-([\d.]+)"(?: class="now")?><th scope="row"><a [^>]*>([\d.]+)<\/a><\/th>([\s\S]*?)<\/tr>/g)];
+  assert.deepEqual(rows.map((m) => m[1]), [...order].reverse(), "the record's rows are not the releases, the newest first");
+  for (const m of rows) {
+    const v = m[1], cells = [...m[3].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((x) => x[1]), what = cells[cells.length - 3];
+    assert.equal(m[2], v);
+    const came = caps.filter((c) => arrived[c.code] === v).map((c) => c.code);
+    const linked = [...what.matchAll(/<a href="\/algorithms\/([a-z0-9-]+)\/">([A-Z0-9-]+)<\/a>/g)].map((x) => { assert.equal(x[1].toUpperCase(), x[2], `fastwsp ${v}: a link's name is not its address`); return x[2]; });
+    if (v === order[0]) { assert.ok(what === "the first published" && came.length === held[v].size, `the first release's row`); continue; }
+    assert.deepEqual([...linked].sort(), [...came].sort(), `fastwsp ${v}: the algorithms its row links are not those that arrived in it`);
+    assert.equal(/(\d+) added \(/.test(what) ? Number(what.match(/(\d+) added \(/)[1]) : 0, came.length, `fastwsp ${v}: how many its row says it added`);
+    // and each of them was in no earlier release, and in this one
+    for (const code of came) assert.ok(held[v].has(code) && !order.slice(0, at(v)).some((r) => held[r].has(code)));
+  }
+});
+
 test("each algorithm's page draws the map of how it stacks to move through: it, all it rests on, those resting on it directly", async () => {
   const { stackAround } = await import("../src/site/stack-layout.js");
   const byCode = Object.fromEntries(caps.map((c) => [c.code, c])), { around, up } = stackAround(byCode);
@@ -4047,7 +4188,7 @@ test("the second notebook is shown as it was stored at the pin: every cell, what
   for (const page of footed) assert.ok(html[page].includes(`href="${at}CHANGELOG.md"`) && html[page].includes(`href="${at}ATTRIBUTIONS.md"`), `${page}'s footer does not link the changes beside the attributions`);
   assert.match(html["/wspds/"], /0\.8\.8<\/a><\/th>[\s\S]*?<td>no score change; adds FASTWSP-SCAFFOLD\.ipynb<\/td>/);
   // and the release that added algorithms names them, as its notice did, after the count
-  assert.match(html["/wspds/"], /0\.8\.10<\/a><\/th>[\s\S]*?<td>2 added; STAT-PK and STAT-WINDOWDIFF, each E, 40·25·20·15 = 100 \(Law\); mean CDS 87\.1 → 87\.3<\/td>/);
+  assert.match(html["/wspds/"], /0\.8\.10<\/a><\/th>[\s\S]*?<td>2 added \(<a href="\/algorithms\/stat-pk\/">STAT-PK<\/a>, <a href="\/algorithms\/stat-windowdiff\/">STAT-WINDOWDIFF<\/a>\); STAT-PK and STAT-WINDOWDIFF, each E, 40·25·20·15 = 100 \(Law\); mean CDS 87\.1 → 87\.3<\/td>/);
   // a credit the library qualifies keeps its qualification wherever it is shown: Pk is credited to Pevzner & Hearst as
   // the earliest record of it read, the paper they attribute it to not yet read, the one before it read
   for (const page of ["/algorithms/stat-pk/", "/algorithms/stat-windowdiff/", "/people/lev-pevzner/", "/people/marti-a-hearst/"]) {

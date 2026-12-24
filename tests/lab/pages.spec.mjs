@@ -268,6 +268,46 @@ test('the algorithms ordered by level: each in its level\'s group, the order kep
 	await expect(page.locator(`#levels .group[data-level="3"] .acard a.acard-name[href="/algorithms/${c.code.toLowerCase()}/"]`)).toBeVisible();
 });
 
+// an algorithm's layers by the release each arrived in: at every width each release stands beside the layers that
+// arrived in it, none reaching past the row; and a release's link lands on that release's row of the record, clear of
+// the header, where the row names what arrived
+test('an algorithm\'s layers stand by the release each arrived in, at every width, and a release\'s link lands on its row of the record', async ({ page }) => {
+	const size = page.viewportSize();
+	for (const w of WIDTHS) {
+		await page.setViewportSize({ width: w, height: 800 });
+		await page.goto('/algorithms/lex-punkt-token/');
+		await expect(page.locator('#stack .stack-rel dt', { hasText: 'In the library' })).toHaveCount(1);
+		await expect(page.locator('#stack .st-in')).toHaveText('since fastwsp 0.8.19');
+		const rows = await page.locator('#stack .st-laid li').evaluateAll((lis) => lis.map((li) => {
+			const v = li.querySelector('.st-v').getBoundingClientRect(), box = li.getBoundingClientRect(), dd = li.closest('dd').getBoundingClientRect();
+			const chips = [...li.querySelectorAll('.st-chips .st')].map((c) => c.getBoundingClientRect());
+			return { v: li.querySelector('.st-v').textContent, n: chips.length, beside: chips.every((c) => c.left >= v.right && c.right <= dd.right + 0.5 && c.width > 40), level: Math.abs(chips[0].top - v.top) < 12, inside: box.left >= dd.left - 0.5 && box.right <= dd.right + 0.5, tall: v.height };
+		}));
+		// what the record has of this algorithm's layers, pinned here: two that came with the first release, then one a release
+		expect(rows.map((r) => [r.v, r.n]), `${w} px: the releases, and how many layers arrived in each`).toEqual([['0.1.0', 2], ['0.6.4', 1], ['0.6.5', 1], ['0.8.17', 1], ['0.8.18', 1], ['0.8.19', 1]]);
+		for (const r of rows) expect([r.beside, r.level, r.inside, r.tall >= 20], `${w} px, fastwsp ${r.v}: its layers stand beside it, level with it, inside the row, the release tall enough to press`).toEqual([true, true, true, true]);
+		expect(await page.locator('#stack .st-laid .st.self').count(), `${w} px: this one, once`).toBe(1);
+		// the earliest release is the first of the list, and each stands under the one before it
+		const tops = await page.locator('#stack .st-laid li').evaluateAll((lis) => lis.map((li) => li.getBoundingClientRect().top));
+		expect(tops.every((y, i) => i === 0 || y > tops[i - 1]), `${w} px: one release under another`).toBe(true);
+	}
+	await page.setViewportSize(size);
+	await page.goto('/algorithms/lex-punkt-token/');
+	await page.locator('#stack .st-laid .st-v', { hasText: '0.8.17' }).click();
+	await expect(page).toHaveURL(/\/wspds\/#fastwsp-0\.8\.17$/);
+	const row = page.locator('tr[id="fastwsp-0.8.17"]');
+	await expect(row).toBeInViewport();
+	const [top, head] = await page.evaluate(() => [document.getElementById('fastwsp-0.8.17').getBoundingClientRect().top, document.querySelector('.site-head').getBoundingClientRect().bottom]);
+	expect(top, 'the row stands under the header, not behind it').toBeGreaterThanOrEqual(head);
+	await expect(row.locator('th')).toHaveText('0.8.17');
+	await expect(row).toContainText('1 added (LEX-PUNKT)');
+	expect(await row.locator('a[href="/algorithms/lex-punkt/"]').count()).toBe(1);
+	// an algorithm that rests on nothing says its release and lays no layers
+	await page.goto('/algorithms/num-rational/');
+	await expect(page.locator('#stack .st-in')).toHaveText('since fastwsp 0.1.0, the first release published');
+	await expect(page.locator('#stack .st-laid')).toHaveCount(0);
+});
+
 // an algorithm's card in the index: every line of its rule fitted to the card at every width (set no smaller than 0.6
 // of its size, scrolling inside itself only when set that small, never past the card); ‹ and › step through the lines,
 // one showing at a time, and the card keeps its height; the card opens its page, and its people and its level open

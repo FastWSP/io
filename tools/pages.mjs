@@ -103,6 +103,32 @@ const sinceOf = (c) => {
   for (const r of [...W.releases].reverse()) { const s = r.scores.find((x) => x.code === c.code); if (!s || KEYS.some((k) => s[k] !== c[k].points)) break; v = r.version; }
   return v;
 };
+// why an algorithm has each part of its score: the reason the second scoring gave for it from the code, word for word
+// as the index at the tag carries it (the design's §4.5); the value that scoring gave, where it is not the published
+// one; and how the difference was settled, wherever the first, the second and the published score do not all agree
+const SECOND = W.second || {};
+const G_POINTS = Object.fromEntries(partOf("g").rows.map((r) => [r.letter, r.points]));
+const scoredBy = (x, who, k) => (k === "g" ? G_POINTS[x[who].class] : x[who][k]);
+for (const c of caps) {
+  const x = SECOND[c.code];
+  if (!x || KEYS.some((k) => !x.why[k])) throw new Error(`${c.code} has no second scoring in src/data/wspds.json: npm run wspds`);
+  for (const k of KEYS) if ((scoredBy(x, "first", k) === scoredBy(x, "second", k) && scoredBy(x, "second", k) === c[k].points) === !!x.settled[k]) throw new Error(`${c.code}: ${k.toUpperCase()} was scored ${scoredBy(x, "first", k)}, then ${scoredBy(x, "second", k)}, and is ${c[k].points}, which does not fit its ruling, "${x.settled[k]}"`);
+}
+const whyOf = (c, k) => {
+  const x = SECOND[c.code], first = scoredBy(x, "first", k), second = scoredBy(x, "second", k), now = c[k].points, ruling = x.settled[k];
+  return `<span class="sp-why"><b>${second === now ? "The second scoring's reason." : `The second scoring gave ${second}.`}</b> ${esc(x.why[k])}</span>${ruling ? `<span class="sp-why sp-set"><b>${first === now ? "" : `The first scoring gave ${first}. `}Settled:</b> ${esc(ruling)}</span>` : ""}`;
+};
+const SECOND_AT = "/lld/4/#45-the-second-scoring";
+// in which release each algorithm arrived: the first whose published index holds its code (the record on /wspds/ has a
+// row for each, with what it added). The record is the library's own index at each tag, so an algorithm of the pinned
+// release that no release's index holds means src/data/wspds.json is of another pin
+const ARRIVED = {};
+for (const r of W.releases) for (const s of r.scores) ARRIVED[s.code] ??= r.version;
+for (const c of caps) if (!ARRIVED[c.code]) throw new Error(`${c.code} is in no release's published index: npm run wspds`);
+const arrivedIn = (v) => caps.filter((c) => ARRIVED[c.code] === v).map((c) => c.code);
+const releaseId = (v) => `fastwsp-${v}`;   // a release's row in the record
+// all an algorithm rests on, directly and through others, down to level 0
+const belowOf = (code, seen = new Set()) => { for (const b of byCode[code].rests_on) if (!seen.has(b)) { seen.add(b); belowOf(b, seen); } return [...seen]; };
 // a level as the design words it; its name first, unless the design's own words already start with it
 const levelText = (k, word, lv) => {
   const name = PART[k][2][word] || word;
@@ -218,6 +244,16 @@ const stackExplorer = (c) => {
       <figcaption class="sx-say" aria-live="polite">${sxSay([...s.place.values()].some((p) => p.floor))}</figcaption>
     </figure>`;
 };
+// since when the library has it, and every layer under it by the release that layer arrived in, the earliest first:
+// the stack as it stands now, read as it was laid. An algorithm may rest today on one that arrived after it. A version
+// that is not the pin is written after "since", as a score's is: a test holds every other version on the site to the pin
+const arrivedRow = (c, s) => {
+  const v = ARRIVED[c.code], below = belowOf(c.code);
+  const said = `<span class="st-in"><a href="/wspds/#${releaseId(v)}">since fastwsp ${esc(v)}</a>${v === W.releases[0].version ? ", the first release published" : ""}</span>`;
+  if (!below.length) return said;
+  const laid = W.releases.map((r) => [r.version, [c.code, ...below].filter((x) => ARRIVED[x] === r.version).sort((a, b) => caps.indexOf(byCode[a]) - caps.indexOf(byCode[b]))]).filter(([, xs]) => xs.length);
+  return `${said}<span class="st-why">all it rests on, down to level 0, by the release each arrived in</span><ol class="st-laid">${laid.map(([r, xs]) => `<li><a class="st-v" href="/wspds/#${releaseId(r)}">${esc(r)}</a><span class="st-chips">${xs.map((x) => (x === c.code ? `<span class="st self">this one</span>` : stChip(x, s.under.includes(x) ? "under" : "through"))).join("")}</span></li>`).join("")}</ol>`;
+};
 const stackSection = (c) => {
   const s = stackOf(c), here = { [c.code]: "self" };
   for (const x of s.through) here[x] = "through";
@@ -238,6 +274,7 @@ const stackSection = (c) => {
     c.carries.length && ["Carries", `${stChips(c.carries, "plain")}<span class="st-why">holds or passes on their values, without relying on their laws</span>`],
     c.checked_by.length && ["Checked by", `${stChips(c.checked_by, "plain")}<span class="st-why">a second party confirms its output by running ${c.checked_by.length === 1 ? "it" : "them"}</span>`],
     s.checks.length && ["Checks", stChips(s.checks, "plain")],
+    ["In the library", arrivedRow(c, s)],
     s.by.length > s.over.length && ["Rested on by", `<details class="st-more"><summary>${s.by.length} algorithms: ${words(s.over.length)} directly, drawn above, and ${words(s.by.length - s.over.length)} through ${s.over.length === 1 ? "it" : "them"}</summary>${stChips(s.over, "over")}${stChips(s.by.filter((x) => !s.over.includes(x)), "through")}</details>`],
   ].filter(Boolean);
   return `<section id="stack" class="sec" aria-labelledby="stack-h">
@@ -489,9 +526,9 @@ ${switcher(c)}
     <h2 id="score-h">Its score <span class="sub">WSPDS ${c.cds} of 100 · ${esc(c.band)}</span></h2>
     <p>The <a href="/wspds/">Weight-Space Programming Determinism Score</a> measures ${esc((W.method.question || "how much of its result is fixed by mathematics inside the library, and how much is decided by something outside it?").replace(/\?$/, "."))} It is the sum of four parts.</p>
     <dl class="score-parts">${KEYS.map((k) => { const p = partOf(k), lv = levelOf(c, k), same = caps.filter((x) => x[k].points === c[k].points).length;
-      return `<div class="sp"><dt><b>${k.toUpperCase()}</b> ${esc(cap(p.name))}${p.says ? `: <span>${esc(p.says)}</span>` : ""}</dt><dd><span class="sp-n">${c[k].points}<small> of ${MAX[k]}</small></span><span class="sp-m">${levelText(k, c[k].word, lv)} <a class="sp-same" href="/wspds/#${k}-${c[k].points}">${same} algorithm${same === 1 ? "" : "s"} score this</a></span></dd></div>`; }).join("")}</dl>
+      return `<div class="sp"><dt><b>${k.toUpperCase()}</b> ${esc(cap(p.name))}${p.says ? `: <span>${esc(p.says)}</span>` : ""}</dt><dd><span class="sp-n">${c[k].points}<small> of ${MAX[k]}</small></span><span class="sp-m">${levelText(k, c[k].word, lv)} <a class="sp-same" href="/wspds/#${k}-${c[k].points}">${same} algorithm${same === 1 ? "" : "s"} score this</a>${whyOf(c, k)}</span></dd></div>`; }).join("")}</dl>
     <p class="band-line"><span class="sum">${KEYS.map((k) => c[k].points).join(" + ")} = <b>${c.cds}</b></span>, in the band ${bandTag(c.band, c.cds)} (${esc(bandOf(c.band).range)}). ${md(bandOf(c.band).meaning, { inline: true })} It is tested by ${TESTED[c.band]}.</p>
-    <p class="note">${(() => { const n = caps.filter((x) => x.cds === c.cds).length - 1; return n ? `<a href="/wspds/#score-${c.cds}">${n} other algorithm${n === 1 ? "" : "s"}</a> score ${c.cds}.` : `No other algorithm scores ${c.cds}.`; })()} Published at this score since fastwsp ${esc(sinceOf(c))}, by method ${METHOD.n}: <a href="/wspds/#releases">the record</a>.</p>
+    <p class="note">${(() => { const n = caps.filter((x) => x.cds === c.cds).length - 1; return n ? `<a href="/wspds/#score-${c.cds}">${n} other algorithm${n === 1 ? "" : "s"}</a> score ${c.cds}.` : `No other algorithm scores ${c.cds}.`; })()} Published at this score since fastwsp ${esc(sinceOf(c))}, by method ${METHOD.n}: <a href="/wspds/#releases">the record</a>. Each part was scored a second time, independently, from the crate's source and tests alone. The reason under each part is that scoring's, word for word as the library's index carries it, and is of the code as it stood when it was read. <a href="${SECOND_AT}">§4.5 of the design</a> says how it was done and how each difference was settled.</p>
   </section>
   <section id="people" class="sec" aria-labelledby="people-h">
     <h2 id="people-h">${c.works.length ? "The people" : "Its origin"} <span class="sub">${RELATIONS[c.relation]}</span></h2>
@@ -850,7 +887,7 @@ function wspdsPage() {
   <h2 id="releases-h">The record</h2>
   <p>The score is published again with every release of the library, from its own index of itself. Each release is read at its tag: the scores, and the method's text, whose fingerprint shows when the method changes. Each release's scores stay here as data, as they were published.</p>
   <div class="table-wrap"><table class="record"><thead><tr><th scope="col">fastwsp</th><th scope="col">Date</th><th scope="col" class="num">Scored</th><th scope="col" class="num">Mean</th>${W.method.bands.map((b) => `<th scope="col" class="num">${b.band}</th>`).join("")}<th scope="col">What changed</th><th scope="col">Method</th><th scope="col">Data</th></tr></thead>
-  <tbody>${[...W.releases].reverse().map((r) => `<tr${r.version === V ? ' class="now"' : ""}><th scope="row"><a href="${SITE.repo}/blob/v${esc(r.version)}/${esc(r.index)}" rel="noopener">${esc(r.version)}</a></th><td class="nowrap">${esc(r.date)}</td><td class="num">${r.n}</td><td class="num">${r.mean}</td>${W.method.bands.map((b) => `<td class="num">${r.bands[b.band] ?? 0}</td>`).join("")}<td>${!r.changes ? "the first published" : r.changes.method ? "the method changed" : r.changes.changed.length || r.changes.added.length || r.changes.removed.length ? esc([r.changes.changed.length && `${r.changes.changed.length} rescored (${r.changes.changed.map((x) => `${x.code} ${x.from} → ${x.to}`).join(", ")})`, r.changes.added.length && `${r.changes.added.length} added`, r.changes.removed.length && `${r.changes.removed.length} removed`, RELEASE_NOTES[r.version]].filter(Boolean).join("; ")) : RELEASE_NOTES[r.version] ? esc(`no score change; ${RELEASE_NOTES[r.version]}`) : "nothing"}</td><td>${W.methods.find((m) => m.fingerprint === r.fingerprint).n} <code title="the method's fingerprint">${esc(r.fingerprint.slice(0, 8))}</code></td><td><a href="${csvOf(r.version)}" download>CSV</a></td></tr>`).join("")}</tbody></table></div>
+  <tbody>${[...W.releases].reverse().map((r) => `<tr id="${releaseId(r.version)}"${r.version === V ? ' class="now"' : ""}><th scope="row"><a href="${SITE.repo}/blob/v${esc(r.version)}/${esc(r.index)}" rel="noopener">${esc(r.version)}</a></th><td class="nowrap">${esc(r.date)}</td><td class="num">${r.n}</td><td class="num">${r.mean}</td>${W.method.bands.map((b) => `<td class="num">${r.bands[b.band] ?? 0}</td>`).join("")}<td>${!r.changes ? "the first published" : r.changes.method ? "the method changed" : r.changes.changed.length || r.changes.added.length || r.changes.removed.length ? [r.changes.changed.length && esc(`${r.changes.changed.length} rescored (${r.changes.changed.map((x) => `${x.code} ${x.from} → ${x.to}`).join(", ")})`), r.changes.added.length && `${r.changes.added.length} added (${r.changes.added.map((x) => (byCode[x] ? `<a href="/algorithms/${slug(x)}/">${esc(x)}</a>` : esc(x))).join(", ")})`, r.changes.removed.length && esc(`${r.changes.removed.length} removed`), RELEASE_NOTES[r.version] && esc(RELEASE_NOTES[r.version])].filter(Boolean).join("; ") : RELEASE_NOTES[r.version] ? esc(`no score change; ${RELEASE_NOTES[r.version]}`) : "nothing"}</td><td>${W.methods.find((m) => m.fingerprint === r.fingerprint).n} <code title="the method's fingerprint">${esc(r.fingerprint.slice(0, 8))}</code></td><td><a href="${csvOf(r.version)}" download>CSV</a></td></tr>`).join("")}</tbody></table></div>
 </section>
 
 <section class="sec" aria-labelledby="use-h">

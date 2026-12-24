@@ -5,7 +5,8 @@
 //     five bands, the worked examples), and a fingerprint of it at every release, so a change of method shows;
 //   - the scores: the index at the tag of every release up to the pinned one, row for row: CAPABILITIES.csv from
 //     0.8.9, which carries the index's columns under their own names, FASTWSP-DETERMINISM-SCORE-INDEX.csv before it;
-//     with what changed from the one before.
+//     with what changed from the one before;
+//   - the second scoring of the pinned release (the design's §4.5), which the index carries in its last columns.
 // Run it after pinning a new release (it needs the network); commit what it writes. tools/pages.mjs refuses to build
 // when the scores at the pinned release differ from the crate's registry in src/data/library.json.
 import { createHash } from "node:crypto";
@@ -49,7 +50,11 @@ const scoresOf = (csv) => {
     // checked by, each a list of codes, and its level
     const codes = (v) => (v ? v.split(",").map((x) => x.trim()) : []);
     const stack = o.level !== undefined ? { rests_on: codes(o.rests_on), carries: codes(o.carries), checked_by: codes(o.checked_by), level: +o.level } : {};
-    return { code: o.code, name: o.name, stratum: o.stratum, module: o.module, class: o.class, g: +o.G, k: +o.K, c: +o.C, s: +o.S, score: +o.CDS, band: o.band, ...stack }; });
+    // the second scoring, where the index carries it (from 0.8.9; the design's §4.5): the first and the second score of
+    // each part, the second scorer's reason for each of its own, how a disagreement was settled, and whether the
+    // scorer could have seen how the capability had been read
+    const second = o.second_reason_G !== undefined ? { second: { exposed: o.exposed === "yes", first: { class: o.first_class, k: +o.first_K, c: +o.first_C, s: +o.first_S, score: +o.first_CDS }, second: { class: o.second_class, k: +o.second_K, c: +o.second_C, s: +o.second_S, score: +o.second_CDS }, why: { g: o.second_reason_G, k: o.second_reason_K, c: o.second_reason_C, s: o.second_reason_S }, settled: { g: o.settled_G, k: o.settled_K, c: o.settled_C, s: o.settled_S } } } : {};
+    return { code: o.code, name: o.name, stratum: o.stratum, module: o.module, class: o.class, g: +o.G, k: +o.K, c: +o.C, s: +o.S, score: +o.CDS, band: o.band, ...stack, ...second }; });
 };
 
 // §4 of the design: its markdown tables, read as rows of cells
@@ -134,6 +139,8 @@ const out = {
   method: current.method,
   // the method's own number: it goes up each time the fingerprint changes from one release to the next
   methods: releases.reduce((a, r) => (a.length && a[a.length - 1].fingerprint === r.method.fingerprint ? a : [...a, { n: a.length + 1, fingerprint: r.method.fingerprint, since: r.version }]), []),
+  // the second scoring of the pinned release's capabilities, as its index carries it: by code
+  second: Object.fromEntries(current.scores.filter((x) => x.second).map((x) => [x.code, x.second])),
   // each release's rows as its index has them, so that its data is published as it was (tools/pages.mjs writes a CSV
   // for every release)
   releases: releases.map(({ method: m, scores, ...r }) => ({ ...r, fingerprint: m.fingerprint, scores: scores.map(({ code, name, stratum, module, class: cls, g, k, c, s, score, band, rests_on, carries, checked_by, level }) => ({ code, name, stratum, module, class: cls, g, k, c, s, score, band, ...(level !== undefined ? { rests_on, carries, checked_by, level } : {}) })) })),
