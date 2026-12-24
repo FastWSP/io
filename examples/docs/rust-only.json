@@ -1,0 +1,14 @@
+{
+  "oracle-batch": {
+    "python": "In Python a Batch carries only its size: a host given a batch and a seed draws it, and every call scores on a fresh batch drawn from its stream oracle.batch.",
+    "javascript": "In JavaScript a Batch carries only its size: a host given a batch and a seed draws it, and every call scores on a fresh batch drawn from its stream oracle.batch."
+  },
+  "align-edit--step": {
+    "python": "In Python a step is a word, one of keep, substitute, delete and insert, and no two of them are compared: their order shows only in which of several least scripts edit_script gives, a kept token before a substitution before a deletion before an insertion.",
+    "javascript": "In JavaScript a step is a word, one of keep, substitute, delete and insert, and no two of them are compared: their order shows only in which of several least scripts editScript gives, a kept token before a substitution before a deletion before an insertion."
+  },
+  "align-edit--max-cells": {
+    "python": "In Python fastwsp.ground.align has no MAX_CELLS constant: its ceiling of 67,108,864 cells shows only as the OutsideDomain refusal that edit_script and diff_script give a larger table.",
+    "javascript": "In JavaScript ground.align has no MAX_CELLS constant: its ceiling of 67,108,864 cells shows only as the OutsideDomain refusal that editScript and diffScript give a larger table."
+  }
+}

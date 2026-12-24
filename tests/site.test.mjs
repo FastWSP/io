@@ -601,8 +601,9 @@ test("how the algorithms stack is the library's: each level is the one its index
 // those columns is held here to the design's own tables at the tag, which count them: how often the two scorings and
 // the published score agree, the three means, and the rulings by kind. Then each page: under each part, that reason
 // word for word, the value the second scoring gave where it is not the published one, and the ruling wherever the
-// three do not all agree, and nowhere else
-test("each part of an algorithm's score carries the reason the second scoring gave for it and how a difference was settled, counted as the design's §4.5 counts them", () => {
+// three do not all agree, and nowhere else; and the second scoring said to be independent exactly where the
+// library's index does not mark it exposed, and where it does, what its scorer could see, as the design tells it
+test("each part of an algorithm's score carries the reason the second scoring gave for it and how a difference was settled, counted as the design's §4.5 counts them, and its page says the second scoring was independent only where the library's index does not mark it exposed, and what its scorer could see where it does", () => {
   const S = W.second, KEYS = ["g", "k", "c", "s"];
   assert.deepEqual(Object.keys(S).sort(), caps.map((c) => c.code).sort(), "the second scoring is not of the pinned release's algorithms");
   const points = Object.fromEntries(W.method.parts.find((p) => p.key === "g").rows.map((r) => [r.letter, r.points]));
@@ -622,7 +623,27 @@ test("each part of an algorithm's score carries the reason the second scoring ga
   const mean = (f) => (caps.reduce((a, c) => a + f(c), 0) / caps.length).toFixed(1);
   const means = section.match(/The mean CDS is ([\d.]+) by the first scoring, ([\d.]+) by the second and ([\d.]+) as settled\./);
   assert.deepEqual([mean((c) => S[c.code].first.score), mean((c) => S[c.code].second.score), mean((c) => c.cds)], means && means.slice(1), "the three means");
-  assert.equal(Object.values(S).filter((x) => x.exposed).length, Number((section.match(/Of the (\d+) capabilities marked exposed/) || [])[1]), "how many are marked exposed");
+  // how many are marked exposed, and how often the second agrees with the first on all four parts with and without them
+  const counted = section.match(/Of the (\d+) capabilities marked exposed, the second scoring agrees with the first on all four components for (\d+); of the other (\d+), for (\d+)\./);
+  assert.ok(counted, "§4.5 no longer counts the agreement with and without the marked ones");
+  const all4 = (c) => KEYS.every((k) => first(c, k) === second(c, k)), marks = caps.filter((c) => S[c.code].exposed), rest = caps.filter((c) => !S[c.code].exposed);
+  assert.deepEqual([marks.length, marks.filter(all4).length, rest.length, rest.filter(all4).length], counted.slice(1).map(Number), "how many are marked exposed, and the agreement with and without them");
+  // what each second scorer could see besides: the design's paragraph says that the 0.5.0 change re-scored some, by
+  // number, and that those are marked, and names in one clause the others marked, whose second scorers had been shown
+  // the first scores. The re-scored are read from that release's own record (its published index against the one before
+  // it, not the data file's mark); those shown are the marked less the re-scored, read from the data, and the clause
+  // must name exactly them, and the paragraph no other algorithm
+  const besides = (section.match(/\*\*What it could see besides\.\*\*([^\n]*)/) || [])[1] || "";
+  assert.ok(besides.includes("marked `exposed`"), "§4.5 no longer says which second scorings could see something of the first");
+  const NUMBER = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+  const rescored = W.releases.find((r) => r.version === "0.5.0").changes.changed.map((x) => x.code).sort();
+  assert.equal(rescored.length, NUMBER.indexOf((besides.match(/re-scored (\w+) capabilities/) || [])[1]), "the 0.5.0 change re-scored another number of algorithms than the design says");
+  for (const code of rescored) assert.ok(S[code]?.exposed, `${code} was re-scored by the 0.5.0 change, and the data file does not mark it exposed`);
+  const shown = new Set(Object.keys(S).filter((k) => S[k].exposed && !rescored.includes(k)));
+  const clause = besides.match(/so (?:are|is) ([^;]*?), whose second scorers? had been shown the first scores/);
+  assert.ok(clause, "§4.5 no longer names the algorithms whose second scorers had been shown the first scores");
+  assert.deepEqual(clause[1].split(/, and |, | and /).sort(), [...shown].sort(), "the design names as shown the first scores others than the algorithms marked exposed that the 0.5.0 change did not re-score");
+  assert.deepEqual([...new Set(besides.match(/\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b/g) || [])].sort(), [...shown].sort(), "the design's paragraph names an algorithm beside those shown the first scores");
   // a ruling exactly where the three do not all agree, and the rulings by kind as the design counts them
   const kinds = {};
   for (const c of caps) for (const k of KEYS) {
@@ -636,8 +657,17 @@ test("each part of an algorithm's score carries the reason the second scoring ga
   // a ruling "first" keeps the first score, and "second" takes the second
   for (const c of caps) for (const k of KEYS) { const r = S[c.code].settled[k]; if (r.startsWith("first: ")) assert.equal(now(c, k), first(c, k), `${c.code}, ${k.toUpperCase()}: ruled first`); if (r.startsWith("second: ")) assert.equal(now(c, k), second(c, k), `${c.code}, ${k.toUpperCase()}: ruled second`); }
 
+  // what each page says of its second scoring: independent where the index does not mark it exposed; where it does,
+  // what its scorer could see, as the design tells it: the first scores themselves where it names the algorithm,
+  // something of how the first read it for the others
+  const SAID = {
+    blind: "Each part was scored a second time, independently of the first, from the crate's source and tests.",
+    read: "Each part was scored a second time from the crate's source and tests, but not blind to the first: the library's index marks this second scoring <em>exposed</em>, for its scorer could see something of how the first read it.",
+    shown: "Each part was scored a second time from the crate's source and tests, but not blind to the first: the library's index marks this second scoring <em>exposed</em>, for its scorer had been shown the first scores.",
+  };
   // each page: the four parts in order, each with its reason and, where there is one, its ruling
   let told = 0, ruled = 0;
+  const shares = new Set();
   for (const c of caps) {
     const h = html[`/algorithms/${slug(c)}/`], sec = h.match(/<section id="score"[\s\S]*?<\/section>/)?.[0] || "";
     const parts = [...sec.matchAll(/<div class="sp"><dt><b>([GKCS])<\/b>[\s\S]*?<span class="sp-n">(\d+)<small> of \d+<\/small><\/span><span class="sp-m">([\s\S]*?)<\/span><\/dd><\/div>/g)];
@@ -654,10 +684,21 @@ test("each part of an algorithm's score carries the reason the second scoring ga
       assert.deepEqual([why[1][1], why[1][2], decode(why[1][3])], [" sp-set", `${a === n ? "" : `The first scoring gave ${a}. `}Settled:`, x.settled[k]], `${c.code}, ${k.toUpperCase()}: how it was settled`);
     });
     assert.ok(sec.includes('<a href="/lld/4/#45-the-second-scoring">§4.5 of the design</a>'), `${c.code}'s page does not lead to the design's account of the second scoring`);
+    const kind = !S[c.code].exposed ? "blind" : shown.has(c.code) ? "shown" : "read";
+    assert.deepEqual(Object.keys(SAID).filter((k) => sec.includes(SAID[k])), [kind], `${c.code}'s page does not say its second scoring was ${{ blind: "independent", read: "exposed", shown: "shown the first scores" }[kind]}`);
+    assert.ok(sec.includes(`§4.5 of the design</a> says how it was done${S[c.code].exposed ? ", what its scorer could see" : ""} and how each difference was settled.`), `${c.code}'s page does not say what §4.5 tells of its second scoring`);
+    // how many others share its score, counted here, the verb agreeing with them
+    const others = caps.filter((x) => x.code !== c.code && x.cds === c.cds).length;
+    const share = others === 0 ? `No other algorithm scores ${c.cds}.` : others === 1 ? `1 other algorithm</a> scores ${c.cds}.` : `${others} other algorithms</a> score ${c.cds}.`;
+    assert.ok(sec.includes(share), `${c.code}'s page does not say "${share}"`);
+    shares.add(others === 0 ? 0 : others === 1 ? 1 : 2);
   }
+  assert.deepEqual([...shares].sort(), [0, 1, 2], "no page has each of none, one and several others at its score, so the note's three forms are not all held");
   // as many rulings shown as the design counts, and a second score that is not the published one said on every part it differs
   assert.equal(ruled, Object.values(kinds).reduce((a, n) => a + n, 0));
   assert.equal(told, caps.length * 4 - printed("The final score agrees with the second").slice(0, 4).reduce((a, n) => a + n, 0));
+  // and the guide's note on §4 never says each score was given twice, independently, without the exception
+  assert.ok(GUIDE["4"].why.includes("the second independently of the first save where the library's index marks it exposed"), "the guide's note on §4 does not say where the second scoring was not blind");
   assert.ok(/id="45-the-second-scoring"/.test(html["/lld/4/"]), "the design's page of §4 has no §4.5 to land on");
 });
 
@@ -990,16 +1031,28 @@ test("the bounds run's every box is the square of its radius cut at the inputs' 
   assert.deepEqual(steps.at(-1).cut, [[false, true], [true, false]]);
 });
 
-// the library's own examples, the one its docs give a capability under "# Example": every Python and JavaScript one
-// written here names an example of the pinned version's and ran clean against it (examples/docs/ran.json, written by
-// tools/docs.mjs); each is drawn on its algorithm's page beside the docs' Rust, in an editor of tabs, the Rust drawn
-// the docs' own with rustdoc's hidden lines left out; and an example with neither is drawn as the docs give it
-test("each of the library's own examples is drawn in every language it ran clean in, the Rust as its docs give it", async () => {
+// the library's own examples, each one its docs give under "# Example", the capability's own and one for each other entry
+// that gives one: every Python and JavaScript one written here names an example of the pinned version's and ran clean
+// against it (examples/docs/ran.json, written by tools/docs.mjs); each example is drawn on its algorithm's page in its
+// own editor of tabs beside the docs' Rust, the Rust the docs' own with rustdoc's hidden lines left out; a language
+// whose binding cannot take its steps says why in its tab (examples/docs/rust-only.json); and no algorithm's page draws
+// an example in Rust alone, outside an editor
+test("each of the library's own examples is drawn in its own editor in every language it ran clean in, the Rust as its docs give it, and a language that cannot take its steps says why", async () => {
   const { examples } = await import("../tools/docs.mjs");
-  const ex = examples(L), ran = json("examples/docs/ran.json"), bySlug = new Map(ex.map((e) => [e.slug, e]));
+  const ex = examples(L), ran = json("examples/docs/ran.json"), bySlug = new Map(ex.map((e) => [e.slug, e])), only = json("examples/docs/rust-only.json");
   assert.equal(ran.version, pin, "the doc examples ran against another version");
   assert.ok(ex.length >= 100, `only ${ex.length} examples in the docs`);
-  assert.equal(new Set(ex.map((e) => e.slug)).size, ex.length, "a capability with two examples");
+  assert.equal(new Set(ex.map((e) => e.slug)).size, ex.length, "two examples with one name");
+  // the capability's own example is named by it, and comes first; each other is named by it and its entry
+  for (const c of L.capabilities) {
+    const mine = ex.filter((e) => e.code === c.code);
+    mine.forEach((e, i) => assert.equal(e.slug, i ? `${slug(c)}--${e.entry.split("::").pop().toLowerCase().replace(/_/g, "-")}` : slug(c), `${c.code}: example ${i + 1} is named ${e.slug}`));
+  }
+  // a reason is given only for an example of this version, in a language with no copy here
+  for (const [k, why] of Object.entries(only)) {
+    assert.ok(bySlug.has(k), `rust-only.json names ${k}, no example of fastwsp ${pin}`);
+    for (const l of Object.keys(why)) assert.ok(["python", "javascript"].includes(l) && !ran[l === "python" ? "py" : "js"].includes(k), `rust-only.json: ${k} in ${l}`);
+  }
   for (const [sub, ext, k] of [["python", ".py", "py"], ["js", ".mjs", "js"]]) {
     for (const f of readdirSync(join(root, "examples", "docs", sub))) {
       const s = f.slice(0, -ext.length);
@@ -1010,14 +1063,20 @@ test("each of the library's own examples is drawn in every language it ran clean
   const text = (h) => decode(h.replace(/<[^>]+>/g, ""));
   let drawn = 0;
   for (const e of ex) {
-    const u = `/algorithms/${e.slug}/`, h = html[u];
+    const u = `/algorithms/${e.cap}/`, h = html[u];
     assert.ok(h, `${u} is not served`);
-    const blocks = [...h.matchAll(/<div class="editor dx"[\s\S]*?<p class="dx-note">[\s\S]*?<\/p>/g)].map((m) => m[0]);
-    const py = ran.py.includes(e.slug), js = ran.js.includes(e.slug);
-    if (!py && !js) { assert.equal(blocks.length, 0, `${u} draws an example in three languages that has none`); continue; }
-    assert.equal(blocks.length, 1, `${u}: its example is not drawn in its languages`);
+    // the editors of a page, each by the example it draws
+    const blocks = new Map([...h.matchAll(/<div class="editor dx"[\s\S]*?<p class="dx-note">[\s\S]*?<\/p>/g)].map((m) => [/id="dx-([a-z0-9-]+)-python"/.exec(m[0])[1], m[0]]));
+    const py = ran.py.includes(e.slug), js = ran.js.includes(e.slug), why = only[e.slug] || {};
+    if (!py && !js && !why.python && !why.javascript) { assert.ok(!blocks.has(e.slug), `${u} draws ${e.slug} in three languages, and it has none`); continue; }
+    assert.ok(blocks.has(e.slug), `${u}: ${e.slug} is not drawn in its languages`);
     drawn++;
-    const b = blocks[0], panel = (l) => { const m = new RegExp(`data-lang="${l}"><pre class="ed-code"><code>([\\s\\S]*?)</code></pre>`).exec(b); return m ? text(m[1]) : null; };
+    const b = blocks.get(e.slug), panel = (l) => { const m = new RegExp(`data-lang="${l}"><pre class="ed-code"><code>([\\s\\S]*?)</code></pre>`).exec(b); return m ? text(m[1]) : null; };
+    // a language that cannot take the steps says why in its tab, and the note says so
+    for (const [l, name] of [["python", "Python"], ["javascript", "JavaScript"]]) {
+      const none = new RegExp(`data-lang="${l}"><p class="ed-none">([^<]*)</p>`).exec(b);
+      assert.equal(none ? decode(none[1]) : null, ran[l === "python" ? "py" : "js"].includes(e.slug) ? null : why[l] || `Not written in ${name} here yet.`, `${u}: ${e.slug}'s ${name} tab`);
+    }
     const file = (sub, x) => read(`examples/docs/${sub}/${e.slug}${x}`).replace(/\s+$/, "");
     assert.equal(panel("python"), py ? file("python", ".py") : null, `${u}: the Python drawn`);
     assert.equal(panel("javascript"), js ? file("js", ".mjs") : null, `${u}: the JavaScript drawn`);
@@ -1028,7 +1087,12 @@ test("each of the library's own examples is drawn in every language it ran clean
     for (const [l, ok] of [["Python", py], ["JavaScript", js], ["Rust", ran.rs.includes(e.slug)]]) assert.equal(which.split("ran to the end")[0].includes(l), ok, `${u}: "${said}" about ${l}`);
     assert.ok(said.includes(`fastwsp ${pin}`), `${u}: "${said}"`);
   }
-  assert.equal(drawn, new Set([...ran.py, ...ran.js]).size);
+  assert.equal(drawn, new Set([...ran.py, ...ran.js, ...Object.keys(only)]).size);
+  // and no algorithm's page draws an example of the library's in Rust alone, outside an editor
+  for (const c of L.capabilities) {
+    const how = html[`/algorithms/${slug(c)}/`].match(/<section id="how"[\s\S]*?<\/section>/)?.[0] || "";
+    assert.equal((how.match(/<div class="snip" data-lang="rust">/g) || []).length, 0, `${c.code}'s page draws an example in Rust alone`);
+  }
 });
 
 // the assert a browser gives the library's examples (src/site/assert.js) passes and fails where node:assert/strict does,
@@ -1065,6 +1129,37 @@ test("the page's own assert holds and fails exactly where node:assert/strict doe
   assert.equal(ours.count, 3);
 });
 
+// every program and every port of the library's examples under examples/ is held to 100 columns a line, which the
+// editor shows whole from a window about 1,100 px wide (it draws code at 11.61 px, about 7 px a column; at a laptop's
+// width it shows 116, and the browser test measures both). The files written before that was held are listed with the
+// widest line each has now (tests/baseline/widths.txt): a listed file may grow no wider, comes off the list once it is
+// within 100, and the list is held to its size and the sum of its widths, which only go down
+test("every program and port of the library's examples is within 100 columns a line, or is listed with the widest line it has, and the list only shrinks", () => {
+  const LIMIT = 100, LISTED = { files: 179, columns: 21535 };
+  const held = new Map(read("tests/baseline/widths.txt").split("\n").filter((l) => l && !l.startsWith("#")).map((l) => { const [f, w] = l.split("\t"); return [f, Number(w)]; }));
+  assert.deepEqual({ files: held.size, columns: [...held.values()].reduce((a, w) => a + w, 0) }, LISTED, "tests/baseline/widths.txt is not the list it was: lower the two numbers here when a file comes off it or narrows, and never raise them");
+  // a line's columns as the editor draws them: a tab to the next stop of 8, a wide character (Hangul, kana, a CJK
+  // ideograph, a full-width form or an emoji) two, any other one
+  const WIDE = /[\u1100-\u115F\u2E80-\u303E\u3041-\u33FF\u3400-\u4DBF\u4E00-\u9FFF\uA000-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6\u{1F300}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{1F900}-\u{1F9FF}\u{20000}-\u{3FFFD}]/u;
+  const columns = (line) => { let n = 0; for (const ch of line) n = ch === "\t" ? n + 8 - (n % 8) : n + (WIDE.test(ch) ? 2 : 1); return n; };
+  assert.deepEqual([columns("ab\tc"), columns("\u4E2D\u6587"), columns("\u{1F370}a"), columns("caf\u00E9")], [9, 4, 3, 4], "the count of columns");
+  const seen = new Set();
+  for (const [dir, ext] of [["js", ".mjs"], ["python", ".py"], ["rust/examples", ".rs"], ["docs/js", ".mjs"], ["docs/python", ".py"]]) {
+    for (const f of readdirSync(join(root, "examples", dir)).filter((x) => x.endsWith(ext) && !x.startsWith("_"))) {
+      const rel = `${dir}/${f}`, widest = Math.max(...read(`examples/${rel}`).split("\n").map(columns));
+      seen.add(rel);
+      if (!held.has(rel)) assert.ok(widest <= LIMIT, `examples/${rel} has a line of ${widest} columns, past ${LIMIT}`);
+      else {
+        assert.ok(widest > LIMIT, `examples/${rel} is within ${LIMIT} now, at ${widest}: take it off tests/baseline/widths.txt`);
+        assert.ok(widest <= held.get(rel), `examples/${rel} grew wider: a line of ${widest} columns, where it had ${held.get(rel)}`);
+        assert.equal(widest, held.get(rel), `examples/${rel} narrowed to ${widest}: write that in tests/baseline/widths.txt`);
+      }
+    }
+  }
+  for (const rel of held.keys()) assert.ok(seen.has(rel), `tests/baseline/widths.txt holds examples/${rel}, which is not there`);
+  assert.ok(seen.size > 500, `only ${seen.size} programs and ports`);
+});
+
 // "Run the JavaScript here" under the library's own example: each served as its page's Worker runs it, given the page's
 // own assert; run here in Node through that assert and through node:assert/strict, each holds in both, after as many checks
 test("each of the library's own examples a browser can run is served for its page to run, and holds there as in Node, check for check", async () => {
@@ -1082,8 +1177,10 @@ test("each of the library's own examples a browser can run is served for its pag
   };
   let checks = 0;
   for (const [s, src] of D) {
-    const u = `/algorithms/${s}/`, page = html[u];
-    assert.match(page, new RegExp(`<div class="dx-run" data-doc="${s}"><p class="ed-act"><button type="button" class="btn ghost dx-go">Run the JavaScript here</button>`), `${u} has no button to run its doc example`);
+    // an entry's example is named by its algorithm and its entry, and runs on its algorithm's page
+    const u = `/algorithms/${s.split("--")[0]}/`, page = html[u];
+    assert.ok(page, `${s} is no algorithm's example: ${u} is not served`);
+    assert.match(page, new RegExp(`<div class="dx-run" data-doc="${s}"><p class="ed-act"><button type="button" class="btn ghost dx-go">Run the JavaScript here</button>`), `${u} has no button to run ${s}`);
     assert.match(page, /<script type="module" crossorigin src="\/assets\/run-doc-[\w-]+\.js">/, `${u} does not load the script that runs its doc example`);
     const f = join(dist, "run", "docs", `${s}.mjs`);
     assert.ok(existsSync(f), `/run/docs/${s}.mjs is not served`);
@@ -1097,8 +1194,11 @@ test("each of the library's own examples a browser can run is served for its pag
     assert.equal(ours.count, node.count, `/run/docs/${s}.mjs made ${ours.count} checks through the page's assert and ${node.count} through Node's`);
     checks += ours.count;
   }
-  // and no page offers to run one that is not served
-  for (const [u, h] of Object.entries(html)) for (const [, s] of h.matchAll(/<div class="dx-run" data-doc="([a-z0-9-]+)">/g)) assert.ok(D.has(s), `${u} offers to run ${s}, which is not served`);
+  // and no page offers to run one that is not served, or another algorithm's
+  for (const [u, h] of Object.entries(html)) for (const [, s] of h.matchAll(/<div class="dx-run" data-doc="([a-z0-9-]+)">/g)) {
+    assert.ok(D.has(s), `${u} offers to run ${s}, which is not served`);
+    assert.equal(u, `/algorithms/${s.split("--")[0]}/`, `${u} offers to run ${s}, another algorithm's example`);
+  }
   assert.ok(checks >= 2 * D.size, `only ${checks} checks in all, for ${D.size} examples`);
 });
 
@@ -1525,6 +1625,165 @@ test("the token-stage program's own claims hold: its text's sentences, each mark
   assert.equal(out.length, line, "the program prints a line this test does not hold");
 });
 
+// the two alignment programs: every line they print, counted again by a table written here. The table is filled whole,
+// each cell the least over the last step of a script; it is walked back in the order the library states; the common
+// length has a table of its own; a script is read against two sequences by a reader written here, which finds the step
+// a refusal must name; and for the short pairs every script there is is made, so that none is cheaper
+test("the two alignment programs' own claims hold: every script, cost, rate and line of the diff by a whole table written here, each refusal of a check where this reader finds it, the short pairs by every script there is", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const { Script, commonLength, diffScript, editDistance, editScript, errorRate } = fw.ground.align;
+  const table = (x, y, sub) => {
+    const D = Array.from({ length: x.length + 1 }, (_, i) => Array.from({ length: y.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+    for (let i = 1; i <= x.length; i++) for (let j = 1; j <= y.length; j++) D[i][j] = Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + (x[i - 1] === y[j - 1] ? 0 : sub ? 1 : Infinity));
+    return D;
+  };
+  // back from the last cell: a kept token before a substitution before a deletion before an insertion
+  const walk = (x, y, sub) => {
+    const D = table(x, y, sub), steps = [];
+    let i = x.length, j = y.length;
+    while (i > 0 || j > 0) {
+      if (i > 0 && j > 0 && x[i - 1] === y[j - 1]) { steps.push("keep"); i--; j--; }
+      else if (sub && i > 0 && j > 0 && D[i][j] === D[i - 1][j - 1] + 1) { steps.push("substitute"); i--; j--; }
+      else if (i > 0 && D[i][j] === D[i - 1][j] + 1) { steps.push("delete"); i--; }
+      else { steps.push("insert"); j--; }
+    }
+    steps.reverse();
+    const runs = [];
+    for (const step of steps) { if (runs.length && runs.at(-1)[0] === step) runs.at(-1)[1]++; else runs.push([step, 1]); }
+    return { runs, steps, cost: D[x.length][y.length], n: (step) => steps.filter((t) => t === step).length };
+  };
+  const common = (x, y) => {
+    const C = Array.from({ length: x.length + 1 }, () => Array(y.length + 1).fill(0));
+    for (let i = 1; i <= x.length; i++) for (let j = 1; j <= y.length; j++) C[i][j] = x[i - 1] === y[j - 1] ? C[i - 1][j - 1] + 1 : Math.max(C[i - 1][j], C[i][j - 1]);
+    return C[x.length][y.length];
+  };
+  // a script read against two sequences: null where it holds, or the lengths it has, or the first step that fails
+  const reading = (steps, x, y) => {
+    const m = steps.filter((t) => t !== "insert").length, n = steps.filter((t) => t !== "delete").length;
+    if (m !== x.length || n !== y.length) return { lengths: [m, n] };
+    let i = 0, j = 0;
+    for (const [k, t] of steps.entries()) {
+      if ((t === "keep" && x[i] !== y[j]) || (t === "substitute" && x[i] === y[j])) return { step: k + 1, i, j };
+      if (t !== "insert") i++;
+      if (t !== "delete") j++;
+    }
+    return null;
+  };
+  // every script there is for two lengths, true or not: the least cost among the true ones, by enumeration
+  const least = (x, y, sub) => {
+    let best = Infinity;
+    const go = (i, j, steps) => {
+      if (i === x.length && j === y.length) { if (!reading(steps, x, y)) best = Math.min(best, steps.filter((t) => t !== "keep").length); return; }
+      if (i < x.length && j < y.length) { go(i + 1, j + 1, [...steps, "keep"]); if (sub) go(i + 1, j + 1, [...steps, "substitute"]); }
+      if (i < x.length) go(i + 1, j, [...steps, "delete"]);
+      if (j < y.length) go(i, j + 1, [...steps, "insert"]);
+    };
+    go(0, 0, []);
+    return best;
+  };
+  const gcd = (p, q) => (q ? gcd(q, p % q) : p), fraction = (p, q) => (q / gcd(p, q) === 1 ? String(p / gcd(p, q)) : p / gcd(p, q) + "/" + q / gcd(p, q));
+  const written = (r) => r.runs.map(([step, count]) => step + " " + count).join(", ");
+  const textOf = (kind, r) => ["alignment", "kind " + kind, ...r.runs.map(([step, count]) => step + " " + count)];
+  const same = (lib, r, what) => assert.deepEqual(lib.runs.map(([step, count]) => [step, Number(count)]), r.runs, what + ": the library's script is not this table's");
+  // the design states which script is given for two short pairs, three scripts in all: this walk gives them
+  // (its code marks taken off, so that the sentence is compared as it reads)
+  const design = LLD.text.split(String.fromCharCode(96)).join("");
+  assert.ok(design.includes("So ab against ba is substitute 2 under Edit and insert 1, keep 1, delete 1 under Diff, and aa against a is delete 1, keep 1"), "the design no longer states the three short scripts this test holds its walk to");
+  assert.deepEqual([written(walk([..."ab"], [..."ba"], true)), written(walk([..."ab"], [..."ba"], false)), written(walk([..."aa"], [..."a"], true)), written(walk([..."aa"], [..."a"], false))], ["substitute 2", "insert 1, keep 1, delete 1", "delete 1, keep 1", "delete 1, keep 1"]);
+  // and for every pair of sequences of up to three letters over two, the table's last cell is the least of every script there is
+  const short = ["", "a", "b", "aa", "ab", "ba", "bb", "aab", "aba", "abb", "baa", "bab", "bba", "aaa", "bbb"].map((w) => [...w]);
+  for (const x of short) for (const y of short) for (const sub of [true, false]) assert.equal(table(x, y, sub)[x.length][y.length], least(x, y, sub), x.join("") + " to " + y.join("") + ": the table's cost is not the least of every script");
+
+  // ---- the fewest edits
+  {
+    const src = read("examples/js/align-edit.mjs"), out = read("examples/out/align-edit.js.txt").split("\n").filter((l) => l);
+    const said = (src.match(/const said = "([^"]+)"\.split\(" "\);/) || ["", ""])[1].split(" "), taken = (src.match(/const taken = "([^"]+)"\.split\(" "\);/) || ["", ""])[1].split(" ");
+    assert.deepEqual([said.length, taken.length], [12, 12], "the program's two lines are not the ones this test holds");
+    const e = walk(said, taken, true), cells = (said.length + 1) * (taken.length + 1);
+    const want = [said.length + " words said, " + taken.length + " taken down: " + e.cost + " edits at the least, in a table of " + cells + " cells"];
+    let i = 0, j = 0;
+    for (const [step, count] of e.runs) {
+      const from = said.slice(i, i + count).join(" "), to = taken.slice(j, j + count).join(" ");
+      want.push("  " + step + " " + count + ": " + (step === "substitute" ? from + " -> " + to : step === "insert" ? to : from));
+      if (step !== "insert") i += count;
+      if (step !== "delete") j += count;
+    }
+    want.push("kept " + e.n("keep") + ", substituted " + e.n("substitute") + ", deleted " + e.n("delete") + ", inserted " + e.n("insert") + ": cost " + e.cost);
+    want.push("word error rate " + fraction(e.cost, said.length));
+    want.push("checked against the two lines: accepted");
+    assert.deepEqual(out.slice(0, want.length), want);
+    assert.equal(reading(e.steps, said, taken), null);
+    let line = want.length;
+    // each refusal is a refusal, of the step and the places this reader finds
+    const round = reading(e.steps, taken, said), forged = reading(Array(said.length).fill("keep"), said, taken);
+    assert.ok(round && round.step && forged && forged.step, "the script holds turned round, or every word is the same");
+    const names = (r) => new RegExp("OutsideDomain: .*\\bstep " + r.step + "\\b.*\\bkeep\\b.*\\bunequal\\b.*\\b" + r.i + "\\b.*\\b" + r.j + "\\b");
+    assert.match(out[line++], new RegExp("^checked with the two lines changed round: " + names(round).source));
+    assert.match(out[line++], new RegExp("^a script that keeps all " + said.length + ": " + names(forged).source));
+    assert.match(out[line++], new RegExp("^with " + (cells - 1) + " cells stated: OutsideDomain: .*\\b" + cells + "\\b.*\\b" + (cells - 1) + "\\b"));
+    const text = textOf("edit", e);
+    assert.equal(out[line++], text.join(" | "));
+    assert.equal(out[line++], "digest " + createHash("sha256").update(text.join("\n") + "\n").digest("hex").slice(0, 16) + ", read back from its text the same: true");
+    const k = walk([..."kitten"], [..."sitting"], true);
+    assert.equal(out[line++], "kitten to sitting by letters: " + k.cost + " (" + written(k) + ")");
+    assert.equal(out[line++], '"ab c" against "a bc": ' + walk(["ab", "c"], ["a", "bc"], true).cost + " as words, " + walk([..."abc"], [..."abc"], true).cost + " as letters");
+    assert.equal(out[line++], "one word said, three taken down: rate " + fraction(walk(["a"], ["b", "c", "d"], true).cost, 1));
+    assert.equal(out.length, line, "the program prints a line this test does not hold");
+    // the library, asked the same
+    const lib = editScript(said, taken, cells);
+    same(lib, e, "the two lines");
+    assert.deepEqual([Number(editDistance(said, taken, cells)), errorRate(said, taken, cells), lib.text(), Number(lib.cost)], [e.cost, fraction(e.cost, said.length), text.join("\n") + "\n", e.cost]);
+    assert.throws(() => editDistance(said, taken, cells - 1), { name: "OutsideDomain" });
+    assert.throws(() => lib.check(taken, said), { name: "OutsideDomain" });
+    lib.free();
+  }
+
+  // ---- the diff
+  {
+    const src = read("examples/js/align-diff.mjs"), out = read("examples/out/align-diff.js.txt").split("\n").filter((l) => l);
+    const list = (name) => JSON.parse((src.match(new RegExp("const " + name + " = (\\[[^\\]]+\\]);")) || ["", "[]"])[1]);
+    const before = list("before"), after = list("after");
+    assert.deepEqual([before.length, after.length], [6, 8], "the program's two drafts are not the ones this test holds");
+    const d = walk(before, after, false), ed = walk(before, after, true), cells = (before.length + 1) * (after.length + 1);
+    const want = [before.length + " lines before, " + after.length + " after: " + common(before, after) + " in common, in their order"];
+    let i = 0, j = 0;
+    for (const step of d.steps) {
+      want.push(step === "keep" ? "    " + before[i] : step === "delete" ? "  - " + before[i] : "  + " + after[j]);
+      if (step !== "insert") i++;
+      if (step !== "delete") j++;
+    }
+    // what is kept is the common length, and the cost the two lengths less twice that
+    assert.equal(d.n("keep"), common(before, after));
+    assert.equal(d.cost, before.length + after.length - 2 * common(before, after));
+    assert.equal(d.n("substitute"), 0);
+    want.push("cost " + d.cost + ": " + d.n("delete") + " taken out, " + d.n("insert") + " put in; " + before.length + " + " + after.length + " - 2 x " + d.n("keep") + " = " + d.cost);
+    assert.equal(reading(d.steps, before, after), null);
+    want.push("checked against the two drafts: accepted");
+    assert.deepEqual(out.slice(0, want.length), want);
+    let line = want.length;
+    const twice = reading(d.steps, before, before);
+    assert.deepEqual(twice, { lengths: [before.length, after.length] });
+    assert.match(out[line++], new RegExp("^checked against the first draft twice: OutsideDomain: .*\\b" + before.length + "\\b.*\\b" + after.length + "\\b.*\\b" + before.length + "\\b.*\\b" + before.length + "\\b"));
+    assert.match(out[line++], /^a diff with a substitution: OutsideDomain: .*\b2\b.*substitution/);
+    assert.equal(out[line++], textOf("diff", d).join(" | "));
+    // with substitutions the same change costs no more, and no less than half
+    assert.ok(ed.cost <= d.cost && d.cost <= 2 * ed.cost && ed.cost < d.cost);
+    assert.equal(out[line++], "as edits: cost " + ed.cost + " (" + written(ed) + "), against " + d.cost + " with none substituted");
+    const [x, y] = [[..."ABCABBA"], [..."CBABAC"]], l = walk(x, y, false);
+    assert.equal(out[line++], "ABCABBA to CBABAC: " + common(x, y) + " letters in common, cost " + l.cost + " (" + written(l) + ")");
+    assert.equal(out[line++], "a b to b a: " + written(walk(["a", "b"], ["b", "a"], false)));
+    assert.match(out[line++], new RegExp("^with " + (cells - 1) + " cells stated: OutsideDomain: .*\\b" + cells + "\\b.*\\b" + (cells - 1) + "\\b"));
+    assert.equal(out.length, line, "the program prints a line this test does not hold");
+    // the library, asked the same
+    const lib = diffScript(before, after, cells), libEdit = editScript(before, after, cells);
+    same(lib, d, "the two drafts"); same(libEdit, ed, "the two drafts, as edits");
+    assert.deepEqual([Number(commonLength(before, after, cells)), Number(lib.kept), Number(lib.cost), lib.kind], [common(before, after), d.n("keep"), d.cost, "diff"]);
+    assert.throws(() => new Script("diff", [["keep", 1], ["substitute", 1]]), { name: "OutsideDomain" });
+    assert.throws(() => lib.check(before, before), { name: "OutsideDomain" });
+    lib.free(); libEdit.free();
+  }
+});
+
 // the home page runs every one of them again: a square for each, carrying the digest of what Node printed and how
 // Python's and Rust's outputs compare with it
 test("the home page holds a square for every program a browser can run, with the digest of what Node printed", () => {
@@ -1551,18 +1810,23 @@ test("the home page holds a square for every program a browser can run, with the
 });
 
 // and after them the library's own examples: a square for each that ran.json counts, carrying its count, linking to the
-// example's JavaScript on its algorithm's page; the counts the page states are ran.json's
-test("the home page holds a square for each of the library's own examples, with the asserts it made in Node", () => {
+// example's JavaScript in its own editor on its algorithm's page, an entry's example named by its entry too; the counts
+// the page states are ran.json's
+test("the home page holds a square for each of the library's own examples, with the asserts it made in Node", async () => {
+  const { examples } = await import("../tools/docs.mjs");
+  const ex = new Map(examples(L).map((e) => [e.slug, e]));
   const h = html["/"], ran = json("examples/docs/ran.json"), counts = ran.asserts, D = docRuns(root);
   assert.equal(ran.version, pin);
   assert.deepEqual(Object.keys(counts).sort(), [...D.keys()].sort(), "ran.json counts the asserts of other examples than a page can run");
-  const cells = [...h.matchAll(/<a href="\/algorithms\/([a-z0-9-]+)\/#dx-\1-javascript" data-d="\1" data-a="(\d+)" aria-label="([^"]+)"><\/a>/g)];
+  const cells = [...h.matchAll(/<a href="\/algorithms\/([a-z0-9-]+)\/#dx-([a-z0-9-]+)-javascript" data-d="\2" data-a="(\d+)" aria-label="([^"]+)"><\/a>/g)];
   assert.equal(cells.length, Object.keys(counts).length, `the home page has ${cells.length} squares for ${Object.keys(counts).length} examples`);
-  for (const [, s, a, label] of cells) {
+  for (const [, page, s, a, label] of cells) {
+    const e = ex.get(s);
+    assert.ok(e && page === e.cap, `${s}'s square leads to /algorithms/${page}/, not its algorithm's page`);
     assert.equal(Number(a), counts[s], `${s}'s square does not carry its count`);
     assert.ok(counts[s] > 0, `${s} makes no assert`);
-    assert.match(html[`/algorithms/${s}/`] || "", new RegExp(`id="dx-${s}-javascript"`), `${s}'s square links to no example's JavaScript`);
-    assert.ok(label.endsWith(", the library's own example") && label.includes(`(${s.toUpperCase()})`), `${s}'s square is named "${label}"`);
+    assert.match(html[`/algorithms/${page}/`] || "", new RegExp(`id="dx-${s}-javascript"`), `${s}'s square links to no example's JavaScript`);
+    assert.ok(label.endsWith(e.own ? ", the library's own example" : `, ${e.entry}, the library's own example`) && label.includes(`(${e.code})`), `${s}'s square is named "${label}"`);
   }
   const made = Object.values(counts).reduce((x, y) => x + y, 0), runAll = runs(root).size + cells.length;
   assert.ok(h.includes(`Then it runs the library's own ${cells.length} examples, the ones its documentation gives, which check themselves: ${made} asserts in all, each to hold here as it held in Node.`), "the home page does not state the examples' count and asserts");

@@ -1,0 +1,19 @@
+12 words said, 12 taken down: 3 edits at the least, in a table of 169 cells
+  keep 4: the tide turned at
+  substitute 1: nine -> night
+  keep 1: and
+  delete 1: the
+  keep 3: boats came in
+  insert 1: well
+  keep 2: before dark
+kept 10, substituted 1, deleted 1, inserted 1: cost 3
+word error rate 1/4
+checked against the two lines: accepted
+checked with the two lines changed round: OutsideDomain: a script is not defined here: step 8 is `keep` over two unequal tokens, at 7 of the first sequence and 6 of the second
+a script that keeps all 12: OutsideDomain: a script is not defined here: step 5 is `keep` over two unequal tokens, at 4 of the first sequence and 4 of the second
+with 168 cells stated: OutsideDomain: an alignment is not defined here: sequences of 12 and 12 tokens make a table of 169 cells, and the limit is 168
+alignment | kind edit | keep 4 | substitute 1 | keep 1 | delete 1 | keep 3 | insert 1 | keep 2
+digest 356ae497831f4944, read back from its text the same: true
+kitten to sitting by letters: 3 (substitute 1, keep 3, substitute 1, keep 1, insert 1)
+"ab c" against "a bc": 2 as words, 0 as letters
+one word said, three taken down: rate 3

@@ -28,15 +28,25 @@ const check = process.argv.includes("--check");
 const L = JSON.parse(readFileSync(join(root, "src", "data", "library.json"), "utf8"));
 const pin = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).dependencies["@fastwsp/fastwsp"];
 
-// each capability's example: the fenced code under its docs' "# Example" heading, the hidden lines kept; where more
-// than one of its entries gives one (0.8.14's RANK-DCG, on each of its two functions), the first entry's, which is
-// the capability's own
+// each capability's examples: the fenced code under the "# Example" heading of each of its entries' docs, the hidden
+// lines kept. The first entry's is the capability's own and is named by the capability (align-edit); every other
+// entry's is named by the capability and the entry (align-edit--edit-script), so that each example a page shows can
+// have its Python and its JavaScript beside the Rust
 export function examples(lib = L) {
-  const out = [];
-  for (const c of lib.capabilities) for (const d of c.docs || []) {
-    const after = d.doc.split(/^#+ Examples?\s*$/m)[1];
-    const m = after && /^```(\w*)[^\n]*\n([\s\S]*?)^```\s*$/m.exec(after);
-    if (m && (!m[1] || m[1] === "rust")) { out.push({ slug: c.code.toLowerCase(), code: c.code, entry: d.entry, rust: m[2].replace(/\s+$/, "") }); break; }
+  const out = [], seen = new Set();
+  for (const c of lib.capabilities) {
+    const cap = c.code.toLowerCase();
+    let own = true;
+    for (const d of c.docs || []) {
+      const after = d.doc.split(/^#+ Examples?\s*$/m)[1];
+      const m = after && /^```(\w*)[^\n]*\n([\s\S]*?)^```\s*$/m.exec(after);
+      if (!m || (m[1] && m[1] !== "rust")) continue;
+      const slug = own ? cap : `${cap}--${d.entry.split("::").pop().toLowerCase().replace(/_/g, "-")}`;
+      if (seen.has(slug)) throw new Error(`two examples of ${c.code} would both be named ${slug}`);
+      seen.add(slug);
+      out.push({ slug, cap, own, code: c.code, entry: d.entry, rust: m[2].replace(/\s+$/, "") });
+      own = false;
+    }
   }
   return out;
 }
@@ -97,6 +107,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const [sub, ext] of [["python", ".py"], ["js", ".mjs"]]) {
     for (const f of existsSync(join(dir, sub)) ? readdirSync(join(dir, sub)).filter((x) => x.endsWith(ext)) : []) {
       if (!known.has(f.slice(0, -ext.length))) bad.push(`${sub}/${f}: no example of fastwsp ${pin} has this name`);
+    }
+  }
+  // where a binding cannot take an example's steps, rust-only.json says why, and a page shows the reason in that
+  // language's tab: each names an example, a language, and one with no copy here
+  const rustOnly = existsSync(join(dir, "rust-only.json")) ? JSON.parse(readFileSync(join(dir, "rust-only.json"), "utf8")) : {};
+  for (const [k, why] of Object.entries(rustOnly)) {
+    if (!known.has(k)) bad.push(`rust-only.json: no example of fastwsp ${pin} is named ${k}`);
+    for (const [l, s] of Object.entries(why)) {
+      const [sub, ext] = l === "python" ? ["python", ".py"] : l === "javascript" ? ["js", ".mjs"] : [];
+      if (!sub) bad.push(`rust-only.json: ${k}: ${l} is not a language of the ports`);
+      else if (existsSync(join(dir, sub, `${k}${ext}`))) bad.push(`rust-only.json: ${k} says ${l} cannot take its steps, and ${sub}/${k}${ext} does`);
+      else if (typeof s !== "string" || s.length < 40 || !s.endsWith(".")) bad.push(`rust-only.json: ${k}: no reason for ${l}, in a sentence`);
     }
   }
   const kept = existsSync(ranAt) ? JSON.parse(readFileSync(ranAt, "utf8")) : { version: null, rs: [], py: [], js: [] };

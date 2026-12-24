@@ -1,0 +1,19 @@
+6 lines before, 8 after: 5 in common, in their order
+    weigh the flour
+  + warm the water
+  - warm the milk
+    add the yeast
+  + add the salt
+    knead ten minutes
+    rest an hour
+  + shape
+    bake
+cost 4: 1 taken out, 3 put in; 6 + 8 - 2 x 5 = 4
+checked against the two drafts: accepted
+checked against the first draft twice: OutsideDomain: a script is not defined here: the script turns 6 tokens into 8, and the sequences have 6 and 6
+a diff with a substitution: OutsideDomain: a script is not defined here: run 2 is a substitution, which a script of kind diff does not hold
+alignment | kind diff | keep 1 | insert 1 | delete 1 | keep 1 | insert 1 | keep 2 | insert 1 | keep 1
+as edits: cost 3 (keep 1, substitute 1, keep 1, insert 1, keep 2, insert 1, keep 1), against 4 with none substituted
+ABCABBA to CBABAC: 4 letters in common, cost 5 (insert 1, delete 1, keep 1, delete 1, keep 1, delete 1, keep 2, insert 1)
+a b to b a: insert 1, keep 1, delete 1
+with 62 cells stated: OutsideDomain: an alignment is not defined here: sequences of 6 and 8 tokens make a table of 63 cells, and the limit is 62

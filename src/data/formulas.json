@@ -682,6 +682,67 @@
         "**A number**, a possible ordinal, is `<A>` by the first two of those, the number type standing for it. With the treatment of numbers off it is a word like any other."
       ]
     },
+    "ALIGN-EDIT": {
+      "math": [
+        {
+          "tex": "D_{i,0} = i,\\qquad D_{0,j} = j",
+          "is": "the least cost between the first i tokens of the first sequence and none of the second, i deletions, and between none of the first and the first j of the second, j insertions"
+        },
+        {
+          "tex": "a_i = b_j \\;\\Rightarrow\\; D_{i,j} = D_{i',j'}",
+          "is": "where the two last tokens are equal the token is kept, at no cost; i′ and j′ stand for i − 1 and j − 1"
+        },
+        {
+          "tex": "a_i \\neq b_j \\;\\Rightarrow\\; D_{i,j} = 1 + \\min\\bigl(D_{i',j'},\\; D_{i',j},\\; D_{i,j'}\\bigr)",
+          "is": "where they differ, one more than the least of three: a substitution, a deletion, an insertion"
+        },
+        {
+          "tex": "d(a, b) = D_{m,n}",
+          "is": "the distance between a sequence of m tokens and one of n: the last cell, found in two rows along the shorter"
+        },
+        {
+          "tex": "d(a, b) \\le \\operatorname{cost}",
+          "is": "a script's cost, its substitutions, deletions and insertions counted from its runs: a script that passes its check proves the distance is at most this, and the least script reaches it"
+        },
+        {
+          "tex": "\\operatorname{rate} = \\frac{d(\\text{reference},\\, \\text{hypothesis})}{m}",
+          "is": "the error rate, over the reference's m tokens: an exact fraction, which can pass 1"
+        },
+        {
+          "tex": "(m + 1)\\,(n + 1) \\le \\text{cells}",
+          "is": "the table the caller allows: a larger one is refused before any work, and a script's table, a byte a cell, past 67,108,864 cells whatever is allowed"
+        }
+      ],
+      "says": [
+        "Let `D[i][j]` be the least cost between the first `i` tokens of the first sequence and the first `j` of the second.",
+        "A script for `(i, j)` ends in one step, so `D[i][0] = i`, `D[0][j] = j`, and `D[i][j]` is `D[i-1][j-1]` where the two last tokens are equal and otherwise one more than the least of `D[i-1][j-1]` (a substitution), `D[i-1][j]` (a deletion) and `D[i][j-1]` (an insertion).",
+        "[`Script::check`] reads a script against two sequences in one pass, so a script is the proof that its cost is reached.",
+        "Of several least scripts the functions give one, always the same: walking back from `(m, n)`, a kept token is taken before a substitution, a substitution before a deletion, and a deletion before an insertion."
+      ]
+    },
+    "ALIGN-DIFF": {
+      "math": [
+        {
+          "tex": "a_i = b_j \\;\\Rightarrow\\; L_{i,j} = L_{i-1,j-1} + 1",
+          "is": "the length of the longest common subsequence of the first i tokens of the first sequence and the first j of the second: one more than the cell before both where the two tokens are equal"
+        },
+        {
+          "tex": "a_i \\neq b_j \\;\\Rightarrow\\; L_{i,j} = \\max\\bigl(L_{i-1,j},\\; L_{i,j-1}\\bigr)",
+          "is": "and the greater of its two neighbours where they are not"
+        },
+        {
+          "tex": "\\operatorname{cost} = m + n - 2\\,\\operatorname{kept}",
+          "is": "a script with no substitution deletes what it does not keep of the first sequence and inserts what it does not keep of the second"
+        },
+        {
+          "tex": "\\min\\, \\operatorname{cost} = m + n - 2\\,L_{m,n}",
+          "is": "so the shortest such script keeps a longest common subsequence: one number reached two ways, the length directly and the script's cost"
+        }
+      ],
+      "says": [
+        "A script of [`Kind::Diff`] has no substitution, which is the same table without its first term; its kept tokens are then a common subsequence, and its cost is `m + n` less twice their number, so the least cost is reached by the longest."
+      ]
+    },
     "BOUND-INTERVAL": {
       "math": [
         {

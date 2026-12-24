@@ -119,6 +119,18 @@ const whyOf = (c, k) => {
   return `<span class="sp-why"><b>${second === now ? "The second scoring's reason." : `The second scoring gave ${second}.`}</b> ${esc(x.why[k])}</span>${ruling ? `<span class="sp-why sp-set"><b>${first === now ? "" : `The first scoring gave ${first}. `}Settled:</b> ${esc(ruling)}</span>` : ""}`;
 };
 const SECOND_AT = "/lld/4/#45-the-second-scoring";
+// a second scoring the library's index marks exposed was not blind to the first. The design's paragraph on what each
+// scorer could see besides (§4.5) names, in one clause, those whose scorers had been shown the first scores; the others
+// marked could see something of how the first read them. Only that clause is read, and a code the paragraph names
+// anywhere else stops the build: this site would not know what to say of it
+const SEC45 = LP.D.text.slice(LP.D.text.indexOf("### 4.5 "), LP.D.text.indexOf("\n## 5. "));
+const BESIDES = (SEC45.match(/\*\*What it could see besides\.\*\*([^\n]*)/) || [])[1] || "";
+const CODE = LP.CODES.source.replace(/^\\b|\\b$/g, "");
+const CLAUSE = BESIDES.match(new RegExp(`so (?:are|is) ((?:${CODE}(?:, and |, | and ))*${CODE}), whose second scorers? had been shown the first scores`));
+const SHOWN_FIRST = new Set(CLAUSE ? CLAUSE[1].match(LP.CODES) : []);
+if (!BESIDES.includes("marked `exposed`") || (BESIDES.includes("had been shown the first scores") && !SHOWN_FIRST.size)) throw new Error("the design's §4.5 no longer says in the words this site reads which second scorings could see the first: read it again");
+for (const code of BESIDES.match(LP.CODES) || []) if (!SHOWN_FIRST.has(code)) throw new Error(`the design's §4.5 names ${code} beside those whose second scorers had been shown the first scores: read it again`);
+for (const code of SHOWN_FIRST) if (!SECOND[code]?.exposed) throw new Error(`the design says ${code}'s second scorer had been shown the first scores, and the library's index does not mark it exposed`);
 // in which release each algorithm arrived: the first whose published index holds its code (the record on /wspds/ has a
 // row for each, with what it added). The record is the library's own index at each tag, so an algorithm of the pinned
 // release that no release's index holds means src/data/wspds.json is of another pin
@@ -395,28 +407,36 @@ const exampleOf = (c) => Object.fromEntries(LANGS.map(([id, , file, short]) => {
   const f = file(slug(c.code)), o = join(EX, "out", `${slug(c.code)}.${short}.txt`);
   return [id, existsSync(f) ? { code: readFileSync(f, "utf8").replace(/\s+$/, ""), out: existsSync(o) ? readFileSync(o, "utf8").replace(/\s+$/, "") : null } : null];
 }));
-// the library's own example of a capability, the one its docs give under "# Example": the Rust as the docs give it,
-// and Python and JavaScript written here to take the same steps (examples/docs/, run by tools/docs.mjs). A language
-// shows only where it ran to its end, every assert holding, against the version pinned; with neither Python nor
-// JavaScript, the docs' Rust is drawn as it always was
+// the library's own examples of a capability, each one its docs give under "# Example", the capability's own first and
+// then one for each other entry that gives one: the Rust as the docs give it, and Python and JavaScript written here to
+// take the same steps (examples/docs/, run by tools/docs.mjs), all in one editor. A language shows only where it ran to
+// its end, every assert holding, against the version pinned; a language whose binding cannot take the steps says why in
+// its tab (examples/docs/rust-only.json); with neither a copy nor a reason, the docs' Rust is drawn as it always was
 const DOCS = join(EX, "docs"), RAN = existsSync(join(DOCS, "ran.json")) ? JSON.parse(readFileSync(join(DOCS, "ran.json"), "utf8")) : {};
-// by capability: two capabilities may share an entry, and so its example (oracle-host and oracle-free-gates do)
-const DOC_EX = new Map(docExamples(L).map((e) => [e.slug, e]));
+// by capability, every example its entries' docs give (two capabilities may share an entry, and so its example:
+// oracle-host and oracle-free-gates do)
+const DOC_EX = new Map();
+for (const e of docExamples(L)) DOC_EX.set(e.cap, [...(DOC_EX.get(e.cap) || []), e]);
+const ONLY_RUST = existsSync(join(DOCS, "rust-only.json")) ? JSON.parse(readFileSync(join(DOCS, "rust-only.json"), "utf8")) : {};
 const ran = (k, s) => RAN.version === V && (RAN[k] || []).includes(s);
 // the doc examples a browser can run as they are: their JavaScript imports nothing but the package and node:assert
 const DOC_HERE = docRuns(root);
 const docEditor = (c) => (lang, shown, raw) => {
-  const e = DOC_EX.get(slug(c.code));
-  if (lang !== "rust" || !e || e.rust !== raw) return null;
+  const e = lang === "rust" && (DOC_EX.get(slug(c.code)) || []).find((x) => x.rust === raw);
+  if (!e) return null;
   const read = (sub, ext, k) => { const f = join(DOCS, sub, `${e.slug}${ext}`); return existsSync(f) && ran(k, e.slug) ? readFileSync(f, "utf8").replace(/\s+$/, "") : null; };
   const code = { python: read("python", ".py", "py"), javascript: read("js", ".mjs", "js"), rust: shown };
-  if (!code.python && !code.javascript) return null;
+  const why = ONLY_RUST[e.slug] || {};
+  if (!code.python && !code.javascript && !why.python && !why.javascript) return null;
   const id = `dx-${e.slug}`, first = LANGS.find(([l]) => code[l])[0];
   const clean = [["python", "Python"], ["javascript", "JavaScript"], ["rust", "Rust"]].filter(([l]) => (l === "rust" ? ran("rs", e.slug) : code[l])).map(([, t]) => t);
+  const takes = [["python", "the Python"], ["javascript", "the JavaScript"]].filter(([l]) => code[l]).map(([, t]) => t);
+  const cannot = [["python", "Python"], ["javascript", "JavaScript"]].filter(([l]) => !code[l] && why[l]).map(([, t]) => t);
+  const steps = [takes.length ? `${takes.join(" and ")} ${takes.length === 1 ? "takes" : "take"} the same steps` : "", cannot.length ? `${cannot.join(" and ")} cannot take ${takes.length ? "them" : "its steps"}, as ${cannot.length === 1 ? "its tab says" : "their tabs say"}` : ""].filter(Boolean).join("; ");
   return `<div class="editor dx" data-first="${first}">
-        <div class="ed-tabs" role="tablist" aria-label="The library's example, in ${clean.length === 3 ? "three" : "two"} languages">${LANGS.map(([l, text]) => `<button type="button" role="tab" id="${id}-${l}" aria-controls="${id}-p-${l}" aria-selected="${l === first}" data-lang="${l}"${code[l] ? "" : ' class="none"'}>${text}</button>`).join("")}</div>
-        ${LANGS.map(([l, text]) => `<div class="ed-panel${l === first ? " on" : ""}" role="tabpanel" id="${id}-p-${l}" aria-labelledby="${id}-${l}" data-lang="${l}">${code[l] ? `<pre class="ed-code"><code>${highlight(code[l], l)}</code></pre>` : `<p class="ed-none">Not written in ${text} here yet.</p>`}</div>`).join("\n        ")}
-        <p class="dx-note">The Rust is the library's own, as its docs give it; ${code.python && code.javascript ? "the Python and the JavaScript take" : code.python ? "the Python takes" : "the JavaScript takes"} the same steps. ${said(clean)} ran to the end against fastwsp ${esc(V)} when this site was built, every assert holding.</p>${code.javascript && DOC_HERE.has(e.slug) ? `
+        <div class="ed-tabs" role="tablist" aria-label="The library's example${e.own ? "" : ` of ${esc(e.entry)}`}, in ${clean.length === 3 ? "three languages" : clean.length === 2 ? "two languages" : "Rust alone"}">${LANGS.map(([l, text]) => `<button type="button" role="tab" id="${id}-${l}" aria-controls="${id}-p-${l}" aria-selected="${l === first}" data-lang="${l}"${code[l] ? "" : ' class="none"'}>${text}</button>`).join("")}</div>
+        ${LANGS.map(([l, text]) => `<div class="ed-panel${l === first ? " on" : ""}" role="tabpanel" id="${id}-p-${l}" aria-labelledby="${id}-${l}" data-lang="${l}">${code[l] ? `<pre class="ed-code"><code>${highlight(code[l], l)}</code></pre>` : `<p class="ed-none">${why[l] ? esc(why[l]) : `Not written in ${text} here yet.`}</p>`}</div>`).join("\n        ")}
+        <p class="dx-note">The Rust is the library's own, as its docs give it; ${steps}. ${said(clean)} ran to the end against fastwsp ${esc(V)} when this site was built, every assert holding.</p>${code.javascript && DOC_HERE.has(e.slug) ? `
         <div class="dx-run" data-doc="${e.slug}"><p class="ed-act"><button type="button" class="btn ghost dx-go">Run the JavaScript here</button><span class="dx-said" role="status">In a Web Worker in this browser, every assert checked again.</span></p></div>` : ""}
       </div>`;
 };
@@ -536,7 +556,7 @@ ${switcher(c)}
     <dl class="score-parts">${KEYS.map((k) => { const p = partOf(k), lv = levelOf(c, k), same = caps.filter((x) => x[k].points === c[k].points).length;
       return `<div class="sp"><dt><b>${k.toUpperCase()}</b> ${esc(cap(p.name))}${p.says ? `: <span>${esc(p.says)}</span>` : ""}</dt><dd><span class="sp-n">${c[k].points}<small> of ${MAX[k]}</small></span><span class="sp-m">${levelText(k, c[k].word, lv)} <a class="sp-same" href="/wspds/#${k}-${c[k].points}">${same} algorithm${same === 1 ? "" : "s"} score this</a>${whyOf(c, k)}</span></dd></div>`; }).join("")}</dl>
     <p class="band-line"><span class="sum">${KEYS.map((k) => c[k].points).join(" + ")} = <b>${c.cds}</b></span>, in the band ${bandTag(c.band, c.cds)} (${esc(bandOf(c.band).range)}). ${md(bandOf(c.band).meaning, { inline: true })} It is tested by ${TESTED[c.band]}.</p>
-    <p class="note">${(() => { const n = caps.filter((x) => x.cds === c.cds).length - 1; return n ? `<a href="/wspds/#score-${c.cds}">${n} other algorithm${n === 1 ? "" : "s"}</a> score ${c.cds}.` : `No other algorithm scores ${c.cds}.`; })()} Published at this score since fastwsp ${esc(sinceOf(c))}, by method ${METHOD.n}: <a href="/wspds/#releases">the record</a>. Each part was scored a second time, independently, from the crate's source and tests alone. The reason under each part is that scoring's, word for word as the library's index carries it, and is of the code as it stood when it was read. <a href="${SECOND_AT}">§4.5 of the design</a> says how it was done and how each difference was settled.</p>
+    <p class="note">${(() => { const n = caps.filter((x) => x.cds === c.cds).length - 1; return n ? `<a href="/wspds/#score-${c.cds}">${n} other algorithm${n === 1 ? "" : "s"}</a> score${n === 1 ? "s" : ""} ${c.cds}.` : `No other algorithm scores ${c.cds}.`; })()} Published at this score since fastwsp ${esc(sinceOf(c))}, by method ${METHOD.n}: <a href="/wspds/#releases">the record</a>. ${SECOND[c.code]?.exposed ? `Each part was scored a second time from the crate's source and tests, but not blind to the first: the library's index marks this second scoring <em>exposed</em>, for its scorer ${SHOWN_FIRST.has(c.code) ? "had been shown the first scores" : "could see something of how the first read it"}.` : `Each part was scored a second time, independently of the first, from the crate's source and tests.`} The reason under each part is that scoring's, word for word as the library's index carries it, and is of the code as it stood when it was read. <a href="${SECOND_AT}">§4.5 of the design</a> says how it was done${SECOND[c.code]?.exposed ? ", what its scorer could see" : ""} and how each difference was settled.</p>
   </section>
   <section id="people" class="sec" aria-labelledby="people-h">
     <h2 id="people-h">${c.works.length ? "The people" : "Its origin"} <span class="sub">${RELATIONS[c.relation]}</span></h2>
@@ -827,6 +847,8 @@ const RELEASE_NOTES = {
   "0.8.17": "LEX-PUNKT: a text's abbreviations learnt from its own counts, the first stage of Punkt, each score enclosed and a verdict never guessed; and the two doubles that enclose an exact value now hold it at every size, the nearest pair there is",
   "0.8.18": "LEX-DUNNING: Dunning's log-likelihood ratio of two binomials, for counts too small for a test that assumes a normal distribution, as an interval that holds it; which proportion is the larger given exactly, and a threshold read only where the interval clears it",
   "0.8.19": "LEX-PUNKT-TOKEN: the second stage of Punkt, each full stop of a text decided from the token after it and marked with the heuristic that set it, a tie taken only where its enclosed ratio clears the threshold; and a reading now refuses a point that is not a whole number, where it could answer wrongly",
+  "0.9.0": "nothing changes for code that uses the library: every function, value and result is as in 0.8.19, and the three packages carry the same names",
+  "0.9.1": "ALIGN-EDIT and ALIGN-DIFF, the module ground::align: two token sequences set side by side by the script that turns one into the other, the fewest edits with a script that proves its cost is reached, the longest common subsequence's length with a shortest script of deletions and insertions only, and the error rate as an exact fraction",
 };
 function wspdsPage() {
   const path = "/wspds/";

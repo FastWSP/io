@@ -3,6 +3,8 @@
 /
 /404.html
 /algorithms/
+/algorithms/align-diff/
+/algorithms/align-edit/
 /algorithms/arm-majority/
 /algorithms/arm-no-edit/
 /algorithms/arm-placebo/
@@ -239,6 +241,7 @@
 /lld/6-39/
 /lld/6-4/
 /lld/6-40/
+/lld/6-41/
 /lld/6-5/
 /lld/6-6/
 /lld/6-7/
@@ -371,6 +374,7 @@
 /people/lev-pevzner/
 /people/luca-daniel/
 /people/luke-zettlemoyer/
+/people/m-j-fischer/
 /people/m-pawan-kumar/
 /people/markus-puschel/
 /people/marti-a-hearst/
@@ -404,6 +408,7 @@
 /people/pushmeet-kohli-s.webp
 /people/pushmeet-kohli.webp
 /people/pushmeet-kohli/
+/people/r-a-wagner/
 /people/r-e-howard/
 /people/r-l-anderson/
 /people/rajeev-motwani/
@@ -492,6 +497,8 @@
 /play/turns/
 /play/weigh/
 /robots.txt
+/run/align-diff.mjs
+/run/align-edit.mjs
 /run/arm-majority.mjs
 /run/arm-no-edit.mjs
 /run/arm-placebo.mjs
@@ -529,6 +536,13 @@
 /run/data-split.mjs
 /run/data-table-bytes.mjs
 /run/data-twins.mjs
+/run/docs/align-diff--diff-script.mjs
+/run/docs/align-diff.mjs
+/run/docs/align-edit--edit-script.mjs
+/run/docs/align-edit--error-rate.mjs
+/run/docs/align-edit--kind.mjs
+/run/docs/align-edit--script.mjs
+/run/docs/align-edit.mjs
 /run/docs/arm-majority.mjs
 /run/docs/arm-no-edit.mjs
 /run/docs/arm-placebo.mjs
@@ -554,6 +568,7 @@
 /run/docs/build-truth-table.mjs
 /run/docs/choose-best-of-k.mjs
 /run/docs/count-compiled.mjs
+/run/docs/count-edit--edit-share.mjs
 /run/docs/count-edit.mjs
 /run/docs/count-params.mjs
 /run/docs/count-rounding.mjs
@@ -567,6 +582,7 @@
 /run/docs/data-table-bytes.mjs
 /run/docs/data-twins.mjs
 /run/docs/edit-diff.mjs
+/run/docs/edit-program--apply.mjs
 /run/docs/edit-program.mjs
 /run/docs/edit-project.mjs
 /run/docs/fault-invisible.mjs
@@ -582,9 +598,12 @@
 /run/docs/grow-silent-unit.mjs
 /run/docs/ledger-hash-chain.mjs
 /run/docs/ledger-replay.mjs
+/run/docs/lex-dunning--pair-likelihood.mjs
 /run/docs/lex-dunning.mjs
 /run/docs/lex-hashing.mjs
 /run/docs/lex-porter.mjs
+/run/docs/lex-punkt--punkt-types.mjs
+/run/docs/lex-punkt-token--punkt-marks.mjs
 /run/docs/lex-punkt-token.mjs
 /run/docs/lex-punkt.mjs
 /run/docs/lex-split.mjs
@@ -608,7 +627,9 @@
 /run/docs/protocol-run.mjs
 /run/docs/rank-average-precision.mjs
 /run/docs/rank-bm25.mjs
+/run/docs/rank-dcg--discounted-cumulated-gain.mjs
 /run/docs/rank-dcg.mjs
+/run/docs/rank-ndcg--normalized-discounted-cumulated-gain.mjs
 /run/docs/rank-ndcg.mjs
 /run/docs/rank-pagerank.mjs
 /run/docs/rank-precision-at-k.mjs
@@ -636,6 +657,8 @@
 /run/docs/socket-zero-feedback.mjs
 /run/docs/stat-cohen-kappa.mjs
 /run/docs/stat-gains.mjs
+/run/docs/stat-information-gain--choose.mjs
+/run/docs/stat-information-gain--split-gain.mjs
 /run/docs/stat-information-gain.mjs
 /run/docs/stat-mcnemar-mid-p.mjs
 /run/docs/stat-mcnemar.mjs
@@ -842,4 +865,6 @@
 /wspds/wspds-0.8.7.csv
 /wspds/wspds-0.8.8.csv
 /wspds/wspds-0.8.9.csv
+/wspds/wspds-0.9.0.csv
+/wspds/wspds-0.9.1.csv
 /wspds/wspds.json

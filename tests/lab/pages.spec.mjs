@@ -1254,6 +1254,106 @@ test('an algorithm\'s page shows the library\'s own example in three languages, 
 	expect(errors).toEqual([]);
 });
 
+// a program or an example port within 100 columns a line, as tests/site.test.mjs holds them, is shown whole: every
+// panel of three pages' editors at a laptop's width, its code unwrapped, none scrolling; and 100 columns of the code's
+// own font are shown whole at a window 1,100 px wide, the narrowest the unit test and the list of widths speak of
+test('a program or example whose lines are within 100 characters fits its editor at a laptop\'s width: no line scrolls out of sight, in any language', async ({ page }, info) => {
+	test.skip(info.project.name !== 'laptop', 'a phone shows fewer characters a line, and its code scrolls');
+	let fit = 0;
+	const room = async () => page.evaluate(() => {
+		const pre = document.querySelector('.editor .ed-panel.on pre.ed-code'), code = pre.querySelector('code') || pre, s = getComputedStyle(pre);
+		const probe = document.createElement('span');
+		probe.textContent = '0'.repeat(100);
+		code.append(probe);
+		const width = probe.getBoundingClientRect().width;
+		probe.remove();
+		return { width, box: pre.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) };
+	});
+	for (const width of [1366, 1100]) {
+		await page.setViewportSize({ width, height: 768 });
+		await page.goto('/algorithms/align-edit/');
+		const r = await room();
+		expect(r.width, `at ${width} px, 100 columns of code are not shown whole: ${r.width} px of text in a box of ${r.box}`).toBeLessThanOrEqual(r.box);
+	}
+	await page.setViewportSize({ width: 1366, height: 768 });
+	for (const slug of ['align-edit', 'align-diff', 'num-rational']) {
+		await page.goto(`/algorithms/${slug}/`);
+		// each panel of each editor shown in turn, as its tab shows it, and the one shown before shown again
+		const panels = await page.evaluate(() => {
+			const out = [];
+			for (const ed of document.querySelectorAll('.editor')) {
+				const all = [...ed.querySelectorAll('.ed-panel')], was = all.find((p) => p.classList.contains('on'));
+				for (const p of all) {
+					const pre = p.querySelector('pre.ed-code');
+					if (!pre) continue;
+					for (const q of all) q.classList.toggle('on', q === p);
+					out.push({ id: p.id, widest: Math.max(...pre.textContent.split('\n').map((l) => [...l].length)), scroll: pre.scrollWidth, client: pre.clientWidth, wrap: getComputedStyle(pre).whiteSpace });
+				}
+				for (const q of all) q.classList.toggle('on', q === was);
+			}
+			return out;
+		});
+		// a line the editor wrapped, or a panel drawn with no width, would fit without being shown as written
+		for (const p of panels) expect([p.wrap, p.client > 0], `${slug}, ${p.id}: its code wraps, or is drawn with no width`).toEqual(['pre', true]);
+		for (const p of panels.filter((x) => x.widest <= 100)) {
+			fit++;
+			expect(p.scroll, `${slug}, ${p.id}: its widest line, ${p.widest} characters, scrolls out of sight`).toBeLessThanOrEqual(p.client);
+		}
+	}
+	expect(fit).toBeGreaterThan(20);
+});
+
+// every example an algorithm's docs give, the capability's own and one for each other entry, in its own editor: none
+// drawn in Rust alone, a language chosen in one turning the others that have it, each run at its own button with as
+// many asserts as the same program makes in Node; and where a binding cannot take an example's steps, its tab says why
+test('every example of an algorithm\'s entries sits in its own editor, each run at its own button; a language that cannot take one says why', async ({ page }) => {
+	const errors = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	const ran = json('../../examples/docs/ran.json'), only = json('../../examples/docs/rust-only.json');
+	const { strict } = await import('../../src/site/assert.js');
+	const fw = await import('@fastwsp/fastwsp');
+	await page.goto('/algorithms/align-edit/');
+	await expect(page.locator('.doc .snip[data-lang=rust]')).toHaveCount(0);
+	const eds = page.locator('.doc .editor.dx');
+	const keys = await eds.evaluateAll((all) => all.map((e) => e.querySelector('[role=tab]').id.replace(/^dx-/, '').replace(/-python$/, '')));
+	expect(keys[0]).toBe('align-edit');
+	expect(keys.length).toBeGreaterThan(2);
+	expect(keys.slice(1).every((k) => k.startsWith('align-edit--'))).toBe(true);
+	// Rust chosen in the last turns every one to Rust; Python chosen in the first turns those that have it
+	await eds.last().locator('[role=tab][data-lang=rust]').click();
+	for (let i = 0; i < keys.length; i++) await expect(eds.nth(i).locator('[role=tab][aria-selected=true]')).toHaveText('Rust');
+	await eds.first().locator('[role=tab][data-lang=python]').click();
+	for (let i = 0; i < keys.length; i++) await expect(eds.nth(i).locator('[role=tab][aria-selected=true]')).toHaveText(ran.py.includes(keys[i]) ? 'Python' : 'Rust');
+	// each runs at its own button, as many asserts as in Node
+	let runs = 0;
+	for (let i = 0; i < keys.length; i++) {
+		const run = eds.nth(i).locator('.dx-run');
+		if (!ran.asserts[keys[i]]) { await expect(run).toHaveCount(0); continue; }
+		const served = readFileSync(new URL(`../../dist/run/docs/${keys[i]}.mjs`, import.meta.url), 'utf8');
+		const node = strict();
+		await (await import(`data:text/javascript;base64,${Buffer.from(served).toString('base64')}`)).default(fw, node);
+		expect(node.count).toBe(ran.asserts[keys[i]]);
+		await expect(run).toHaveAttribute('data-doc', keys[i]);
+		await run.locator('.dx-go').click();
+		await expect(run).toHaveAttribute('data-done', 'ok', { timeout: 30000 });
+		await expect(run).toHaveAttribute('data-asserts', String(node.count));
+		runs++;
+	}
+	expect(runs).toBeGreaterThan(1);
+	// where a binding cannot take an example's steps, its tab says why, as rust-only.json words it
+	await page.goto('/algorithms/oracle-batch/');
+	const ob = page.locator('.doc .editor.dx');
+	await expect(ob).toHaveCount(1);
+	await expect(ob.locator('[role=tab][aria-selected=true]')).toHaveText('Rust');
+	await expect(ob.locator('.dx-run')).toHaveCount(0);
+	await ob.locator('[role=tab][data-lang=python]').click();
+	await expect(ob.locator('.ed-panel.on .ed-none')).toHaveText(only['oracle-batch'].python);
+	await ob.locator('[role=tab][data-lang=javascript]').click();
+	await expect(ob.locator('.ed-panel.on .ed-none')).toHaveText(only['oracle-batch'].javascript);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	expect(errors).toEqual([]);
+});
+
 // the library's own example, run at its button in a Worker: the page says every assert held, as many as the same program
 // made here in Node through the same assert; and a program broken on its way to the page is caught at the assert it breaks
 test('the library\'s own example runs here at a button, every assert holding, as many as in Node; a broken one is caught at its assert', async ({ page }) => {

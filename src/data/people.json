@@ -342,6 +342,11 @@
    "credited": "T. Farnschläder",
    "source": "https://www.datacamp.com/blog/weight-space-programming"
   },
+  "fischer-mj": {
+   "name": "M. J. Fischer",
+   "slug": "m-j-fischer",
+   "credited": "M. J. Fischer"
+  },
   "fisher-ra": {
    "name": "Ronald Fisher",
    "slug": "ronald-fisher",
@@ -1296,6 +1301,11 @@
    "slug": "jens-vogel-claussen",
    "credited": "J. Vogel-Claussen",
    "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "wagner-ra": {
+   "name": "R. A. Wagner",
+   "slug": "r-a-wagner",
+   "credited": "R. A. Wagner"
   },
   "wang-s": {
    "name": "Shu-Ning Wang",

@@ -1,9 +1,9 @@
 {
- "version": "0.8.19",
+ "version": "0.9.1",
  "sources": {
-  "crate": "fastwsp 0.8.19 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.8.19/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.8.19 (PyPI)"
+  "crate": "fastwsp 0.9.1 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.1/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.9.1 (PyPI)"
  },
  "strata": [
   {
@@ -22,7 +22,8 @@
     "vec",
     "lp",
     "graph",
-    "bits"
+    "bits",
+    "align"
    ]
   },
   {
@@ -238,6 +239,10 @@
   "bits": {
    "stratum": "ground",
    "doc": "`bits`: sets of members below `n`, held as bitsets and counted exactly.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- BITS-SET sets as bitsets, counted exactly: [`Bits`], [`Members`], [`MAX_MEMBERS`], implemented\n\n**A set as words.** A set of members below `n` is held as `⌈n/64⌉` words of 64 bits, member\n`m` as bit `m mod 64` of word `⌊m/64⌋`: 8 bytes for every 64 members it may hold, whatever it\nholds. The bits past `n` in the last word are always 0, so a set's size is the sum of its\nwords' population counts, exactly. Two sets of one `n` meet, join and differ word by word,\nand the size of their meeting is counted without building it ([`Bits::intersection_count`]): a\ncandidate set and a set of those with one value of an attribute give the count an attribute's\nvalue holds among the candidates in one pass over the words. Members are whatever the caller\nnumbers them; nothing is read into them."
+  },
+  "align": {
+   "stratum": "ground",
+   "doc": "`align`: two token sequences set side by side, by the script that turns one into the other.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- ALIGN-EDIT the fewest substitutions, deletions and insertions between two token sequences, with the script: [`edit_distance`], [`edit_script`], [`error_rate`], [`Script`], [`Step`], [`Kind`], [`MAX_CELLS`], implemented\n- ALIGN-DIFF the longest common subsequence's length and a shortest script of deletions and insertions only: [`common_length`], [`diff_script`], implemented\n\n**A script.** A [`Script`] turns a first sequence of `m` tokens into a second of `n`, read from\nleft to right with one cursor in each: [`Step::Keep`] takes a token of the first that equals\nthe token of the second and moves both cursors, [`Step::Substitute`] replaces a token of the\nfirst by a different token of the second and moves both, [`Step::Delete`] drops a token of the\nfirst, and [`Step::Insert`] puts a token of the second. Its cost is the number of steps that\nare not kept. A script holds steps only, as runs of one step: it holds no token and no copy of\neither sequence, and its lengths and its cost are counted from its runs, never stated beside\nthem. [`Script::check`] reads a script against two sequences in one pass, so a script is the\nproof that its cost is reached.\n\n**The table.** Let `D[i][j]` be the least cost between the first `i` tokens of the first\nsequence and the first `j` of the second. A script for `(i, j)` ends in one step, so\n`D[i][0] = i`, `D[0][j] = j`, and `D[i][j]` is `D[i-1][j-1]` where the two last tokens are\nequal and otherwise one more than the least of `D[i-1][j-1]` (a substitution), `D[i-1][j]` (a\ndeletion) and `D[i][j-1]` (an insertion). A script of [`Kind::Diff`] has no substitution, which\nis the same table without its first term; its kept tokens are then a common subsequence, and\nits cost is `m + n` less twice their number, so the least cost is reached by the longest.\n\n**Which script.** Of several least scripts the functions give one, always the same: walking\nback from `(m, n)`, a kept token is taken before a substitution, a substitution before a\ndeletion, and a deletion before an insertion.\n\n**Memory and refusal.** A value ([`edit_distance`], [`common_length`], [`error_rate`]) needs\ntwo rows along the shorter sequence. A script needs one byte for each of the\n`(m + 1) x (n + 1)` cells. Every function takes the caller's stated product `cells` and\nrefuses, before any work, a table of more cells; the two script functions refuse past\n[`MAX_CELLS`] whatever the caller states. Tokens are compared whole, by their own equality,\nand never hashed."
   },
   "count": {
    "stratum": "law",
@@ -837,6 +842,30 @@
    "note": "Proceedings of the IEEE, 61(10), 1519–1520. Compares techniques then proposed for the binary logarithm with an iterative method of a fixed number of iterations. Credited in `NUM-LOG2-FIXED`, extended: each iteration squares a 62-bit fixed-point value and is truncated, so the result is never above the floor and at most one unit below it.",
    "credited": [
     "NUM-LOG2-FIXED"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Wagner, R. A., & Fischer, M. J.",
+   "people": [
+    {
+     "family": "Wagner",
+     "given": "R. A."
+    },
+    {
+     "family": "Fischer",
+     "given": "M. J."
+    }
+   ],
+   "year": 1974,
+   "when": null,
+   "title": "The String-to-String Correction Problem",
+   "link": "https://doi.org/10.1145/321796.321811",
+   "note": "Journal of the ACM, 21(1), 168–173. The least cost of turning one string into another by changing, deleting and inserting single symbols, found in time proportional to the product of the two lengths. That much is its abstract, which is the earliest record of the method that has been read; the paper itself has not yet been read here, so the table as built is derived in the design and proved by an exhaustive comparison, and none of the paper's own examples is a test. Credited in `ALIGN-EDIT`, extended: every edit costs 1, where the abstract speaks of the least cost of a sequence of edits, and of several least scripts the one read back from the end of the table is given. Credited in `ALIGN-DIFF`, extended: no substitution, the same table with a substitution priced as a deletion and an insertion.",
+   "credited": [
+    "ALIGN-EDIT",
+    "ALIGN-DIFF"
    ]
   },
   {
@@ -2860,9 +2889,9 @@
     }
    ],
    "works": [
-    30,
-    57,
-    60
+    31,
+    58,
+    61
    ],
    "level": 0
   },
@@ -3048,7 +3077,7 @@
    ],
    "works": [
     11,
-    29
+    30
    ],
    "level": 3
   },
@@ -3111,8 +3140,8 @@
     }
    ],
    "works": [
-    61,
-    63
+    62,
+    64
    ],
    "level": 3
   },
@@ -3172,7 +3201,7 @@
     }
    ],
    "works": [
-    78
+    79
    ],
    "level": 2
   },
@@ -3229,8 +3258,8 @@
     }
    ],
    "works": [
-    78,
-    79
+    79,
+    80
    ],
    "level": 3
   },
@@ -3292,7 +3321,7 @@
     }
    ],
    "works": [
-    78
+    79
    ],
    "level": 3
   },
@@ -3406,7 +3435,7 @@
     }
    ],
    "works": [
-    77
+    78
    ],
    "level": 4
   },
@@ -3461,7 +3490,7 @@
    ],
    "works": [
     1,
-    78
+    79
    ],
    "level": 3
   },
@@ -3686,7 +3715,7 @@
    ],
    "works": [
     18,
-    23
+    24
    ],
    "level": 0
   },
@@ -3750,8 +3779,8 @@
     }
    ],
    "works": [
-    30,
-    55
+    31,
+    56
    ],
    "level": 0
   },
@@ -3803,7 +3832,7 @@
     }
    ],
    "works": [
-    36
+    37
    ],
    "level": 1
   },
@@ -3869,7 +3898,7 @@
     }
    ],
    "works": [
-    36
+    37
    ],
    "level": 1
   },
@@ -3952,7 +3981,7 @@
     }
    ],
    "works": [
-    54
+    55
    ],
    "level": 2
   },
@@ -4020,8 +4049,8 @@
     }
    ],
    "works": [
-    34,
-    54
+    35,
+    55
    ],
    "level": 2
   },
@@ -4111,7 +4140,7 @@
     }
    ],
    "works": [
-    54
+    55
    ],
    "level": 3
   },
@@ -4164,7 +4193,7 @@
     }
    ],
    "works": [
-    73
+    74
    ],
    "level": 1
   },
@@ -4225,7 +4254,7 @@
    "works": [
     8,
     16,
-    22
+    23
    ],
    "level": 1
   },
@@ -4335,8 +4364,8 @@
     }
    ],
    "works": [
-    37,
-    41
+    38,
+    42
    ],
    "level": 2
   },
@@ -4387,6 +4416,159 @@
    ],
    "works": [],
    "level": 0
+  },
+  {
+   "code": "ALIGN-EDIT",
+   "name": "the fewest substitutions, deletions and insertions between two token sequences, with the script",
+   "stratum": "ground",
+   "module": "align",
+   "entry": [
+    "align::edit_distance",
+    "align::edit_script",
+    "align::error_rate",
+    "align::Script",
+    "align::Step",
+    "align::Kind",
+    "align::MAX_CELLS"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Wagner & Fischer 1974",
+   "method": "the table of the string-to-string correction problem",
+   "relation": "extended",
+   "departure": "every substitution, deletion and insertion costs 1, where Wagner and Fischer's abstract speaks of the least cost of a sequence of edits; the table is derived in the design and proved by an exhaustive comparison, the paper being known by its abstract; tokens are compared whole and never hashed; of several least scripts the one read back from the end of the table, a kept token before a substitution before a deletion before an insertion; a script is checked against the two sequences in one pass, which proves its cost is reached, and that none is cheaper is shown by a second method's agreement; the work is the product of the two lengths, refused past a stated product",
+   "status": "implemented",
+   "extension": true,
+   "cds": 83,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 18,
+    "word": "exhaustive"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "align::edit_distance",
+     "doc": "The fewest substitutions, deletions and insertions that turn `first` into `second`\n(ALIGN-EDIT), in two rows along the shorter sequence.\n\nRefused with `OutsideDomain`, before any work, where `(m + 1) x (n + 1)` is more than `cells`;\nand where the two rows cannot be reserved.\n\n# Example\n\n```\nuse fastwsp::ground::align::edit_distance;\nlet first: Vec<char> = \"kitten\".chars().collect();\nlet second: Vec<char> = \"sitting\".chars().collect();\nassert_eq!(edit_distance(&first, &second, 56)?, 3);\nassert!(edit_distance(&first, &second, 55).is_err());\n// Tokens are compared whole.\nassert_eq!(edit_distance(&[\"ab\", \"c\"], &[\"a\", \"bc\"], 9)?, 2);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn edit_distance<T: Eq>(first: &[T], second: &[T], cells: u64) -> Result<u64, Error>",
+     "python": true
+    },
+    {
+     "entry": "align::edit_script",
+     "doc": "The least script of substitutions, deletions and insertions that turns `first` into `second`\n(ALIGN-EDIT): of several, the one read back from the end of the table, a kept token before a\nsubstitution before a deletion before an insertion.\n\nRefused with `OutsideDomain`, before any work, where `(m + 1) x (n + 1)` is more than `cells`\nor more than [`MAX_CELLS`] (67,108,864), or where the table, its two rows or the runs cannot be\nreserved.\n\n# Example\n\n```\nuse fastwsp::ground::align::{edit_script, Step};\nlet first: Vec<char> = \"kitten\".chars().collect();\nlet second: Vec<char> = \"sitting\".chars().collect();\nlet script = edit_script(&first, &second, u64::MAX)?;\nassert_eq!(\n    script.runs(),\n    [(Step::Substitute, 1), (Step::Keep, 3), (Step::Substitute, 1), (Step::Keep, 1), (Step::Insert, 1)]\n);\nassert_eq!(script.cost(), 3);\nassert_eq!(script.check(&first, &second), Ok(()));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn edit_script<T: Eq>(first: &[T], second: &[T], cells: u64) -> Result<Script, Error>",
+     "python": true
+    },
+    {
+     "entry": "align::error_rate",
+     "doc": "The edit distance of a hypothesis from a reference, over the reference's length (ALIGN-EDIT):\nwhat is called the word error rate when the tokens are words. It is exact, and it can pass 1.\n\nRefused with `OutsideDomain`: more than `cells` cells, as [`edit_distance`]; an empty\nreference.\n\n# Example\n\n```\nuse fastwsp::ground::align::error_rate;\nuse fastwsp::ground::num::Rational;\nlet reference = [\"the\", \"cat\", \"sat\", \"on\", \"the\", \"mat\"];\nlet hypothesis = [\"the\", \"cat\", \"sat\", \"down\", \"on\", \"a\", \"mat\"];\nassert_eq!(error_rate(&reference, &hypothesis, 56)?, Rational::new(1, 3)?);\nassert_eq!(error_rate(&[\"a\"], &[\"b\", \"c\", \"d\"], 8)?, Rational::new(3, 1)?);\nassert!(error_rate::<&str>(&[], &[\"a\"], 10).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn error_rate<T: Eq>(reference: &[T], hypothesis: &[T], cells: u64) -> Result<Rational, Error>",
+     "python": true
+    },
+    {
+     "entry": "align::Script",
+     "doc": "The steps that turn a first token sequence into a second, as runs of one step.\n\nIt holds no token: [`Script::check`] reads it against the two sequences. Its text is the line\n`alignment`, the line `kind edit` or `kind diff`, then one line a run, the step's word and its\ncount.\n\n# Example\n\n```\nuse fastwsp::ground::align::{edit_script, Kind, Script, Step};\nlet (first, second) = ([\"the\", \"cat\", \"sat\"], [\"the\", \"dog\", \"sat\", \"down\"]);\nlet script = edit_script(&first, &second, 100)?;\nassert_eq!(\n    script,\n    Script::new(Kind::Edit, &[(Step::Keep, 1), (Step::Substitute, 1), (Step::Keep, 1), (Step::Insert, 1)])?\n);\nassert_eq!(script.text(), \"alignment\\nkind edit\\nkeep 1\\nsubstitute 1\\nkeep 1\\ninsert 1\\n\");\nassert_eq!(script.check(&first, &second), Ok(()));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Script",
+     "python": true
+    },
+    {
+     "entry": "align::Step",
+     "doc": "One step of a script.\n\n# Example\n\n```\nuse fastwsp::ground::align::Step;\nassert!(Step::Keep < Step::Substitute && Step::Delete < Step::Insert);\n```",
+     "sig": "pub enum Step",
+     "python": false
+    },
+    {
+     "entry": "align::Kind",
+     "doc": "Which steps a script may hold.\n\n# Example\n\n```\nuse fastwsp::ground::align::{Kind, Script, Step};\nassert!(Script::new(Kind::Edit, &[(Step::Substitute, 1)]).is_ok());\nassert!(Script::new(Kind::Diff, &[(Step::Substitute, 1)]).is_err());\n```",
+     "sig": "pub enum Kind",
+     "python": false
+    },
+    {
+     "entry": "align::MAX_CELLS",
+     "doc": "The most cells a script's table may have, 67,108,864: one byte a cell, so 64 MiB.\n\n# Example\n\n```\nuse fastwsp::ground::align::{edit_script, MAX_CELLS};\nassert_eq!(MAX_CELLS, 67_108_864);\n// `u64::MAX` for the caller's product asks for this ceiling.\nassert_eq!(edit_script(&[\"a\"], &[\"a\"], u64::MAX)?.cost(), 0);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub const MAX_CELLS: u64 = 1 << 26;",
+     "python": false
+    }
+   ],
+   "works": [
+    22
+   ],
+   "level": 1
+  },
+  {
+   "code": "ALIGN-DIFF",
+   "name": "the longest common subsequence's length and a shortest script of deletions and insertions only",
+   "stratum": "ground",
+   "module": "align",
+   "entry": [
+    "align::common_length",
+    "align::diff_script"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Wagner & Fischer 1974",
+   "method": "the table of the string-to-string correction problem",
+   "relation": "extended",
+   "departure": "no substitution, which is the same table with a substitution priced as a deletion and an insertion; the script says so in its kind, and its cost is the two lengths less twice the common length; the script is held in the product of the two lengths, refused past a stated product",
+   "status": "implemented",
+   "extension": true,
+   "cds": 83,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 18,
+    "word": "exhaustive"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "ALIGN-EDIT"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "align::common_length",
+     "doc": "The length of the longest common subsequence of two sequences (ALIGN-DIFF), in two rows along\nthe shorter.\n\nRefused with `OutsideDomain`, before any work, where `(m + 1) x (n + 1)` is more than `cells`;\nand where the two rows cannot be reserved.\n\n# Example\n\n```\nuse fastwsp::ground::align::common_length;\nlet first: Vec<char> = \"ABCABBA\".chars().collect();\nlet second: Vec<char> = \"CBABAC\".chars().collect();\nassert_eq!(common_length(&first, &second, 56)?, 4);\nassert!(common_length::<&str>(&[], &[], 0).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn common_length<T: Eq>(first: &[T], second: &[T], cells: u64) -> Result<u64, Error>",
+     "python": true
+    },
+    {
+     "entry": "align::diff_script",
+     "doc": "A shortest script of deletions and insertions only that turns `first` into `second`\n(ALIGN-DIFF): its kept tokens are a longest common subsequence, and its cost is the two\nlengths less twice their number. Of several it is the one read back from the end of the\ntable, a kept token before a deletion before an insertion.\n\nRefused with `OutsideDomain`, before any work, where `(m + 1) x (n + 1)` is more than `cells`\nor more than [`MAX_CELLS`] (67,108,864), or where the table, its two rows or the runs cannot be\nreserved.\n\n# Example\n\n```\nuse fastwsp::ground::align::{diff_script, Kind, Step};\nlet script = diff_script(&[\"a\", \"b\"], &[\"b\", \"a\"], u64::MAX)?;\nassert_eq!(script.kind(), Kind::Diff);\nassert_eq!(script.runs(), [(Step::Insert, 1), (Step::Keep, 1), (Step::Delete, 1)]);\nassert_eq!((script.kept(), script.cost()), (1, 2));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn diff_script<T: Eq>(first: &[T], second: &[T], cells: u64) -> Result<Script, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    22
+   ],
+   "level": 2
   },
   {
    "code": "COUNT-PARAMS",
@@ -4699,8 +4881,8 @@
     }
    ],
    "works": [
-    28,
-    33
+    29,
+    34
    ],
    "level": 2
   },
@@ -4755,8 +4937,8 @@
     }
    ],
    "works": [
-    61,
-    62
+    62,
+    63
    ],
    "level": 2
   },
@@ -4811,8 +4993,8 @@
     }
    ],
    "works": [
-    32,
-    33
+    33,
+    34
    ],
    "level": 2
   },
@@ -4869,8 +5051,8 @@
     }
    ],
    "works": [
-    33,
-    51
+    34,
+    52
    ],
    "level": 2
   },
@@ -5253,8 +5435,8 @@
     }
    ],
    "works": [
-    24,
-    58
+    25,
+    59
    ],
    "level": 0
   },
@@ -5441,7 +5623,7 @@
     }
    ],
    "works": [
-    25
+    26
    ],
    "level": 2
   },
@@ -5557,7 +5739,7 @@
     }
    ],
    "works": [
-    27
+    28
    ],
    "level": 3
   },
@@ -5612,8 +5794,8 @@
     }
    ],
    "works": [
-    52,
-    65
+    53,
+    66
    ],
    "level": 2
   },
@@ -5842,7 +6024,7 @@
     }
    ],
    "works": [
-    77
+    78
    ],
    "level": 5
   },
@@ -6655,7 +6837,7 @@
     }
    ],
    "works": [
-    46
+    47
    ],
    "level": 2
   },
@@ -6816,7 +6998,7 @@
    ],
    "works": [
     17,
-    67
+    68
    ],
    "level": 2
   },
@@ -6872,10 +7054,10 @@
     }
    ],
    "works": [
-    68,
     69,
     70,
-    71
+    71,
+    72
    ],
    "level": 2
   },
@@ -6947,7 +7129,7 @@
    ],
    "works": [
     15,
-    66
+    67
    ],
    "level": 3
   },
@@ -7059,8 +7241,8 @@
     }
    ],
    "works": [
-    64,
-    72
+    65,
+    73
    ],
    "level": 3
   },
@@ -7115,7 +7297,7 @@
     }
    ],
    "works": [
-    27
+    28
    ],
    "level": 1
   },
@@ -8126,7 +8308,7 @@
     }
    ],
    "works": [
-    53
+    54
    ],
    "level": 2
   },
@@ -8449,7 +8631,7 @@
    ],
    "works": [
     20,
-    56
+    57
    ],
    "level": 1
   },
@@ -8550,8 +8732,8 @@
    "works": [
     11,
     20,
-    29,
-    56
+    30,
+    57
    ],
    "level": 4
   },
@@ -8617,7 +8799,7 @@
     }
    ],
    "works": [
-    49
+    50
    ],
    "level": 1
   },
@@ -8679,7 +8861,7 @@
     }
    ],
    "works": [
-    50
+    51
    ],
    "level": 1
   },
@@ -8746,7 +8928,7 @@
    ],
    "works": [
     14,
-    44
+    45
    ],
    "level": 1
   },
@@ -8813,7 +8995,7 @@
    ],
    "works": [
     10,
-    44
+    45
    ],
    "level": 1
   },
@@ -8872,7 +9054,7 @@
     }
    ],
    "works": [
-    40
+    41
    ],
    "level": 1
   },
@@ -8931,7 +9113,7 @@
     }
    ],
    "works": [
-    40
+    41
    ],
    "level": 1
   },
@@ -9021,7 +9203,7 @@
    ],
    "works": [
     7,
-    26
+    27
    ],
    "level": 2
   },
@@ -9081,7 +9263,7 @@
     }
    ],
    "works": [
-    59
+    60
    ],
    "level": 2
   },
@@ -9141,7 +9323,7 @@
     }
    ],
    "works": [
-    59
+    60
    ],
    "level": 2
   },
@@ -9194,7 +9376,7 @@
     }
    ],
    "works": [
-    45
+    46
    ],
    "level": 1
   },
@@ -9255,9 +9437,9 @@
     }
    ],
    "works": [
-    37,
     38,
-    41
+    39,
+    42
    ],
    "level": 2
   },
@@ -9309,8 +9491,8 @@
     }
    ],
    "works": [
-    35,
-    43
+    36,
+    44
    ],
    "level": 1
   },
@@ -9370,8 +9552,8 @@
     }
    ],
    "works": [
-    35,
-    43
+    36,
+    44
    ],
    "level": 2
   },
@@ -9432,8 +9614,8 @@
     }
    ],
    "works": [
-    39,
-    42
+    40,
+    43
    ],
    "level": 2
   },
@@ -9494,7 +9676,7 @@
     }
    ],
    "works": [
-    42
+    43
    ],
    "level": 2
   },
@@ -9572,7 +9754,7 @@
     }
    ],
    "works": [
-    31
+    32
    ],
    "level": 0
   },
@@ -10232,7 +10414,7 @@
     }
    ],
    "works": [
-    47
+    48
    ],
    "level": 5
   },
@@ -10296,7 +10478,7 @@
     }
    ],
    "works": [
-    48
+    49
    ],
    "level": 5
   },
@@ -10568,7 +10750,7 @@
     }
    ],
    "works": [
-    77
+    78
    ],
    "level": 6
   },
@@ -10620,7 +10802,7 @@
     }
    ],
    "works": [
-    77
+    78
    ],
    "level": 0
   },
@@ -10722,7 +10904,7 @@
     }
    ],
    "works": [
-    77
+    78
    ],
    "level": 0
   },
@@ -10838,7 +11020,7 @@
    ],
    "works": [
     3,
-    77
+    78
    ],
    "level": 0
   }

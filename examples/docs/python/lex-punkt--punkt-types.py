@@ -1,0 +1,11 @@
+from fastwsp.ground.lex import punkt_types, Splitter
+
+splitter = Splitter.read(
+    "splitter\nterminators .\nclosers\nopeners\nabbreviations\ninitials no\nlist-markers\n"
+    "apostrophes\njoiners"
+)
+text = "It was 5 p.m. there. At 6 p.m. we left. By 7 p.m. it was dark there"
+types = punkt_types(splitter, text)
+assert (types.tokens, types.periods) == (17, 5)
+# `p.m` has an internal full stop and never lacks its final one; `there` once does.
+assert types.abbreviations() == ["p.m"]
