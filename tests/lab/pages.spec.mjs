@@ -268,6 +268,94 @@ test('the algorithms ordered by level: each in its level\'s group, the order kep
 	await expect(page.locator(`#levels .group[data-level="3"] .acard a.acard-name[href="/algorithms/${c.code.toLowerCase()}/"]`)).toBeVisible();
 });
 
+// the index ordered by release: each release that brought an algorithm has its group, the newest first, with its own
+// algorithms and no other; a find hides a release left with nothing; the record's row of a release opens the index on
+// its group, its heading clear of the header; and at every width a group's heading and line stay inside the screen
+test('the algorithms ordered by release: each in the group of the release it arrived in, the newest first, the record\'s row of a release landing on its group', async ({ page }) => {
+	const W = json('../../src/data/wspds.json');
+	const arrived = {};
+	for (const r of W.releases) for (const x of r.scores) arrived[x.code] ??= r.version;
+	const of = (v) => LIB.capabilities.filter((c) => arrived[c.code] === v).map((c) => c.code.toLowerCase());
+	const brought = W.releases.map((r) => r.version).reverse().filter((v) => of(v).length);
+	const first = W.releases[0].version;
+	const groupsShown = () => page.locator('#releases .group').evaluateAll((gs) => gs.filter((g) => !g.hidden).map((g) => [g.dataset.release, [...g.querySelectorAll('.acard:not([hidden]) a.acard-name')].map((a) => a.getAttribute('href').split('/')[2])]));
+	await page.goto('/algorithms/');
+	await expect(page.locator('#releases')).toBeHidden();
+	await page.selectOption('#sort', 'release');
+	await expect(page.locator('#releases')).toBeVisible();
+	await expect(page.locator('#groups')).toBeHidden();
+	await expect(page.locator('#levels')).toBeHidden();
+	await expect(page.locator('#flat')).toBeHidden();
+	await expect(page).toHaveURL(/[?&]order=release\b/);
+	// every release that brought one, the newest first, each with its own in the index's order
+	const shown = await groupsShown();
+	expect(shown.map((g) => g[0])).toEqual(brought);
+	for (const [v, hrefs] of shown) expect(hrefs, 'release ' + v).toEqual(of(v));
+	expect(shown.reduce((n, g) => n + g[1].length, 0)).toBe(LIB.capabilities.length);
+	// and in that order down the page: each group under the one before it
+	const tops = await page.locator('#releases .group').evaluateAll((gs) => gs.map((g) => g.getBoundingClientRect().top));
+	expect(tops.every((t, i) => i === 0 || t > tops[i - 1]), 'the groups do not stand one under another').toBe(true);
+	// a find narrows the releases: the groups left are those of the cards left, and the first release's is gone
+	const one = LIB.capabilities.find((c) => arrived[c.code] !== first && c.code === 'LEX-PUNKT');
+	await page.fill('#q', 'kiss');
+	const found = await groupsShown();
+	expect(found.length).toBeGreaterThan(0);
+	expect(found.map((g) => g[0])).toContain(arrived[one.code]);
+	for (const [v, hrefs] of found) { expect(hrefs.length, 'release ' + v + ' is shown with nothing in it').toBeGreaterThan(0); for (const h of hrefs) expect(of(v)).toContain(h); }
+	await expect(page.locator('#releases .group[data-release="' + first + '"]')).toBeHidden();
+	await page.fill('#q', '');
+	// from the releases straight to a flat order, back, and to another grouping: the cards stand where the order says
+	// and nowhere else, and the releases are shown under no other order
+	await page.selectOption('#sort', 'name');
+	await expect(page.locator('#flat')).toBeVisible();
+	await expect(page.locator('#releases'), 'the releases stay on under a flat order').toBeHidden();
+	expect(await page.locator('#releases .acard').count()).toBe(0);
+	await page.selectOption('#sort', 'release');
+	await expect(page.locator('#releases')).toBeVisible();
+	await expect(page.locator('#flat')).toBeHidden();
+	expect(await page.locator('#releases .acard').count()).toBe(LIB.capabilities.length);
+	expect(await page.locator('#flat .acard').count()).toBe(0);
+	await page.selectOption('#sort', 'level');
+	await expect(page.locator('#releases'), 'the releases stay on under the levels').toBeHidden();
+	await expect(page.locator('#levels')).toBeVisible();
+	expect(await page.locator('#releases .acard').count()).toBe(0);
+	await page.selectOption('#sort', 'release');
+	await expect(page.locator('#levels')).toBeHidden();
+	expect(await page.locator('#releases .acard').count()).toBe(LIB.capabilities.length);
+	// the order is kept in the address: the page opened on it again is ordered by release
+	await page.reload();
+	await expect(page.locator('#sort')).toHaveValue('release');
+	await expect(page.locator('#releases')).toBeVisible();
+	await page.selectOption('#sort', 'stratum');
+	await expect(page).not.toHaveURL(/order=/);
+	// the record's row of a release leads to its group, by the words that say what arrived in it
+	const v = arrived[one.code];
+	await page.goto('/wspds/');
+	await page.locator('tr[id="fastwsp-' + v + '"] a', { hasText: 'added' }).click();
+	await expect(page).toHaveURL(new RegExp('/algorithms/\\?order=release#release-' + v.replace(/\./g, '\\.') + '$'));
+	await expect(page.locator('#sort')).toHaveValue('release');
+	const head = page.locator('[id="release-' + v + '"]');
+	await expect(head).toBeInViewport();
+	await expect(head).toHaveText(new RegExp('^Release ' + v.replace(/\./g, '\\.') + ' \\d{4}-\\d\\d-\\d\\d · one algorithm$'));
+	// clear of the header that stays at the top
+	const clear = await page.evaluate((id) => document.getElementById(id).getBoundingClientRect().top - document.querySelector('.site-head, body > header').getBoundingClientRect().bottom, 'release-' + v);
+	expect(clear, 'the heading stands under the header').toBeGreaterThanOrEqual(0);
+	await expect(page.locator('#releases .group[data-release="' + v + '"] .acard a.acard-name[href="/algorithms/' + one.code.toLowerCase() + '/"]')).toBeVisible();
+	// and the group's heading leads back to the record's row
+	await expect(head.locator('a')).toHaveAttribute('href', '/wspds/#fastwsp-' + v);
+	// at every width: nothing of the page past the screen, each heading and each line inside it
+	for (const w of WIDTHS) {
+		await page.setViewportSize({ width: w, height: 800 });
+		const out = await page.evaluate(() => {
+			const vw = document.documentElement.clientWidth, bad = [];
+			if (document.documentElement.scrollWidth > vw) bad.push('the page is ' + document.documentElement.scrollWidth + ' wide');
+			for (const el of document.querySelectorAll('#releases .group:not([hidden]) h2, #releases .group:not([hidden]) .group-note, #releases .levels-lede')) { const r = el.getBoundingClientRect(); if (r.left < 0 || r.right > vw + 0.5) bad.push(el.textContent.slice(0, 40) + ' reaches ' + Math.round(r.right)); }
+			return bad;
+		});
+		expect(out, 'at ' + w + ': ' + out.join('; ')).toEqual([]);
+	}
+});
+
 // an algorithm's layers by the release each arrived in: at every width each release stands beside the layers that
 // arrived in it, none reaching past the row; and a release's link lands on that release's row of the record, clear of
 // the header, where the row names what arrived

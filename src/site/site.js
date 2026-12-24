@@ -50,9 +50,12 @@ if (sw) {
 // the index: find, filter by band, with a playground or with their people, and order
 const groups = $("#groups");
 if (groups) {
-  const cards = $$(".acard", groups), flat = $("#flat"), levels = $("#levels"), count = $("#count"), q = $("#q"), sort = $("#sort");
+  const cards = $$(".acard", groups), flat = $("#flat"), levels = $("#levels"), releases = $("#releases"), count = $("#count"), q = $("#q"), sort = $("#sort");
   const bands = new Set();
   const flags = { play: false, people: false };
+  // where the cards stand when they are grouped: by stratum as the page is built, by the level each stands at
+  // (Parnas's), or by the release each arrived in; in each group in the index's order
+  const homes = { stratum: groups, level: levels, release: releases };
   const apply = () => {
     const t = q.value.trim().toLowerCase();
     let n = 0;
@@ -61,16 +64,16 @@ if (groups) {
       c.hidden = !show; if (show) n++;
     }
     const by = sort.value;
-    if (by === "stratum" || by === "level") {
-      // grouped: by stratum as the page is built, or by the level each stands at (Parnas's), in index order in each
-      const home = by === "stratum" ? groups : levels, at = (c) => (by === "stratum" ? `.group[data-stratum="${c.dataset.stratum}"]` : `.group[data-level="${c.dataset.level}"]`);
-      for (const c of cards) home.querySelector(`${at(c)} .cards`).append(c);
-      groups.hidden = home !== groups; levels.hidden = home !== levels; flat.hidden = true;
+    if (Object.hasOwn(homes, by)) {
+      const home = homes[by];
+      for (const c of cards) home.querySelector(`.group[data-${by}="${c.dataset[by]}"] .cards`).append(c);
+      for (const h of Object.values(homes)) h.hidden = h !== home;
+      flat.hidden = true;
       for (const g of $$(".group", home)) g.hidden = $$(".acard:not([hidden])", g).length === 0;
     } else {
       const key = { year: (c) => +c.dataset.year, cds: (c) => -c.dataset.cds, name: (c) => c.querySelector(".acard-name").textContent }[by];
       const sorted = [...cards].sort((a, b) => { const x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0; });
-      flat.append(...sorted); groups.hidden = true; levels.hidden = true; flat.hidden = false;
+      flat.append(...sorted); for (const h of Object.values(homes)) h.hidden = true; flat.hidden = false;
     }
     count.textContent = n === cards.length ? `${n} algorithms` : `${n} of ${cards.length}`;
     const u = new URL(location.href);
@@ -86,9 +89,9 @@ if (groups) {
   q.addEventListener("input", apply);
   sort.addEventListener("change", apply);
   apply();
-  // a link to a level (/algorithms/?order=level#level-3) lands on it once its group is shown
+  // a link to a level (/algorithms/?order=level#level-3) or to a release lands on it once its group is shown
   const asks = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-  if (asks && levels.contains(asks)) asks.scrollIntoView();
+  if (asks && (levels.contains(asks) || releases.contains(asks))) asks.scrollIntoView();
 }
 
 // the playground: the lab, embedded; it starts by itself once it is in view, or at a tap

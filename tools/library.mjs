@@ -168,6 +168,18 @@ if (index.capabilities.some((c) => "relation" in c)) {
   if (byCode.size !== index.capabilities.length) throw new Error(`${at} has ${byCode.size} rows, the crate's registry ${index.capabilities.length}`);
 }
 
+// the modules of each stratum, each with the notes at its head. Before the capabilities: a module that cannot be read
+// is said so by its own name, not by the first of its entries found to have no doc
+const modules = {};
+for (const t of index.strata) for (const m of t.modules) {
+  // one file a module, src/<stratum>/<module>.rs, is how the crate has laid every module out so far, and all this reader
+  // knows: a module laid out another way stops it, where it would otherwise be read as a module with nothing to say
+  if (!lines(t.name, m)) throw new Error(`${t.name}::${m} is in the crate's index and src/${t.name}/${m}.rs is not in its source`);
+  if (m in modules) throw new Error(`two strata have a module named ${m}: ${modules[m].stratum} and ${t.name}`);
+  modules[m] = { stratum: t.name, doc: moduleDoc(t.name, m) };
+  if (!modules[m].doc) throw new Error(`${t.name}::${m} has no doc comment at its head`);
+}
+
 // every credit names work that is in the attributions
 const capabilities = index.capabilities.map((c) => ({
   ...c,
@@ -188,11 +200,8 @@ const levelOf = (c, seen = new Set()) => {
 for (const c of capabilities) levelOf(c);
 for (const c of capabilities) {
   if (c.credit && !c.works.length) throw new Error(`${c.code} credits "${c.credit}" but no work in ATTRIBUTIONS.md names it`);
-  if (!c.docs.some((d) => d.doc)) console.warn(`no doc comment found for ${c.code} (${c.entry.join(", ")})`);
+  for (const d of c.docs) if (!d.doc) throw new Error(`${c.code}: no doc comment found for ${d.entry}`);
 }
-const modules = {};
-for (const t of index.strata) for (const m of t.modules) modules[m] = { stratum: t.name, doc: moduleDoc(t.name, m) };
-
 const out = {
   version: pin,
   sources: { crate: `fastwsp ${pin} (crates.io)`, attributions: url, python: python ? `fastwsp ${python.version} (PyPI)` : null },

@@ -729,12 +729,59 @@ test("each algorithm's page says the release it arrived in and lays all it rests
     assert.equal(m[2], v);
     const came = caps.filter((c) => arrived[c.code] === v).map((c) => c.code);
     const linked = [...what.matchAll(/<a href="\/algorithms\/([a-z0-9-]+)\/">([A-Z0-9-]+)<\/a>/g)].map((x) => { assert.equal(x[1].toUpperCase(), x[2], `fastwsp ${v}: a link's name is not its address`); return x[2]; });
-    if (v === order[0]) { assert.ok(what === "the first published" && came.length === held[v].size, `the first release's row`); continue; }
+    if (v === order[0]) { assert.ok(what === `<a href="/algorithms/?order=release#release-${v}">the first published</a>` && came.length === held[v].size, `the first release's row`); continue; }
     assert.deepEqual([...linked].sort(), [...came].sort(), `fastwsp ${v}: the algorithms its row links are not those that arrived in it`);
-    assert.equal(/(\d+) added \(/.test(what) ? Number(what.match(/(\d+) added \(/)[1]) : 0, came.length, `fastwsp ${v}: how many its row says it added`);
+    assert.equal(/>(\d+) added<\/a> \(/.test(what) ? Number(what.match(/>(\d+) added<\/a> \(/)[1]) : 0, came.length, `fastwsp ${v}: how many its row says it added`);
     // and each of them was in no earlier release, and in this one
     for (const code of came) assert.ok(held[v].has(code) && !order.slice(0, at(v)).some((r) => held[r].has(code)));
   }
+});
+
+// the index ordered by release: a group for every release an algorithm arrived in, the newest first, and none for a
+// release that brought nothing; each card says its release, and each group its date, its count and the release's line as
+// the record on /wspds/ has them. The arrivals are counted again from the CSV files the site serves of every release
+test("the index can be ordered by release: a group for every release an algorithm arrived in, the newest first, each with its date, its count, its line of the record and a link to its row", () => {
+  const idx = html["/algorithms/"];
+  const order = readdirSync(join(dist, "wspds")).map((f) => f.match(/^wspds-(\d+)\.(\d+)\.(\d+)\.csv$/)).filter(Boolean).map((m) => m.slice(1).map(Number)).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).map((v) => v.join("."));
+  const arrived = {};
+  for (const v of order) for (const row of readFileSync(join(dist, "wspds", `wspds-${v}.csv`), "utf8").trim().split("\n").slice(1)) arrived[row.split(",")[0]] ??= v;
+  const came = (v) => caps.filter((c) => arrived[c.code] === v);
+  const brought = [...order].reverse().filter((v) => came(v).length);
+  // the first release brought most of them, and many a release since has brought none
+  assert.ok(brought.at(-1) === order[0] && brought.length > 20 && brought.length < order.length / 2, `${brought.length} of ${order.length} releases brought an algorithm`);
+  assert.ok(idx.includes('<option value="level">by level</option><option value="release">by release</option>'), "the index cannot be ordered by release");
+  const block = idx.match(/<div id="releases" hidden>\n([\s\S]*?)\n<\/div>\n<ul class="cards" id="flat" hidden><\/ul>/)?.[1];
+  assert.ok(block, "the index has no groups by release");
+  const G = /<section class="group" data-release="([\d.]+)" aria-labelledby="release-([\d.]+)">\s*<h2 id="release-([\d.]+)"><a href="\/wspds\/#fastwsp-([\d.]+)">Release ([\d.]+)<\/a> <span class="q">([^<]*)<\/span><\/h2>\s*(?:<p class="group-note">([^<]*)<\/p>)?\s*<ul class="cards"><\/ul>\s*<\/section>/g;
+  const groups = [...block.matchAll(G)];
+  assert.deepEqual(groups.map((m) => m[1]), brought, "the groups are not the releases an algorithm arrived in, the newest first");
+  // nothing stands among them but the line that says what they are, which leads to the record
+  assert.match(block.replace(G, "").trim(), /^<p class="levels-lede">[^<]*<a href="\/wspds\/#releases">the record<\/a>[^<]*<\/p>$/, "something else stands among the groups");
+  assert.ok(html["/wspds/"].includes(' id="releases"'), "the record the groups lead to is not there");
+  // the record's rows: the date of each release, and what its row says of it
+  const rows = Object.fromEntries([...html["/wspds/"].matchAll(/<tr id="fastwsp-([\d.]+)"(?: class="now")?><th scope="row"><a [^>]*>[\d.]+<\/a><\/th>([\s\S]*?)<\/tr>/g)].map((m) => { const cells = [...m[2].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((x) => x[1]); return [m[1], { date: cells[0], what: cells[cells.length - 3] }]; }));
+  assert.deepEqual(Object.keys(rows).sort(), [...order].sort(), "the record's rows are not the releases");
+  let total = 0, noted = 0;
+  for (const m of groups) {
+    const v = m[1], n = came(v).length, row = rows[v], to = `<a href="/algorithms/?order=release#release-${v}">`;
+    assert.deepEqual([m[2], m[3], m[4], m[5]], [v, v, v, v], `release ${v}: its group names another`);
+    assert.match(row.date, /^\d{4}-\d\d-\d\d$/, `release ${v} has no date in the record`);
+    assert.equal(m[6], `${row.date} · ${n === 1 ? "one algorithm" : `${n} algorithms`}${v === order[0] ? ", the first release published" : ""}`, `release ${v}: its date and count`);
+    // the record's row leads to the group, by the words that say what arrived
+    assert.ok(v === order[0] ? row.what === `${to}the first published</a>` : row.what.startsWith(`${to}${n} added</a> (`), `release ${v}: its row of the record does not lead to its group`);
+    // its line: the one the record gives the release after what it added, and none where the record gives none
+    if (m[7] !== undefined) { noted += 1; assert.ok(m[7].length > 20 && row.what.endsWith(`</a>); ${m[7]}`), `release ${v}: its line is not the record's`); }
+    else assert.ok(v === order[0] || row.what.endsWith("</a>)"), `release ${v}: the record says more of it than its group does`);
+    total += n;
+  }
+  assert.equal(total, caps.length, "the groups do not hold every algorithm once");
+  assert.ok(noted >= 8, `${noted} groups carry the record's line`);
+  // a release that brought nothing has no group, and its row leads to none
+  for (const v of order) if (!came(v).length) assert.ok(!idx.includes(`id="release-${v}"`) && !rows[v].what.includes("order=release"), `release ${v} brought nothing, and has a group or a link to one`);
+  // each card says the release it arrived in
+  for (const c of caps) assert.ok(new RegExp(`data-release="${arrived[c.code].replace(/\./g, "\\.")}" data-find="[^"]*">\\s*<a href="/algorithms/${slug(c)}/" class="acard-name">`).test(idx), `the index does not say ${c.code} arrived in ${arrived[c.code]}`);
+  // and the site's list for machines names the order
+  assert.ok(read("dist/llms.txt").includes("https://fastwsp.com/algorithms/?order=release"), "llms.txt does not name the order by release");
 });
 
 test("each algorithm's page draws the map of how it stacks to move through: it, all it rests on, those resting on it directly", async () => {
@@ -4188,7 +4235,7 @@ test("the second notebook is shown as it was stored at the pin: every cell, what
   for (const page of footed) assert.ok(html[page].includes(`href="${at}CHANGELOG.md"`) && html[page].includes(`href="${at}ATTRIBUTIONS.md"`), `${page}'s footer does not link the changes beside the attributions`);
   assert.match(html["/wspds/"], /0\.8\.8<\/a><\/th>[\s\S]*?<td>no score change; adds FASTWSP-SCAFFOLD\.ipynb<\/td>/);
   // and the release that added algorithms names them, as its notice did, after the count
-  assert.match(html["/wspds/"], /0\.8\.10<\/a><\/th>[\s\S]*?<td>2 added \(<a href="\/algorithms\/stat-pk\/">STAT-PK<\/a>, <a href="\/algorithms\/stat-windowdiff\/">STAT-WINDOWDIFF<\/a>\); STAT-PK and STAT-WINDOWDIFF, each E, 40·25·20·15 = 100 \(Law\); mean CDS 87\.1 → 87\.3<\/td>/);
+  assert.match(html["/wspds/"], /0\.8\.10<\/a><\/th>[\s\S]*?<td><a href="\/algorithms\/\?order=release#release-0\.8\.10">2 added<\/a> \(<a href="\/algorithms\/stat-pk\/">STAT-PK<\/a>, <a href="\/algorithms\/stat-windowdiff\/">STAT-WINDOWDIFF<\/a>\); STAT-PK and STAT-WINDOWDIFF, each E, 40·25·20·15 = 100 \(Law\); mean CDS 87\.1 → 87\.3<\/td>/);
   // a credit the library qualifies keeps its qualification wherever it is shown: Pk is credited to Pevzner & Hearst as
   // the earliest record of it read, the paper they attribute it to not yet read, the one before it read
   for (const page of ["/algorithms/stat-pk/", "/algorithms/stat-windowdiff/", "/people/lev-pevzner/", "/people/marti-a-hearst/"]) {
