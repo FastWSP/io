@@ -1,9 +1,9 @@
 {
- "version": "0.8.17",
+ "version": "0.8.18",
  "sources": {
-  "crate": "fastwsp 0.8.17 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.8.17/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.8.17 (PyPI)"
+  "crate": "fastwsp 0.8.18 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.8.18/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.8.18 (PyPI)"
  },
  "strata": [
   {
@@ -221,7 +221,7 @@
   },
   "lex": {
    "stratum": "ground",
-   "doc": "`lex`: sentences, words and terms, by lists and rules the caller hands in, the hashing trick,\nand the abbreviations a text's own counts give.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LEX-SPLIT sentences and words by fixed rules over delivered lists: [`Splitter`], [`Pieces`], implemented\n- LEX-PORTER suffix stripping by rules in Porter's notation: [`SuffixRules`], [`TermMap`], implemented\n- LEX-HASHING the hashing trick, on FNV-1a: [`hashed_counts`], [`fnv1a64`], [`Vocabulary`], implemented\n- LEX-TEXTTILING TextTiling's block comparison, gap scores in fixed point: [`block_scores`], implemented\n- LEX-TEXTTILING-DEPTH TextTiling's depths and boundaries, on any exact gap scores: [`tile`], [`Tiling`], [`Cutoff`], implemented\n- LEX-PUNKT Punkt's type stage, abbreviation types learnt from a text's counts: [`PunktFold`], [`PunktTypes`], [`PunktType`], [`PunktVerdict`], [`punkt_types`], implemented\n\n**Nothing here knows a language.** The terminators, abbreviations and list markers of a\n[`Splitter`], the alphabet and suffix rules of [`SuffixRules`], a [`TermMap`] and a\n[`Vocabulary`] are values the caller hands in, as a network is: each is read from a closed\ntext form, refused whole when one line is wrong (every wrong line is named), and named by the\nSHA-256 digest of its bytes, so a run that used one can record which. What the crate keeps is\nthe rules that read them, and what a character is: a letter, a digit, an upper-case letter\nand a space are what the Unicode tables of the Rust that built the crate say they are. A test\nnames the versions the module has been checked under, 17.0.0 and 18.0.0, and fails on any\nother until it is checked and named.\nLower case is taken character by character, so it never depends on a character's neighbours:\n`Σ` becomes `σ` at the end of a word too, and `ς` stays `ς`.\n[`PunktFold`] learns a list instead of being handed one, and from counts alone: which types\ntake a full stop, how often, and how long they are. The full stop is the splitter's.\n\nA text value's lines are separated by line breaks; a final line break is optional on reading\nand always written. Items on a line are separated by spaces, and extra spaces are allowed on\nreading; [`Splitter::bytes`] and the others write the one canonical form, so a value's digest\ndoes not depend on how it was spaced."
+   "doc": "`lex`: sentences, words and terms, by lists and rules the caller hands in, the hashing trick,\nthe abbreviations a text's own counts give, and the likelihood ratio that compares two counts.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LEX-SPLIT sentences and words by fixed rules over delivered lists: [`Splitter`], [`Pieces`], implemented\n- LEX-PORTER suffix stripping by rules in Porter's notation: [`SuffixRules`], [`TermMap`], implemented\n- LEX-HASHING the hashing trick, on FNV-1a: [`hashed_counts`], [`fnv1a64`], [`Vocabulary`], implemented\n- LEX-TEXTTILING TextTiling's block comparison, gap scores in fixed point: [`block_scores`], implemented\n- LEX-TEXTTILING-DEPTH TextTiling's depths and boundaries, on any exact gap scores: [`tile`], [`Tiling`], [`Cutoff`], implemented\n- LEX-PUNKT Punkt's type stage, abbreviation types learnt from a text's counts: [`PunktFold`], [`PunktTypes`], [`PunktType`], [`PunktVerdict`], [`punkt_types`], implemented\n- LEX-DUNNING Dunning's log-likelihood ratio of two binomials, enclosed: [`log_likelihood`], [`pair_likelihood`], [`LogLikelihood`], implemented\n\n**Nothing here knows a language.** The terminators, abbreviations and list markers of a\n[`Splitter`], the alphabet and suffix rules of [`SuffixRules`], a [`TermMap`] and a\n[`Vocabulary`] are values the caller hands in, as a network is: each is read from a closed\ntext form, refused whole when one line is wrong (every wrong line is named), and named by the\nSHA-256 digest of its bytes, so a run that used one can record which. What the crate keeps is\nthe rules that read them, and what a character is: a letter, a digit, an upper-case letter\nand a space are what the Unicode tables of the Rust that built the crate say they are. A test\nnames the versions the module has been checked under, 17.0.0 and 18.0.0, and fails on any\nother until it is checked and named.\nLower case is taken character by character, so it never depends on a character's neighbours:\n`Σ` becomes `σ` at the end of a word too, and `ς` stays `ς`.\n[`PunktFold`] learns a list instead of being handed one, and from counts alone: which types\ntake a full stop, how often, and how long they are. The full stop is the splitter's.\n\nA text value's lines are separated by line breaks; a final line break is optional on reading\nand always written. Items on a line are separated by spaces, and extra spaces are allowed on\nreading; [`Splitter::bytes`] and the others write the one canonical form, so a value's digest\ndoes not depend on how it was spaced."
   },
   "vec": {
    "stratum": "ground",
@@ -1131,6 +1131,25 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Dunning, T.",
+   "people": [
+    {
+     "family": "Dunning",
+     "given": "T."
+    }
+   ],
+   "year": 1993,
+   "when": null,
+   "title": "Accurate Methods for the Statistics of Surprise and Coincidence",
+   "link": "https://aclanthology.org/J93-1003/",
+   "note": "Computational Linguistics, 19(1), 61–74. Tests that assume a normal distribution fail on rare events, which most of a text is; a likelihood ratio does not. For two binomials, `k1` of `n1` and `k2` of `n2`, it is −2 log λ = 2[log L(p1, k1, n1) + log L(p2, k2, n2) − log L(p, k1, n1) − log L(p, k2, n2)], with L(p, k, n) = p^k (1 − p)^(n − k), p1 and p2 the two proportions and p the pooled one (§5.3), and he applies it to the bigrams of a text, a table of four counts read as two binomials (§6.1). Credited in `LEX-DUNNING`, extended: the ratio as an interval of doubles that holds the real value, the same on every platform; which proportion is the larger, given exactly, since the ratio is as large either way; and a threshold read only where the interval clears it. All 56 rows of his Table 2 come out as printed, to its two places, by rows and by columns.",
+   "credited": [
+    "LEX-DUNNING"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Harman, D.",
    "people": [
     {
@@ -1567,9 +1586,10 @@
    "when": null,
    "title": "Unsupervised Multilingual Sentence Boundary Detection",
    "link": "https://aclanthology.org/J06-4003/",
-   "note": "Computational Linguistics, 32(4), 485–525. Punkt. Its first stage decides which word types are abbreviations from a text's own counts: a log-likelihood ratio of \"a full stop follows the type as often as it follows any token\" against \"it follows it with probability 0.99\" (§2.1, eq. 3 to 5), scaled by e^(−length), by the internal full stops plus 1, and by length^(−c) for the c tokens without a full stop (§3, eq. 8 to 11), an abbreviation where the product is at least 0.3 (eq. 12); and a list delivered is added to the one learnt (§6.4.4). Credited in `LEX-PUNKT`, extended: the counts and the probabilities exact, the ratio and the score enclosed, the same on every platform, and a type whose enclosure holds the threshold given as undecided. The paper takes corpora already cut into tokens, so the rule that cuts a text into them is the crate's own reading. Two rows of their Table 2 differ from their equations, which the crate follows: `1990s` prints 0.26 where its counts give 0.03, and `mo`, printed 0.30 and set above the table's line, comes to 0.2989, below it. The two hypotheses compared are theirs; for the likelihood ratio they revise they cite Dunning, T. (1993), [Accurate Methods for the Statistics of Surprise and Coincidence](https://aclanthology.org/J93-1003/), Computational Linguistics, 19(1), 61–74, which has been read here; it is their second stage's, which the crate does not hold.",
+   "note": "Computational Linguistics, 32(4), 485–525. Punkt. Its first stage decides which word types are abbreviations from a text's own counts: a log-likelihood ratio of \"a full stop follows the type as often as it follows any token\" against \"it follows it with probability 0.99\" (§2.1, eq. 3 to 5), scaled by e^(−length), by the internal full stops plus 1, and by length^(−c) for the c tokens without a full stop (§3, eq. 8 to 11), an abbreviation where the product is at least 0.3 (eq. 12); and a list delivered is added to the one learnt (§6.4.4). Credited in `LEX-PUNKT`, extended: the counts and the probabilities exact, the ratio and the score enclosed, the same on every platform, and a type whose enclosure holds the threshold given as undecided. The paper takes corpora already cut into tokens, so the rule that cuts a text into them is the crate's own reading. Two rows of their Table 2 differ from their equations, which the crate follows: `1990s` prints 0.26 where its counts give 0.03, and `mo`, printed 0.30 and set above the table's line, comes to 0.2989, below it. The two hypotheses compared are theirs; the likelihood ratio they revise is Dunning's (1993), credited above. Their second stage, which the crate does not hold, uses his ratio unrevised for a pair of words, from the counts C(w1), C(w2), C(w1, w2) and N, with a condition of their own added (§2.2, eq. 7): the second word must follow the first more often than it follows any token. `LEX-DUNNING` credits them beside Dunning for that: `pair_likelihood` takes those four counts, and the condition is its ordering, decided by whole numbers. Their Table 1 comes out as printed to four places but for one digit: with the 847,207 tokens their Table 7 gives the corpus, `erstens` is 82.1378 where 82.1377 is printed, and with the 847,206 of their text the other three rows differ.",
    "credited": [
-    "LEX-PUNKT"
+    "LEX-PUNKT",
+    "LEX-DUNNING"
    ]
   },
   {
@@ -2840,8 +2860,8 @@
    ],
    "works": [
     30,
-    56,
-    59
+    57,
+    60
    ],
    "level": 0
   },
@@ -3090,8 +3110,8 @@
     }
    ],
    "works": [
-    60,
-    62
+    61,
+    63
    ],
    "level": 3
   },
@@ -3151,7 +3171,7 @@
     }
    ],
    "works": [
-    77
+    78
    ],
    "level": 2
   },
@@ -3208,8 +3228,8 @@
     }
    ],
    "works": [
-    77,
-    78
+    78,
+    79
    ],
    "level": 3
   },
@@ -3271,7 +3291,7 @@
     }
    ],
    "works": [
-    77
+    78
    ],
    "level": 3
   },
@@ -3385,7 +3405,7 @@
     }
    ],
    "works": [
-    76
+    77
    ],
    "level": 4
   },
@@ -3440,7 +3460,7 @@
    ],
    "works": [
     1,
-    77
+    78
    ],
    "level": 3
   },
@@ -3730,7 +3750,7 @@
    ],
    "works": [
     30,
-    54
+    55
    ],
    "level": 0
   },
@@ -3782,7 +3802,7 @@
     }
    ],
    "works": [
-    35
+    36
    ],
    "level": 1
   },
@@ -3848,7 +3868,7 @@
     }
    ],
    "works": [
-    35
+    36
    ],
    "level": 1
   },
@@ -3931,7 +3951,76 @@
     }
    ],
    "works": [
-    53
+    54
+   ],
+   "level": 2
+  },
+  {
+   "code": "LEX-DUNNING",
+   "name": "Dunning's log-likelihood ratio of two binomials, enclosed",
+   "stratum": "ground",
+   "module": "lex",
+   "entry": [
+    "lex::log_likelihood",
+    "lex::pair_likelihood",
+    "lex::LogLikelihood"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Dunning 1993; Kiss & Strunk 2006",
+   "method": "the log-likelihood ratio of two binomials",
+   "relation": "extended",
+   "departure": "−2 log λ as an interval of doubles that holds the real value, by the fixed-point binary logarithm with ln 2 between two adjacent doubles, the same on every platform, and exactly 0 where the two proportions are equal; which proportion is the larger is given exactly, by whole numbers, since the ratio is as large either way; a threshold is read only where the interval's ends clear it; a pair of words is taken by the four counts Kiss & Strunk write, the pair's, each word's and the tokens', mapped onto the two binomials, the second word after the first against it after any other token, and their one-sidedness condition is that ordering; refused where a quotient of two proportions passes i128, which counts below 2^63 never do",
+   "status": "implemented",
+   "extension": true,
+   "cds": 87,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-INTERVAL",
+    "NUM-LOG2-FIXED"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "lex::log_likelihood",
+     "doc": "Dunning's log-likelihood ratio of two binomials (LEX-DUNNING; Dunning 1993, §5.3): `k1`\nsuccesses of `n1` trials against `k2` of `n2`, and how far the two proportions are from being\none.\n\nWith `p1 = k1/n1`, `p2 = k2/n2`, `p = (k1 + k2)/(n1 + n2)` and `L(p, k, n) = p^k (1 − p)^(n − k)`,\n`−2 log λ = 2·[log L(p1, k1, n1) + log L(p2, k2, n2) − log L(p, k1, n1) − log L(p, k2, n2)]`.\nIt is computed as\n`2·[k1·ln(p1/p) + (n1 − k1)·ln((1 − p1)/(1 − p)) + k2·ln(p2/p) + (n2 − k2)·ln((1 − p2)/(1 − p))]`,\na term whose count is 0 left out, since `0 · ln 0` is 0 in a likelihood.\n\n**Exact, then enclosed.** The three proportions and their four quotients are exact rationals.\nEach logarithm is `log₂ q · ln 2`, `log₂ q` from [`log2_fixed`] at 48 binary places and\n`ln 2` held between two adjacent doubles, so the answer calls nothing of a platform's\nmathematical library and is the same interval everywhere. It is about `(n1 + n2)·10^-14`\nwide: each logarithm is held to `2^-47`, whatever the ratio's size, and a logarithm of a\npower of two is exact and adds nothing. Where `k1·n2 = k2·n1` the proportions are equal, the\nratio is 0, and `[0, 0]` is given without a logarithm taken.\n\n**Which way.** The ratio is as large for a proportion far below the other as for one far\nabove it. [`LogLikelihood::ordering`] says which, by whole numbers, and\n[`LogLikelihood::reaches`] reads a threshold only where the interval's ends clear it.\n\n# Errors\n\n[`Error::OutsideDomain`] where a total is 0 or a count is larger than its total.\n[`Error::Overflow`] where a quotient of two proportions, in lowest terms, leaves `i128`:\nnever while the four counts are below `2^63`.\n\n# Example\n\n```\nuse fastwsp::ground::lex::log_likelihood;\nuse fastwsp::ground::num::Rational;\nuse std::cmp::Ordering;\n\n// 30 of 100 against 10 of 100.\nlet found = log_likelihood(30, 100, 10, 100)?;\nlet ratio = found.ratio();\nassert!(12.97 < ratio.lo() && ratio.hi() < 12.98 && ratio.hi() - ratio.lo() < 1e-11);\nassert_eq!(found.ordering(), Ordering::Greater);\n// Above 7.88, the 99.5% point of χ² with one degree of freedom, and proved so.\nassert_eq!(found.reaches(&Rational::new(788, 100)?), Some(true));\n// Equal proportions: exactly 0.\nassert_eq!(log_likelihood(3, 10, 30, 100)?.ratio().hi(), 0.0);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn log_likelihood(k1: u64, n1: u64, k2: u64, n2: u64) -> Result<LogLikelihood, Error>",
+     "python": true
+    },
+    {
+     "entry": "lex::pair_likelihood",
+     "doc": "The log-likelihood ratio of a pair of words from its four counts (LEX-DUNNING): does the\nsecond follow the first more or less often than it follows anything else?\n\n`pair` is how often the second follows the first, `first` and `second` how often each occurs,\nand `tokens` how many tokens were counted. The two binomials are the second word after the\nfirst, `pair` of `first`, and the second word after any other token, `second − pair` of\n`tokens − first`; [`log_likelihood`] compares them, and [`LogLikelihood::counts`] gives the\nfour. The ordering is `Greater` exactly where `pair/first > second/tokens`: the second word\nfollows the first more often than it follows a token at large, the condition Kiss & Strunk\n(2006, eq. 7) add to the ratio before they call a pair a collocation.\n\n# Errors\n\n[`Error::OutsideDomain`] where the pair is counted more often than one of its words; the\ntwo words, the pair counted once, more often than there are tokens (`first + second − pair`\npast `tokens`); the first word never occurs, or is every token.\n[`Error::Overflow`] as [`log_likelihood`].\n\n# Example\n\n```\nuse fastwsp::ground::lex::pair_likelihood;\nuse std::cmp::Ordering;\n\n// Of 1,000 tokens, 20 are \"new\" and 12 are \"york\"; \"york\" follows \"new\" 9 times.\nlet found = pair_likelihood(9, 20, 12, 1000)?;\nassert_eq!(found.counts(), (9, 20, 3, 980));\nassert_eq!(found.ordering(), Ordering::Greater);\nassert!(found.ratio().lo() > 60.0);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn pair_likelihood(pair: u64, first: u64, second: u64, tokens: u64) -> Result<LogLikelihood, Error>",
+     "python": true
+    },
+    {
+     "entry": "lex::LogLikelihood",
+     "doc": "Dunning's log-likelihood ratio of two binomials (LEX-DUNNING), as [`log_likelihood`] and\n[`pair_likelihood`] give it: the four counts, an interval that holds `−2 log λ`, and which of\nthe two proportions is the larger.",
+     "sig": "pub struct LogLikelihood",
+     "python": true
+    }
+   ],
+   "works": [
+    34,
+    54
    ],
    "level": 2
   },
@@ -3984,7 +4073,7 @@
     }
    ],
    "works": [
-    72
+    73
    ],
    "level": 1
   },
@@ -4155,8 +4244,8 @@
     }
    ],
    "works": [
-    36,
-    40
+    37,
+    41
    ],
    "level": 2
   },
@@ -4575,8 +4664,8 @@
     }
    ],
    "works": [
-    60,
-    61
+    61,
+    62
    ],
    "level": 2
   },
@@ -4690,7 +4779,7 @@
    ],
    "works": [
     33,
-    50
+    51
    ],
    "level": 2
   },
@@ -5074,7 +5163,7 @@
    ],
    "works": [
     24,
-    57
+    58
    ],
    "level": 0
   },
@@ -5432,8 +5521,8 @@
     }
    ],
    "works": [
-    51,
-    64
+    52,
+    65
    ],
    "level": 2
   },
@@ -5662,7 +5751,7 @@
     }
    ],
    "works": [
-    76
+    77
    ],
    "level": 5
   },
@@ -6475,7 +6564,7 @@
     }
    ],
    "works": [
-    45
+    46
    ],
    "level": 2
   },
@@ -6636,7 +6725,7 @@
    ],
    "works": [
     17,
-    66
+    67
    ],
    "level": 2
   },
@@ -6692,10 +6781,10 @@
     }
    ],
    "works": [
-    67,
     68,
     69,
-    70
+    70,
+    71
    ],
    "level": 2
   },
@@ -6767,7 +6856,7 @@
    ],
    "works": [
     15,
-    65
+    66
    ],
    "level": 3
   },
@@ -6879,8 +6968,8 @@
     }
    ],
    "works": [
-    63,
-    71
+    64,
+    72
    ],
    "level": 3
   },
@@ -7946,7 +8035,7 @@
     }
    ],
    "works": [
-    52
+    53
    ],
    "level": 2
   },
@@ -8269,7 +8358,7 @@
    ],
    "works": [
     20,
-    55
+    56
    ],
    "level": 1
   },
@@ -8371,7 +8460,7 @@
     11,
     20,
     29,
-    55
+    56
    ],
    "level": 4
   },
@@ -8437,7 +8526,7 @@
     }
    ],
    "works": [
-    48
+    49
    ],
    "level": 1
   },
@@ -8499,7 +8588,7 @@
     }
    ],
    "works": [
-    49
+    50
    ],
    "level": 1
   },
@@ -8566,7 +8655,7 @@
    ],
    "works": [
     14,
-    43
+    44
    ],
    "level": 1
   },
@@ -8633,7 +8722,7 @@
    ],
    "works": [
     10,
-    43
+    44
    ],
    "level": 1
   },
@@ -8692,7 +8781,7 @@
     }
    ],
    "works": [
-    39
+    40
    ],
    "level": 1
   },
@@ -8751,7 +8840,7 @@
     }
    ],
    "works": [
-    39
+    40
    ],
    "level": 1
   },
@@ -8901,7 +8990,7 @@
     }
    ],
    "works": [
-    58
+    59
    ],
    "level": 2
   },
@@ -8961,7 +9050,7 @@
     }
    ],
    "works": [
-    58
+    59
    ],
    "level": 2
   },
@@ -9014,7 +9103,7 @@
     }
    ],
    "works": [
-    44
+    45
    ],
    "level": 1
   },
@@ -9075,9 +9164,9 @@
     }
    ],
    "works": [
-    36,
     37,
-    40
+    38,
+    41
    ],
    "level": 2
   },
@@ -9129,8 +9218,8 @@
     }
    ],
    "works": [
-    34,
-    42
+    35,
+    43
    ],
    "level": 1
   },
@@ -9190,8 +9279,8 @@
     }
    ],
    "works": [
-    34,
-    42
+    35,
+    43
    ],
    "level": 2
   },
@@ -9252,8 +9341,8 @@
     }
    ],
    "works": [
-    38,
-    41
+    39,
+    42
    ],
    "level": 2
   },
@@ -9314,7 +9403,7 @@
     }
    ],
    "works": [
-    41
+    42
    ],
    "level": 2
   },
@@ -10052,7 +10141,7 @@
     }
    ],
    "works": [
-    46
+    47
    ],
    "level": 5
   },
@@ -10116,7 +10205,7 @@
     }
    ],
    "works": [
-    47
+    48
    ],
    "level": 5
   },
@@ -10388,7 +10477,7 @@
     }
    ],
    "works": [
-    76
+    77
    ],
    "level": 6
   },
@@ -10440,7 +10529,7 @@
     }
    ],
    "works": [
-    76
+    77
    ],
    "level": 0
   },
@@ -10542,7 +10631,7 @@
     }
    ],
    "works": [
-    76
+    77
    ],
    "level": 0
   },
@@ -10658,7 +10747,7 @@
    ],
    "works": [
     3,
-    76
+    77
    ],
    "level": 0
   }

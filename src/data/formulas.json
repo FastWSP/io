@@ -571,6 +571,44 @@
         "a depth `d` exceeds `s̄ − cσ` exactly when `S − nd < 0` or `(S − nd)² < c²V`."
       ]
     },
+    "LEX-DUNNING": {
+      "math": [
+        {
+          "tex": "p_1 = \\frac{k_1}{n_1},\\qquad p_2 = \\frac{k_2}{n_2},\\qquad p = \\frac{k_1 + k_2}{n_1 + n_2}",
+          "is": "k₁ successes of n₁ trials against k₂ of n₂: the two proportions and the pooled one, each an exact fraction"
+        },
+        {
+          "tex": "L(p, k, n) = p^{k}\\,(1 - p)^{n - k}",
+          "is": "the likelihood of k successes of n trials, where each succeeds with chance p"
+        },
+        {
+          "tex": "-2 \\log \\lambda = 2 \\sum_{i=1}^{2} \\log \\frac{L(p_i, k_i, n_i)}{L(p, k_i, n_i)}",
+          "is": "the ratio: how much better two proportions account for the counts than one pooled proportion does"
+        },
+        {
+          "tex": "-2 \\log \\lambda = 2 \\sum_{i=1}^{2} \\Bigl[k_i \\ln \\frac{p_i}{p} + (n_i - k_i) \\ln \\frac{1 - p_i}{1 - p}\\Bigr]",
+          "is": "as it is computed: four logarithms of exact quotients, each bounded, a term whose count is 0 left out"
+        },
+        {
+          "tex": "k_1 n_2 = k_2 n_1 \\;\\Rightarrow\\; -2 \\log \\lambda = 0",
+          "is": "equal proportions, found by whole numbers: the ratio is exactly 0, and [0, 0] is given with no logarithm taken"
+        },
+        {
+          "tex": "\\operatorname{sign}(p_1 - p_2) = \\operatorname{sign}(k_1 n_2 - k_2 n_1)",
+          "is": "which proportion is the larger, read from whole numbers, since the ratio is as large either way"
+        },
+        {
+          "tex": "-2 \\log \\lambda \\in [\\operatorname{lo},\\, \\operatorname{hi}]",
+          "is": "given as two doubles that hold the real value: a threshold t is reached where lo ≥ t, not reached where hi < t, and left unsaid where the interval holds t"
+        }
+      ],
+      "says": [
+        "With `p1 = k1/n1`, `p2 = k2/n2`, `p = (k1 + k2)/(n1 + n2)` and `L(p, k, n) = p^k (1 − p)^(n − k)`, `−2 log λ = 2·[log L(p1, k1, n1) + log L(p2, k2, n2) − log L(p, k1, n1) − log L(p, k2, n2)]`.",
+        "It is computed as `2·[k1·ln(p1/p) + (n1 − k1)·ln((1 − p1)/(1 − p)) + k2·ln(p2/p) + (n2 − k2)·ln((1 − p2)/(1 − p))]`, a term whose count is 0 left out, since `0 · ln 0` is 0 in a likelihood.",
+        "Where `k1·n2 = k2·n1` the proportions are equal, the ratio is 0, and `[0, 0]` is given without a logarithm taken.",
+        "The ratio is as large for a proportion far below the other as for one far above it. [`LogLikelihood::ordering`] says which, by whole numbers, and [`LogLikelihood::reaches`] reads a threshold only where the interval's ends clear it."
+      ]
+    },
     "LEX-PUNKT": {
       "math": [
         {

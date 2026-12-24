@@ -1013,6 +1013,106 @@ test("the Punkt program's own claims hold: its count of full stops fits the pape
   }
 });
 
+// The Dunning program reads a short text of its own by its counts, four rows of Dunning's Table 2 and four words of
+// Kiss & Strunk's Table 1. None of it is taken from the library here: the words are counted by a pattern, each ratio
+// is computed again from its definition in doubles, the tables' rows are the papers' as printed, and the threshold
+// the program names is measured against the distribution it is a point of
+test("the Dunning program's own claims hold: its text's counts, each ratio by its definition, the two tables' rows as printed, and which way each word leans", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const { logLikelihood, pairLikelihood } = fw.ground.lex;
+  const src = read("examples/js/lex-dunning.mjs");
+  const out = read("examples/out/lex-dunning.js.txt").split("\n");
+  // −2 log λ of two binomials by its definition, in doubles: a term whose count is 0 is left out
+  const term = (k, q) => (k === 0 ? 0 : k * Math.log(q));
+  const ratioOf = (k1, n1, k2, n2) => {
+    const p1 = k1 / n1, p2 = k2 / n2, p = (k1 + k2) / (n1 + n2);
+    return 2 * (term(k1, p1 / p) + term(n1 - k1, (1 - p1) / (1 - p)) + term(k2, p2 / p) + term(n2 - k2, (1 - p2) / (1 - p)));
+  };
+  const way = (s) => (s > 0 ? "more often than after other words" : s < 0 ? "less often than after other words" : "as often as after other words");
+  // the library's answer beside the definition's: a narrow interval about it, and the larger proportion by whole numbers
+  const held = (found, k1, n1, k2, n2, within, what) => {
+    const { lo, hi } = found.ratio, r = ratioOf(k1, n1, k2, n2);
+    assert.ok(0 <= lo && lo <= hi && hi - lo < within, `${what}: [${lo}, ${hi}] is not a narrow interval`);
+    assert.ok(Math.abs(r - lo) < 10 * within && Math.abs(r - hi) < 10 * within, `${what}: the definition gives ${r}, the library [${lo}, ${hi}]`);
+    assert.equal(found.ordering, Math.sign(k1 * n2 - k2 * n1), `${what}: which proportion is the larger`);
+    return r;
+  };
+
+  // 7.88 is the 99.5% point of chi-squared with one degree of freedom, to the two places the program writes:
+  // the chance of a value under x is erf(√(x/2))
+  assert.match(src, /7\.88 is the 99\.5% point of chi-squared/, "the program no longer names its threshold");
+  const erf = (z) => { let sum = 0, t = z; for (let n = 0; n < 80; n++) { sum += t / (2 * n + 1); t *= (-z * z) / (n + 1); } return (2 / Math.sqrt(Math.PI)) * sum; };
+  const under = (x) => erf(Math.sqrt(x / 2));
+  assert.ok(under(7.875) < 0.995 && 0.995 < under(7.885), `7.88 is not the 99.5% point: ${under(7.875)}, ${under(7.885)}`);
+
+  // the program's own text, its words counted by a pattern
+  const text = JSON.parse("[" + (src.match(/const text = ("[\s\S]*?");\n/) || ["", '""'])[1].replace(/" \+\n\s*"/g, '", "') + "]").join("");
+  assert.ok(text.length > 200, "the program's text was not found");
+  const words = text.toLowerCase().match(/[a-z]+/g);
+  const count = (w) => words.filter((x) => x === w).length;
+  const follows = (a, b) => words.filter((x, i) => i > 0 && words[i - 1] === a && x === b).length;
+  assert.equal(out[0], `${words.length} words; low ${count("low")} times, water ${count("water")}, the ${count("the")}, keeper ${count("keeper")}`);
+  assert.deepEqual([words.length, count("low"), count("water"), count("the"), count("keeper")], [69, 3, 6, 10, 3]);
+  const pairs = JSON.parse((src.match(/of (\[\["[a-z]+", "[a-z]+"\][^\n]*?\]\])\) \{/) || ["", "null"])[1]);
+  assert.deepEqual(pairs, [["low", "water"], ["the", "keeper"], ["at", "noon"], ["the", "the"]], "the pairs the program asks of");
+  const leans = [];
+  for (const [first, second] of pairs) {
+    const pair = follows(first, second), k = [pair, count(first), count(second) - pair, words.length - count(first)];
+    const found = pairLikelihood(pair, count(first), count(second), words.length);
+    // the second word after the first, and the second word after any other
+    assert.deepEqual([...found.counts].map(Number), k, `${first} ${second}: the two binomials`);
+    const r = held(found, ...k, 1e-11, `${first} ${second}`);
+    assert.ok(Math.abs(r - 7.88) > 0.01, `${first} ${second}: too near 7.88 for a double to say`);
+    assert.equal(found.reaches("788/100"), r > 7.88, `${first} ${second}: over 7.88`);
+    assert.ok(out.includes(`  ${first} ${second}: ${k[0]} of ${k[1]} against ${k[2]} of ${k[3]}, ${way(found.ordering)}, ratio about ${r.toFixed(2)}, over 7.88: ${r > 7.88 ? "yes" : "no"}`), `${first} ${second}: the program's line is not what the counts give`);
+    leans.push([found.ordering, r > 7.88]);
+    found.free();
+  }
+  // three pairs that go together, and one word that never follows itself: under the threshold, and leaning the other way
+  assert.deepEqual(leans, [[1, true], [1, true], [1, true], [-1, false]]);
+
+  // Dunning (1993), Table 2: the printed −2 log λ, then k(AB), k(A¬B), k(¬AB), k(¬A¬B), of 31,777 pairs
+  const TABLE2 = [["270.72", 110, 2442, 111, 29114], ["263.90", 29, 13, 123, 31612], ["167.23", 10, 0, 3, 31764], ["61.61", 3, 0, 0, 31774]];
+  const rows = JSON.parse((src.match(/of (\[\["\d+\.\d+", [^\n]*?\]\])\) \{/) || ["", "null"])[1]);
+  assert.deepEqual(rows, TABLE2, "the rows of Dunning's table the program takes");
+  assert.match(src, /of 31,777 pairs each/);
+  for (const [printed, ab, aOnly, bOnly, neither] of TABLE2) {
+    assert.equal(ab + aOnly + bOnly + neither, 31777, `${printed}: the row's four counts`);
+    const byRows = [ab, ab + aOnly, bOnly, bOnly + neither], byColumns = [ab, ab + bOnly, aOnly, aOnly + neither];
+    const a = logLikelihood(...byRows), b = logLikelihood(...byColumns);
+    for (const [found, k, what] of [[a, byRows, "by rows"], [b, byColumns, "by columns"]]) {
+      const r = held(found, ...k, 1e-9, `${printed} ${what}`);
+      assert.deepEqual([r.toFixed(2), found.ratio.lo.toFixed(2), found.ratio.hi.toFixed(2)], [printed, printed, printed], `${printed} ${what}: not as printed`);
+      assert.equal(found.ordering, 1);
+    }
+    // one number, read either way: the two intervals meet
+    assert.ok(a.ratio.lo <= b.ratio.hi && b.ratio.lo <= a.ratio.hi, `${printed}: by rows and by columns are two numbers`);
+    assert.ok(out.includes(`  printed ${printed}: by rows ${printed}, by columns ${printed}, each enclosed within a billionth`), `${printed}: the program's line`);
+    a.free(); b.free();
+  }
+
+  // Kiss & Strunk (2006), Table 1: the word, how often it occurs, how often after a sentence's end, the printed
+  // ratio, and which way it leans; 35,775 ends among the 847,207 tokens of their Table 7
+  const TABLE1 = [["ist", 9758, 182, "169.8390", -1], ["zu", 7643, 71, "298.8915", -1], ["dennoch", 231, 80, "221.4709", 1], ["erstens", 38, 21, "82.1377", 1]];
+  const ENDS = 35775, TOKENS = 847207;
+  const starters = JSON.parse((src.match(/of (\[\["ist", [^\n]*?\]\])\) \{/) || ["", "null"])[1]);
+  assert.deepEqual(starters, TABLE1.map((r) => r.slice(0, 3)), "the rows of Kiss & Strunk's table the program takes");
+  assert.ok(src.includes(`pairLikelihood(pair, ${ENDS}, second, ${TOKENS})`), "the corpus the program takes them in");
+  for (const [word, second, pair, printed, lean] of TABLE1) {
+    const found = pairLikelihood(pair, ENDS, second, TOKENS);
+    const r = held(found, pair, ENDS, second - pair, TOKENS - ENDS, 1e-8, word);
+    // as printed to one unit of the fourth place: erstens is 82.1378 where the table prints 82.1377
+    assert.ok(Math.abs(r - Number(printed)) < 1e-4, `${word}: ${r} where the table prints ${printed}`);
+    // their condition (eq. 7), in whole numbers: the word follows an end more often than it follows a token at large
+    assert.equal(pair * TOKENS > second * ENDS, lean > 0, `${word}: eq. 7`);
+    assert.equal(found.ordering, lean, `${word}: which way it leans`);
+    assert.ok(r > 31 && found.reaches(30) === true, `${word}: over 30`);
+    assert.ok(out.includes(`  ${word}: ratio about ${r.toFixed(4)}, over 30: yes, ${way(lean)}`), `${word}: the program's line`);
+    found.free();
+  }
+  assert.equal(out.filter((l) => l).length, 1 + pairs.length + TABLE2.length + TABLE1.length, "the program prints a line this test does not hold");
+});
+
 // the home page runs every one of them again: a square for each, carrying the digest of what Node printed and how
 // Python's and Rust's outputs compare with it
 test("the home page holds a square for every program a browser can run, with the digest of what Node printed", () => {

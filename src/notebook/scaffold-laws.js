@@ -224,6 +224,7 @@ export async function* cells(fw, laws, sha256) {
     ["RANK-DCG", "NUM-LOG2-FIXED", "its stated error is enclosed: each term lies between the ends it gives"],
     ["RANK-NDCG", "NUM-LOG2-FIXED", "its stated error is enclosed: each quotient is of two intervals that hold the DCGs"],
     ["LEX-PUNKT", "NUM-LOG2-FIXED", "its stated error is enclosed, and a verdict is read only where the ends clear the threshold"],
+    ["LEX-DUNNING", "NUM-LOG2-FIXED", "its stated error is enclosed, and a threshold is read only where the ends clear it"],
   ];
   const COST = [
     ["BUILD-RECIPE", "BUILD-TRUTH-TABLE", "a truth table's recipe holds its rows"],

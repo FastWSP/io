@@ -1,5 +1,5 @@
 {
-  "version": "0.8.17",
+  "version": "0.8.18",
   "rs": [
     "arm-majority",
     "arm-no-edit",
@@ -54,6 +54,7 @@
     "grow-silent-unit",
     "ledger-hash-chain",
     "ledger-replay",
+    "lex-dunning",
     "lex-hashing",
     "lex-porter",
     "lex-punkt",
@@ -191,6 +192,7 @@
     "grow-silent-unit",
     "ledger-hash-chain",
     "ledger-replay",
+    "lex-dunning",
     "lex-hashing",
     "lex-porter",
     "lex-punkt",
@@ -327,6 +329,7 @@
     "grow-silent-unit",
     "ledger-hash-chain",
     "ledger-replay",
+    "lex-dunning",
     "lex-hashing",
     "lex-porter",
     "lex-punkt",
@@ -463,6 +466,7 @@
     "grow-silent-unit": 2,
     "ledger-hash-chain": 4,
     "ledger-replay": 3,
+    "lex-dunning": 4,
     "lex-hashing": 3,
     "lex-porter": 4,
     "lex-punkt": 4,

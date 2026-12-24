@@ -306,6 +306,12 @@
    "credited": "C. Dominguez Aleixo",
    "source": "https://arxiv.org/abs/2611.12066"
   },
+  "dunning-t": {
+   "name": "Ted Dunning",
+   "slug": "ted-dunning",
+   "credited": "T. Dunning",
+   "source": "https://aclanthology.org/J93-1003/"
+  },
   "dvijotham-k": {
    "name": "Krishnamurthy Dvijotham",
    "slug": "krishnamurthy-dvijotham",

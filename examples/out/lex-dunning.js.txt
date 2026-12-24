@@ -1,0 +1,13 @@
+69 words; low 3 times, water 6, the 10, keeper 3
+  low water: 3 of 3 against 3 of 66, more often than after other words, ratio about 16.36, over 7.88: yes
+  the keeper: 3 of 10 against 0 of 59, more often than after other words, ratio about 12.46, over 7.88: yes
+  at noon: 2 of 7 against 0 of 62, more often than after other words, ratio about 9.73, over 7.88: yes
+  the the: 0 of 10 against 10 of 59, less often than after other words, ratio about 3.41, over 7.88: no
+  printed 270.72: by rows 270.72, by columns 270.72, each enclosed within a billionth
+  printed 263.90: by rows 263.90, by columns 263.90, each enclosed within a billionth
+  printed 167.23: by rows 167.23, by columns 167.23, each enclosed within a billionth
+  printed 61.61: by rows 61.61, by columns 61.61, each enclosed within a billionth
+  ist: ratio about 169.8390, over 30: yes, less often than after other words
+  zu: ratio about 298.8915, over 30: yes, less often than after other words
+  dennoch: ratio about 221.4709, over 30: yes, more often than after other words
+  erstens: ratio about 82.1378, over 30: yes, more often than after other words

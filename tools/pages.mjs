@@ -769,6 +769,7 @@ const RELEASE_NOTES = {
   "0.8.15": "every example under its heading; choose shows a question chosen",
   "0.8.16": "STAT-MCNEMAR and STAT-MCNEMAR-MID-P: the exact McNemar test of two methods compared item by item, and its mid-p, each an exact fraction where it fits and always enclosed",
   "0.8.17": "LEX-PUNKT: a text's abbreviations learnt from its own counts, the first stage of Punkt, each score enclosed and a verdict never guessed; and the two doubles that enclose an exact value now hold it at every size, the nearest pair there is",
+  "0.8.18": "LEX-DUNNING: Dunning's log-likelihood ratio of two binomials, for counts too small for a test that assumes a normal distribution, as an interval that holds it; which proportion is the larger given exactly, and a threshold read only where the interval clears it",
 };
 function wspdsPage() {
   const path = "/wspds/";
