@@ -1,0 +1,11 @@
+Café 🍰 4€: 15 bytes, 9 scalar values, 10 UTF-16 units
+  bytes          0  1  2  3  5  6 10 11 12 15
+  scalar values  0  1  2  3  4  5  6  7  8  9
+  UTF-16 units   0  1  2  3  4  5  7  8  9 10
+the price begins at byte 11, scalar value 7 and UTF-16 unit 8; unit 8 is byte 11
+byte 8: OutsideDomain: a unit index is not defined here: byte offset 8 is inside a character; the boundaries beside it are 6 and 10
+beside byte 8: 6 and 10; beside UTF-16 unit 6: 5 and 7
+3 marks at a stride of 4, 15 at a stride of 1
+both give the same boundaries: true, the same refusal: true
+the index is the index of Café 🍰 4€: true, and of Café 🍰 €4: false
+53 + 24 x 3 = 125 bytes, digest cf5b5b3550845a75, read back the same: true

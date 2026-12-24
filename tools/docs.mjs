@@ -31,7 +31,9 @@ const pin = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).depende
 // each capability's examples: the fenced code under the "# Example" heading of each of its entries' docs, the hidden
 // lines kept. The first entry's is the capability's own and is named by the capability (align-edit); every other
 // entry's is named by the capability and the entry (align-edit--edit-script), so that each example a page shows can
-// have its Python and its JavaScript beside the Rust
+// have its Python and its JavaScript beside the Rust. Where an earlier entry of the capability has that name already,
+// a method takes its owner's with it (Owner::method as owner-method), and where that is taken too, the kind its signature
+// gives (the fn cover beside the struct Cover is cover-fn). The first to take a name keeps it, so none given changes
 export function examples(lib = L) {
   const out = [], seen = new Set();
   for (const c of lib.capabilities) {
@@ -41,7 +43,11 @@ export function examples(lib = L) {
       const after = d.doc.split(/^#+ Examples?\s*$/m)[1];
       const m = after && /^```(\w*)[^\n]*\n([\s\S]*?)^```\s*$/m.exec(after);
       if (!m || (m[1] && m[1] !== "rust")) continue;
-      const slug = own ? cap : `${cap}--${d.entry.split("::").pop().toLowerCase().replace(/_/g, "-")}`;
+      const parts = d.entry.split("::").slice(1).map((p) => p.toLowerCase().replace(/_/g, "-"));
+      let slug = own ? cap : `${cap}--${parts.at(-1)}`;
+      if (!own && seen.has(slug) && parts.length > 1) slug = `${cap}--${parts.join("-")}`;
+      const kind = (/^pub\s+(?:const\s+|unsafe\s+)*(fn|struct|enum|const|type|trait|static)\b/.exec(d.sig || "") || [])[1];
+      if (!own && seen.has(slug) && kind) slug = `${slug}-${kind}`;
       if (seen.has(slug)) throw new Error(`two examples of ${c.code} would both be named ${slug}`);
       seen.add(slug);
       out.push({ slug, cap, own, code: c.code, entry: d.entry, rust: m[2].replace(/\s+$/, "") });

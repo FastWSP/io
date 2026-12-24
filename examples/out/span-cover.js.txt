@@ -1,0 +1,15 @@
+6 marks over 61 positions: 8 runs
+  [0, 3) name: "Tom"
+  [3, 10) gap: " wrote "
+  [10, 22) quotation: "'meet me at "
+  [22, 32) place, quotation: "Paddington"
+  [32, 33) quotation: "'"
+  [33, 56) gap: " and took the train to "
+  [56, 60) place: "Bath"
+  [60, 61) gap: "."
+the pieces joined are the line: true
+245 bytes, digest aab727ebcd6d5134
+with the second reader's marks first, the same digest: true
+checked against the 6 marks: true
+the first reader's cover, 6 runs, against all the marks: false
+given end first: OutsideDomain: a span is not defined here: the start 32 is past the end 11

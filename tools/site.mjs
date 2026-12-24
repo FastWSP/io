@@ -70,14 +70,14 @@ export function highlight(code, lang = "text") {
 const FENCE_LANG = { rust: "rust", rs: "rust", python: "python", py: "python", js: "javascript", javascript: "javascript", text: "text", "": "rust" };
 
 // the library's doc comments and the attributions are Markdown: paragraphs, headings, lists, `code`, **bold**, [text](link)
-// and rustdoc's [`item`]; fenced code (rustdoc's examples, Rust unless named) and $$ formulas $$, drawn as MathML.
-// Nothing is trusted as HTML
+// and rustdoc's [`item`]; fenced code (rustdoc's examples, Rust unless named) and $$ formulas $$, drawn as MathML. A
+// link's address may hold a pair of parentheses, as a DOI does. Nothing is trusted as HTML
 const SNIP_NAME = { rust: "Rust", python: "Python", javascript: "JavaScript", text: "text" };
 
 export function md(text, { inline = false, code = null } = {}) {
   const span = (t) => esc(t)
-    .replace(/\[`([^`\]]+)`\](?:\([^)]*\))?/g, "<code>$1</code>")
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, a, h) => `<a href="${h}" rel="noopener">${a}</a>`)
+    .replace(/\[`([^`\]]+)`\](?:\((?:[^()]|\([^()]*\))*\))?/g, "<code>$1</code>")
+    .replace(/\[([^\]]+)\]\((https?:\/\/(?:[^()\s]|\([^()\s]*\))+)\)/g, (m, a, h) => `<a href="${h}" rel="noopener">${a}</a>`)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   if (inline) return span(text.replace(/\s*\n\s*/g, " "));
@@ -109,7 +109,7 @@ export function md(text, { inline = false, code = null } = {}) {
   }
   return out.join("\n");
 }
-export const plain = (text) => text.replace(/\[`([^`\]]+)`\](?:\([^)]*\))?/g, "$1").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[`*]/g, "").replace(/\s+/g, " ").trim();
+export const plain = (text) => text.replace(/\[`([^`\]]+)`\](?:\((?:[^()]|\([^()]*\))*\))?/g, "$1").replace(/\[([^\]]+)\]\((?:[^()]|\([^()]*\))+\)/g, "$1").replace(/[`*]/g, "").replace(/\s+/g, " ").trim();
 
 // a credit's authors, as people are named on a page: "T. Chen, I. Goodfellow & J. Shlens"
 export const named = (people) => {

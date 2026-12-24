@@ -457,12 +457,45 @@
         },
         {
           "tex": "\\sum_r y_r a_r = 0, \\quad \\sum_r y_r \\beta_r < 0, \\quad y \\ge 0",
-          "is": "infeasible: the rows add up to 0 ≤ a negative number (Farkas)"
+          "is": "infeasible: the rows add up to 0 ≤ a negative number"
         }
       ],
       "says": [
         "A linear program here is `max g · x` subject to rows `a_r · x ≤ β_r`, with `x` free in Qⁿ. Its dual is `min Σ u_r β_r` subject to `Σ u_r a_r = g`, `u ≥ 0`.",
         "multipliers `y ≥ 0` with `Σ y_r a_r = 0` and `Σ y_r β_r < 0`, so the rows, added with them, say `0 ≤ Σ y_r β_r < 0` (Farkas)"
+      ]
+    },
+    "LP-STRICT": {
+      "math": [
+        {
+          "tex": "a_r \\cdot x < \\beta_r \\quad (r \\text{ strict})",
+          "is": "a row marked strict; each of the others is aᵣ · x ≤ βᵣ, as the rows of a linear program are"
+        },
+        {
+          "tex": "a_r \\cdot x + \\delta \\le \\beta_r \\quad (r \\text{ strict}), \\qquad 0 < \\delta \\le 1",
+          "is": "a point x that meets every row, and every strict one with the gap δ to spare: the largest gap there is up to 1, and 1 where no row is strict"
+        },
+        {
+          "tex": "y \\ge 0, \\quad \\sum_r y_r a_r = 0, \\quad t = \\sum_r y_r \\beta_r",
+          "is": "or multipliers, one a row and none negative: the rows added with them cancel on the left and add to t on the right"
+        },
+        {
+          "tex": "0 = \\sum_r y_r\\,(a_r \\cdot x) \\le t",
+          "is": "the rows added with y at a point x that met them all: so where t is below zero they say 0 ≤ a negative number, and no point meets them"
+        },
+        {
+          "tex": "0 = \\sum_r y_r\\,(a_r \\cdot x) < t \\quad (y_q > 0, \\ q \\text{ strict})",
+          "is": "and where a strict row q is used, its part of the sum falls below its part of t: so where t is zero they say 0 < 0"
+        },
+        {
+          "tex": "\\max \\ \\delta \\quad \\text{where } a_r \\cdot x + s_r \\delta \\le \\beta_r, \\ \\delta \\le 1",
+          "is": "the method: one linear program, sᵣ 1 on a strict row and 0 on any other; a largest gap above zero gives the point, and otherwise the program's own certificate, cut to the rows, refutes them"
+        }
+      ],
+      "says": [
+        "The rows are decided by one linear program in exact rationals, which widens a gap `δ` that every strict row must keep, `a_r · x + δ ≤ β_r`, up to 1: a largest gap above zero gives the point, and otherwise the program's own certificate, cut to the rows, is the refutation. So the gap is the largest there is up to 1, and it is 1 where no row is strict.",
+        "A [`Feasible::None`] holds when `y` has one entry a row, none negative, `Σ y_r a_r = 0`, and `Σ y_r β_r` is below zero, or is zero while a strict row has a multiplier above zero.",
+        "Dantzig (1963, §6-4) gives both alternatives in homogeneous form, as Theorems 6 and 8; the form with right sides and marks is derived from [`maximize`]'s certificates."
       ]
     },
     "NET-FORWARD": {
@@ -741,6 +774,94 @@
       ],
       "says": [
         "A script of [`Kind::Diff`] has no substitution, which is the same table without its first term; its kept tokens are then a common subsequence, and its cost is `m + n` less twice their number, so the least cost is reached by the longest."
+      ]
+    },
+    "SPAN-UNITS": {
+      "math": [
+        {
+          "tex": "\\operatorname{bytes}(k) = \\sum_{i \\le k} w_i",
+          "is": "the boundary after the first k characters, in bytes of UTF-8: wᵢ, the width of the i-th character, is 1, 2, 3 or 4, and its first byte says which"
+        },
+        {
+          "tex": "\\operatorname{scalars}(k) = k",
+          "is": "in scalar values, as Python counts them: one a character"
+        },
+        {
+          "tex": "\\operatorname{units}(k) = \\sum_{i \\le k} (1 + [\\,w_i = 4\\,])",
+          "is": "in UTF-16 units, as JavaScript counts them: two for a character of four bytes, which is one from U+10000 on, and one for any other"
+        },
+        {
+          "tex": "m_k = \\min \\{\\, b \\in B : b \\ge k \\cdot \\operatorname{stride} \\,\\}",
+          "is": "mark k, for k from 1 to ⌊bytes / stride⌋: the first of the text's boundaries B at or after byte k · stride; a conversion reads on from the last mark at or before its offset, at most stride + 8 bytes"
+        },
+        {
+          "tex": "b < o < b'",
+          "is": "a byte offset, or a UTF-16 offset, between two boundaries b and b′ next to each other falls inside a character: it is refused, with b and b′"
+        },
+        {
+          "tex": "53 + 24 \\cdot \\operatorname{marks}",
+          "is": "the index's one form in bytes, named by their SHA-256: a head line, the stride, the three lengths and the number of marks, then 24 bytes a mark"
+        }
+      ],
+      "says": [
+        "A text is counted in bytes (UTF-8), in scalar values and in UTF-16 units, and a place between two characters is the same place in all three. A character of 1, 2, 3 or 4 bytes is one scalar value and 1, 1, 1 or 2 units, and its first byte says which: that is all a [`UnitIndex`] reads.",
+        "Mark `k`, for `k` from 1 to `⌊bytes / stride⌋`, is the first boundary at or after byte `k · stride`. A conversion finds the last mark at or before the offset by binary search and reads the text from there, at most `stride + 8` bytes. The stride changes the speed and the bytes of the index, never an answer.",
+        "An offset that falls inside a character is refused, with the two boundaries beside it."
+      ]
+    },
+    "SPAN-COVER": {
+      "math": [
+        {
+          "tex": "L(p) = \\{\\, \\ell_k : s_k \\le p < e_k \\,\\}",
+          "is": "the labels at position p: of each interval [sₖ, eₖ) that contains it, its label ℓₖ"
+        },
+        {
+          "tex": "0 = t_0 < t_1 < \\cdots < t_r = \\operatorname{len}",
+          "is": "where the runs begin and end: none is empty, the first begins at 0, each where the one before ends, and the last ends at the length, so every position lies in exactly one run"
+        },
+        {
+          "tex": "L(p) = L_j \\quad \\text{for } t_{j-1} \\le p < t_j",
+          "is": "each run carries one set of labels at all its positions, strictly increasing, and a gap carries none"
+        },
+        {
+          "tex": "L_j \\ne L_{j+1}",
+          "is": "two runs in a row never carry the same set: the runs are maximal, so the partition is the one there is, whatever order the intervals come in"
+        },
+        {
+          "tex": "r \\le 2n + 1",
+          "is": "runs for n intervals, whose 2n ends are sorted and passed once"
+        }
+      ],
+      "says": [
+        "the half-open `[start, end)`, which contains position `p` when `start ≤ p < end`, and a label, a number whose meaning is the caller's.",
+        "the runs are not empty, the first starts at 0, each starts where the one before ends, the last ends at the length, and two runs in a row never carry the same labels. So every position lies in exactly one run, and the pieces of a byte sequence, joined, are the sequence.",
+        "The intervals may overlap, repeat and come in any order, and none of that changes the answer; an empty interval within the sequence changes nothing.",
+        "There are at most `2n + 1` runs for `n` intervals."
+      ]
+    },
+    "SPAN-NEST": {
+      "math": [
+        {
+          "tex": "s_i < s_j < e_i < e_j",
+          "is": "intervals i and j cross: the first starts before the second, the second starts inside the first, and the first ends before the second does"
+        },
+        {
+          "tex": "s_j \\le s_i, \\quad e_i \\le e_j",
+          "is": "j contains i; where no two cross, any two are disjoint or one lies inside the other, and two that only touch, as [0, 5) and [5, 8), are disjoint"
+        },
+        {
+          "tex": "\\operatorname{depth}(i) = 1 + \\operatorname{depth}(\\operatorname{parent}(i))",
+          "is": "how many intervals contain i: 0 for a root, which no other contains, and otherwise one more than its parent's, the parent being the innermost that contains it; of two equal intervals the one given later is the inner"
+        },
+        {
+          "tex": "(s_i, -e_i, i) \\text{ ascending}",
+          "is": "the canonical order the method takes them in, against a stack of those still open: by start, then the longer first, then as given"
+        }
+      ],
+      "says": [
+        "Two intervals cross when the first starts before the second, the second starts inside the first, and the first ends before the second does. Two that only touch (`[0, 5)` and `[5, 8)`) do not cross and neither contains the other; two with one end in common nest.",
+        "each interval's parent is the innermost of the intervals that contain it, and an interval no other contains is a root. Of two equal intervals the one given later is the inner: that order is fixed, and it is the only choice the forest makes.",
+        "The intervals are taken in canonical order (by start, then the longer first, then as given) against a stack of those still open."
       ]
     },
     "BOUND-INTERVAL": {
@@ -1296,7 +1417,7 @@
       "math": [
         {
           "tex": "\\pi_t \\leftrightarrow \\pi_{\\operatorname{below}(t + 1)}, \\qquad t = n - 1, \\dots, 1",
-          "is": "a class's n inputs shuffled by Fisher–Yates from the top, on the one stream data.split"
+          "is": "a class's n inputs shuffled from the top, each place exchanged with one drawn at or below it, on the one stream data.split"
         },
         {
           "tex": "\\lvert A\\rvert = \\lfloor n/2 \\rfloor, \\qquad \\lvert S\\rvert = \\lfloor n/4 \\rfloor",

@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { SITE, esc, slug, cap, plain } from "./site.mjs";
 import { markdown } from "./markdown.mjs";
 import { GUIDE } from "./lld-guide.mjs";
+import { OUTSIDE } from "./lld-outside.mjs";
 
 // where the design's every part is drawn, and what each names: asked by the pages of the algorithms, which link the
 // sections that design them and name them, and by the design's own pages
@@ -65,6 +66,9 @@ export function lldPlan({ root, L, V }) {
 export function lldPages({ root, L, V, page, write, stackMap, plan = lldPlan({ root, L, V }) }) {
   const { D, H, lines, caps, byCode, chapters, pathOf, designs, short, end, pages, at, byNum, section, code, href } = plan;
   for (const p of pages) if (!GUIDE[p.top.num]) throw new Error(`tools/lld-guide.mjs has no guide to §${p.top.num}`);
+  // each passage that holds another work's section is the design's, word for word, and holds a §
+  const outside = OUTSIDE.map(([words]) => words);
+  for (const [words, whose] of OUTSIDE) if (!D.text.includes(words) || !words.includes("§") || !whose) throw new Error(`tools/lld-outside.mjs: the design at ${V} does not say "${words}", or it names no section, or no work`);
   // a chapter, and each part of §6, opens with this site's guide to it: the question it answers, why it is built so,
   // and where to see it at work
   const guide = (ch) => { const g = GUIDE[ch.num]; return `<aside class="lld-guide" aria-label="A guide to §${esc(ch.num)}">
@@ -77,7 +81,7 @@ export function lldPages({ root, L, V, page, write, stackMap, plan = lldPlan({ r
   const render = (from, to, level) => {
     const ids = H.filter((h) => h.line >= from && h.line <= to).map((h) => h.anchor);
     const was = Object.fromEntries(H.filter((h) => h.line >= from && h.line <= to && h.was).map((h) => [h.anchor, h.was]));
-    return markdown(lines.slice(from - 1, to).join("\n"), { ids, was, shift: level - 1, href, section, code });
+    return markdown(lines.slice(from - 1, to).join("\n"), { ids, was, shift: level - 1, href, section, code, outside });
   };
   const words = (text) => markdown(text, { href: () => null, section: () => null, code: () => null }).replace(/^<p>|<\/p>$/g, "");
   // what a find matches, folded as src/site/lld-search.js folds what is typed: its number, its title, the guide's
@@ -198,7 +202,7 @@ ${render(h.line + 1, p.to, h.level)}
 </nav>
 <section class="sec lld-about" aria-labelledby="about-h">
   <h2 id="about-h">The document, on itself</h2>
-  <div class="lld-doc">${markdown(pre, { href, section, code, shift: 0 })}</div>
+  <div class="lld-doc">${markdown(pre, { href, section, code, shift: 0, outside })}</div>
 </section>`;
   const frontDescription = `How fastwsp is built and why: its low-level design, read at ${V}, in pages. Its laws, its names, how each of its ${caps.length} algorithms is scored and stacks, and its ${pages.filter((p) => p.chapter).length} hard parts.`;
   const frontLd = [{

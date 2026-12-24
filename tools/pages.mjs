@@ -184,14 +184,16 @@ const describe = (c) => {
   return c.credit ? `${one} After ${c.credit}.` : one;
 };
 // what a search result and a link preview say of an algorithm's page: what it does, in the library's words, the
-// published method it computes where its name does not already say it, and what the page holds for working with it
-// (its title names the people and years it rests on)
+// published method it computes where its name does not already say it, and how (as published, or with a departure,
+// as the page and llms.txt say), and what the page holds for working with it (its title names the people and years it
+// rests on)
 const WITH = " Its maths, how it is built, and its code in Python, Rust and JavaScript.";
 const seo = (c) => {
   const s = plain(lede(c)).replace(/\s*\((?:NB|see) [^)]*\)/g, "");
   const one = s.length > 150 ? `${s.slice(0, 147).replace(/[\s,;:]+\S*$/, "")}…` : s;
   const said = `${one} ${name(c)}`.toLowerCase();
-  const m = c.method && !said.includes(c.method.replace(/^the /, "").toLowerCase()) ? ` It computes ${c.method}.` : "";
+  const how = c.relation === "extended" ? ", with a departure" : ", as published";
+  const m = c.method && !said.includes(c.method.replace(/^the /, "").toLowerCase()) ? ` It computes ${c.method}${how}.` : "";
   return `${one}${(one + m + WITH).length <= 240 ? m : ""}${WITH}`;
 };
 // the published method it computes and how fastwsp's relates to it, in the registry's words since 0.4.0 (the design's §7.4)
@@ -217,8 +219,28 @@ const unlinked = (note) => {
   }
   return out;
 };
+// where the design says what one of fastwsp's own methods was written from, its page says it in the design's words,
+// each quote held here to the design word for word, and not that it came from the notebook (§6.42: the nesting's
+// definition was read in a general reference whose origin the design did not trace)
+const quoted = (s) => { if (!LP.D.text.includes(s)) throw new Error(`the design does not say, word for word: "${s}"`); return `“${esc(s)}”`; };
+const WRITTEN_FROM = {
+  "SPAN-NEST": () => `Its definition is one the design names: ${quoted("A family of sets in which any two are disjoint or one inside the other is called laminar; the definition was read in a general reference and its origin was not traced.")} The method ${quoted("was written here from that definition, with its proof; it is a sort and a stack, common means for which no work was read")} (<a href="${LP.section("6.42")}">§6.42 of the design</a>).`,
+};
+for (const code of Object.keys(WRITTEN_FROM)) if (!L.capabilities.some((c) => c.code === code && c.relation === "own" && !c.credit)) throw new Error(`${code} is not one of fastwsp's own with no credit`);
 const workTitle = (w) => `<p class="credit-title">${esc(w.title)}</p>`;
-const workNote = (w) => (w.note ? `<p class="credit-note">${md(unlinked(w.note), { inline: true })}</p>` : "");
+// a note that points to another entry of the attributions ("below", "above") keeps its words, and the words that name
+// that entry lead to it wherever the note is drawn, since a page of one person or one algorithm may not hold it: to the
+// timeline, where the works stand in order of their years as the attributions list them, or, for the code the
+// attributions list apart and this site does not show, to the attributions themselves at the tag
+const workBy = (family, year) => { const w = L.works.filter((x) => x.year === year && x.people[0]?.family === family); if (w.length !== 1) throw new Error(`${w.length} works of ${family} ${year}`); return w[0]; };
+const POINTERS = [
+  ["the entry for RFC 3629", " below", () => `/people/#${workId(workBy("Yergeau", 2003))}`],
+  ["Dunning's (1993)", ", credited above", () => `/people/#${workId(workBy("Dunning", 1993))}`],
+  ["its code", " (above)", () => `${SITE.repo}/blob/v${V}/ATTRIBUTIONS.md#code--repositories`],
+];
+for (const [words, then] of POINTERS) if (!L.works.some((w) => (w.note || "").includes(words + then))) throw new Error(`no note says "${words + then}" now`);
+const pointed = (h) => POINTERS.reduce((s, [words, then, to]) => s.split(esc(words + then)).join(`<a href="${esc(to())}"${/^https?:/.test(to()) ? ' rel="noopener"' : ""}>${esc(words)}</a>${esc(then)}`), h);
+const workNote = (w) => (w.note ? `<p class="credit-note">${pointed(md(unlinked(w.note), { inline: true }))}</p>` : "");
 const relationLine = (c) => {
   const pub = `a <a href="${METHODS}">published method</a>, <b>${esc(c.method)}</b>`;
   if (c.relation === "as published") return `It computes ${pub}, as its source publishes it.`;
@@ -504,7 +526,7 @@ function algorithmPage(c, i) {
   const tabs = [play && ["playground", "Playground"], ["how", "How it works"], runs.length && ["run", "Watch it run"], ["stack", "How it stacks"], ["score", "Its score"], ["people", c.works.length ? "The people" : "Its origin"], ["code", "Code"], ["notebook", "Notebook"], ["design", "Design"]].filter(Boolean);
   const ld = [{
     "@context": "https://schema.org", "@type": "TechArticle", headline: `${name(c)} (${c.code})`, description: seo(c), url: SITE.url + path, inLanguage: "en", isAccessibleForFree: true,
-    about: { "@type": "DefinedTerm", name: name(c), termCode: c.code, inDefinedTermSet: SITE.url + "/algorithms/", ...(c.method ? { alternateName: c.method } : {}) },
+    about: { "@type": "DefinedTerm", name: name(c), termCode: c.code, inDefinedTermSet: SITE.url + "/algorithms/", ...(c.relation === "as published" ? { alternateName: c.method } : {}) },
     // the page holds the same call in three languages, and the library it calls: for someone looking for code to
     // work with it, as much as for the mathematics
     hasPart: [["Python", "Python 3"], ["Rust", "Rust"], ["JavaScript", "Node.js and browsers, through WebAssembly"]].map(([lang, on]) => ({ "@type": "SoftwareSourceCode", name: `${name(c)} in ${lang}`, programmingLanguage: lang, runtimePlatform: on, codeSampleType: "code snippet", url: `${SITE.url}${path}#code`, codeRepository: SITE.site, license: "https://www.apache.org/licenses/LICENSE-2.0" })),
@@ -567,7 +589,7 @@ ${switcher(c)}
       ${workTitle(w)}
       ${workNote(w)}
       ${figureCap(w)}
-    </div>`).join("\n") : `<p>This method has no attributable origin: it was written for fastwsp, by ${esc(SITE.author.name)}, from the library's notebook. The credit for the field it serves goes to the people on <a href="/people/">the people page</a>.</p>`}
+    </div>`).join("\n") : `<p>This method has no attributable origin: it was written for fastwsp, by ${esc(SITE.author.name)}${WRITTEN_FROM[c.code] ? `. ${WRITTEN_FROM[c.code]()}` : ", from the library's notebook."} The credit for the field it serves goes to the people on <a href="/people/">the people page</a>.</p>`}
     ${c.credit && c.credit.includes("run backwards") ? `<p class="note">The library credits it as ${esc(c.credit)}.</p>` : ""}
   </section>
   <section id="code" class="sec" aria-labelledby="code-h">
@@ -849,6 +871,7 @@ const RELEASE_NOTES = {
   "0.8.19": "LEX-PUNKT-TOKEN: the second stage of Punkt, each full stop of a text decided from the token after it and marked with the heuristic that set it, a tie taken only where its enclosed ratio clears the threshold; and a reading now refuses a point that is not a whole number, where it could answer wrongly",
   "0.9.0": "nothing changes for code that uses the library: every function, value and result is as in 0.8.19, and the three packages carry the same names",
   "0.9.1": "ALIGN-EDIT and ALIGN-DIFF, the module ground::align: two token sequences set side by side by the script that turns one into the other, the fewest edits with a script that proves its cost is reached, the longest common subsequence's length with a shortest script of deletions and insertions only, and the error rate as an exact fraction",
+  "0.9.2": "SPAN-UNITS, SPAN-COVER and SPAN-NEST, the module ground::span: an offset converted exactly between bytes of UTF-8, scalar values and UTF-16 units, labelled intervals as the one tiling of a sequence into runs, and intervals as a forest or two that cross, each answer checked apart; and LP-STRICT, rows of which some hold strictly, decided by a point with its gap or by multipliers that refute them",
 };
 function wspdsPage() {
   const path = "/wspds/";

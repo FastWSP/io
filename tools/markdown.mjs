@@ -3,14 +3,15 @@
 // one, <ul><li>…</li></ul>), fenced code, highlighted, $$ display maths $$ and $inline maths$ as MathML, **bold**,
 // *italic*, `code` and [links]. Nothing else is trusted as HTML. What a link points at, a "§6.9" points at and a
 // capability's code points at is the caller's to say:
-//   markdown(text, { ids, was, shift, href, section, code })
+//   markdown(text, { ids, was, shift, href, section, code, outside })
 //     ids      the anchors of the headings in `text`, in order
 //     was      for a heading's anchor, the anchors it had before, each kept at it so a link made earlier still lands
 //     shift    how many levels a heading moves up (### drawn as <h2> when 1)
 //     href(h)  where a link to h goes: an address, or null to keep its words and drop the link
 //     section(n) where "§n" goes, or null to leave it as words; never asked of the notebook's sections (NB §n, and
-//              a column headed NB) or a paper's (their §5; 1972, §4)
+//              a column headed NB), a paper's (their §5; 1972, §4) or one inside a passage of outside
 //     code(c)  where a capability's code goes, or null
+//     outside  passages of the text whose § is another work's section, by their own words (tools/lld-outside.mjs)
 import { esc, highlight } from "./site.mjs";
 import { tex, texTerms } from "./tex.mjs";
 
@@ -33,10 +34,13 @@ const cellsOf = (line) => {
   return out;
 };
 
-export function markdown(text, { ids = [], was = {}, shift = 0, href = (h) => h, section = () => null, code = () => null } = {}) {
+export function markdown(text, { ids = [], was = {}, shift = 0, href = (h) => h, section = () => null, code = () => null, outside = [] } = {}) {
   let id = 0;
   const inline = (t, { sections = true } = {}) => {
     const held = [];
+    // a section of another work that the rules below cannot tell by the words just before it, listed by the words
+    // around it as the text writes them (tools/lld-outside.mjs): its § is set aside here, and comes back as words
+    for (const o of outside) if (t.includes(o)) t = t.split(o).join(o.replace(/§/g, "\u0001"));
     const hold = (h) => `\u0000${held.push(h) - 1}\u0000`;
     // code spans and maths first: nothing inside them is Markdown
     t = t.replace(/(`+)([\s\S]*?[^`])\1(?!`)/g, (m, ticks, c) => {
@@ -46,8 +50,9 @@ export function markdown(text, { ids = [], was = {}, shift = 0, href = (h) => h,
     // a long one marked, to scroll in its own box on a phone (site.css)
     t = t.replace(/(^|[^\\$])\$([^\s$](?:[^$]*?[^\s$\\])?)\$(?!\$)/g, (m, pre, f) => pre + hold(f.replace(/\\[a-zA-Z]+|[{}\s]/g, "x").length > 44 ? `<span class="lld-wide">${tex(f, { display: false })}</span>` : tex(f, { display: false })));
     t = esc(t);
-    // links: their words drawn, and kept as words when the link goes nowhere here
-    t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, words, h) => {
+    // links: their words drawn, and kept as words when the link goes nowhere here; an address may hold a pair of
+    // parentheses, as a DOI does
+    t = t.replace(/\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g, (m, words, h) => {
       const to = href(h.replace(/&amp;/g, "&"));
       return to ? hold(`<a href="${esc(to)}"${/^https?:/.test(to) ? ' rel="noopener"' : ""}>${words}</a>`) : words;
     });
@@ -61,7 +66,7 @@ export function markdown(text, { ids = [], was = {}, shift = 0, href = (h) => h,
     // the one piece of HTML the design writes: a list inside a table's cell, and a line break
     t = t.replace(/&lt;(\/?)(ul|li)&gt;/g, "<$1$2>").replace(/&lt;br\s*\/?&gt;/g, "<br>");
     while (/\u0000\d+\u0000/.test(t)) t = t.replace(/\u0000(\d+)\u0000/g, (m, k) => held[+k]);
-    return t;
+    return t.replace(/\u0001/g, "§");
   };
   const lines = text.split("\n"), out = [];
   const indent = (l) => l.match(/^ */)[0].length;
@@ -122,7 +127,7 @@ export function markdown(text, { ids = [], was = {}, shift = 0, href = (h) => h,
     } else if (/^>/.test(line)) {
       const body = [];
       for (; i < lines.length && /^>/.test(lines[i]); i++) body.push(lines[i].replace(/^> ?/, ""));
-      out.push(`<blockquote>${markdown(body.join("\n"), { href, section, code })}</blockquote>`);
+      out.push(`<blockquote>${markdown(body.join("\n"), { href, section, code, outside })}</blockquote>`);
     } else {
       const para = [];
       for (; i < lines.length && lines[i].trim() && !/^(```|#{1,6} |\|)/.test(lines[i]) && !item.test(lines[i]) && !/^\s*\$\$/.test(lines[i]); i++) para.push(lines[i].trim());

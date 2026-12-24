@@ -101,8 +101,8 @@ export function plainText(name, text, parse = null) {
   const kind = /\.(md|markdown)$/i.test(name) ? "markdown" : /\.(html?|xhtml)$/i.test(name) || /^\s*<(!doctype|html)\b/i.test(text) ? "html" : "text";
   if (kind === "markdown") return text
     .replace(/^```.*$/gm, "")                                   // a code fence's own line
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")                   // an image, its words kept
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")                    // a link, its words kept
+    .replace(/!\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, "$1")   // an image, its words kept
+    .replace(/\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)/g, "$1")    // a link, its words kept; its address may hold (…)
     .replace(/^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$/gm, "$1.\n")      // a heading, closed as a sentence of its own
     .replace(/^\s{0,3}>\s?/gm, "")                              // a quotation's mark
     .replace(/(\*\*|__|\*|_|~~|`)(?=\S)([^*_~`\n]*?\S)\1/g, "$2")  // emphasis and code marks

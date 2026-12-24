@@ -1,9 +1,9 @@
 {
- "version": "0.9.1",
+ "version": "0.9.2",
  "sources": {
-  "crate": "fastwsp 0.9.1 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.1/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.9.1 (PyPI)"
+  "crate": "fastwsp 0.9.2 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.2/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.9.2 (PyPI)"
  },
  "strata": [
   {
@@ -23,7 +23,8 @@
     "lp",
     "graph",
     "bits",
-    "align"
+    "align",
+    "span"
    ]
   },
   {
@@ -230,7 +231,7 @@
   },
   "lp": {
    "stratum": "ground",
-   "doc": "`lp`: linear programs, exact and certified.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LP-SIMPLEX linear programs, exact and certified: [`maximize`], [`verify`], [`Solution`], [`Row`], implemented\n\nA linear program here is `max g · x` subject to rows `a_r · x ≤ β_r`, with `x` free in Qⁿ.\nIts dual is `min Σ u_r β_r` subject to `Σ u_r a_r = g`, `u ≥ 0`. Each may be feasible or not,\nand both may be infeasible (Dantzig 1963, §6-3). [`maximize`] tells the cases apart and gives\neach answer with what proves it:\n- **optimal**: a point `x` that meets every row, and multipliers `u ≥ 0` with `Σ u_r a_r = g`\n  and `g · x = Σ u_r β_r`. Every point that meets the rows has `g · x ≤ Σ u_r β_r` (weak\n  duality), so no point does better;\n- **unbounded**: a point `x` that meets every row, and a ray along which every row stays met,\n  `a_r · ray ≤ 0`, and the objective grows, `g · ray > 0`;\n- **infeasible**: multipliers `y ≥ 0` with `Σ y_r a_r = 0` and `Σ y_r β_r < 0`, so the rows,\n  added with them, say `0 ≤ Σ y_r β_r < 0` (Farkas), whether or not the dual is feasible.\n\n[`verify`] checks an answer's certificate against the rows alone, exactly.\n\n**The method** is the simplex method in exact rationals, on the dual: two phases as Dantzig\n(1963, §5-2) sets them out, each right side made non-negative, one artificial variable a\nrow, Phase I minimizing their sum, artificials left at zero pivoted out and a row with no\nreal entry deleted as redundant. The pivot is Bland's Rule I (1977): the entering column is\nthe first with a negative reduced cost, and among the rows tied at the least ratio the\nleaving one is that whose basic variable has the least index, so the method cannot cycle.\nEvery pivot is exact, so the ties are exact and the theorem holds as stated. The point `x`\nsolves the rows the final basis holds tight; where they do not fix every coordinate, the free\nones are 0, and every such point is optimal."
+   "doc": "`lp`: linear programs, exact and certified.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LP-SIMPLEX linear programs, exact and certified: [`maximize`], [`verify`], [`Solution`], [`Row`], implemented\n- LP-STRICT rows, strict ones included: a point, or multipliers that refute them: [`feasible`], [`verify_feasible`], [`Feasible`], [`feasible_bytes`], [`feasible_read`], [`feasible_digest`], implemented\n\nA linear program here is `max g · x` subject to rows `a_r · x ≤ β_r`, with `x` free in Qⁿ.\nIts dual is `min Σ u_r β_r` subject to `Σ u_r a_r = g`, `u ≥ 0`. Each may be feasible or not,\nand both may be infeasible (Dantzig 1963, §6-3). [`maximize`] tells the cases apart and gives\neach answer with what proves it:\n- **optimal**: a point `x` that meets every row, and multipliers `u ≥ 0` with `Σ u_r a_r = g`\n  and `g · x = Σ u_r β_r`. Every point that meets the rows has `g · x ≤ Σ u_r β_r` (weak\n  duality), so no point does better;\n- **unbounded**: a point `x` that meets every row, and a ray along which every row stays met,\n  `a_r · ray ≤ 0`, and the objective grows, `g · ray > 0`;\n- **infeasible**: multipliers `y ≥ 0` with `Σ y_r a_r = 0` and `Σ y_r β_r < 0`, so the rows,\n  added with them, say `0 ≤ Σ y_r β_r < 0` (Farkas), whether or not the dual is feasible.\n\n[`verify`] checks an answer's certificate against the rows alone, exactly.\n\n**The method** is the simplex method in exact rationals, on the dual: two phases as Dantzig\n(1963, §5-2) sets them out, each right side made non-negative, one artificial variable a\nrow, Phase I minimizing their sum, artificials left at zero pivoted out and a row with no\nreal entry deleted as redundant. The pivot is Bland's Rule I (1977): the entering column is\nthe first with a negative reduced cost, and among the rows tied at the least ratio the\nleaving one is that whose basic variable has the least index, so the method cannot cycle.\nEvery pivot is exact, so the ties are exact and the theorem holds as stated. The point `x`\nsolves the rows the final basis holds tight; where they do not fix every coordinate, the free\nones are 0, and every such point is optimal.\n\n**Rows with strict ones.** [`feasible`] takes rows and, beside each, a mark that makes it\n`a_r · x < β_r`, and says whether one point meets them all. The answer is proved either way:\na point with the gap it keeps from every strict row, or multipliers `y ≥ 0` with\n`Σ y_r a_r = 0` that add the rows to `0 ≤ Σ y_r β_r < 0`, or to `0 < 0` where the sum is 0\nand a strict row is among those used. Dantzig (1963, §6-4) gives both alternatives in\nhomogeneous form, as Theorems 6 and 8; the form with right sides and marks is derived from\n[`maximize`]'s certificates. [`verify_feasible`] checks an answer against the rows and the\nmarks alone, and [`Feasible`] has canonical bytes and a digest."
   },
   "graph": {
    "stratum": "ground",
@@ -243,6 +244,10 @@
   "align": {
    "stratum": "ground",
    "doc": "`align`: two token sequences set side by side, by the script that turns one into the other.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- ALIGN-EDIT the fewest substitutions, deletions and insertions between two token sequences, with the script: [`edit_distance`], [`edit_script`], [`error_rate`], [`Script`], [`Step`], [`Kind`], [`MAX_CELLS`], implemented\n- ALIGN-DIFF the longest common subsequence's length and a shortest script of deletions and insertions only: [`common_length`], [`diff_script`], implemented\n\n**A script.** A [`Script`] turns a first sequence of `m` tokens into a second of `n`, read from\nleft to right with one cursor in each: [`Step::Keep`] takes a token of the first that equals\nthe token of the second and moves both cursors, [`Step::Substitute`] replaces a token of the\nfirst by a different token of the second and moves both, [`Step::Delete`] drops a token of the\nfirst, and [`Step::Insert`] puts a token of the second. Its cost is the number of steps that\nare not kept. A script holds steps only, as runs of one step: it holds no token and no copy of\neither sequence, and its lengths and its cost are counted from its runs, never stated beside\nthem. [`Script::check`] reads a script against two sequences in one pass, so a script is the\nproof that its cost is reached.\n\n**The table.** Let `D[i][j]` be the least cost between the first `i` tokens of the first\nsequence and the first `j` of the second. A script for `(i, j)` ends in one step, so\n`D[i][0] = i`, `D[0][j] = j`, and `D[i][j]` is `D[i-1][j-1]` where the two last tokens are\nequal and otherwise one more than the least of `D[i-1][j-1]` (a substitution), `D[i-1][j]` (a\ndeletion) and `D[i][j-1]` (an insertion). A script of [`Kind::Diff`] has no substitution, which\nis the same table without its first term; its kept tokens are then a common subsequence, and\nits cost is `m + n` less twice their number, so the least cost is reached by the longest.\n\n**Which script.** Of several least scripts the functions give one, always the same: walking\nback from `(m, n)`, a kept token is taken before a substitution, a substitution before a\ndeletion, and a deletion before an insertion.\n\n**Memory and refusal.** A value ([`edit_distance`], [`common_length`], [`error_rate`]) needs\ntwo rows along the shorter sequence. A script needs one byte for each of the\n`(m + 1) x (n + 1)` cells. Every function takes the caller's stated product `cells` and\nrefuses, before any work, a table of more cells; the two script functions refuse past\n[`MAX_CELLS`] whatever the caller states. Tokens are compared whole, by their own equality,\nand never hashed."
+  },
+  "span": {
+   "stratum": "ground",
+   "doc": "`span`: offsets in three units, labelled intervals as a tiling, and intervals as a forest.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SPAN-UNITS an offset converted among bytes, scalar values and UTF-16 units, exactly: [`Unit`], [`UnitIndex`], [`check_index`], [`MAX_MARKS`], implemented\n- SPAN-COVER labelled intervals as the ordered partition into maximal runs, gaps included: [`Span`], [`Run`], [`Cover`], [`cover`], [`check_cover`], [`MAX_SPANS`], [`MAX_CELLS`], implemented\n- SPAN-NEST whether intervals nest, with the forest or a crossing pair: [`Nesting`], [`Forest`], [`nest`], [`check_nesting`], implemented\n\n**Three units, one boundary.** A text is counted in bytes (UTF-8), in scalar values and in\nUTF-16 units, and a place between two characters is the same place in all three. A character\nof 1, 2, 3 or 4 bytes is one scalar value and 1, 1, 1 or 2 units, and its first byte says\nwhich: that is all a [`UnitIndex`] reads. Nothing is encoded or decoded, and no table of any\nscript or language is held. An offset that falls inside a character is refused, with the two\nboundaries beside it.\n\n**Intervals.** A [`Span`] is the half-open `[start, end)` with a label, in whatever unit the\ncaller counts. [`cover`] turns any intervals over a sequence into its one partition into\nmaximal runs of a constant set of labels, the gaps included, so every position lies in exactly\none run. [`nest`] says whether the intervals nest, any two of them being disjoint or one\ninside the other (a family that the literature calls laminar), and gives the forest, or two\nintervals that cross.\n\n**Each answer can be checked apart.** [`check_index`], [`check_cover`] and\n[`check_nesting`] read the input and the answer, and nothing of the method that made it.\nEach value has one byte form, written by `bytes`, named by `digest` (the SHA-256 of the bytes)\nand read back by `read`, which accepts exactly what `bytes` writes. The form is this module's\nown: a fixed head line of ASCII ended by one line feed, not padded, then little-endian fields,\nevery offset and count 8 bytes wide on every platform. It is not the padded head of `vec` and\n`block`."
   },
   "count": {
    "stratum": "law",
@@ -734,9 +739,10 @@
    "when": null,
    "title": "Linear Programming and Extensions",
    "link": "http://www.rand.org/pubs/reports/R366.html",
-   "note": "RAND Corporation, R-366-PR. The simplex method in two phases (§5-2), and a program and its dual, either of which may be infeasible, and both (§6-3). Credited in `LP-SIMPLEX`.",
+   "note": "RAND Corporation, R-366-PR. The simplex method in two phases (§5-2), and a program and its dual, either of which may be infeasible, and both (§6-3). Credited in `LP-SIMPLEX`. Its §6-4 gives the theorems of the alternative in homogeneous form: an inequality that holds wherever a system of inequalities holds is a non-negative combination of them (Theorem 6, p. 137), and a subset of a system is met strictly or else multipliers use one of that subset (Theorem 8, p. 139). Credited in `LP-STRICT` as the earliest record of either that has been read, extended: rows with right sides, each marked strict or not, decided by one linear program in exact rationals, the answer a point with its gap or multipliers that combine the rows to `0 ≤ a negative number` or to `0 < 0`, checked against the rows alone. The book attributes the first to Farkas (its reference \"Farkas, 1902-1\") and the second to Motzkin (\"Motzkin's Transposition Theorem [1936-1]\"); neither has yet been read here.",
    "credited": [
-    "LP-SIMPLEX"
+    "LP-SIMPLEX",
+    "LP-STRICT"
    ]
   },
   {
@@ -1274,6 +1280,29 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Hoffman, P., & Yergeau, F.",
+   "people": [
+    {
+     "family": "Hoffman",
+     "given": "P."
+    },
+    {
+     "family": "Yergeau",
+     "given": "F."
+    }
+   ],
+   "year": 2000,
+   "when": null,
+   "title": "UTF-16, an encoding of ISO 10646",
+   "link": "https://www.rfc-editor.org/rfc/rfc2781",
+   "note": "RFC 2781. A character number below 0x10000 is one 16-bit unit, and one from 0x10000 to 0x10FFFF is two (§2.1). Credited in `SPAN-UNITS`, together with the entry for RFC 3629 below. It is the record read, not the origin of the encoding: it says \"UTF-16 is described in the Unicode Standard, version 3.0\" and \"The definitive reference is Annex Q of ISO/IEC 10646-1\", and neither has been read here.",
+   "credited": [
+    "SPAN-UNITS"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Järvelin, K., & Kekäläinen, J.",
    "people": [
     {
@@ -1360,6 +1389,25 @@
    "credited": [
     "RANK-DCG",
     "RANK-NDCG"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Yergeau, F.",
+   "people": [
+    {
+     "family": "Yergeau",
+     "given": "F."
+    }
+   ],
+   "year": 2003,
+   "when": null,
+   "title": "UTF-8, a transformation format of ISO 10646",
+   "link": "https://www.rfc-editor.org/rfc/rfc3629",
+   "note": "RFC 3629, STD 63. A character number is one to four bytes, and the first byte says how many (§3, the table of the definition). Credited in `SPAN-UNITS`, extended: nothing is encoded or decoded; an offset is converted among bytes, scalar values and UTF-16 units from the first byte of each character alone, the counts kept at a sparse set of marks, and an offset inside a character is refused with the two boundaries beside it. The examples of its §7 and of RFC 2781's §5 are tests. This is the record read, not the origin: it says that \"UTF-8 was devised in September 1992 by Ken Thompson, guided by design criteria specified by Rob Pike\", and that \"UTF-8 is defined by the Unicode Standard\"; neither their text nor the Standard has been read here.",
+   "credited": [
+    "SPAN-UNITS"
    ]
   },
   {
@@ -2890,8 +2938,8 @@
    ],
    "works": [
     31,
-    58,
-    61
+    60,
+    63
    ],
    "level": 0
   },
@@ -3140,8 +3188,8 @@
     }
    ],
    "works": [
-    62,
-    64
+    64,
+    66
    ],
    "level": 3
   },
@@ -3201,7 +3249,7 @@
     }
    ],
    "works": [
-    79
+    81
    ],
    "level": 2
   },
@@ -3258,8 +3306,8 @@
     }
    ],
    "works": [
-    79,
-    80
+    81,
+    82
    ],
    "level": 3
   },
@@ -3321,7 +3369,7 @@
     }
    ],
    "works": [
-    79
+    81
    ],
    "level": 3
   },
@@ -3435,7 +3483,7 @@
     }
    ],
    "works": [
-    78
+    80
    ],
    "level": 4
   },
@@ -3490,7 +3538,7 @@
    ],
    "works": [
     1,
-    79
+    81
    ],
    "level": 3
   },
@@ -3780,7 +3828,7 @@
    ],
    "works": [
     31,
-    56
+    58
    ],
    "level": 0
   },
@@ -3981,7 +4029,7 @@
     }
    ],
    "works": [
-    55
+    57
    ],
    "level": 2
   },
@@ -4050,7 +4098,7 @@
    ],
    "works": [
     35,
-    55
+    57
    ],
    "level": 2
   },
@@ -4140,7 +4188,7 @@
     }
    ],
    "works": [
-    55
+    57
    ],
    "level": 3
   },
@@ -4193,7 +4241,7 @@
     }
    ],
    "works": [
-    74
+    76
    ],
    "level": 1
   },
@@ -4257,6 +4305,73 @@
     23
    ],
    "level": 1
+  },
+  {
+   "code": "LP-STRICT",
+   "name": "rows, strict ones included: a point, or multipliers that refute them",
+   "stratum": "ground",
+   "module": "lp",
+   "entry": [
+    "lp::feasible",
+    "lp::verify_feasible",
+    "lp::Feasible"
+   ],
+   "anchor": "ext 9.4",
+   "credit": "Dantzig 1963",
+   "method": "the theorems of the alternative for linear rows, as the account in his §6-4 states them, which is not their origin",
+   "relation": "extended",
+   "departure": "rows marked strict are decided with the rest by one linear program in exact rationals that widens a common gap; the answer is a point with its gap, or multipliers that combine the rows to 0 ≤ a negative number or to 0 < 0, and a checker reads it against the rows alone",
+   "status": "implemented",
+   "extension": true,
+   "cds": 83,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 8,
+    "word": "exponential"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "LP-SIMPLEX"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "lp::feasible",
+     "doc": "Whether one point meets rows `a_r · x ≤ β_r`, those marked in `strict` as `a_r · x < β_r`,\nwith what proves the answer: [`Feasible::Point`], a point and the gap it keeps from every\nstrict row, or [`Feasible::None`], multipliers that combine the rows to `0 ≤ a negative\nnumber` or to `0 < 0`.\n\nThe rows are decided by one linear program in exact rationals, which widens a gap `δ` that\nevery strict row must keep, `a_r · x + δ ≤ β_r`, up to 1: a largest gap above zero gives the\npoint, and otherwise the program's own certificate, cut to the rows, is the refutation. So\nthe gap is the largest there is up to 1, and it is 1 where no row is strict.\n\nRefused with `OutsideDomain` when the marks are not as many as the rows, when a row's width\nis not the first row's, and when `m` rows of `n` numbers need more than 1,048,576 numbers,\ncounted as `(m + 1)(n + 2) + (n + 1)(m + n + 3)`; and with `Overflow` when a number of the\nprogram's solution, or of a step to it, needs more than 128 bits, as [`maximize`] refuses.\n\n# Example\n\n```\nuse fastwsp::ground::lp::{feasible, verify_feasible, Feasible};\nuse fastwsp::ground::num::Rational;\n\n// 0 < x < 1: the point half way, which keeps a half from both rows.\nlet r = Rational::integer;\nlet rows = vec![(vec![r(1)], r(1)), (vec![r(-1)], r(0))];\nlet half = Rational::new(1, 2)?;\nlet answer = feasible(&rows, &[true, true])?;\nassert_eq!(answer, Feasible::Point { x: vec![half], gap: half });\nassert!(verify_feasible(&rows, &[true, true], &answer)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn feasible(rows: &[Row], strict: &[bool]) -> Result<Feasible, Error>",
+     "python": true
+    },
+    {
+     "entry": "lp::verify_feasible",
+     "doc": "The reasons `answer` does not hold for `rows` and the marks `strict`, checked exactly\nagainst them alone; empty when it holds. It never runs [`feasible`], nor anything that\ndecides a program: it multiplies, adds and compares.\n\nA [`Feasible::Point`] holds when `x` has one entry a variable, the gap is above zero, and\nevery row is met at `x`, a strict one with the gap added. A [`Feasible::None`] holds when\n`y` has one entry a row, none negative, `Σ y_r a_r = 0`, and `Σ y_r β_r` is below zero, or\nis zero while a strict row has a multiplier above zero. A vector of the wrong length is a\nreason, given alone.\n\nRefused with `OutsideDomain` when the marks are not as many as the rows or a row's width is\nnot the first row's, and with `Overflow` when a sum or a product of its own needs more than\n128 bits, the reasons found before it not given. Each `a_r · x` is added from the first\ncoefficient on, the rows in order; `Σ y_r a_r` a column at a time, and then `Σ y_r β_r`. Two\nfractions are added over their common denominator, as [`Rational`] adds them, so a sum is\nrefused there too where its lowest terms would fit 128 bits. So an answer [`feasible`] gave\nis passed, or the check ends in `Overflow`: it is never given a reason.\n\n# Example\n\n```\nuse fastwsp::ground::lp::{verify_feasible, Feasible};\nuse fastwsp::ground::num::Rational;\n\n// x ≤ 1 and x ≥ 1 have the point 1, so multipliers that only add them to 0 ≤ 0 prove nothing.\nlet r = Rational::integer;\nlet rows = vec![(vec![r(1)], r(1)), (vec![r(-1)], r(-1))];\nlet forged = Feasible::None { y: vec![r(1), r(1)] };\nassert_eq!(\n    verify_feasible(&rows, &[false, false], &forged)?,\n    [\"Σ y_r β_r = 0 and y uses no strict row\"]\n);\n// With the first row strict the same multipliers say 0 < 0, and they hold.\nassert!(verify_feasible(&rows, &[true, false], &forged)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn verify_feasible(rows: &[Row], strict: &[bool], answer: &Feasible) -> Result<Vec<String>, Error>",
+     "python": true
+    },
+    {
+     "entry": "lp::Feasible",
+     "doc": "What rows `a_r · x ≤ β_r`, some of them marked strict (`a_r · x < β_r`), give: a point that\nmeets them all, or multipliers that refute them. Either is its own proof, and\n[`verify_feasible`] checks it against the rows and the marks alone.\n\n# Example\n\n```\nuse fastwsp::ground::lp::{feasible, Feasible};\nuse fastwsp::ground::num::Rational;\n\n// x < 1 and x ≥ 1: the two rows, added, say 0 < 0.\nlet r = Rational::integer;\nlet rows = vec![(vec![r(1)], r(1)), (vec![r(-1)], r(-1))];\nlet answer = feasible(&rows, &[true, false])?;\nassert_eq!(answer, Feasible::None { y: vec![r(1), r(1)] });\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub enum Feasible",
+     "python": false
+    }
+   ],
+   "works": [
+    16
+   ],
+   "level": 2
   },
   {
    "code": "GRAPH-ROWS",
@@ -4365,7 +4480,7 @@
    ],
    "works": [
     38,
-    42
+    43
    ],
    "level": 2
   },
@@ -4569,6 +4684,218 @@
     22
    ],
    "level": 2
+  },
+  {
+   "code": "SPAN-UNITS",
+   "name": "an offset converted among bytes, scalar values and UTF-16 units, exactly",
+   "stratum": "ground",
+   "module": "span",
+   "entry": [
+    "span::Unit",
+    "span::UnitIndex",
+    "span::check_index"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Hoffman & Yergeau 2000; Yergeau 2003",
+   "method": "the encoding forms UTF-8 and UTF-16",
+   "relation": "extended",
+   "departure": "no text is encoded or decoded: the three counts of a well-formed text are read from the lead byte of each character, kept at a sparse set of marks, and an offset inside a character is refused with the two boundaries beside it",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "span::Unit",
+     "doc": "A unit an offset into a text is counted in (SPAN-UNITS): bytes of UTF-8, scalar values, or\nUTF-16 units.\n\n# Example\n\n```\nuse fastwsp::ground::span::Unit;\n\nlet names: Vec<&str> = Unit::ALL.iter().map(|unit| unit.name()).collect();\nassert_eq!(names, [\"byte\", \"scalar\", \"utf16\"]);\nassert_eq!(Unit::named(\"utf16\")?, Unit::Utf16);\nassert!(Unit::named(\"chars\").is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub enum Unit",
+     "python": false
+    },
+    {
+     "entry": "span::UnitIndex",
+     "doc": "A text's three lengths and a sparse set of marks (SPAN-UNITS), from which an offset in one\nunit is converted to another without reading the text from its start.\n\nA boundary is a place between two characters, with the bytes, scalar values and UTF-16 units\nbefore it. Mark `k`, for `k` from 1 to `⌊bytes / stride⌋`, is the first boundary at or after\nbyte `k · stride`. A conversion finds the last mark at or before the offset by binary search\nand reads the text from there, at most `stride + 8` bytes. The stride changes the speed and\nthe bytes of the index, never an answer. The index holds 24 bytes a mark beside the 56 of the\nvalue itself, and no copy of the text: the text is handed in again with each question, and\nmust be the one the index was built from ([`check_index`] says whether it is).\n\n# Example\n\n```\nuse fastwsp::ground::span::{Unit, UnitIndex};\n\nlet text = \"aé€😀z\"; // characters of 1, 2, 3, 4 and 1 bytes\nlet index = UnitIndex::new(text, 4)?;\nlet lengths: Vec<usize> = Unit::ALL.iter().map(|&unit| index.len(unit)).collect();\nassert_eq!(lengths, [11, 5, 6]);\nassert_eq!(index.convert(text, 10, Unit::Byte, Unit::Utf16)?, 5);\nassert_eq!(index.convert(text, 3, Unit::Utf16, Unit::Byte)?, 6);\n// Byte 8 is inside the fourth character: refused, and the boundaries beside it are given.\nassert!(index.convert(text, 8, Unit::Byte, Unit::Scalar).is_err());\nassert_eq!(index.neighbours(text, 8, Unit::Byte)?, (6, 10));\nassert_eq!(UnitIndex::read(&index.bytes())?, index);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct UnitIndex",
+     "python": true
+    },
+    {
+     "entry": "span::check_index",
+     "doc": "Whether `index` is the index of `text` (SPAN-UNITS): its three lengths, its number of marks,\nand each mark the first boundary at or after its byte.\n\nIt reads the text's bytes once, classing each by its top bits (a byte `10xxxxxx` starts no\ncharacter; a first byte `11110xxx` is two UTF-16 units, any other first byte one), and calls\nnothing that built the index. It allocates nothing.\n\n# Example\n\n```\nuse fastwsp::ground::span::{check_index, UnitIndex};\n\nlet index = UnitIndex::new(\"aé€😀z\", 4)?;\nassert!(check_index(\"aé€😀z\", &index));\n// Another text of the same 11 bytes: its boundaries differ.\nassert!(!check_index(\"😀€éaz\", &index));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_index(text: &str, index: &UnitIndex) -> bool",
+     "python": true
+    }
+   ],
+   "works": [
+    40,
+    45
+   ],
+   "level": 0
+  },
+  {
+   "code": "SPAN-COVER",
+   "name": "labelled intervals as the ordered partition into maximal runs, gaps included",
+   "stratum": "ground",
+   "module": "span",
+   "entry": [
+    "span::Span",
+    "span::Run",
+    "span::Cover",
+    "span::cover",
+    "span::check_cover"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "span::Span",
+     "doc": "A labelled interval (SPAN-COVER): the half-open `[start, end)`, which contains position `p`\nwhen `start ≤ p < end`, and a label, a number whose meaning is the caller's.\n\n# Example\n\n```\nuse fastwsp::ground::span::Span;\n\nlet span = Span::new(2, 6, 7)?;\nassert_eq!((span.start(), span.end(), span.label()), (2, 6, 7));\nassert!(!span.is_empty() && Span::new(3, 3, 0)?.is_empty());\nassert!(Span::new(5, 4, 0).is_err()); // it would end before it starts\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Span",
+     "python": true
+    },
+    {
+     "entry": "span::Run",
+     "doc": "One run of a [`Cover`] (SPAN-COVER): the positions `[start, end)`, never empty, and the\nlabels every one of them carries, strictly increasing, none for a gap.\n\n# Example\n\n```\nuse fastwsp::ground::span::{cover, Span};\n\nlet cover = cover(8, &[Span::new(2, 6, 7)?])?;\nlet run = cover.run(1).expect(\"the second of three runs\");\nassert_eq!((run.start(), run.end(), run.labels()), (2, 6, &[7][..]));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Run<'a>",
+     "python": true
+    },
+    {
+     "entry": "span::Cover",
+     "doc": "A sequence cut into maximal runs of a constant set of labels (SPAN-COVER), as [`cover`] gives\nit: the runs are not empty, the first starts at 0, each starts where the one before ends, the\nlast ends at the length, and two runs in a row never carry the same labels. So every position\nlies in exactly one run, and the pieces of a byte sequence, joined, are the sequence.\n\nIt holds `16 · runs + 8 + 4 · labels` bytes in three flat arrays: where each run ends,\nwhere each run's labels begin with one place more for where the last run's end, and the\nlabels.\n\n# Example\n\n```\nuse fastwsp::ground::span::{cover, Cover, Span};\n\nlet spans = [Span::new(2, 6, 7)?, Span::new(4, 9, 3)?, Span::new(6, 9, 7)?];\nlet cover = cover(12, &spans)?;\nlet runs: Vec<_> = cover.runs().map(|r| (r.start(), r.end(), r.labels().to_vec())).collect();\n// The two intervals labelled 7 meet at 6, and positions 4 to 8 carry {3, 7} throughout.\nassert_eq!(runs, [(0, 2, vec![]), (2, 4, vec![7]), (4, 9, vec![3, 7]), (9, 12, vec![])]);\nassert_eq!((cover.len(), cover.count()), (12, 4));\nassert_eq!(Cover::read(&cover.bytes())?, cover);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Cover",
+     "python": true
+    },
+    {
+     "entry": "span::cover",
+     "doc": "The cover of a sequence of length `len` by labelled intervals (SPAN-COVER): its one partition\ninto maximal runs, each with the set of labels of the intervals that contain its positions,\nthe gaps as runs with no label.\n\nThe intervals may overlap, repeat and come in any order, and none of that changes the answer;\nan empty interval within the sequence changes nothing. Two intervals of one label that meet\nor overlap make one run: a caller who needs them kept apart gives them different labels.\nThere are at most `2n + 1` runs for `n` intervals. The ends are sorted and passed once, and\nthe labels open are read only where a run is written, so the cost beyond the sort grows with\nthe labels written and not with the labels open at each end. The peak is `32 · n` bytes for\nthe sorted ends, 48 for each label open at once, at most `56 + 20 · t` for `t` labels that\nopen or close at one position, and the cover while it grows, at most three times what it\nholds at the end; what stays is the cover alone.\n\nRefused with `OutsideDomain`: more than [`MAX_SPANS`] intervals; an interval that ends past\n`len`, empty or not; and more than [`MAX_CELLS`] labels summed over the runs, as soon as the\nrunning total would pass it.\n\n# Example\n\n```\nuse fastwsp::ground::span::{cover, check_cover, Span};\n\nlet spans = [Span::new(0, 2, 1)?, Span::new(2, 4, 1)?];\nlet one = cover(4, &spans)?; // the same label on both sides of 2: one run\nassert_eq!((one.count(), one.run(0).map(|r| r.labels().to_vec())), (1, Some(vec![1])));\nassert!(check_cover(4, &spans, &one));\nassert_eq!(cover(5, &[])?.count(), 1); // one gap, the whole\nassert!(cover(3, &[Span::new(0, 4, 0)?]).is_err()); // it ends past the sequence\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn cover(len: usize, spans: &[Span]) -> Result<Cover, Error>",
+     "python": true
+    },
+    {
+     "entry": "span::check_cover",
+     "doc": "Whether `cover` is the cover of a sequence of length `len` by `spans` (SPAN-COVER).\n\nIt builds, for each label, the union of that label's intervals by sorting and merging, apart\nfrom the sweep that made the cover, and tests in this order: that each run's labels strictly\nincrease and each run lies inside one interval of the union of every label it carries; that\nthe runs tile the sequence; that the runs carrying a label fill that label's union exactly;\nand that two runs in a row differ in their labels. A partition into maximal runs of a\nconstant set is unique, so these hold of one cover only.\n\nIt answers false wherever [`cover`] would refuse the input: an interval that ends past\n`len`, and more than [`MAX_SPANS`] intervals. While it runs it takes at most 56 bytes an\ninterval: the intervals sorted by label, their unions, and a count for each union.\n\n# Example\n\n```\nuse fastwsp::ground::span::{cover, check_cover, Span};\n\nlet spans = [Span::new(2, 6, 7)?, Span::new(4, 9, 3)?];\nlet true_one = cover(12, &spans)?;\nassert!(check_cover(12, &spans, &true_one));\n// The cover of other intervals, or of another length, is refused.\nassert!(!check_cover(12, &spans[..1], &true_one));\nassert!(!check_cover(13, &spans, &true_one));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_cover(len: usize, spans: &[Span], cover: &Cover) -> bool",
+     "python": true
+    }
+   ],
+   "works": [],
+   "level": 0
+  },
+  {
+   "code": "SPAN-NEST",
+   "name": "whether intervals nest, with the forest or a crossing pair",
+   "stratum": "ground",
+   "module": "span",
+   "entry": [
+    "span::Nesting",
+    "span::Forest",
+    "span::nest",
+    "span::check_nesting"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [],
+   "carries": [
+    "SPAN-COVER"
+   ],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "span::Nesting",
+     "doc": "What [`nest`] finds (SPAN-NEST): the intervals nest, and here is the forest; or two of them\ncross, and here they are.\n\n# Example\n\n```\nuse fastwsp::ground::span::{nest, Nesting, Span};\n\nlet nested = nest(&[Span::new(0, 10, 1)?, Span::new(2, 5, 2)?])?;\nassert_eq!(nested.forest().and_then(|forest| forest.parent(1)), Some(0));\nlet crossed = nest(&[Span::new(0, 5, 1)?, Span::new(3, 8, 2)?])?;\nassert_eq!(crossed.crossing(), Some((0, 1)));\nassert_eq!(Nesting::read(&crossed.bytes())?, crossed);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub enum Nesting",
+     "python": true
+    },
+    {
+     "entry": "span::Forest",
+     "doc": "Intervals that nest, as a forest (SPAN-NEST): each interval's parent is the innermost of the\nintervals that contain it, and an interval no other contains is a root. Of two equal\nintervals the one given later is the inner: that order is fixed, and it is the only choice\nthe forest makes.\n\nIt holds the intervals as given, since [`Forest::innermost`] reads them: 48 bytes an\ninterval in all, with the canonical order (by start, then the longer first, then as given),\nthe parents and the depths.\n\n# Example\n\n```\nuse fastwsp::ground::span::{nest, Span};\n\nlet spans = [Span::new(0, 10, 1)?, Span::new(2, 5, 2)?, Span::new(2, 5, 3)?, Span::new(12, 14, 1)?];\nlet nesting = nest(&spans)?;\nlet forest = nesting.forest().expect(\"they nest\");\n// Interval 2 equals interval 1 and was given later, so it is the inner.\nassert_eq!((0..4).map(|i| forest.parent(i)).collect::<Vec<_>>(), [None, Some(0), Some(1), None]);\nassert_eq!((0..4).map(|i| forest.depth(i)).collect::<Vec<_>>(), [Some(0), Some(1), Some(2), Some(0)]);\nassert_eq!((forest.chain(4), forest.innermost(4)), (vec![0, 1, 2], Some(2)));\nassert_eq!((forest.chain(11), forest.innermost(11)), (vec![], None));\nassert_eq!((forest.len(), forest.is_empty(), forest.span(3)), (4, false, Some(spans[3])));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Forest",
+     "python": true
+    },
+    {
+     "entry": "span::nest",
+     "doc": "Whether intervals nest (SPAN-NEST): the forest, when any two of them are disjoint or one\nlies inside the other; otherwise two that cross.\n\nTwo intervals cross when the first starts before the second, the second starts inside the\nfirst, and the first ends before the second does. Two that only touch (`[0, 5)` and `[5, 8)`)\ndo not cross and neither contains the other; two with one end in common nest. The intervals\nare taken in canonical order (by start, then the longer first, then as given) against a\nstack of those still open. The pair reported is fixed: `second` is the first interval in\nthat order that another crosses from the left, and `first` the last in that order of those\nthat do. Peak: 56 bytes an interval, of which the forest keeps 48 and the stack was 8.\n\nRefused with `OutsideDomain`: more than [`MAX_SPANS`] intervals, and an empty interval, which\ncontains no position and has no place in a nesting, the reason naming its index.\n\n# Example\n\n```\nuse fastwsp::ground::span::{nest, check_nesting, Span};\n\nlet touching = [Span::new(0, 5, 0)?, Span::new(5, 8, 0)?];\nlet nesting = nest(&touching)?;\nassert!(nesting.forest().is_some_and(|f| f.parent(0).is_none() && f.parent(1).is_none()));\nassert!(check_nesting(&touching, &nesting));\nlet crossing = [Span::new(0, 4, 0)?, Span::new(2, 6, 0)?, Span::new(5, 9, 0)?, Span::new(1, 3, 0)?];\nassert_eq!(nest(&crossing)?.crossing(), Some((3, 1)));\nassert!(nest(&[Span::new(3, 3, 0)?]).is_err()); // an empty interval\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn nest(spans: &[Span]) -> Result<Nesting, Error>",
+     "python": true
+    },
+    {
+     "entry": "span::check_nesting",
+     "doc": "Whether `nesting` is true of `spans` (SPAN-NEST).\n\nA crossing: both indices are intervals of the input, different, and the four strict\ninequalities hold. Any pair that truly crosses passes, the one [`nest`] reports or another:\none crossing is enough to say the intervals do not nest. A forest: it holds exactly the\nintervals given, none empty; each parent contains its child, and a parent equal to its child\nwas given earlier (so no interval is its own ancestor); and the children of each parent, and\nthe roots, taken by start, each end no later than the next starts. Then any two intervals\nare nested or disjoint, and each parent is the innermost interval that contains its child.\nWhat the forest answers from beside its parents is confirmed too, apart from the code that\nwrote it: each depth is 0 for a root and one more than its parent's otherwise, and the order\n[`Forest::innermost`] reads is the canonical one, every interval once. While it runs it\ntakes 8 bytes an interval, the order by parent and start; a crossing takes none.\n\n# Example\n\n```\nuse fastwsp::ground::span::{nest, check_nesting, Span};\n\nlet spans = [Span::new(0, 10, 1)?, Span::new(2, 5, 2)?];\nlet nesting = nest(&spans)?;\nassert!(check_nesting(&spans, &nesting));\n// The same forest is not the forest of other intervals.\nassert!(!check_nesting(&[Span::new(0, 10, 1)?, Span::new(2, 6, 2)?], &nesting));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_nesting(spans: &[Span], nesting: &Nesting) -> bool",
+     "python": true
+    }
+   ],
+   "works": [],
+   "level": 0
   },
   {
    "code": "COUNT-PARAMS",
@@ -4937,8 +5264,8 @@
     }
    ],
    "works": [
-    62,
-    63
+    64,
+    65
    ],
    "level": 2
   },
@@ -5052,7 +5379,7 @@
    ],
    "works": [
     34,
-    52
+    54
    ],
    "level": 2
   },
@@ -5436,7 +5763,7 @@
    ],
    "works": [
     25,
-    59
+    61
    ],
    "level": 0
   },
@@ -5794,8 +6121,8 @@
     }
    ],
    "works": [
-    53,
-    66
+    55,
+    68
    ],
    "level": 2
   },
@@ -6024,7 +6351,7 @@
     }
    ],
    "works": [
-    78
+    80
    ],
    "level": 5
   },
@@ -6837,7 +7164,7 @@
     }
    ],
    "works": [
-    47
+    49
    ],
    "level": 2
   },
@@ -6998,7 +7325,7 @@
    ],
    "works": [
     17,
-    68
+    70
    ],
    "level": 2
   },
@@ -7054,10 +7381,10 @@
     }
    ],
    "works": [
-    69,
-    70,
     71,
-    72
+    72,
+    73,
+    74
    ],
    "level": 2
   },
@@ -7129,7 +7456,7 @@
    ],
    "works": [
     15,
-    67
+    69
    ],
    "level": 3
   },
@@ -7241,8 +7568,8 @@
     }
    ],
    "works": [
-    65,
-    73
+    67,
+    75
    ],
    "level": 3
   },
@@ -8308,7 +8635,7 @@
     }
    ],
    "works": [
-    54
+    56
    ],
    "level": 2
   },
@@ -8631,7 +8958,7 @@
    ],
    "works": [
     20,
-    57
+    59
    ],
    "level": 1
   },
@@ -8733,7 +9060,7 @@
     11,
     20,
     30,
-    57
+    59
    ],
    "level": 4
   },
@@ -8799,7 +9126,7 @@
     }
    ],
    "works": [
-    50
+    52
    ],
    "level": 1
   },
@@ -8861,7 +9188,7 @@
     }
    ],
    "works": [
-    51
+    53
    ],
    "level": 1
   },
@@ -8928,7 +9255,7 @@
    ],
    "works": [
     14,
-    45
+    47
    ],
    "level": 1
   },
@@ -8995,7 +9322,7 @@
    ],
    "works": [
     10,
-    45
+    47
    ],
    "level": 1
   },
@@ -9054,7 +9381,7 @@
     }
    ],
    "works": [
-    41
+    42
    ],
    "level": 1
   },
@@ -9113,7 +9440,7 @@
     }
    ],
    "works": [
-    41
+    42
    ],
    "level": 1
   },
@@ -9263,7 +9590,7 @@
     }
    ],
    "works": [
-    60
+    62
    ],
    "level": 2
   },
@@ -9323,7 +9650,7 @@
     }
    ],
    "works": [
-    60
+    62
    ],
    "level": 2
   },
@@ -9376,7 +9703,7 @@
     }
    ],
    "works": [
-    46
+    48
    ],
    "level": 1
   },
@@ -9439,7 +9766,7 @@
    "works": [
     38,
     39,
-    42
+    43
    ],
    "level": 2
   },
@@ -9492,7 +9819,7 @@
    ],
    "works": [
     36,
-    44
+    46
    ],
    "level": 1
   },
@@ -9553,7 +9880,7 @@
    ],
    "works": [
     36,
-    44
+    46
    ],
    "level": 2
   },
@@ -9614,8 +9941,8 @@
     }
    ],
    "works": [
-    40,
-    43
+    41,
+    44
    ],
    "level": 2
   },
@@ -9676,7 +10003,7 @@
     }
    ],
    "works": [
-    43
+    44
    ],
    "level": 2
   },
@@ -10414,7 +10741,7 @@
     }
    ],
    "works": [
-    48
+    50
    ],
    "level": 5
   },
@@ -10478,7 +10805,7 @@
     }
    ],
    "works": [
-    49
+    51
    ],
    "level": 5
   },
@@ -10750,7 +11077,7 @@
     }
    ],
    "works": [
-    78
+    80
    ],
    "level": 6
   },
@@ -10802,7 +11129,7 @@
     }
    ],
    "works": [
-    78
+    80
    ],
    "level": 0
   },
@@ -10904,7 +11231,7 @@
     }
    ],
    "works": [
-    78
+    80
    ],
    "level": 0
   },
@@ -11020,7 +11347,7 @@
    ],
    "works": [
     3,
-    78
+    80
    ],
    "level": 0
   }

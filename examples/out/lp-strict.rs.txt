@@ -1,0 +1,11 @@
+point: leave at 19/2, arrive at 21/2, with a gap of 1/2
+the ferry at 10: none, y = (1/2, 1/2, 1/2), so 0 < 0
+the ferry at 19/2: none, y = (1/2, 1/2, 1/2), so 0 <= -1/4
+leave at 9, arrive at 11, with a gap of 1/2: fails
+  x does not meet strict row 0 by the gap: a · x + gap = -17/2 > -9
+  x does not meet strict row 2 by the gap: a · x + gap = 23/2 > 11
+y of a half each, with the ferry at 11: fails
+  Σ y_r β_r = 1/2 is above zero
+the point found: holds
+120 bytes: "feasible point 2       " and its line feed, then 3 numbers of 32 bytes
+digest 748d9dad7fa6b69f, read back from its bytes the same: true

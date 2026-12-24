@@ -1,0 +1,16 @@
+a letter of 99 characters, and 8 intervals that nest:
+  0 paragraph [84, 99): parent 3, depth 1
+  1 sentence [10, 33): parent 6, depth 2
+  2 quotation [47, 70): parent 5, depth 3
+  3 letter [0, 99): a root, depth 0
+  4 underline [34, 47): parent 5, depth 3
+  5 sentence [34, 83): parent 6, depth 2
+  6 paragraph [10, 83): parent 3, depth 1
+  7 sentence [84, 99): parent 0, depth 2
+Dear at 0: 3 letter; the innermost 3
+said at 42: 3 letter > 6 paragraph > 5 sentence > 4 underline; the innermost 4
+rain at 52: 3 letter > 6 paragraph > 5 sentence > 2 quotation; the innermost 2
+week at 94: 3 letter > 0 paragraph > 7 sentence; the innermost 7
+with one more underline, 2 and 8 cross: 47 < 62 < 70 < 83
+checked: the forest true, the crossing true
+the quotation given 6 for a parent: false

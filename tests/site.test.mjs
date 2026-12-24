@@ -13,7 +13,9 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { served, baseline } from "./baseline.mjs";
-import { SITE, CSP, CARD_ALT, esc, cap, personId, workId } from "../tools/site.mjs";
+import { SITE, CSP, CARD_ALT, esc, cap, personId, workId, md as docMarkdown, plain as plainWords } from "../tools/site.mjs";
+import { markdown } from "../tools/markdown.mjs";
+import { notebook as notebookHtml } from "../tools/ipynb.mjs";
 import { PORTRAIT, portraitOf } from "../tools/portraits.mjs";
 import { FIGURE, figureOf } from "../tools/figures.mjs";
 import { tex, texTerms } from "../tools/tex.mjs";
@@ -23,6 +25,7 @@ import { TILE, tileOf, drawnFrom } from "../tools/tiles.mjs";
 import { runs, wrap, digests, docRuns, wrapDoc } from "../tools/run.mjs";
 import { lldPlan } from "../tools/lld-pages.mjs";
 import { GUIDE } from "../tools/lld-guide.mjs";
+import { OUTSIDE } from "../tools/lld-outside.mjs";
 import { createHash } from "node:crypto";
 import { crc32 } from "node:zlib";
 
@@ -404,6 +407,9 @@ test("every work's link is whole as the attributions wrote it, and each page tha
 });
 
 test("each algorithm's page says the published method it computes and how, in the registry's words", () => {
+  // the eleven descriptions with room in 0.9.2 to say how the method is computed (relation and method from the data)
+  const SAYS_HOW = ["BUILD-MCCULLOCH-PITTS", "BUILD-STEP", "EDIT-PROGRAM", "EDIT-PROJECT", "GROW-NET2DEEPER", "LEX-PORTER", "LP-SIMPLEX", "READ-DECISION-LIST", "STAT-OPTIMIZERS-CURSE", "SYM-CANONICAL", "TEXT-GRAMMAR"];
+  let told = 0;
   // since 0.4.0 each registry entry names its method and its relation: as published, extended with the departure
   // named, or fastwsp's own; the build refuses a relation it does not know, and this holds what the pages then say
   const RELATIONS = { "as published": "as published", extended: "extended", own: "fastwsp's own" };
@@ -413,8 +419,14 @@ test("each algorithm's page says the published method it computes and how, in th
     assert.ok(c.relation in RELATIONS, `${c.code}: a relation the site does not know: "${c.relation}"`);
     assert.equal(!c.method, c.relation === "own", `${c.code}: ${c.relation}, method "${c.method}"`);
     assert.equal(!c.departure, c.relation !== "extended", `${c.code}: ${c.relation}, departure "${c.departure}"`);
-    // the page says it has no attributable origin only of what computes no published method
-    if (!c.works.length) assert.equal(c.relation, "own", `${c.code} credits no one and computes ${c.method}`);
+    // the page says it has no attributable origin only of what computes no published method, and says what it was
+    // written from: the notebook, or, where the design says it, a definition read elsewhere, in the design's words
+    if (!c.works.length) {
+      assert.equal(c.relation, "own", `${c.code} credits no one and computes ${c.method}`);
+      const origin = decode(h.slice(h.indexOf('<h2 id="people-h">'), h.indexOf('<section id="code"')).replace(/<[^>]+>/g, "").replace(/\s+/g, " "));
+      const laminar = (c.code === "SPAN-NEST" && LLD.text.match(/A family of sets in which any two are disjoint or one inside the other is called laminar;[^.]*\./)) || null;
+      assert.ok(origin.includes(`This method has no attributable origin: it was written for fastwsp, by Peter Styk${laminar ? `. Its definition is one the design names: “${laminar[0]}”` : ", from the library's notebook."}`), `${c.code}'s origin is not what the design says it was written from: ${origin.slice(0, 300)}`);
+    }
     assert.ok(h.includes(`<h2 id="people-h">${c.works.length ? "The people" : "Its origin"} <span class="sub">${RELATIONS[c.relation]}</span></h2>`), `${c.code}'s page does not head its people with "${RELATIONS[c.relation]}"`);
     const line = [...h.matchAll(/<p class="relation">([\s\S]*?)<\/p>/g)].map((m) => m[1]);
     const llm = llms.filter((l) => l.includes(`/algorithms/${slug(c)}/) (${c.code},`));
@@ -430,9 +442,43 @@ test("each algorithm's page says the published method it computes and how, in th
       assert.ok(line[0].endsWith(how), `${c.code}'s page does not end "${how}": ${line[0]}`);
       assert.ok(llm[0].includes(` It computes ${c.method}${c.relation === "extended" ? `, with a departure: ${c.departure.replace(/\.$/, "")}` : ", as published"}.`), `llms.txt does not say what ${c.code} computes`);
     }
+    // what a search result and a link preview say: never a method as computed as published where the library
+    // departs from it, and the method as another name for the algorithm only where it is computed as published
+    const heads = [meta1(h, "name", "description"), meta1(h, "property", "og:description"), meta1(h, "name", "twitter:description")];
+    const article = ldOf(h).flatMap((d) => d["@graph"] || [d]).find((d) => d["@type"] === "TechArticle");
+    assert.ok(article && heads.every((d) => d && d.length), `${c.code}'s page has no description or no article in its data`);
+    for (const d of [...heads, article.description]) {
+      if (c.relation === "own") assert.doesNotMatch(d, /It computes /, `${c.code}'s description says it computes a published method`);
+      else if (d.includes(" It computes ")) assert.ok(d.includes(` It computes ${c.method}${c.relation === "extended" ? ", with a departure" : ", as published"}.`), `${c.code}'s description does not say how it computes ${c.method}: ${d}`);
+    }
+    assert.equal(article.about.alternateName, c.relation === "as published" ? c.method : undefined, `${c.code}'s data gives its method as another name for it`);
+    assert.ok(heads.every((d) => d === article.description), `${c.code}'s description, its link preview's and its data's are not the same`);
+    if (SAYS_HOW.includes(c.code)) {
+      assert.ok(heads[0].includes(` It computes ${c.method}${c.relation === "extended" ? ", with a departure" : ", as published"}.`), `${c.code}'s description no longer says how it computes ${c.method}: ${heads[0]}`);
+      told++;
+    }
   }
+  // the descriptions that had room in 0.9.2 to say how the method is computed, held here apart from the template
+  assert.equal(told, SAYS_HOW.length, `of ${SAYS_HOW.length} descriptions held to say how their method is computed, ${told} were found`);
   const n = (r) => caps.filter((c) => c.relation === r).length;
   assert.ok(html["/algorithms/"].includes(`${caps.filter((c) => c.works.length).length} rest on the credit of people named with them, and ${n("as published") + n("extended")} of those compute a published method, ${n("as published")} as published and ${n("extended")} with a departure;`), "the index counts the published methods wrongly");
+});
+
+test("a credit note that points to another entry of the attributions, above or below, leads to it on every page that draws it", () => {
+  // the attributions' words are kept; a page of one person or one algorithm may not hold the entry they point to, so the
+  // words that name it are a link: to the work on the timeline, which this test finds there by its own words, or to the
+  // attributions at the pinned tag
+  const POINTS = /credited above|\((?:above|below)\)|\bentry for [^.;,<]{1,40} below\b|\blisted under [^.;,<]{1,40} below\b/;
+  const timeline = html["/people/"], item = (id) => { const i = timeline.indexOf(`<li class="credit" id="${id}">`); return i < 0 ? "" : timeline.slice(i, timeline.indexOf("</li>", timeline.indexOf("credit-title", i))); };
+  const named = { "the entry for RFC 3629": (to) => /^\/people\/#/.test(to) && /RFC 3629/.test(item(to.split("#")[1])) && /<p class="yr">2003<\/p>/.test(item(to.split("#")[1])), "Dunning's (1993)": (to) => /^\/people\/#/.test(to) && /Dunning/.test(item(to.split("#")[1])) && /<p class="yr">1993<\/p>/.test(item(to.split("#")[1])), "its code": (to) => to === `${SITE.repo}/blob/v${pin}/ATTRIBUTIONS.md#code--repositories` };
+  let seen = 0;
+  for (const [u, h] of Object.entries(html)) for (const [, note] of h.matchAll(/<p class="credit-note">([\s\S]*?)<\/p>/g)) {
+    if (!POINTS.test(decode(note.replace(/<[^>]+>/g, "")))) continue;
+    const links = [...note.matchAll(/<a href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map(([, to, words]) => [decode(to), decode(words)]).filter(([, words]) => words in named);
+    assert.ok(links.length && links.every(([to, words]) => named[words](to)), `${u}: a credit note points to another entry and does not lead to it: ${decode(note.replace(/<[^>]+>/g, "")).slice(0, 200)}`);
+    seen++;
+  }
+  assert.ok(seen >= 3, `only ${seen} notes point to another entry: this test holds nothing`);
 });
 
 // A map of how algorithms stack, read back from the page alone, without the code that drew it (src/site/stack-layout.js):
@@ -1043,11 +1089,26 @@ test("each of the library's own examples is drawn in its own editor in every lan
   assert.equal(ran.version, pin, "the doc examples ran against another version");
   assert.ok(ex.length >= 100, `only ${ex.length} examples in the docs`);
   assert.equal(new Set(ex.map((e) => e.slug)).size, ex.length, "two examples with one name");
-  // the capability's own example is named by it, and comes first; each other is named by it and its entry
+  // the capability's own example is named by it, and comes first; each other is named by it and its entry: by the
+  // entry's own name, or where an earlier example has that, by its path past the module, or where that is taken too,
+  // with the word its signature puts before its name (fn, struct, ...). So no name given before changes when one comes
+  let told = 0;
   for (const c of L.capabilities) {
-    const mine = ex.filter((e) => e.code === c.code);
-    mine.forEach((e, i) => assert.equal(e.slug, i ? `${slug(c)}--${e.entry.split("::").pop().toLowerCase().replace(/_/g, "-")}` : slug(c), `${c.code}: example ${i + 1} is named ${e.slug}`));
+    const mine = ex.filter((e) => e.code === c.code), taken = new Set();
+    mine.forEach((e, i) => {
+      const path = e.entry.split("::").slice(1), word = (w) => w.toLowerCase().split("_").join("-");
+      let name = i ? `${slug(c)}--${word(path[path.length - 1])}` : slug(c);
+      if (i && taken.has(name) && path.length > 1) name = `${slug(c)}--${path.map(word).join("-")}`;
+      if (i && taken.has(name)) {
+        const sig = c.docs.find((d) => d.entry === e.entry).sig, before = sig.slice(0, sig.indexOf(path[path.length - 1])).trim().split(/\s+/);
+        name += `-${before[before.length - 1]}`;
+        told += 1;
+      }
+      taken.add(name);
+      assert.equal(e.slug, name, `${c.code}: example ${i + 1} is named ${e.slug}, not ${name}`);
+    });
   }
+  assert.ok(told >= 1, "no example's name needed its kind to tell it from another's: the rule for that is not held here");
   // a reason is given only for an example of this version, in a language with no copy here
   for (const [k, why] of Object.entries(only)) {
     assert.ok(bySlug.has(k), `rust-only.json names ${k}, no example of fastwsp ${pin}`);
@@ -1781,6 +1842,253 @@ test("the two alignment programs' own claims hold: every script, cost, rate and 
     assert.throws(() => new Script("diff", [["keep", 1], ["substitute", 1]]), { name: "OutsideDomain" });
     assert.throws(() => lib.check(before, before), { name: "OutsideDomain" });
     lib.free(); libEdit.free();
+  }
+});
+
+// the four programs of 0.9.2, offsets in three units, a tiling, a forest and rows with strict ones: every line they
+// print, counted again here without the library. A text's boundaries come from Node's own count of UTF-8 bytes and a
+// string's of UTF-16 units; a cover is each position's labels, counted one by one and cut where they change; a nesting
+// is every pair of intervals compared; the largest gap of the rows is found by eliminating the variables one at a time,
+// and every multiplier and reason is reckoned in fractions of whole numbers; each value's bytes are written again from
+// the form the design states, and named by Node's own SHA-256. Then the library is asked the same
+test("the four programs of ground::span and of strict rows hold their own claims: each boundary by Node's encoders, each run, parent and crossing by brute force, the gap by elimination, every multiplier and reason by whole fractions, and every digest from bytes written here", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  const u64 = (v) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(v)); return b; };
+  const u32 = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v); return b; };
+  const printed = (s) => read(`examples/out/${s}.js.txt`).split("\n").filter((l) => l);
+
+  // ---- offsets in three units
+  {
+    const src = read("examples/js/span-units.mjs"), out = printed("span-units");
+    const text = (src.match(/const line = "([^"]+)";/) || [])[1], other = (src.match(/const other = "([^"]+)";/) || [])[1];
+    assert.ok(text && other && src.includes("new UnitIndex(line, 4)") && src.includes("new UnitIndex(line, 1)"), "the program's texts and strides are not where this test reads them");
+    // every boundary, the start and the end included: the bytes of UTF-8 before it as Node counts them, the scalar
+    // values, and the UTF-16 units a string counts
+    const bounds = (t) => { const cs = [...t]; return cs.map((_, k) => cs.slice(0, k).join("")).concat(t).map((p) => ({ byte: Buffer.byteLength(p, "utf8"), scalar: [...p].length, utf16: p.length })); };
+    const B = bounds(text), end = B[B.length - 1];
+    // an index: the three lengths, and mark k the first boundary at or after byte k · stride
+    const index = (t, stride) => { const b = bounds(t), n = b[b.length - 1]; return { stride, totals: [n.byte, n.scalar, n.utf16], marks: Array.from({ length: Math.floor(n.byte / stride) }, (_, k) => b.find((x) => x.byte >= (k + 1) * stride)) }; };
+    const ix = index(text, 4), fine = index(text, 1), ox = index(other, 4);
+    // its bytes as the design states them: the head line, the stride, the three lengths, the number of marks, the marks
+    const written = (x) => Buffer.concat([Buffer.from("span-units 1\n"), u64(x.stride), ...x.totals.map(u64), u64(x.marks.length), ...x.marks.flatMap((m) => [u64(m.byte), u64(m.scalar), u64(m.utf16)])]);
+    const units = [["byte", "bytes"], ["scalar", "scalar values"], ["utf16", "UTF-16 units"]];
+    const want = [`${text}: ${end.byte} bytes, ${end.scalar} scalar values, ${end.utf16} UTF-16 units`];
+    for (const [unit, words] of units) want.push(`  ${words.padEnd(13)}${B.map((b) => String(b[unit]).padStart(3)).join("")}`);
+    const price = B.find((b) => b.byte === 11);
+    assert.ok(price && text.slice(price.utf16).startsWith("4"), "the price does not begin at byte 11 of the program's text");
+    want.push(`the price begins at byte 11, scalar value ${price.scalar} and UTF-16 unit ${price.utf16}; unit ${price.utf16} is byte 11`);
+    // byte 8 and UTF-16 offset 6 lie inside a character, between the boundaries beside them
+    const beside = (unit, o) => [Math.max(...B.map((b) => b[unit]).filter((v) => v <= o)), Math.min(...B.map((b) => b[unit]).filter((v) => v >= o))];
+    const [lo, hi] = beside("byte", 8), [ulo, uhi] = beside("utf16", 6);
+    assert.ok(lo < 8 && 8 < hi && ulo < 6 && 6 < uhi, "byte 8 or UTF-16 offset 6 is a boundary of the program's text");
+    assert.deepEqual(out.slice(0, want.length), want, "span-units: its lengths, boundaries or price are not as counted here");
+    let line = want.length;
+    assert.match(out[line++], new RegExp(`^byte 8: OutsideDomain: a unit index is not defined here: byte offset 8 is inside a character; the boundaries beside it are ${lo} and ${hi}$`), "span-units: byte 8 is not refused with the boundaries beside it");
+    assert.equal(out[line++], `beside byte 8: ${lo} and ${hi}; beside UTF-16 unit 6: ${ulo} and ${uhi}`, "span-units: the boundaries beside byte 8 and UTF-16 offset 6 are not these");
+    assert.equal(out[line++], `${ix.marks.length} marks at a stride of 4, ${fine.marks.length} at a stride of 1`, "span-units: the marks at strides 4 and 1 are not counted so");
+    assert.equal(out[line++], "both give the same boundaries: true, the same refusal: true", "span-units: the two strides do not give the same answers");
+    // the other text has the program's text's three lengths, so that only a mark tells the two apart
+    assert.deepEqual(ox.totals, ix.totals, "the other text's lengths are not the program's text's");
+    assert.notDeepEqual(ox.marks, ix.marks, "the other text has the program's text's marks");
+    assert.equal(out[line++], `the index is the index of ${text}: true, and of ${other}: false`, "span-units: the other text is not told from the program's");
+    const data = written(ix);
+    assert.equal(data.length, 53 + 24 * ix.marks.length);
+    assert.equal(out[line++], `53 + 24 x ${ix.marks.length} = ${data.length} bytes, digest ${sha(data).slice(0, 16)}, read back the same: true`, "span-units: the index's bytes or digest are not these");
+    assert.equal(out.length, line, "span-units: the program prints a line this test does not hold");
+    // the library, asked the same: every boundary in every unit from every other
+    const { UnitIndex, checkIndex } = fw.ground.span;
+    const lib = new UnitIndex(text, 4), libFine = new UnitIndex(text, 1), libOther = new UnitIndex(other, 4);
+    assert.deepEqual([Buffer.from(lib.bytes()), Buffer.from(libFine.bytes()), Buffer.from(libOther.bytes())], [data, written(fine), written(ox)], "the library's indexes are not these, written as the design states");
+    for (const b of B) for (const [from] of units) for (const [to] of units) assert.equal(Number(lib.convert(text, b[from], from, to)), b[to], `${from} ${b[from]} as ${to}`);
+    assert.throws(() => lib.convert(text, 8, "byte", "scalar"), { name: "OutsideDomain" });
+    assert.deepEqual([checkIndex(text, lib), checkIndex(other, lib), checkIndex(other, libOther)], [true, false, true]);
+    for (const v of [lib, libFine, libOther]) v.free();
+  }
+
+  // ---- labelled intervals as a tiling
+  {
+    const src = read("examples/js/span-cover.mjs"), out = printed("span-cover");
+    const text = (src.match(/const line = "([^"]+)";/) || [])[1];
+    const kinds = JSON.parse((src.match(/const kinds = (\[[^\]]+\]);/) || [, "[]"])[1]);
+    assert.ok(text && src.includes("const [name, place, quotation] = [0, 1, 2];") && kinds.join() === "name,place,quotation", "the program's line and labels are not where this test reads them");
+    const marksOf = (name) => [...((src.match(new RegExp(`const ${name} = \\[([^\\n]+)\\];`)) || [, ""])[1]).matchAll(/new Span\((\d+), (\d+), (\w+)\)/g)].map((m) => ({ start: +m[1], end: +m[2], label: kinds.indexOf(m[3]) }));
+    const first = marksOf("first"), second = marksOf("second"), marks = [...first, ...second];
+    assert.deepEqual([first.length, second.length, marks.every((m) => m.label >= 0 && m.start <= m.end && m.end <= text.length)], [3, 3, true], "the program's marks are not the ones this test holds");
+    // the labels at each position, counted one by one, and the line cut wherever they change
+    const cover = (ms) => {
+      const runs = [];
+      for (let p = 0; p < text.length; p++) {
+        const labels = [...new Set(ms.filter((m) => m.start <= p && p < m.end).map((m) => m.label))].sort((a, b) => a - b);
+        if (runs.length && runs.at(-1).labels.join() === labels.join()) runs.at(-1).end = p + 1;
+        else runs.push({ start: p, end: p + 1, labels });
+      }
+      return runs;
+    };
+    const runs = cover(marks), alone = cover(first);
+    // its bytes as the design states them: the head line, the length, the number of runs, then each run
+    const written = (rs) => Buffer.concat([Buffer.from("span-cover 1\n"), u64(text.length), u64(rs.length), ...rs.flatMap((r) => [u64(r.start), u64(r.end), u64(r.labels.length), ...r.labels.map(u32)])]);
+    const data = written(runs);
+    const want = [`${marks.length} marks over ${text.length} positions: ${runs.length} runs`];
+    for (const r of runs) want.push(`  [${r.start}, ${r.end}) ${r.labels.length ? r.labels.map((l) => kinds[l]).join(", ") : "gap"}: "${text.slice(r.start, r.end)}"`);
+    assert.equal(runs.map((r) => text.slice(r.start, r.end)).join(""), text);
+    want.push("the pieces joined are the line: true", `${data.length} bytes, digest ${sha(data).slice(0, 16)}`);
+    // the marks the other way round make the same runs, and the first reader's alone make others
+    assert.deepEqual(cover([...second, ...first]), runs);
+    assert.notDeepEqual(alone, runs, "the first reader's marks alone make the cover of all six");
+    want.push("with the second reader's marks first, the same digest: true", `checked against the ${marks.length} marks: true`, `the first reader's cover, ${alone.length} runs, against all the marks: false`);
+    assert.deepEqual(out.slice(0, want.length), want, "span-cover: its runs, pieces, bytes or checks are not as counted here");
+    let line = want.length;
+    assert.ok(src.includes("new Span(32, 11, quotation)"), "the program's span given end first is not this test's");
+    assert.match(out[line++], /^given end first: OutsideDomain: a span is not defined here: the start 32 is past the end 11$/, "span-cover: the span given end first is not refused so");
+    assert.equal(out.length, line, "span-cover: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { Span, cover: tile, checkCover } = fw.ground.span;
+    const spans = marks.map((m) => new Span(m.start, m.end, m.label)), lib = tile(text.length, spans), libAlone = tile(text.length, spans.slice(0, first.length));
+    assert.deepEqual(Buffer.from(lib.bytes()), data, "the library's cover is not this, written as the design states");
+    assert.deepEqual([...lib.runs()].map((r) => ({ start: Number(r.start), end: Number(r.end), labels: [...r.labels].map(Number) })), runs);
+    assert.deepEqual([checkCover(text.length, spans, lib), checkCover(text.length, spans, libAlone)], [true, false]);
+    assert.throws(() => new Span(32, 11, 2), { name: "OutsideDomain" });
+    for (const v of [lib, libAlone, ...spans]) v.free();
+  }
+
+  // ---- intervals as a forest
+  {
+    const src = read("examples/js/span-nest.mjs"), out = printed("span-nest");
+    const letter = JSON.parse((src.match(/const lines = (\[[\s\S]*?\]);/) || [, "[]"])[1].replace(/,\s*\]$/, "]")), text = letter.join("\n");
+    const kinds = JSON.parse((src.match(/const kinds = (\[[^\]]+\]);/) || [, "[]"])[1]);
+    const words = JSON.parse((src.match(/for \(const word of (\[[^\]]+\])\)/) || [, "[]"])[1]);
+    // each interval as the program makes it, around a piece of the letter where the piece first stands
+    const piece = (a) => (a === "text" ? text : /^lines\[\d\]$/.test(a) ? letter[+a[6]] : JSON.parse(a));
+    const made = [...src.matchAll(/around\((\d), ("[^"]*"|lines\[\d\]|text)\)/g)].map((m) => { const p = piece(m[2]), s = text.indexOf(p); return { start: s, end: s + p.length, label: +m[1] }; });
+    const given = made.slice(0, -1), marked = made;
+    assert.deepEqual([letter.length, given.length, made.every((x) => x.start >= 0), src.includes("const marked = [...given, around(4,")], [3, 8, true, true], "the program's letter and intervals are not the ones this test holds");
+    // j contains i where i lies inside j; of two equal intervals the one given earlier contains the other
+    const contains = (j, i, xs) => j !== i && xs[j].start <= xs[i].start && xs[i].end <= xs[j].end && (xs[j].start !== xs[i].start || xs[j].end !== xs[i].end || j < i);
+    const holders = (i, xs) => xs.map((_, j) => j).filter((j) => contains(j, i, xs));
+    const parentOf = (i, xs) => holders(i, xs).find((j) => holders(i, xs).every((k) => k === j || contains(k, j, xs)));
+    const cross = (a, b, xs) => xs[a].start < xs[b].start && xs[b].start < xs[a].end && xs[a].end < xs[b].end;
+    const crossings = (xs) => xs.flatMap((_, a) => xs.map((_, b) => [a, b])).filter(([a, b]) => cross(a, b, xs));
+    assert.deepEqual(crossings(given), [], "two of the letter's intervals cross");
+    const parents = given.map((_, i) => parentOf(i, given));
+    const want = [`a letter of ${text.length} characters, and ${given.length} intervals that nest:`];
+    given.forEach((x, i) => want.push(`  ${i} ${kinds[x.label]} [${x.start}, ${x.end}): ${parents[i] === undefined ? "a root" : `parent ${parents[i]}`}, depth ${holders(i, given).length}`));
+    // at a word, every interval that contains its first letter, outermost first
+    for (const w of words) {
+      const at = text.indexOf(w), chain = given.map((_, j) => j).filter((j) => given[j].start <= at && at < given[j].end).sort((a, b) => holders(a, given).length - holders(b, given).length);
+      want.push(`${w} at ${at}: ${chain.map((j) => `${j} ${kinds[given[j].label]}`).join(" > ")}; the innermost ${chain[chain.length - 1]}`);
+    }
+    // the pair the design says is reported: second, the first in canonical order (by start, the longer first, then as
+    // given) that another crosses from the left; first, the last in that order of those that cross it
+    const order = marked.map((_, k) => k).sort((a, b) => marked[a].start - marked[b].start || marked[b].end - marked[a].end || a - b);
+    const all = crossings(marked), second = order.find((b) => all.some(([, y]) => y === b)), first = order.filter((a) => cross(a, second, marked)).pop();
+    const [a, b] = [marked[first], marked[second]];
+    want.push(`with one more underline, ${first} and ${second} cross: ${a.start} < ${b.start} < ${a.end} < ${b.end}`, "checked: the forest true, the crossing true");
+    // the quotation put under its grandparent: a parent then has two children that overlap
+    const grand = parents[parents[2]], forged = parents.map((p, i) => (i === 2 ? grand : p));
+    const overlap = given.some((_, j) => { const kids = given.filter((_, i) => forged[i] === j).sort((x, y) => x.start - y.start); return kids.some((k, n) => n > 0 && kids[n - 1].end > k.start); });
+    assert.ok(kinds[given[2].label] === "quotation" && overlap, "the quotation under its grandparent leaves no two children of one parent overlapping");
+    want.push(`the quotation given ${grand} for a parent: false`);
+    assert.deepEqual(out, want, "span-nest: its parents, chains, crossing or checks are not as counted here");
+    // the bytes as the design states them: the head line, the count, then each interval with its parent's index; the
+    // program's byte 22 + 28 · 2 + 20 is the lowest of the quotation's parent's
+    const written = (ps) => Buffer.concat([Buffer.from("span-forest 1\n"), u64(given.length), ...given.flatMap((x, i) => [u64(x.start), u64(x.end), u32(x.label), u64(ps[i] === undefined ? 2n ** 64n - 1n : ps[i])])]);
+    const changed = written(parents);
+    assert.ok(src.includes("data[22 + 28 * 2 + 20] = grandparent;"), "the program's forged byte is not this test's");
+    changed[22 + 28 * 2 + 20] = grand;
+    assert.deepEqual(changed, written(forged), "the program's byte is not the quotation's parent");
+    // the library, asked the same
+    const { Span, Nesting, nest, checkNesting } = fw.ground.span;
+    const spans = marked.map((x) => new Span(x.start, x.end, x.label)), mine = spans.slice(0, given.length);
+    const n = nest(mine), c = nest(spans), f = Nesting.read(changed);
+    assert.deepEqual(Buffer.from(n.bytes()), written(parents), "the library's forest is not this, written as the design states");
+    assert.deepEqual(c.crossing.map(Number), [first, second]);
+    assert.deepEqual([checkNesting(mine, n), checkNesting(spans, c), checkNesting(mine, f)], [true, true, false]);
+    for (const v of [n, c, f, ...spans]) v.free();
+  }
+
+  // ---- rows with strict ones
+  {
+    const src = read("examples/js/lp-strict.mjs"), out = printed("lp-strict");
+    // fractions of whole numbers, in lowest terms with the denominator above zero
+    const gcd = (p, q) => (q ? gcd(q, p % q) : p < 0n ? -p : p);
+    const Q = (n, d = 1n) => { n = BigInt(n); d = BigInt(d); if (d < 0n) [n, d] = [-n, -d]; const k = gcd(n, d) || 1n; return [n / k, d / k]; };
+    const add = (x, y) => Q(x[0] * y[1] + y[0] * x[1], x[1] * y[1]), mul = (x, y) => Q(x[0] * y[0], x[1] * y[1]);
+    const sign = (x) => (x[0] < 0n ? -1 : x[0] > 0n ? 1 : 0), less = (x, y) => sign(add(x, Q(-y[0], y[1]))) < 0;
+    const str = (x) => (x[1] === 1n ? String(x[0]) : `${x[0]}/${x[1]}`), parse = (s) => Q(...String(s).split("/"));
+    const shape = (src.match(/const rows = \(ferry\) => (\[.*\]);/) || [])[1], strict = JSON.parse((src.match(/const strict = (\[[^\]]+\]);/) || [, "[]"])[1]);
+    const given = (ferry) => JSON.parse(shape.replace("ferry", JSON.stringify(ferry)));
+    const rows = (ferry) => given(String(ferry)).map(([r, b]) => [r.map(parse), parse(b)]);
+    assert.deepEqual([rows(11).length, strict], [3, [true, false, true]], "the program's rows are not the ones this test holds");
+    const dot = (r, x) => r.reduce((s, v, j) => add(s, mul(v, x[j])), Q(0));
+    // the largest gap δ every strict row can keep at once, up to 1, by eliminating the variables of x one at a time:
+    // each strict row r · x + δ ≤ β, each other r · x ≤ β, and δ ≤ 1. Null where no point meets the rows at any gap
+    const gapOf = (rs) => {
+      const n = rs[0][0].length;
+      let sys = [...rs.map(([r, b], k) => [[...r, Q(strict[k] ? 1 : 0)], b]), [[...rs[0][0].map(() => Q(0)), Q(1)], Q(1)]];
+      for (let v = 0; v < n; v++) {
+        const up = sys.filter(([r]) => sign(r[v]) > 0), down = sys.filter(([r]) => sign(r[v]) < 0);
+        sys = [...sys.filter(([r]) => sign(r[v]) === 0), ...up.flatMap(([ru, bu]) => down.map(([rd, bd]) => { const p = Q(-rd[v][0], rd[v][1]), q = ru[v]; return [ru.map((c, j) => add(mul(c, p), mul(rd[j], q))), add(mul(bu, p), mul(bd, q))]; }))];
+      }
+      if (sys.some(([r, b]) => sign(r[n]) === 0 && sign(b) < 0)) return null;
+      const bound = ([r, b]) => mul(b, Q(r[n][1], r[n][0]));
+      const hi = sys.filter(([r]) => sign(r[n]) > 0).map(bound).reduce((x, y) => (less(x, y) ? x : y));
+      return sys.filter(([r]) => sign(r[n]) < 0).map(bound).some((lo) => less(hi, lo)) ? null : hi;
+    };
+    let line = 0;
+    // the ferry at 11: the point printed meets every row, every strict one by the gap, and the gap is the largest
+    const m = out[line++].match(/^point: leave at (\S+), arrive at (\S+), with a gap of (\S+)$/);
+    assert.ok(m, "the program's first line is not a point");
+    const x = [parse(m[1]), parse(m[2])], gap = parse(m[3]), top = gapOf(rows(11));
+    assert.ok(top && sign(top) > 0 && str(gap) === str(top), "the gap printed is not the largest elimination finds");
+    assert.ok(rows(11).every(([r, b], k) => !less(b, add(dot(r, x), strict[k] ? gap : Q(0)))), "the point printed does not meet the rows by its gap");
+    // the ferry at 10 and at half past nine: no gap above zero, and the multipliers printed refute the rows
+    const refutes = (rs, y) => y.length === rs.length && y.every((v) => sign(v) >= 0) && rs[0][0].every((_, j) => sign(rs.reduce((s, [r], k) => add(s, mul(y[k], r[j])), Q(0))) === 0);
+    const sum = (rs, y) => rs.reduce((s, [, b], k) => add(s, mul(y[k], b)), Q(0));
+    const ys = [];
+    for (const ferry of ["10", "19/2"]) {
+      const best = gapOf(rows(ferry)), got = out[line++].match(new RegExp(`^the ferry at ${ferry.replace("/", "\\/")}: none, y = \\(([^)]*)\\), so (.*)$`));
+      assert.ok((best === null || sign(best) <= 0) && got, `the ferry at ${ferry}: elimination finds a point, or the program prints no refutation`);
+      const y = got[1].split(", ").map(parse), t = sum(rows(ferry), y), used = y.some((v, k) => strict[k] && sign(v) > 0);
+      assert.ok(refutes(rows(ferry), y) && (sign(t) < 0 || (sign(t) === 0 && used)), `the ferry at ${ferry}: y refutes nothing`);
+      assert.equal(got[2], sign(t) === 0 ? "0 < 0" : `0 <= ${str(t)}`, "lp-strict: the contradiction y shows is not this");
+      // the design's scaling: the strict rows' multipliers and the cap's add to 1, and Σ y_r β_r is the gap less the
+      // cap's multiplier, so the strict rows' s is at most 1 and t is the gap elimination finds, plus s - 1
+      const s = y.reduce((acc, v, k) => (strict[k] ? add(acc, v) : acc), Q(0));
+      assert.ok(best !== null && !less(Q(1), s) && str(t) === str(add(best, add(s, Q(-1)))), `the ferry at ${ferry}: y is not the multipliers the gap's program gives`);
+      ys.push([ferry, y]);
+    }
+    // the checker's reasons, worked out here: leave at 9 and arrive at 11, on the edge of both strict rows
+    assert.ok(src.includes('const forged = ["point", [9, 11], half];') && src.includes('const half = "1/2";') && src.includes('const halves = ["none", [half, half, half]];'), "the program's forged answers are not this test's");
+    const edge = [Q(9), Q(11)], half = Q(1, 2);
+    const broken = rows(11).map(([r, b], k) => [k, add(dot(r, edge), strict[k] ? half : Q(0)), b]).filter(([, v, b]) => less(b, v));
+    assert.ok(broken.length && broken.every(([k]) => strict[k]), "the point on the edge breaks no row, or one that is not strict");
+    assert.equal(out[line++], "leave at 9, arrive at 11, with a gap of 1/2: fails", "lp-strict: the checker's reasons are not these");
+    for (const [k, v, b] of broken) assert.equal(out[line++], `  x does not meet strict row ${k} by the gap: a · x + gap = ${str(v)} > ${str(b)}`, "lp-strict: the checker's reasons are not these");
+    // a half each refutes the ferry at 10, and with the ferry at 11 sums above zero
+    const halves = [half, half, half], t11 = sum(rows(11), halves);
+    assert.ok(refutes(rows(11), halves) && refutes(rows(10), halves) && sign(t11) > 0, "a half each is not what this test takes it to be");
+    assert.equal(out[line++], "y of a half each, with the ferry at 11: fails", "lp-strict: the checker's reasons are not these");
+    assert.equal(out[line++], `  Σ y_r β_r = ${str(t11)} is above zero`, "lp-strict: the checker's reasons are not these");
+    assert.equal(out[line++], "the point found: holds", "lp-strict: the checker's reasons are not these");
+    // the bytes as the design states them: the line padded with spaces to a multiple of 8 with its line feed, then x
+    // and the gap, each a numerator and a denominator of 16 bytes, little-endian
+    const i128 = (v) => { let w = BigInt.asUintN(128, v); const b = Buffer.alloc(16); for (let k = 0; k < 16; k++) { b[k] = Number(w & 0xffn); w >>= 8n; } return b; };
+    let head = `feasible point ${x.length}`;
+    while ((head.length + 1) % 8) head += " ";
+    const data = Buffer.concat([Buffer.from(head + "\n"), ...[...x, gap].flatMap(([p, q]) => [i128(p), i128(q)])]);
+    assert.equal(out[line++], `${data.length} bytes: "${head}" and its line feed, then ${x.length + 1} numbers of 32 bytes`, "lp-strict: the answer's bytes or digest are not these");
+    assert.equal(out[line++], `digest ${sha(data).slice(0, 16)}, read back from its bytes the same: true`, "lp-strict: the answer's bytes or digest are not these");
+    assert.equal(out.length, line, "lp-strict: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { feasible, feasibleBytes, feasibleDigest, verifyFeasible } = fw.ground.lp;
+    const answer = feasible(given(11), strict);
+    assert.deepEqual([answer[0], ...answer[1], answer[2]].map(String), ["point", ...x.map(str), str(gap)]);
+    assert.deepEqual(Buffer.from(feasibleBytes(answer)), data, "the library's answer is not this, written as the design states");
+    assert.equal(feasibleDigest(answer), sha(data));
+    assert.deepEqual(verifyFeasible(given(11), strict, answer), []);
+    assert.equal(verifyFeasible(given(11), strict, ["point", ["9", "11"], "1/2"]).length, broken.length);
+    for (const [ferry, y] of ys) assert.deepEqual(feasible(given(ferry), strict), ["none", y.map(str)], `the library's multipliers with the ferry at ${ferry} are not these`);
   }
 });
 
@@ -4670,8 +4978,90 @@ test("the design's links stay in the site: its sections, its algorithms and the 
     assert.doesNotMatch(main.replace(/<pre[\s\S]*?<\/pre>|<math[\s\S]*?<\/math>|<code>[\s\S]*?<\/code>/g, ""), /\*\*|\]\(|(?<![\w&])\$[^\s]/, `${u} shows Markdown or TeX as it stands`);
   }
   assert.ok(refs > 150 && codes > 1000, `the design links too few of its sections (${refs}) or algorithms (${codes})`);
+  // a section of another work, named in words the renderer cannot tell by what stands just before the §, is listed with
+  // those words (tools/lld-outside.mjs): every page that draws them keeps its § as words, not a link to the design's
+  const mains = lld.map((u) => [u, (html[u].match(/<main id="main">([\s\S]*)<\/main>/) || [, ""])[1]]), mainAt = Object.fromEntries(mains);
+  const bare = (m) => decode(m.replace(/<[^>]+>/g, ""));
+  const marked = (m) => decode(m.replace(/<a class="lld-ref"[^>]*>/g, "\u0002").replace(/<[^>]+>/g, ""));
+  assert.ok(OUTSIDE.length >= 3, "the list of other works' sections is empty");
+  for (const [words, whose] of OUTSIDE) {
+    const said = words.replace(/\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, "$1").replace(/\*\*|`/g, ""); // as a page shows it
+    const on = mains.filter(([, m]) => bare(m).includes(said));
+    assert.ok(on.length > 0, `no page of the design draws "${said}", a section of ${whose}`);
+    for (const [u, m] of on) assert.ok(marked(m).includes(said), `${u} links the section of ${whose} in "${said}" to the design's`);
+  }
+  // what the review of 0.9.2 found linked to the design's sections and is another work's, held here apart from the
+  // list: each page draws these words, with the § as words
+  const FOUND = [
+    ["/lld/6-18/", "P4 asks that a reading be the network's (§5)"],
+    ["/lld/6-20/", "merge of two Misra–Gries summaries, §2, Theorem 1"],
+    ["/lld/6-25/", "Smoothing (§5.4)"], ["/lld/6-25/", "Depth (§5.3)"], ["/lld/6-25/", "The cutoff (§5.5)"], ["/lld/6-25/", "Spacing (§5.3)"],
+    ["/lld/6-34/", "a single page for a personalised PageRank (§6)"],
+    ["/lld/6-35/", "gain(A) = I(p, n) − E(A) (§4)"], ["/lld/6-35/", "H = −Σ p log p (§6, Theorem 2)"],
+    ["/lld/6-35/", "Quinlan's split information IV(A) (§7)"], ["/lld/6-35/", "Quinlan's Table 1 (§4)"],
+    ["/lld/6-40/", "the paper's Figure 1, §4.2 and §4.3"], ["/lld/6-40/", "(its §4.3 and §6.4.6)"], ["/lld/6-40/", "A third follows from §4.2 as it stands"],
+    ["/lld/6-42/", "RFC 3629 (§3)"], ["/lld/6-42/", "RFC 3629's four examples (§7)"], ["/lld/6-42/", "RFC 2781's (§5)"],
+    ["/lld/7/", "where Quinlan's §4 takes two"],
+  ];
+  for (const [u, said] of FOUND) assert.ok(marked(mainAt[u] || "").includes(said), `${u} links a section of another work to the design's, or no longer says it: "${said}"`);
+  // a link's address may hold a pair of parentheses, as a DOI does: read here character by character, apart from the
+  // renderer, each such link of the design is drawn as its words and what follows them, and no part of its address is
+  // left on a page of the design or in its find
+  const find = readFileSync(join(dist, "lld", "search.json"), "utf8"), doc = LLD.text, paren = [];
+  for (let i = doc.indexOf("]("); i >= 0; i = doc.indexOf("](", i + 2)) {
+    let j = i + 2, depth = 0;
+    for (; j < doc.length && !/\s/.test(doc[j]); j++) {
+      if (doc[j] === "(") depth++;
+      else if (doc[j] === ")") { if (depth === 0) break; depth--; }
+    }
+    const h = doc.slice(i + 2, j);
+    if (h.includes("(")) paren.push([doc.slice(doc.lastIndexOf("[", i) + 1, i), h, doc.slice(j + 1, j + 13).replace(/`/g, "")]);
+  }
+  assert.ok(paren.length >= 2, "the design has no link whose address holds parentheses, so this checks nothing");
+  for (const [words, h, after] of paren) {
+    const tail = h.slice(h.indexOf(")") + 1);
+    assert.ok(mains.some(([, m]) => bare(m).includes(words + after)), `no page of the design draws "${words + after}"`);
+    for (const [u, m] of mains) assert.ok(!bare(m).includes(tail), `${u} shows a piece of the address ${h}`);
+    assert.ok(!find.includes(tail), `the design's find holds a piece of the address ${h}`);
+  }
+  // and the list keeps no section of the design's own from its link: beside them, §9.6 and §6.32 are still links
+  const link = (u, ref, to) => assert.ok(html[u].includes(`<a class="lld-ref" href="${to}">${ref}</a>`), `${u} no longer links the design's ${ref}`);
+  link("/lld/6-42/", "§9.6", "/lld/9/#96-the-memory-run");
+  link("/lld/6-43/", "§6.32", "/lld/6-32/");
   // a work the design cites is named with its year and venue, never linked: no DOI, no arXiv, no publisher
   for (const u of lld) assert.doesNotMatch(html[u], /href="https?:\/\/(?:doi\.org|arxiv\.org|aclanthology|www\.rand|psychclassics|dl\.acm|link\.springer)/, `${u} links a cited work out of the site`);
+});
+
+test("the design's renderer keeps a § as words where it is another work's: after NB, their, his, her, paper's or a year, and in a listed passage, in a paragraph, a list, a table and a quotation", () => {
+  const section = (n) => `/lld/${n}/`, to = (n) => `<a class="lld-ref" href="/lld/${n}/">§${n}</a>`, outside = ["Hearst's (§5.4)"];
+  // by rule, from the words just before it
+  assert.equal(markdown("NB §6.2, their §5, his §7, her §2, the paper's §4.1, 1972, §4; the design's §6.9.", { section }), `<p>NB §6.2, their §5, his §7, her §2, the paper's §4.1, 1972, §4; the design's ${to("6.9")}.</p>`);
+  // by the list, wherever the passage is drawn; the design's own § beside it still links
+  assert.equal(markdown("Hearst's (§5.4) and the design's (§6.9).", { section, outside }), `<p>Hearst's (§5.4) and the design's (${to("6.9")}).</p>`);
+  for (const [text, where] of [["- Hearst's (§5.4) and (§6.9).", "a list"], ["> Hearst's (§5.4) and (§6.9).", "a quotation"], ["| a |\n| --- |\n| Hearst's (§5.4) and (§6.9). |", "a table"]]) {
+    assert.ok(markdown(text, { section, outside }).includes(`Hearst's (§5.4) and (${to("6.9")}).`), `a listed passage in ${where} is linked, or the design's § beside it is not`);
+  }
+  // and without the list the same passage links, so the list is what keeps it
+  assert.equal(markdown("Hearst's (§5.4).", { section }), `<p>Hearst's (${to("5.4")}).</p>`);
+});
+
+test("an address in Markdown may hold a pair of parentheses, as a DOI does: every reader of Markdown here keeps it whole", async () => {
+  const doi = "https://doi.org/10.1016/S0169-7552(98)00110-X";
+  // the design's renderer: a cited work kept as its words where the link goes nowhere here, and linked where it does
+  assert.equal(markdown(`[Brin & Page (1998)](${doi}) take d.`, { href: () => null }), "<p>Brin &amp; Page (1998) take d.</p>");
+  assert.equal(markdown(`See [the paper](${doi}).`), `<p>See <a href="${doi}" rel="noopener">the paper</a>.</p>`);
+  // the library's documentation and attributions, and the plain words of a heading or a description
+  assert.equal(docMarkdown(`See [the paper](${doi}).`, { inline: true }), `See <a href="${doi}" rel="noopener">the paper</a>.`);
+  assert.equal(plainWords("[Brin & Page (1998)](" + doi + ") take `d`."), "Brin & Page (1998) take d.");
+  // and rustdoc's link of an item, its address holding a pair of parentheses
+  assert.equal(docMarkdown("See [`pagerank`](" + doi + ").", { inline: true }), "See <code>pagerank</code>.");
+  assert.equal(plainWords("See [`pagerank`](" + doi + ")."), "See pagerank.");
+  // a notebook's Markdown
+  const nb = notebookHtml({ version: pin, laws: [], cells: [{ type: "markdown", source: "# A title" }, { type: "markdown", source: `See [the paper](${doi}).` }] }, { repo: SITE.repo, codes: new Set() });
+  assert.ok(nb.includes(`See <a href="${doi}" rel="noopener">the paper</a>.`), `a notebook's link loses its address: ${nb}`);
+  // a text file put into the playground: its words, and no piece of an address
+  const { plainText } = await import("../src/play/words.js");
+  assert.equal(plainText("notes.md", "See [the tide (sea)](https://en.wikipedia.org/wiki/Tide_(sea)) and ![a wave](https://example.org/wave_(1).png)."), "See the tide (sea) and a wave.");
 });
 
 test("the site links the design where it is drawn here, on GitHub only for where its words are from; each algorithm's page links the sections that build it and name it", () => {
