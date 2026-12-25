@@ -1,0 +1,13 @@
+separators _ - .; cuts in rank order l|U U|Ul a|9 9|a
+one name written five ways:
+  loadCsvFile: load csv file
+  LoadCSVFile: load csv file
+  load_csv_file: load csv file
+  LOAD-CSV-FILE: load csv file
+  load.csv.file: load csv file
+parseHTTP2Header: parse at the start, HTTP by l|U, 2 by a|9, Header by 9|a
+  without the digit rules: parse http2header
+the table written loosely: the same text true, digest 0c33e69c7343bc31
+checked: true; the first cut a byte on: false
+the pieces of parseHTTP2Header given for parseHTTP:
+  OutsideDomain: an identifier's words is not defined here: the tokens cover 16 bytes and the text has 9

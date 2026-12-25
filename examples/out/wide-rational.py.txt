@@ -1,0 +1,12 @@
+a lamp lights with a chance of 49/50
+all 40 lit: a chance of 68 digits over 68, 225 and 226 bits
+  its first six places: 0.445700
+  as a Rational: Overflow: narrowing a wide rational would overflow
+under 2 limbs: 22 lamps, 2 limbs
+  a 23rd lamp: BudgetSpent: the budget of 2 evaluations is spent
+40 at 0.98 likelier lit than 20 at 0.96: true
+the 40th lamp's share: 49/50
+checked as 98^40 over 100^40: true; over 100^39: false
+88 bytes, digest 606636fa1321a82b
+  read back the same: true
+  read under 3 limbs: BudgetSpent: the budget of 3 evaluations is spent

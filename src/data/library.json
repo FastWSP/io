@@ -1,9 +1,9 @@
 {
- "version": "0.9.3",
+ "version": "0.9.4",
  "sources": {
-  "crate": "fastwsp 0.9.3 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.3/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.9.3 (PyPI)"
+  "crate": "fastwsp 0.9.4 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.4/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.9.4 (PyPI)"
  },
  "strata": [
   {
@@ -25,7 +25,12 @@
     "bits",
     "align",
     "span",
-    "scan"
+    "scan",
+    "pick",
+    "tally",
+    "wide",
+    "token",
+    "logic"
    ]
   },
   {
@@ -56,7 +61,8 @@
    "modules": [
     "bound",
     "read",
-    "shrink"
+    "shrink",
+    "infer"
    ]
   },
   {
@@ -67,7 +73,8 @@
     "oracle",
     "stat",
     "rank",
-    "ledger"
+    "ledger",
+    "score"
    ]
   },
   {
@@ -254,6 +261,26 @@
    "stratum": "ground",
    "doc": "`scan`: a table of names, and every place its names stand in a text of bytes.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SCAN-TRIE a static table of names with shared prefixes: both lookups and the longest prefix: [`Names`], [`MAX_NODES`], implemented\n- SCAN-AHO-CORASICK every occurrence of every name of a table in a text, in one pass, across chunks: [`Matcher`], [`ScanState`], [`Hit`], [`hits_bytes`], [`hits_digest`], [`verify`], implemented\n\n**A name is a string of bytes.** Nothing here knows a character, a word or a language: no case\nis folded, nothing is normalised, and every offset counts bytes. A [`Names`] table numbers its\nnames in increasing byte order, whatever order they were given in, and is named by the SHA-256\ndigest of its bytes.\n\nA [`Matcher`] reads a text once and gives every occurrence of every name as a [`Hit`]: where\nit starts, where it ends and which name it is. A name that ends inside a longer match is given\ntoo: at each node of the table the matcher holds a link to the longest proper suffix that is\na node, and a link to the nearest such suffix that is a name, and the hits that end at a\nposition are read off that second chain. Leaving the chain out would lose exactly the names\nthat end inside longer ones.\n\n**The boundary rule** is data handed in: a class of byte values. An occurrence stands when the\nbyte before it and the byte after it are both outside the class, or the text ends there. With\nno class every occurrence stands. The rule reads those two neighbours and nothing else.\n\nA text may arrive in chunks, cut anywhere: a [`ScanState`] carries the scan between them, and\nis written as bytes that name no node, so another build can take it over. Each call of\n[`Matcher::push`] works under a budget of hits and says how much of the chunk it read, so the\nwork done is never lost. [`verify`] checks a list of hits against the text and the names\nalone: it never touches the matcher."
   },
+  "pick": {
+   "stratum": "ground",
+   "doc": "`pick`: a decision that can say nothing, or these tie; whole seats from claims, a tie as the set of fair answers.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- PICK-DECIDE a decision that can say nothing, or these tie: [`Rule`], [`Decision`], [`Verdict`], [`decide`], [`verify_decision`], [`MAX_OPTIONS`], implemented\n- PICK-APPORTION whole seats from claims, a tie as the set of fair answers: [`Method`], [`Shares`], [`apportion`], [`verify_shares`], [`MAX_CLAIMS`], [`MAX_SEATS`], [`MAX_TOTAL`], implemented\n\nChoosing and sharing out, by exact comparison. Neither ever breaks a tie: a decision names\nevery option within the margin of the best, and an apportionment that a tie leaves open is\ngiven as the whole set of its fair answers. The caller applies its own declared rule.\n\n**A decision.** With `b` the largest score, the floor of a [`Rule`] passes when `b` is more\nthan `above` and at least `at_least`, each where given. Where it passes, the tied options are\nthose within `margin` of `b`, and the gap is `b` less the largest score outside them. One\ntied option is a choice: it leads every other by more than the margin, the comparison of\n[`crate::ground::net::decide_or_abstain`].\n\n**An apportionment.** The claims are scaled to whole numbers `c` with sum `C`. A claim's\nquota is `c · seats / C`, with floor `f` and remainder `r = c · seats mod C`. A seat vector\n`a` with sum `seats` is a fair answer\n\n- by largest remainders ([`Method::Hamilton`]) when every `a` is `f` or `f + 1` and no claim\n  rounded down has a larger remainder than one rounded up;\n- by a divisor method when the largest `c / D(a)` is no more than the smallest `c / D(a − 1)`\n  over the claims that hold a seat, with `D(k) = k + 1` for [`Method::Jefferson`] and\n  `D(k) = k + 1/2` for [`Method::Webster`]: some one divisor rounds every claim to its seats,\n  down for the first and at one half for the second.\n\n[`Shares`] stands for the set of all fair answers: the seats every one of them gives, the\nclaims that tie, and how many seats are left open among them."
+  },
+  "tally": {
+   "stratum": "ground",
+   "doc": "`tally`: counts over tokens, as folds that can be cut anywhere and merged.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- TALLY-PAIRS ordered pairs of tokens within a reach, as a fold that merges: [`PairFold`], [`check_pairs`], [`MAX_REACH`], [`MAX_TOKEN`], implemented\n- TALLY-HEAVY the frequent tokens under a fixed number of counters, each count with its bound: [`HeavyFold`], [`check_heavy`], [`MAX_COUNTERS`], [`MAX_TOKEN`], implemented\n\n**Tokens are values handed in.** A token is any text of at most [`MAX_TOKEN`] bytes, the\nempty text included. Two tokens are the same when their bytes are: nothing is split, folded\nor normalised here, and order is the order of bytes.\n\n**The pair count.** For a list of marks, each a token or a cut, and a reach `r`:\n`pair(x, y)` is the number of places `i < j` with `j − i ≤ r`, `x` at `i`, `y` at `j` and no\ncut from `i` to `j`. A [`PairFold`] holds every such count, the count of every token, and the\nfirst and last `r` tokens of its first and last stretch, which is all a merge needs to count\nthe pairs that cross a join. So a text may be cut anywhere, its parts folded apart and merged\nin order, and the fold is the one the whole text gives, to the byte. The count is that of\nChurch and Hanks (1990), one word followed by another within a window of `w` words: their\nwindow is a word and the `w − 1` after it, a reach of `w − 1`.\n\n**The frequent tokens.** A [`HeavyFold`] keeps at most `k` counters, by the summary of Misra\nand Gries (1982): a token holding a counter adds one to it; a token holding none takes a free\none; and where none is free every counter loses one. Each count it gives is never above the\ntrue one and below it by at most `(seen − kept) div (k + 1)`, the bound of Agarwal and others\n(2012), whose merge it also is: add the counters, take the `(k + 1)`-th largest from every\none, drop the ones not left positive. A merged fold keeps the bound; it need not be the fold\nthe whole text gives, and its merge is not associative.\n\n**A fold is a claim until checked.** [`check_pairs`] and [`check_heavy`] count again from the\ninput with code of their own and compare."
+  },
+  "wide": {
+   "stratum": "ground",
+   "doc": "`wide`: whole numbers and fractions of any size, under a stated budget of 64-bit limbs.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- WIDE-INTEGER whole numbers of any size, under a stated budget of 64-bit limbs: [`WideInteger`], [`Division`], [`check_division`], [`DigitDivision`], [`divide_digits`], [`DEFAULT_LIMBS`], [`MAX_LIMBS`], [`MAX_DIGITS`], implemented\n- WIDE-RATIONAL fractions of two wide whole numbers, in lowest terms, under the same budget: [`WideRational`], [`check_fraction`], implemented\n\nA [`Rational`] holds two `i128` and refuses what passes them. A [`WideInteger`] holds as many\n64-bit limbs as its value needs, up to the budget it was made with, and refuses a result that\nwould need more with [`Error::BudgetSpent`]: nothing partial is returned and the operands are\nuntouched. A result's budget is the smaller of its operands'. No value passes [`MAX_LIMBS`].\n\nDivision is Euclidean: the remainder is never negative. Its one kernel, [`divide_digits`], takes\nthe digit size as a parameter, so the code that runs on 64-bit limbs is the code tested on every\ndividend and divisor of a small base. A [`Division`] is checked by [`check_division`] and a\nfraction by [`check_fraction`], each by multiplication alone.\n\nA [`WideRational`] is a fraction of two wide integers in lowest terms with a positive\ndenominator, and it implements [`Scalar`], the one numeric trait."
+  },
+  "token": {
+   "stratum": "ground",
+   "doc": "`token`: words, sentences and the words of an identifier, as offsets that tile the text.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- TOKEN-SPAN words and sentences as offsets that tile the text: [`Tokens`], [`words`], [`sentences`], [`check_words`], [`check_sentences`], [`MAX_PIECES`], [`GAP`], [`WORD`], [`NUMBER`], implemented\n- TOKEN-NAMES an identifier cut into words by a delivered rule table: [`NameRules`], [`name`], [`name_words`], [`check_name`], [`MAX_RULES`], [`NAME_START`], [`NAME_CUT`], implemented\n\n**A tiling.** A [`Tokens`] cuts a text into pieces that leave nothing out: the first starts at\n0, each starts where the one before ends, and the last ends at the text's length. A piece is a\ntoken, with a label, or a gap, the stretch between two tokens, with the label [`GAP`]. So\nevery byte of the text lies in exactly one piece, and the place of one answer (a word) can be\nlooked up in another (a sentence) by [`Tokens::at`]. The value holds offsets and labels and no\ntext.\n\n**The rules are the splitter's, and the lists are delivered.** [`words`] and [`sentences`]\ngive the offsets of exactly what [`Splitter::words`] and [`Splitter::split`] give as text:\nnot one rule is added, and the lists are the splitter's own. [`name`] cuts an identifier by a\n[`NameRules`], a table the caller hands in: which characters part words, and between which\nclasses of character a word begins. A class is one of five the standard library decides (a\nletter, an upper-case letter, a lower-case letter, a digit, any character); no writing style\nhas a name here, and nothing about a language is held.\n\n**Each answer can be checked apart.** [`check_words`], [`check_sentences`] and\n[`check_name`] read the text, the delivered value and the answer, and call none of the\nfunctions that made it. Offsets are bytes of UTF-8; [`Tokens::convert`] gives the same pieces\nin scalar values or UTF-16 units. A value has one byte form, written by [`Tokens::bytes`],\nnamed by [`Tokens::digest`] and read back by [`Tokens::read`]: the line `token-spans 1`, then\nlittle-endian fields, as the byte forms of `span` are."
+  },
+  "logic": {
+   "stratum": "ground",
+   "doc": "`logic`: formulas over linear comparisons: one text, one normal form of rows, clauses.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LOGIC-FORMULA formulas over linear comparisons: one text, one normal form of rows, clauses: [`parse`], [`render`], [`clauses`], [`Claims`], [`Formula`], [`Kind`], [`Relation`], [`Clauses`], [`Linear`], [`BaseRow`], [`LIMIT`], [`DEPTH`], [`canonical`], [`digest`], [`value`], [`rows`], implemented\n\nA value, [`Claims`], is a list of declarations and a list of named claims. A declaration names\na yes/no statement or a number, real or whole. A claim is a formula over them: declared\nstatements and comparisons of two linear sides, joined by `not`, `and`, `or`, `implies` and\n`iff`. Nothing here searches or decides: a value is read, written, answered at a full\nassignment, and brought to one normal form that a search or a linear program can take.\n\n**The text.** One line a declaration, then one line a claim, each ended by a line feed:\n\n```text\ndeclaration := kind name                 kind: statement | real | whole\nclaim       := name \":\" formula\nformula     := implies [ \"iff\" implies ]             (two sides only)\nimplies     := or [ \"implies\" implies ]              (to the right)\nor          := and { \"or\" and }\nand         := unary { \"and\" unary }\nunary       := \"not\" unary | \"(\" formula \")\" | statement-name | linear rel linear\nrel         := \"<=\" | \"<\" | \">=\" | \">\" | \"=\" | \"!=\"\nlinear      := [ \"-\" ] term { ( \"+\" | \"-\" ) term }\nterm        := number | number name | name\n```\n\n- the text is cut at line feeds only; a line that is empty or only spaces is skipped and\n  counted; a last line without its line feed is read;\n- a number is digits `0` to `9`, a fraction `p/q` or a decimal `p.ddd`, the longest that reads,\n  and a `-` before it is read with it (see [`Rational`]'s grammar);\n- a name is one or more characters, none a space, a control character (below U+0020, or\n  U+007F) or one of `( ) : < > = ! + - * / . ,`; its first is not a digit `0` to `9`, and it is\n  none of the eight words `statement real whole not and or implies iff`. Names are compared\n  byte for byte: nothing is folded or normalised;\n- spaces separate tokens and are needed only between two names or words;\n- declarations come first, and declarations and claims share one space of names; a name is\n  declared on a line above its use;\n- a name where a formula may begin is a statement if it was declared one; otherwise a\n  comparison begins. Parentheses go round a formula, never round one side of a comparison,\n  and leave no trace in the value: `a and b and c` is one `and` of three parts, and\n  `(a and b) and c` an `and` of two, the first of them an `and`.\n\n**One unreadable line refuses the whole text**, and every unreadable line is reported with its\nnumber, counted from 1 with the blank ones, and the first thing wrong with it. A line that\nholds a control character is refused before anything else of it is read. A line whose first\ntoken is `statement`, `real` or `whole` is a declaration; a line whose first two tokens are a\nname and `:` is a claim, and counts as one, for the rule that declarations come first, whether\nor not the rest of it reads. A name is taken only by a line that reads.\n\n**The canonical text** is what [`render`] writes, and [`parse`] reads it back to the same\nvalue: `kind name` a declaration, `name: formula` a claim, one space between tokens, a\nparenthesis only where the grammar needs it, a coefficient of 1 not written, a term below\nzero after the first written with ` - `, and every number as [`Rational`] prints it. A value's\nbytes are that text in UTF-8, and its digest their SHA-256. No value has a text over\n[`LIMIT`] bytes: [`parse`] and [`Claims::new`] refuse one that would.\n\n**The normal form of a comparison.** With `n` declared numbers, a comparison becomes a row\n`a · x ≤ β` or `a · x < β` over them and a sign:\n1. `a_j` is the sum of the coefficients of number `j` on the left less those on the right, and\n   `β` the constants on the right less those on the left;\n2. where some `a_j` is not zero, both are multiplied by the positive factor that makes `a`\n   whole numbers with no common divisor; where every `a_j` is zero, `β` becomes −1, 0 or 1,\n   as it is below zero, zero or above it;\n3. where the first `a_j` that is not zero is below zero, both change sign and the relation\n   turns round.\n\nSo two comparisons that ask the same question, written with another positive factor, with a\nterm on the other side or with the terms in another order, give the same row. Over the two\nbase rows `le`, `a · x ≤ β`, and `lt`, `a · x < β`: `<=` is `le`; `<` is `lt`; `>` is not\n`le`; `>=` is not `lt`; `=` is \"`le` and not `lt`\"; `!=` is \"`lt` or not `le`\". A comparison\nwith no number left in it stays a row of zeros with its `β`.\n\n**The clauses.** [`clauses`] numbers the variables from 1: the declared statements, then the\nbase rows in order of first meeting, then one definition for each joined part (`and`, `or`,\n`implies`, `iff`, `=` and `!=`; a `not` only changes a sign). A literal is `+v` or `−v`. Each\ndefinition `d` is given both ways, so that in every truth of the statements and the base rows\nexactly one truth of the definitions satisfies the clauses, and in it each claim's literal is\ntrue exactly when the claim is:\n- `and` of `p_1 … p_k`: `[−d, p_i]` for each part, then `[d, −p_1, …, −p_k]`;\n- `or` of `p_1 … p_k`: `[−d, p_1, …, p_k]`, then `[d, −p_i]` for each part;\n- `p implies q`: `[−d, −p, q]`, `[d, p]`, `[d, −q]`;\n- `p iff q`: `[−d, −p, q]`, `[−d, p, −q]`, `[d, p, q]`, `[d, −p, −q]`;\n- `=`: `[−d, le]`, `[−d, −lt]`, `[d, −le, lt]`; `!=`: `[−d, lt, −le]`, `[d, −lt]`, `[d, le]`.\n\nNo claim is asserted: a caller adds the clause `[tops[j]]` for each claim it wants to hold.\n[`Clauses::rows_of`] turns literals of base rows into rows and strict marks, the two arguments\nof [`crate::ground::lp::feasible`]."
+  },
   "count": {
    "stratum": "law",
    "doc": "`count`: parameter-count law; edit size and share; compiled-size law; written-network signature; rounding law.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- COUNT-PARAMS parameter-count law: [`params`], implemented\n- COUNT-EDIT edit size and share: [`edit_size`], [`edit_share`], implemented\n- COUNT-COMPILED compiled-size law: [`compiled_size`], [`Layout`], implemented\n- COUNT-SIGNATURE written-network signature: [`signature`], implemented\n- COUNT-ROUNDING rounding law: [`rounding_shift`], implemented"
@@ -294,6 +321,10 @@
    "stratum": "know",
    "doc": "`shrink`: remove dead units; merge proportional duplicates; remove units nobody listens to; remove identity layers; remove an input nobody listens to.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SHRINK-DEAD remove dead units: [`drop_dead`], implemented\n- SHRINK-MERGE merge proportional duplicates: [`merge_duplicates`], implemented\n- SHRINK-SILENT remove units nobody listens to: [`drop_unheard`], implemented\n- SHRINK-IDENTITY remove identity layers: [`drop_identity_layers`], implemented\n- SHRINK-UNHEARD-INPUT remove an input nobody listens to: [`drop_unheard_input`], implemented\n\nThe growth laws of NB §6, run backwards. **Shrinking keeps the lower index**, and growth\nappends last, so shrinking what growth added gives back the network it grew from, exactly,\nweight for weight and name for name. Only hidden units are removed: an output is never\ndropped, and a layer never goes to width 0, keeping its lowest unit when every unit would go."
   },
+  "infer": {
+   "stratum": "know",
+   "doc": "`infer`: what follows from if-then rules over atoms.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- INFER-HORN what follows from if-then rules over atoms: the least model, each atom with its stage and the rule that gave it: [`HornRules`], [`HornClosure`], [`horn_closure`], [`horn_check`], implemented\n\n**Rules over numbered atoms.** The atoms are the whole numbers `0..atoms`. A rule is a pair\n`(body, head)`: if every atom of the body follows, the head follows. A fact is a rule with an\nempty body. A caller keeps its own map from names to numbers.\n\n**What follows.** A set of atoms is closed when every rule whose body lies inside it has its\nhead inside it. The set of all atoms is closed and an intersection of closed sets is closed,\nso there is a least closed set: the atoms that follow. It is reached in rounds: round 1 holds\nthe facts, and round `n` adds every head whose body lies inside the rounds before it. The\nstage of an atom is the least round that holds it, and its reason is the least rule, in the\ncanonical order, whose head it is and whose body atoms all have smaller stages.\n\n**The result is its own certificate.** A [`HornClosure`] names a derivation for every atom\nthat follows, and the set of the atoms that follow is closed, which is why no other atom\nfollows. [`horn_check`] reads the rules and a closure, never calls [`horn_closure`], and\naccepts exactly one closure for a set of rules: the one [`horn_closure`] gives.\n\n**The method and its credit.** This is unit propagation over Horn clauses, kept to rules with\na head and run a round at a time, bottom-up. The record of it read here is the Wikipedia\narticle \"Horn-satisfiability\" (as edited 20 May 2026), which is not its origin; for the\nlinear bound that article cites Dowling & Gallier (1984), which has not been read here. The\nstages, the least rule an atom and the check are this module's."
+  },
   "oracle": {
    "stratum": "measure",
    "doc": "`oracle`: budget; free gates; evaluate, keeps, report; fresh batches with replacement; two modes, exact re-score.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- ORACLE-BUDGET budget: [`Budget`], implemented\n- ORACLE-FREE-GATES free gates: [`Aim::evaluate`] (refusals), implemented\n- ORACLE-HOST evaluate, keeps, report: [`Aim::evaluate`], [`Host::offer`], [`Host::score`], [`Ticket`], [`Host::keeps`], [`Host::report`], [`Host::record`], [`Host`], [`Aim`], [`Run`], implemented\n- ORACLE-BATCH fresh batches with replacement: [`Batch`], [`Batch::draw`], implemented\n- ORACLE-RESCORE two modes, exact re-score: [`rescore_exact`], implemented\n- ORACLE-RUN-BYTES an arm's run as ledger fields: [`Run::bytes`], [`Run::read`], [`Run::digest`], implemented\n\nThe host holds a table's three parts (NB §1.5, §11). The programmer holds only an [`Aim`],\nwhich borrows the host: through it a candidate is scored on the aim part, at most `B` times.\nThe host alone reads the select part, to keep a candidate or not, and the report part is read\nonce. **The separations are kept by the types**: nothing reachable from an [`Aim`] reads the\nselect or the report part.\n\n[`Aim::evaluate`] works in this order:\n1. **Gates.** The four validity gates run first, with the table's inputs, the reference's\n   outputs and, unless the host was given another limit, the reference's parameter count as\n   the size limit. A candidate that fails them is answered with the gates it fails and **costs\n   no call** (NB §7.3, §11.1).\n2. **Budget.** The call after the `B`th is refused with `BudgetSpent`.\n3. **Score.** On the whole aim part, or on a fresh batch of `n` points drawn **with\n   replacement** from it, each `below(|aim|)` on the stream `oracle.batch`, one counter running\n   through the host's calls. A refused call draws nothing. A batch score counts repeats. A call\n   past the gates and the budget is counted, even when its score cannot be computed.\n\n[`Aim::evaluate`] is [`Host::offer`], which decides steps 1 and 2, counts the call and draws its\nbatch, then [`Host::score`], which takes step 3 and changes nothing. Offered calls may be scored\nin any order, or at once, and answer as the same calls made one by one."
@@ -309,6 +340,10 @@
   "ledger": {
    "stratum": "measure",
    "doc": "`ledger`: append-only chained record; replay to identical bytes.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LEDGER-HASH-CHAIN append-only chained record: [`Ledger::append`], [`Chain`], [`Record`], [`sha256`], [`first_break`], [`Ledger`], [`field`], [`fields`], [`hex`], [`ZERO`], implemented\n- LEDGER-REPLAY replay to identical bytes: [`replay`], [`Session`], [`Session::offer`], [`Session::commit`], [`Evaluated`], [`Declared`], [`Divergence`], implemented\n\n**Bytes.** A record is its fields in a fixed order, each written `<name> SP <byte length> LF\n<value> LF`, so a value may hold any bytes, newlines included. The order is `kind`, `prev`,\n`streams`, then the kind's `in.*` and `out.*` fields in the order the kind declares them.\n`prev` is the lowercase hex [`sha256`] of the record before, and 64 zeros for the first; the\nhead is the hash of the last record. A ledger ends with a record of kind `end` whose\n`out.records` counts the records before it, so a cut ledger is not a valid one.\n\n**Values.** A whole number in decimal; a fraction `p/q` in lowest terms, the sign on `p`; a\nnetwork as its grammar text; gate names joined by commas; an absent value or an empty list\nas `-`; an answer verbatim; streams as `name@before..after` for each stream drawn, joined by\ncommas, or `-`.\n\n**A session** records an oracle session (NB §11) and [`replay`] recomputes it from the\nheader's seed and settings and the recorded answers: every byte but the answers is derived\nagain, and the first field that differs is reported. A session may be driven by offers whose\nanswers are committed in any order: its records are chained in offer order, so its ledger is\nthe one the same answers give one by one."
+  },
+  "score": {
+   "stratum": "measure",
+   "doc": "`score`: the table of true against given classes, and precision, recall and F1 from its counts.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SCORE-CONFUSION the table of true against given classes, and precision, recall and F1 from its counts: [`Confusion`], [`ClassCounts`], [`ClassMean`], [`confusion`], [`check_confusion`], [`MAX_CLASSES`], implemented\n\nEvery number here is a count or an exact fraction of counts; nothing is rounded. A share whose\ndenominator is 0 is given as none, never as 0, and a mean over classes is given both ways:\nover the classes where the share is defined, and over all with none counted as 0."
   },
   "arm": {
    "stratum": "search",
@@ -644,9 +679,10 @@
    "when": null,
    "title": "An optimum character recognition system using decision functions",
    "link": "https://doi.org/10.1109/TEC.1957.5222035",
-   "note": "IRE Transactions on Electronic Computers, EC-6(4), 247–254. The decision to reject, and a test that rejects when the second-highest output comes within a set fraction of the highest (p. 248). Credited in `NET-REJECT-OPTION`, and in `STAT-SELECTIVE-LEAN`, whose lean is the highest output such a test turns down.",
+   "note": "IRE Transactions on Electronic Computers, EC-6(4), 247–254. The decision to reject, and a test that rejects when the second-highest output comes within a set fraction of the highest (p. 248). Credited in `NET-REJECT-OPTION`, in `STAT-SELECTIVE-LEAN`, whose lean is the highest output such a test turns down, and in `PICK-DECIDE`, whose decision may likewise say nothing.",
    "credited": [
     "NET-REJECT-OPTION",
+    "PICK-DECIDE",
     "STAT-SELECTIVE-LEAN"
    ]
   },
@@ -924,6 +960,25 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "van Rijsbergen, C. J.",
+   "people": [
+    {
+     "family": "van Rijsbergen",
+     "given": "C. J."
+    }
+   ],
+   "year": 1979,
+   "when": null,
+   "title": "Information Retrieval",
+   "link": "http://www.dcs.gla.ac.uk/Keith/Chapter.7/Ch.7.html",
+   "note": "(2nd ed.). London: Butterworths. Chapter 7, Evaluation. Recall is \"the proportion of relevant material actually retrieved in answer to a search request\" and precision \"the proportion of retrieved material that is actually relevant\" (pp. 112–113). The effectiveness measure is E = 1 − 1/(α(1/P) + (1 − α)(1/R)), its weight α set by how much more a user values recall than precision, and at α = 1/2 it is |A Δ B| / (|A| + |B|), \"a normalised symmetric difference between sets A and B\", the relevant and the retrieved, which \"corresponds to a user who attaches equal importance to precision and recall\" (p. 134). Credited in `SCORE-CONFUSION`, extended: F1 is one less E at equal weight, taken from the three counts of a class, exact, and none where its denominator is 0; no weight other than equal is given. Van Rijsbergen gives recall and precision as two of six quantities Cleverdon listed in 1966, a list which has not yet been read here.",
+   "credited": [
+    "SCORE-CONFUSION"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Porter, M. F.",
    "people": [
     {
@@ -958,8 +1013,9 @@
    "when": null,
    "title": "Finding repeated elements",
    "link": "https://doi.org/10.1016/0167-6423(82)90012-0",
-   "note": "Science of Computer Programming, 2(2), 143–152. The k-reduced bag of algorithm (3): k distinct elements are deleted together whenever there are k, so that at most k − 1 remain. Theorem 1 shows that a value occurring more than N ÷ k times in a bag of N items is still among them. Credited in `TABLE-KEEP`, whose k commonest are their algorithm with k + 1 for their k.",
+   "note": "Science of Computer Programming, 2(2), 143–152. The k-reduced bag of algorithm (3): k distinct elements are deleted together whenever there are k, so that at most k − 1 remain. Theorem 1 shows that a value occurring more than N ÷ k times in a bag of N items is still among them. Credited in `TABLE-KEEP`, whose k commonest are their algorithm with k + 1 for their k, and in `TALLY-HEAVY`, the same summary over the tokens of a text.",
    "credited": [
+    "TALLY-HEAVY",
     "TABLE-KEEP"
    ]
   },
@@ -1032,6 +1088,29 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Church, K. W., & Hanks, P.",
+   "people": [
+    {
+     "family": "Church",
+     "given": "K. W."
+    },
+    {
+     "family": "Hanks",
+     "given": "P."
+    }
+   ],
+   "year": 1990,
+   "when": null,
+   "title": "Word Association Norms, Mutual Information, and Lexicography",
+   "link": "https://aclanthology.org/J90-1003/",
+   "note": "Computational Linguistics, 16(1), 22–29. The association ratio, a measure of how strongly one word is tied to another, estimated from a corpus by three counts (§4): f(x) and f(y), the observations of each word, and f(x, y), \"the number of times that x is followed by y in a window of w words\", each normalised by N, the size of the corpus. The pair is ordered, x before y, and the window is set to five words (p. 24). Its sentence of twelve words (p. 24), where f(prohibited) = 1 and f(prohibited, from) = 2, shows that a pair's count may pass a word's. Credited in `TALLY-PAIRS`, extended: the three counts alone, as exact whole numbers, with no ratio and no estimate; a reach of w − 1 places for their window of w words; a cut that no pair crosses; and the counts as a fold that merges, so that a text cut anywhere and merged gives the counts of the whole. The paper takes its measure from the mutual information of Fano (1961), which has not been read here.",
+   "credited": [
+    "TALLY-PAIRS"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Hecht-Nielsen, R.",
    "people": [
     {
@@ -1086,9 +1165,10 @@
    "when": null,
    "title": "Handwritten digit recognition with a back-propagation network",
    "link": "https://proceedings.neurips.cc/paper/1989/hash/53c3bce66e43be4f209556518c2fcb54-Abstract.html",
-   "note": "In D. Touretzky (Ed.), Advances in Neural Information Processing Systems 2 (pp. 396–404). Morgan Kaufmann. Rejects unless the two most active outputs differ by more than a threshold, one of three conditions (p. 402). Credited in `NET-REJECT-OPTION`, and in `STAT-SELECTIVE-LEAN`, whose lean is the most active output such a test turns down.",
+   "note": "In D. Touretzky (Ed.), Advances in Neural Information Processing Systems 2 (pp. 396–404). Morgan Kaufmann. Rejects unless the two most active outputs differ by more than a threshold, one of three conditions (p. 402). Credited in `NET-REJECT-OPTION`, in `STAT-SELECTIVE-LEAN`, whose lean is the most active output such a test turns down, and in `PICK-DECIDE`, which makes that test over any exact scores and names the options it leaves within the threshold.",
    "credited": [
     "NET-REJECT-OPTION",
+    "PICK-DECIDE",
     "STAT-SELECTIVE-LEAN"
    ]
   },
@@ -1160,6 +1240,21 @@
    "note": "Neural Networks, 5(4), 589–593. Credited in `SYM-SIGN-FLIP`.",
    "credited": [
     "SYM-SIGN-FLIP"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "The Regents of the University of California",
+   "people": [],
+   "org": "The Regents of the University of California",
+   "year": 1992,
+   "when": null,
+   "title": "qdivrem.c: Multiprecision divide",
+   "link": "https://cgit.freebsd.org/src/tree/sys/libkern/qdivrem.c?h=stable/13",
+   "note": "A source file in FreeBSD's source tree, under a notice dated 1992, 1993, which says it was \"developed by the Computer Systems Engineering group at Lawrence Berkeley Laboratory\". The division of one number of several digits by another in steps D1 to D7, of which step D3 lowers each estimated digit of the quotient against the divisor's second digit before the product is subtracted. Credited in `WIDE-INTEGER` as the earliest record of that step that has been read: Brent & Zimmermann (2010) give the division without it and leave the closer estimate as their Exercise 1.20. Extended: each lowering is counted, and the digit size is a parameter, so the step is run on every dividend and divisor of a few digits in a small base. It is not the origin: it says its algorithm \"is from Knuth vol. 2 (2nd ed), section 4.3.1, pp. 257--259\", which has not yet been read here.",
+   "credited": [
+    "WIDE-INTEGER"
    ]
   },
   {
@@ -1760,6 +1855,30 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Brent, R. P., & Zimmermann, P.",
+   "people": [
+    {
+     "family": "Brent",
+     "given": "R. P."
+    },
+    {
+     "family": "Zimmermann",
+     "given": "P."
+    }
+   ],
+   "year": 2010,
+   "when": null,
+   "title": "Modern Computer Arithmetic",
+   "link": null,
+   "note": "Version 0.5.9 of 7 October 2010, the electronic version, cited by its printed pages. Chapter 1, whole numbers of several words in a fixed base, the sign held apart: the sum with a carry from word to word and the difference with a borrow (Algorithm 1.1, IntegerAddition, pp. 2–3); the product one word of the multiplier at a time (Algorithm 1.2, BasecaseMultiply, p. 4), which they call \"schoolbook multiplication\" (p. 5); the division with remainder by a normalised divisor, each word of the quotient estimated from the dividend's top two words and the divisor's top one, the product subtracted and the divisor added back while the result is negative (Algorithm 1.6, BasecaseDivRem, p. 15); Euclid's algorithm for the greatest common divisor (Algorithm 1.16, EuclidGcd, p. 30); and text read and written in another base (Algorithms 1.23 and 1.24, IntegerInput and IntegerOutput, p. 38). Credited in `WIDE-INTEGER` and `WIDE-RATIONAL`, extended: the digit size is a parameter of the one division kernel, so its rare steps are run on every dividend and divisor of a few digits in a small base; the divisor is scaled by a multiplier where the book multiplies by a power of two; each estimate is first lowered against the divisor's second digit, the closer estimate the book leaves as its Exercise 1.20 (p. 42), whose steps are credited under The Regents of the University of California (1992); that lowering and the add-back are each counted; every value carries a budget of limbs and a result past it is refused; division is Euclidean; a fraction, which the chapter does not treat, is divided once by the greatest common divisor of its two parts after every operation, so it is always in lowest terms; and a quotient and a fraction are each checked by multiplication alone. Its worked numbers are among the tests: the division of 766 970 544 842 443 844 by 862 664 913 (p. 16), two products (pp. 3 and 4) and the first steps of Euclid's algorithm on 427 419 669 081 and 321 110 693 270 (p. 30). It is the record read, not the origin: it sets the product, the division and Euclid's algorithm under the headings \"Naive multiplication\", \"Naive division\" and \"Naive GCD\", and calls the division of its §1.4.1 \"a classical division algorithm\" (p. 23); for the bound on the add-back it cites Theorem 4.3.1.B of Knuth, D. E. (1998), The Art of Computer Programming, third edition, volume 2, Seminumerical Algorithms, Addison-Wesley, and it calls the same book \"a good reference\" for the Euclidean algorithm (p. 45). Knuth's book has not yet been read here.",
+   "credited": [
+    "WIDE-INTEGER",
+    "WIDE-RATIONAL"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Stafford, D.",
    "people": [
     {
@@ -1810,8 +1929,9 @@
    "when": null,
    "title": "Mergeable summaries",
    "link": "https://doi.org/10.1145/2213556.2213562",
-   "note": "PODS 2012, 23–34. A summary is mergeable when two summaries merged are a summary of the union, within the same error and size. Theorem 1 (§2) shows that Misra and Gries's summaries are: add the counters, take the (k + 1)-th largest from every one, and remove the ones not left positive. Credited in `TABLE-KEEP`, whose k commonest merge this way.",
+   "note": "PODS 2012, 23–34. A summary is mergeable when two summaries merged are a summary of the union, within the same error and size. Theorem 1 (§2) shows that Misra and Gries's summaries are: add the counters, take the (k + 1)-th largest from every one, and remove the ones not left positive. Lemma 1 (§2) bounds each count: never above the true one, and below it by at most (n − n̂) / (k + 1), n̂ the sum of the counters. Credited in `TABLE-KEEP`, whose k commonest merge this way, and in `TALLY-HEAVY`, which gives every count with that bound.",
    "credited": [
+    "TALLY-HEAVY",
     "TABLE-KEEP"
    ]
   },
@@ -2313,6 +2433,44 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Opitz, J., & Burst, S.",
+   "people": [
+    {
+     "family": "Opitz",
+     "given": "J."
+    },
+    {
+     "family": "Burst",
+     "given": "S."
+    }
+   ],
+   "year": 2019,
+   "when": null,
+   "title": "Macro F1 and Macro F1",
+   "link": "https://arxiv.org/abs/1911.03347",
+   "note": "arXiv:1911.03347. Two formulas both called macro F1, the mean of the per-class F1 (\"Averaged F1\") and the F1 of the mean precision and the mean recall (\"F1 of averages\"), the second never the smaller (the theorem of their §2), and a share with a zero denominator set to 0. Credited in `SCORE-CONFUSION`, extended: the mean over the classes is given both over the classes where the share is defined and over all with none counted as 0, and only the first of the two formulas is given; their four printed tables are among its tests.",
+   "credited": [
+    "SCORE-CONFUSION"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "U.S. Census Bureau",
+   "people": [],
+   "org": "U.S. Census Bureau",
+   "year": 2021,
+   "when": null,
+   "title": "Historical Perspective",
+   "link": "https://www.census.gov/topics/public-sector/congressional-apportionment/about/historical-perspective.html",
+   "note": "Congressional apportionment pages, last revised 22 November 2021. The earliest record read here of three ways to share whole seats out by claims, and not their origin: a \"Jefferson method\" in which \"Fractional remainders were not considered, no matter how large\"; a \"Webster method\" in which a remainder \"greater than one-half\" earns another seat; and a \"'Vinton' or 'Hamilton' method\" that assigns each whole number and then one more seat at a time \"to the states with the largest fractional remainders\". The page names the methods after Jefferson, Webster, Vinton and Hamilton; their own texts have not yet been read. Credited in `PICK-APPORTION`, extended: the seats are given and the ratio is whatever fills them, where the page selects a ratio for the first two; a tie is given as the whole set of fair answers, with a checker; and the conditions that make an answer fair under a tie are the crate's own derivation.",
+   "credited": [
+    "PICK-APPORTION"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Dettmers, T., Lewis, M., Belkada, Y., & Zettlemoyer, L.",
    "people": [
     {
@@ -2340,6 +2498,37 @@
    "credited": [
     "VEC-INT8"
    ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Wikipedia contributors",
+   "people": [],
+   "org": "Wikipedia contributors",
+   "year": 2026,
+   "when": null,
+   "title": "Tseytin transformation",
+   "link": "https://en.wikipedia.org/wiki/Tseytin_transformation",
+   "note": "Wikipedia, The Free Encyclopedia, as read on 2026-12-24. The clause form in which each joined part of a formula takes a new variable and a few clauses say the two are equal, given there for a circuit's gates: for `C = A·B`, \"(A‾∨B‾∨C)∧(A∨C‾)∧(B∨C‾)\", and for `C = A+B`, \"(A∨B∨C‾)∧(A‾∨C)∧(B‾∨C)\". Credited in `LOGIC-FORMULA` as the earliest record of that form that has been read, extended: the parts are declared statements and the base rows of linear comparisons, `and` and `or` take any number of parts, and the clauses for `implies`, `iff`, `=` and `≠` are derived in the design and proved by the tests. The article is a later account and not the origin. It says the transformation \"was discovered by the Russian scientist Grigori Tseitin\" and names as its source a paper by Tseytin, G. S., which it dates 1966 as a seminar's text, 1968 in Russian and 1970 in English; that paper has not yet been read here, and its title is not given until it is read at the source or in the publisher's or an index's record.",
+   "credited": [
+    "LOGIC-FORMULA"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Wikipedia contributors.",
+   "people": [],
+   "org": "Wikipedia contributors",
+   "year": 2026,
+   "when": null,
+   "title": "Horn-satisfiability",
+   "link": "https://en.wikipedia.org/wiki/Horn-satisfiability",
+   "note": "Wikipedia, as edited 20 May 2026. Unit propagation over Horn clauses, where \"the literal l is set to true, all the clauses containing l are removed\", with the remark that \"The resulting assignment is the minimal model of the Horn formula\". Credited in `INFER-HORN` as the earliest record of the method that has been read; it is not the origin. For the linear bound it cites Dowling, W. F., & Gallier, J. H. (1984), Linear-time algorithms for testing the satisfiability of propositional Horn formulae, Journal of Logic Programming, 1(3), 267–284, which has not yet been read here. Extended: rules with a head only, over numbered atoms; every atom with the least round in which it follows and the least rule that gives it there; and a separate check that accepts that one result and no other.",
+   "credited": [
+    "INFER-HORN"
+   ],
+   "also": "horn-satisfiability"
   },
   {
    "section": "The methods the index's structure rests on",
@@ -2984,9 +3173,9 @@
     }
    ],
    "works": [
-    32,
-    61,
-    64
+    34,
+    65,
+    68
    ],
    "level": 0
   },
@@ -3172,7 +3361,7 @@
    ],
    "works": [
     11,
-    31
+    33
    ],
    "level": 3
   },
@@ -3235,8 +3424,8 @@
     }
    ],
    "works": [
-    65,
-    67
+    69,
+    71
    ],
    "level": 3
   },
@@ -3296,7 +3485,7 @@
     }
    ],
    "works": [
-    83
+    91
    ],
    "level": 2
   },
@@ -3353,8 +3542,8 @@
     }
    ],
    "works": [
-    83,
-    84
+    91,
+    92
    ],
    "level": 3
   },
@@ -3416,7 +3605,7 @@
     }
    ],
    "works": [
-    83
+    91
    ],
    "level": 3
   },
@@ -3530,7 +3719,7 @@
     }
    ],
    "works": [
-    82
+    90
    ],
    "level": 4
   },
@@ -3585,7 +3774,7 @@
    ],
    "works": [
     1,
-    83
+    91
    ],
    "level": 3
   },
@@ -3810,7 +3999,7 @@
    ],
    "works": [
     18,
-    25
+    26
    ],
    "level": 0
   },
@@ -3874,8 +4063,8 @@
     }
    ],
    "works": [
-    32,
-    59
+    34,
+    62
    ],
    "level": 0
   },
@@ -3927,7 +4116,7 @@
     }
    ],
    "works": [
-    38
+    41
    ],
    "level": 1
   },
@@ -3993,7 +4182,7 @@
     }
    ],
    "works": [
-    38
+    41
    ],
    "level": 1
   },
@@ -4076,7 +4265,7 @@
     }
    ],
    "works": [
-    58
+    61
    ],
    "level": 2
   },
@@ -4144,8 +4333,8 @@
     }
    ],
    "works": [
-    36,
-    58
+    39,
+    61
    ],
    "level": 2
   },
@@ -4235,7 +4424,7 @@
     }
    ],
    "works": [
-    58
+    61
    ],
    "level": 3
   },
@@ -4288,7 +4477,7 @@
     }
    ],
    "works": [
-    78
+    84
    ],
    "level": 1
   },
@@ -4526,8 +4715,8 @@
     }
    ],
    "works": [
-    39,
-    44
+    42,
+    47
    ],
    "level": 2
   },
@@ -4792,8 +4981,8 @@
     }
    ],
    "works": [
-    41,
-    46
+    44,
+    49
    ],
    "level": 0
   },
@@ -5129,7 +5318,7 @@
     }
    ],
    "works": [
-    77
+    81
    ],
    "level": 0
   },
@@ -5217,6 +5406,669 @@
    ],
    "works": [
     23
+   ],
+   "level": 1
+  },
+  {
+   "code": "PICK-DECIDE",
+   "name": "a decision that can say nothing, or these tie",
+   "stratum": "ground",
+   "module": "pick",
+   "entry": [
+    "pick::Rule",
+    "pick::Decision",
+    "pick::Verdict",
+    "pick::decide",
+    "pick::verify_decision"
+   ],
+   "anchor": "ext 1.1",
+   "credit": "Chow 1957; LeCun et al. 1990",
+   "method": "the decision to reject",
+   "relation": "extended",
+   "departure": "over any exact scores in place of a network's outputs, with the comparison of NET-REJECT-OPTION: an option is chosen only where it leads every other by more than the margin; the floor the best must pass, the options within the margin named as a tie with none picked, the gap to the rest and the checker are the crate's own",
+   "status": "implemented",
+   "extension": true,
+   "cds": 100,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "pick::Rule",
+     "doc": "The rule of a decision: a floor the best score must pass, and the margin within which options\ntie. It is part of a decision's identity, so a [`Decision`] carries it.\n\nThe floor passes when the best score is more than `above` and at least `at_least`, each where\ngiven.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::pick::Rule;\nlet rule = Rule::new(Some(Rational::ZERO), None, Rational::new(1, 2)?)?;\nassert_eq!(rule.text(), \"pick-rule\\nabove 0\\nat-least none\\nmargin 1/2\\n\");\nassert_eq!(rule.above(), Some(&Rational::ZERO));\nassert_eq!(rule.at_least(), None);\n// A negative margin is refused.\nassert!(Rule::new(None, None, Rational::integer(-1)).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Rule",
+     "python": true
+    },
+    {
+     "entry": "pick::Decision",
+     "doc": "A decision over scored options, and its own certificate: the rule, how many options there\nwere, the best score, the options that tie for it, and the gap to the best of the rest.\n[`verify_decision`] checks one against the scores alone.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::pick::{decide, Decision, Rule, Verdict};\nlet r = Rational::integer;\nlet rule = Rule::new(None, None, r(1))?;\nlet d = decide(&[r(10), r(9), r(7)], &rule)?;\nassert_eq!((d.options(), d.best(), d.tied(), d.gap()), (3, Some(&r(10)), &[0, 1][..], Some(&r(3))));\nassert_eq!((d.verdict(), d.choice(), d.rule()), (Verdict::Tied, None, &rule));\nassert_eq!(d, Decision::new(rule, 3, Some(r(10)), vec![0, 1], Some(r(3)))?);\nassert!(d.text().ends_with(\"options 3\\nbest 10\\nverdict tied\\ntied 0 1\\ngap 3\\n\"));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Decision",
+     "python": true
+    },
+    {
+     "entry": "pick::Verdict",
+     "doc": "What a decision says: nothing, one option, or these tie.\n\n# Example\n\n```\nuse fastwsp::ground::pick::Verdict;\nassert_eq!(Verdict::Nothing.as_str(), \"nothing\");\nassert_eq!(Verdict::Chosen.as_str(), \"chosen\");\nassert_eq!(Verdict::Tied.as_str(), \"tied\");\n```",
+     "sig": "pub enum Verdict",
+     "python": false
+    },
+    {
+     "entry": "pick::decide",
+     "doc": "The decision over `scores` under `rule`: nothing, one option, or the options that tie.\n\nWith `b` the largest score: where there is no option, or `b` does not pass the rule's floor,\nnothing is tied. Otherwise the tied options are exactly those `b` leads by no more than the\nmargin, and the gap is `b` less the largest score outside them, which is more than the margin.\nIt never picks among the tied. Raising the margin never removes an option from the tied.\n\nThe scores are read three times and never copied; beyond them it holds `8 t + 256` bytes at\nmost for `t` tied options.\n\nRefused with `OutsideDomain` for more than [`MAX_OPTIONS`] scores, and with `Overflow` where\nthe best less the margin (asked only for a margin that is not 0) or the best less the largest\nscore outside the tied does not fit, as [`Rational::checked_sub`] refuses it.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::pick::{decide, verify_decision, Rule, Verdict};\nlet r = Rational::integer;\nlet plain = Rule::new(None, None, Rational::ZERO)?;\n// Two options share the best score: they tie, and neither is picked.\nlet d = decide(&[r(3), r(5), r(5), r(1)], &plain)?;\nassert_eq!((d.verdict(), d.tied(), d.choice()), (Verdict::Tied, &[1, 2][..], None));\nassert_eq!(d.gap(), Some(&r(2)));\n// One option leads: it is chosen.\nlet d = decide(&[Rational::new(1, 2)?, Rational::new(1, 3)?], &plain)?;\nassert_eq!((d.choice(), d.gap()), (Some(0), Some(&Rational::new(1, 6)?)));\n// The best must be more than 0: nothing.\nlet floor = Rule::new(Some(r(0)), None, Rational::ZERO)?;\nlet d = decide(&[r(0), r(0)], &floor)?;\nassert_eq!((d.verdict(), d.best()), (Verdict::Nothing, Some(&r(0))));\nassert!(verify_decision(&[r(0), r(0)], &d)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn decide(scores: &[Rational], rule: &Rule) -> Result<Decision, Error>",
+     "python": true
+    },
+    {
+     "entry": "pick::verify_decision",
+     "doc": "The reasons `decision` is not the decision over `scores` under the rule it carries, checked\nagainst the scores alone; empty when it is. It calls nothing of [`decide`].\n\nIt holds that the options are as many as the scores; that the best is the largest score; that\nnothing is tied where the floor fails; and, where it passes, that the tied options are exactly\nthose within the margin of the best and the gap is the best less the largest score outside\nthem, absent where every option is tied.\n\nRefused with `OutsideDomain` for more than [`MAX_OPTIONS`] scores, and with `Overflow` where\none of its two subtractions does not fit; on the decision [`decide`] returned it never refuses.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::pick::{decide, verify_decision, Decision, Rule};\nlet r = Rational::integer;\nlet scores = [r(3), r(5), r(5), r(1)];\nlet rule = Rule::new(None, None, Rational::ZERO)?;\nassert!(verify_decision(&scores, &decide(&scores, &rule)?)?.is_empty());\n// A decision that leaves a tied option out is found.\nlet forged = Decision::new(rule, 4, Some(r(5)), vec![1], Some(r(2)))?;\nassert!(!verify_decision(&scores, &forged)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn verify_decision(scores: &[Rational], decision: &Decision) -> Result<Vec<String>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    11,
+    33
+   ],
+   "level": 1
+  },
+  {
+   "code": "PICK-APPORTION",
+   "name": "whole seats from claims, a tie as the set of fair answers",
+   "stratum": "ground",
+   "module": "pick",
+   "entry": [
+    "pick::Method",
+    "pick::Shares",
+    "pick::apportion",
+    "pick::verify_shares"
+   ],
+   "anchor": "ext 1.1",
+   "credit": "U.S. Census Bureau 2021",
+   "method": "largest remainders; the divisor methods of Jefferson and Webster",
+   "relation": "extended",
+   "departure": "the seats are given and an answer is fair when some ratio gives it, where the record read selects a ratio; a tie is given whole, as the seats every fair answer gives, the claims that tie and the seats left open among them, with a checker that reads the claims and that value alone; claims are exact fractions",
+   "status": "implemented",
+   "extension": true,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "pick::Method",
+     "doc": "How whole seats are shared out by claims.\n\n# Example\n\n```\nuse fastwsp::ground::pick::Method;\nassert_eq!(Method::ALL.map(Method::as_str), [\"hamilton\", \"jefferson\", \"webster\"]);\nassert_eq!(Method::read(\"webster\")?, Method::Webster);\nassert!(Method::read(\"Webster\").is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub enum Method",
+     "python": false
+    },
+    {
+     "entry": "pick::Shares",
+     "doc": "The fair answers of an apportionment, as one value: the seats every fair answer gives each\nclaim (`sure`), the claims that tie (`tied`), and how many seats are left open among them\n(`open`). It stands for `sure` plus one seat for each claim of any `open` of the tied.\nWhere nothing ties there is one answer, [`Self::only`]. [`verify_shares`] checks one against\nthe claims alone.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::pick::{apportion, Method, Shares};\nlet claims = [Rational::integer(2), Rational::integer(1)];\n// Rounding down, the second seat is as fairly the first claim's as the second's.\nlet s = apportion(&claims, 2, Method::Jefferson)?;\nassert_eq!((s.method(), s.seats(), s.sure(), s.tied(), s.open()), (Method::Jefferson, 2, &[1, 0][..], &[0, 1][..], 1));\nassert_eq!(s, Shares::new(Method::Jefferson, 2, vec![1, 0], vec![0, 1], 1)?);\nassert_eq!(s.only(), None);\nassert_eq!((s.answer(&[0])?, s.answer(&[1])?), (vec![2, 0], vec![1, 1]));\nassert!(s.contains(&[1, 1]) && !s.contains(&[0, 2]));\nassert_eq!(s.text(), \"pick-shares\\nmethod jefferson\\nseats 2\\nsure 1 0\\ntied 0 1\\nopen 1\\n\");\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Shares",
+     "python": true
+    },
+    {
+     "entry": "pick::apportion",
+     "doc": "`seats` whole seats shared out by `claims` under `method`, as the set of every fair answer.\n\nThe value is exact and never breaks a tie. Where one answer is fair, it is [`Shares::only`].\nWhere several are, they are `sure` plus one seat for each claim of any `open` of the `tied`,\nand exactly those. A claim of 0 gets no seat; where every quota is whole each method gives the\nquotas; multiplying every claim by one positive fraction changes nothing. Under\n[`Method::Jefferson`] and [`Method::Webster`] a claim never loses a seat when a seat is added,\nwhere both answers are single; under [`Method::Hamilton`] it can. With no seats every claim\ngets none.\n\nThe claims are never copied as fractions; beyond them it holds `96 n + 8 t + 256` bytes at\nmost for `n` claims and `t` tied, and the divisor methods take one heap step a seat.\n\nRefused, in this order: with `OutsideDomain` for more than [`MAX_CLAIMS`] claims, more than\n[`MAX_SEATS`] seats, or a negative claim; with `Overflow` where the least common denominator\nof the claims or their scaled sum passes [`MAX_TOTAL`]; with `OutsideDomain` for seats to\nshare and no claim above 0.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::pick::{apportion, verify_shares, Method};\nlet claims: Vec<Rational> = [46000, 25100, 12210, 8350, 8340].map(Rational::integer).into();\nlet seats = |m| apportion(&claims, 21, m).map(|s| s.only().map(<[u64]>::to_vec));\nassert_eq!(seats(Method::Hamilton)?, Some(vec![10, 5, 2, 2, 2]));\nassert_eq!(seats(Method::Jefferson)?, Some(vec![11, 6, 2, 1, 1]));\nassert_eq!(seats(Method::Webster)?, Some(vec![9, 5, 3, 2, 2]));\n// One seat and two equal claims: both answers are fair, and neither is picked.\nlet one = [Rational::ONE, Rational::ONE];\nlet s = apportion(&one, 1, Method::Webster)?;\nassert_eq!((s.sure(), s.tied(), s.open()), (&[0, 0][..], &[0, 1][..], 1));\nassert!(verify_shares(&one, &s)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn apportion(claims: &[Rational], seats: u64, method: Method) -> Result<Shares, Error>",
+     "python": true
+    },
+    {
+     "entry": "pick::verify_shares",
+     "doc": "The reasons `shares` is not the set of fair answers for `claims`, by its own method and\nseats, checked against the claims alone; empty when it is. It calls nothing of [`apportion`].\n\nIt holds that there is a count for each claim and that the counts and the open seats make the\nseats; then, by largest remainders, that each count is the quota's whole part or one more,\nthat the tied claims share one remainder, and that the remainders rounded down lie strictly\nbelow it and those rounded up strictly above; and by a divisor method, that the tied claims\nbid one value for their next seat, that every other claim bids strictly less, and that every\nseat held was won by a bid strictly greater. The strict signs are what make the value the whole\nset: an equality would be a swap that is also fair.\n\nRefused as [`apportion`] refuses the claims.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::pick::{apportion, verify_shares, Method, Shares};\nlet claims = [Rational::integer(3), Rational::integer(1)];\nlet s = apportion(&claims, 2, Method::Jefferson)?;\nassert_eq!(s.only(), Some(&[2, 0][..]));\nassert!(verify_shares(&claims, &s)?.is_empty());\n// One seat each is not what rounding down gives, and the checker says so.\nlet forged = Shares::new(Method::Jefferson, 2, vec![1, 1], vec![], 0)?;\nassert!(!verify_shares(&claims, &forged)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn verify_shares(claims: &[Rational], shares: &Shares) -> Result<Vec<String>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    83
+   ],
+   "level": 1
+  },
+  {
+   "code": "TALLY-PAIRS",
+   "name": "ordered pairs of tokens within a reach, as a fold that merges",
+   "stratum": "ground",
+   "module": "tally",
+   "entry": [
+    "tally::PairFold",
+    "tally::check_pairs"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Church & Hanks 1990",
+   "method": "the count of one word followed by another within a window of w words, with each word's own count",
+   "relation": "extended",
+   "departure": "the counts alone, as exact whole numbers: the association ratio they feed, its estimates of probability and its threshold on small counts are not computed; their window of w words is a reach of w − 1; a cut is a place no pair crosses, where the paper names no boundary; the counts are a fold that merges, a text cut anywhere and merged giving the fold of the whole to the byte; held under a budget of entries; canonical bytes, a digest and a check that counts again from the marks",
+   "status": "implemented",
+   "extension": true,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "tally::PairFold",
+     "doc": "The ordered pairs of tokens within a reach (TALLY-PAIRS), as a fold: push tokens, cut where\nno pair may cross, merge with the fold of what follows.\n\nThe fold holds the number of tokens and of cuts, the count of every token, the count of\nevery ordered pair, and the first and last `reach` tokens of its first and last stretch. It\nholds no copy of its input. Its budget is the greatest number of entries it may hold, an\nentry being a distinct token or a distinct pair: a call that would pass it is refused whole\nand the fold is as it was. That refusal is [`Error::BudgetSpent`], whose message speaks of\nevaluations: the number it names here is the budget of entries. The budget belongs to the\nholder, not to the value: it is not in\nthe bytes, [`read`](Self::read) takes it, [`merge`](Self::merge) keeps the receiver's, and\n`==` compares it where the digest does not.\n\n# Example\n\n```\nuse fastwsp::ground::tally::{check_pairs, PairFold};\n\nlet mut whole = PairFold::new(2, 100)?;\nwhole.push(&[\"a\", \"b\", \"a\", \"b\"])?;\nassert_eq!((whole.pair(\"a\", \"b\"), whole.pair(\"b\", \"a\"), whole.pair(\"a\", \"a\")), (2, 1, 1));\nassert_eq!((whole.count(\"a\"), whole.tokens(), whole.entries()), (2, 4, 6));\n\n// Cut anywhere: the parts folded apart and merged are the whole, to the byte.\nlet mut left = PairFold::new(2, 100)?;\nleft.push(&[\"a\", \"b\"])?;\nlet mut right = PairFold::new(2, 100)?;\nright.push(&[\"a\", \"b\"])?;\nleft.merge(&right)?;\nassert_eq!(left.digest(), whole.digest());\n\n// A cut is a place no pair crosses.\nlet mut cut = PairFold::new(2, 100)?;\ncut.push(&[\"a\", \"b\"])?;\ncut.cut()?;\ncut.push(&[\"a\", \"b\"])?;\nassert_eq!((cut.pair(\"a\", \"b\"), cut.pair(\"b\", \"a\")), (2, 0));\nassert!(check_pairs(&[Some(\"a\"), Some(\"b\"), None, Some(\"a\"), Some(\"b\")], 2, &cut));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct PairFold",
+     "python": true
+    },
+    {
+     "entry": "tally::check_pairs",
+     "doc": "Whether a [`PairFold`] is the fold of these marks at this reach, a mark being a token or\n`None` for a cut: counted again from the marks by two plain loops, with nothing of the fold's\nown code, and compared with its reach, tokens, cuts, head, tail, token counts and pair counts.\nMembership comes first: a fold naming a token the marks do not hold is refused before any\ncount is made. The budget is not looked at. It is total: it answers on any input.\n\n# Example\n\n```\nuse fastwsp::ground::tally::{check_pairs, PairFold};\n\nlet marks = [Some(\"a\"), Some(\"b\"), None, Some(\"a\")];\nlet mut fold = PairFold::new(1, 10)?;\nfold.push(&[\"a\", \"b\"])?;\nfold.cut()?;\nfold.push(&[\"a\"])?;\nassert!(check_pairs(&marks, 1, &fold));\nassert!(!check_pairs(&marks, 2, &fold)); // another reach\nassert!(!check_pairs(&[Some(\"a\"), Some(\"b\"), Some(\"a\")], 1, &fold)); // no cut: (b, a) is a pair\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_pairs<S: AsRef<str>>(marks: &[Option<S>], reach: u32, fold: &PairFold) -> bool",
+     "python": true
+    }
+   ],
+   "works": [
+    31
+   ],
+   "level": 0
+  },
+  {
+   "code": "TALLY-HEAVY",
+   "name": "the frequent tokens under a fixed number of counters, each count with its bound",
+   "stratum": "ground",
+   "module": "tally",
+   "entry": [
+    "tally::HeavyFold",
+    "tally::check_heavy"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Misra & Gries 1982; Agarwal et al. 2012",
+   "method": "the k-reduced bag, Misra and Gries's algorithm (3), merged as Agarwal and others' Theorem 1",
+   "relation": "extended",
+   "departure": "k + 1 for their k; over the tokens of a text; every count given with the whole-number bound ⌊(seen − kept) / (k + 1)⌋ of Agarwal and others' Lemma 1; canonical bytes and a digest; merging is commutative and has an identity, and is not associative",
+   "status": "implemented",
+   "extension": true,
+   "cds": 79,
+   "band": "Bound",
+   "g": {
+    "points": 24,
+    "word": "bounded",
+    "letter": "B"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "tally::HeavyFold",
+     "doc": "The frequent tokens under a fixed number of counters (TALLY-HEAVY), each count with its bound:\nthe summary of Misra and Gries, merged as Agarwal and others merge it.\n\nWith `k` counters: a token holding a counter adds one to it; a token holding none takes one\nat 1 while fewer than `k` tokens hold one; and where `k` do, every counter loses one, the ones\nreaching 0 are freed and the token is not kept. For every token of the input, with `f` its\ntrue count: [`floor`](Self::floor) `≤ f ≤` [`ceiling`](Self::ceiling), the two apart by\n[`slack`](Self::slack) `= (seen − kept) div (k + 1)`, which is at most `seen div (k + 1)`. So\nevery token taken more than `seen / (k + 1)` times holds a counter. The fold holds at most\n`k` tokens and no copy of its input.\n\n# Example\n\n```\nuse fastwsp::ground::tally::{check_heavy, HeavyFold};\n\nlet tokens = [\"a\", \"b\", \"a\", \"c\", \"a\", \"b\", \"d\"];\nlet mut fold = HeavyFold::new(2)?;\nfold.push(&tokens)?;\nassert_eq!(fold.items(), vec![(\"a\".to_string(), 1)]);\nassert_eq!((fold.seen(), fold.kept(), fold.slack()), (7, 1, 2));\nassert_eq!((fold.floor(\"a\"), fold.ceiling(\"a\")), (1, 3)); // a was taken 3 times\nassert_eq!((fold.floor(\"b\"), fold.ceiling(\"b\")), (0, 2)); // b twice\nassert!(check_heavy(&tokens, &fold));\n\n// Two parts merged keep the bound, though not always the bytes of the whole.\nlet mut left = HeavyFold::new(2)?;\nleft.push(&tokens[..3])?;\nlet mut right = HeavyFold::new(2)?;\nright.push(&tokens[3..])?;\nleft.merge(&right)?;\nassert!(check_heavy(&tokens, &left));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct HeavyFold",
+     "python": true
+    },
+    {
+     "entry": "tally::check_heavy",
+     "doc": "Whether a [`HeavyFold`] holds its bound on these tokens: counted again from the tokens with\nnothing of the fold's own code. Membership comes first: every token holding a counter is a\ntoken of the input. Then `seen` is the number of tokens; at most `counters` tokens hold a\ncounter, each at 1 or more, their sum at most `seen`; and for every token of the input, with\n`f` its true count and `c` its counter or 0, `c ≤ f ≤ c + (seen − sum) div (counters + 1)`.\nA fold made by pushes and one made by merging parts are accepted alike. It is total.\n\n# Example\n\n```\nuse fastwsp::ground::tally::{check_heavy, HeavyFold};\n\nlet mut fold = HeavyFold::new(1)?;\nfold.push(&[\"1\", \"1\", \"2\", \"3\", \"3\"])?;\nassert_eq!(fold.items(), vec![(\"3\".to_string(), 1)]);\nassert!(check_heavy(&[\"1\", \"1\", \"2\", \"3\", \"3\"], &fold));\nassert!(!check_heavy(&[\"1\", \"1\", \"2\", \"3\"], &fold)); // another input\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_heavy<S: AsRef<str>>(tokens: &[S], fold: &HeavyFold) -> bool",
+     "python": true
+    }
+   ],
+   "works": [
+    27,
+    66
+   ],
+   "level": 0
+  },
+  {
+   "code": "WIDE-INTEGER",
+   "name": "whole numbers of any size, under a stated budget of 64-bit limbs",
+   "stratum": "ground",
+   "module": "wide",
+   "entry": [
+    "wide::WideInteger",
+    "wide::Division",
+    "wide::check_division",
+    "wide::DigitDivision",
+    "wide::divide_digits"
+   ],
+   "anchor": "ext 11.3",
+   "credit": "Regents of the University of California 1992; Brent & Zimmermann 2010",
+   "method": "addition, schoolbook multiplication, division with remainder and Euclid's algorithm on whole numbers of several words, and decimal text read and written (Brent & Zimmermann's Algorithms 1.1, 1.2, 1.6, 1.16, 1.23 and 1.24), with the estimated digit lowered against the divisor's second digit (step D3 of qdivrem.c)",
+   "relation": "extended",
+   "departure": "the digit size is a parameter of the one division kernel, from 1 bit to 64, so the lowering of the estimate and the rare add-back are run on every dividend and divisor of a few digits in a small base, by the code that divides 64-bit limbs; the divisor is scaled by the whole part of b/(v + 1), for its top digit v in the base b, where the book and the file multiply by a power of two; the quotient's top digit comes from the same loop on a dividend given one digit more, where the book's step 1 compares; the add-back is the book's loop, and both rare steps are counted; a divisor of one digit is divided apart, without scaling; each of Euclid's steps takes its remainder by that division, and the greatest common divisor of zero and zero is given as zero; every value carries a budget of limbs, and a result past it is refused, never cut short; division is Euclidean, the remainder never negative; decimal text goes 19 digits at a time; and a quotient with its remainder is checked by multiplication alone",
+   "status": "implemented",
+   "extension": true,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "wide::WideInteger",
+     "doc": "A whole number of any size, under a budget of 64-bit limbs.\n\nIt is a sign and a magnitude in limbs, with the number of limbs it may hold: `1 ..=`\n[`MAX_LIMBS`]. A result's budget is the smaller of its operands', and a result that needs more\nlimbs than that is refused with [`Error::BudgetSpent`], the budget in limbs. Equality, order\nand hashing go by the number alone; the budget is not part of the value, nor of its bytes.\n\n# Example\n\n```\nuse fastwsp::ground::wide::WideInteger;\nuse fastwsp::Error;\n\nlet two_64 = WideInteger::parse(\"18446744073709551616\", 3)?;\nlet square = two_64.checked_mul(&two_64)?;\nassert_eq!(square.to_string(), \"340282366920938463463374607431768211456\");\nassert_eq!((square.limbs(), square.bits(), square.budget()), (3, 129, 3));\n// The same product under a budget of two limbs is refused, never cut short.\nlet narrow = two_64.with_budget(2)?;\nassert_eq!(narrow.checked_mul(&narrow), Err(Error::BudgetSpent { budget: 2 }));\n// Division is Euclidean: the remainder is never negative.\nlet d = WideInteger::new(-7, 64)?.div_rem(&WideInteger::new(2, 64)?)?;\nassert_eq!((d.quotient.to_i128()?, d.remainder.to_i128()?), (-4, 1));\nassert_eq!(WideInteger::read(&square.bytes(), 3)?, square);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct WideInteger",
+     "python": true
+    },
+    {
+     "entry": "wide::Division",
+     "doc": "A quotient and a remainder: what [`WideInteger::div_rem`] returns and [`check_division`] checks.\n\n# Example\n\n```\nuse fastwsp::ground::wide::{check_division, Division, WideInteger};\n\nlet (n, d) = (WideInteger::new(7, 64)?, WideInteger::new(-2, 64)?);\nlet claimed = Division::new(WideInteger::new(-3, 64)?, WideInteger::new(1, 64)?);\nassert_eq!(n.div_rem(&d)?, claimed);\nassert!(check_division(&n, &d, &claimed)?);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Division",
+     "python": true
+    },
+    {
+     "entry": "wide::check_division",
+     "doc": "Whether `claimed` is the Euclidean division of `dividend` by `divisor`: its remainder is not\nnegative and lies below `|divisor|`, and `quotient × divisor + remainder` is the dividend.\n\nIt multiplies and adds; it never divides. The sign and the range are tested before the\narithmetic, on copies restated at [`MAX_LIMBS`], so no operand's own budget decides the answer.\nA divisor of zero is `OutsideDomain`. Where the product the check needs passes the ceiling, the\nanswer is `BudgetSpent { budget: 4096 }`: nothing is accepted unchecked.\n\n# Example\n\n```\nuse fastwsp::ground::wide::{check_division, Division, WideInteger};\n\nlet w = |n: i128| WideInteger::new(n, 64);\nassert!(check_division(&w(-7)?, &w(2)?, &Division::new(w(-4)?, w(1)?))?);\n// −7 = −3·2 − 1 holds as arithmetic, and is refused: a remainder is never negative.\nassert!(!check_division(&w(-7)?, &w(2)?, &Division::new(w(-3)?, w(-1)?))?);\nassert!(check_division(&w(1)?, &w(0)?, &Division::new(w(0)?, w(1)?)).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_division(dividend: &WideInteger, divisor: &WideInteger, claimed: &Division) -> Result<bool, Error>",
+     "python": true
+    },
+    {
+     "entry": "wide::DigitDivision",
+     "doc": "The quotient and remainder of two digit lists, with the count of the two rare steps.\n\n# Example\n\n```\nuse fastwsp::ground::wide::divide_digits;\n\n// 2051 by 513 in base 16, digits least significant first: 3, remainder 512.\nlet d = divide_digits(&[3, 0, 8], &[1, 0, 2], 4)?;\nassert_eq!((d.quotient, d.remainder), (vec![3], vec![0, 0, 2]));\nassert_eq!((d.corrections, d.add_backs), (0, 1));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct DigitDivision",
+     "python": true
+    },
+    {
+     "entry": "wide::divide_digits",
+     "doc": "Long division of two digit lists in base `2^bits`, digits least significant first: the digits\nof `⌊U/V⌋` and of `U mod V`.\n\nThe steps are fixed, so the two counts are part of the value. Zeros on top are dropped; a\ndividend shorter than the divisor is its own remainder; a divisor of one digit is divided a\ndigit at a time. Otherwise both are scaled by `f = ⌊b / (v + 1)⌋`, `v` the divisor's top digit,\nand each digit of the quotient is estimated from the top two digits of what is left and the\ndivisor's top digit, lowered while its product with the divisor's top two digits passes the top\nthree (a correction), the product subtracted, and the divisor added back while the difference\nis negative (an add-back). The digit size is the one parameter, so the code that runs at 64\nbits is the code tested on every case of a small base.\n\nRefused with `OutsideDomain`: `bits` of 0 or above 64, a digit not below `2^bits`, a divisor\nthat is zero or empty. A list longer than [`MAX_DIGITS`] is `BudgetSpent`.\n\n# Example\n\n```\nuse fastwsp::ground::wide::divide_digits;\n\n// 4096 by 257 in base 16: 15, remainder 241, after one correction and one add-back.\nlet d = divide_digits(&[0, 0, 0, 1], &[1, 0, 1], 4)?;\nassert_eq!((d.quotient, d.remainder), (vec![15], vec![1, 15]));\nassert_eq!((d.corrections, d.add_backs), (1, 1));\n// The same step on 64-bit digits.\nlet d = divide_digits(&[3, 0, 1 << 63], &[1, 0, 1 << 61], 64)?;\nassert_eq!((d.quotient, d.remainder, d.add_backs), (vec![3], vec![0, 0, 1 << 61], 1));\nassert!(divide_digits(&[4], &[1], 2).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn divide_digits(dividend: &[u64], divisor: &[u64], bits: u32) -> Result<DigitDivision, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    37,
+    64
+   ],
+   "level": 0
+  },
+  {
+   "code": "WIDE-RATIONAL",
+   "name": "fractions of two wide whole numbers, in lowest terms, under the same budget",
+   "stratum": "ground",
+   "module": "wide",
+   "entry": [
+    "wide::WideRational",
+    "wide::check_fraction"
+   ],
+   "anchor": "ext 11.3",
+   "credit": "Brent & Zimmermann 2010",
+   "method": "Euclid's algorithm for the greatest common divisor (Brent & Zimmermann's Algorithm 1.16, EuclidGcd)",
+   "relation": "extended",
+   "departure": "the chapter treats whole numbers only: here each result of a fraction is formed by cross-multiplication and divided once by the greatest common divisor of its two parts, every step's remainder taken by the one long division, so a fraction is always held in lowest terms with a positive denominator; a denominator of zero is refused; the budget of limbs holds for each part of the reduced result, and a result past it is refused; and a fraction is checked against a numerator and a denominator by cross-multiplication alone",
+   "status": "implemented",
+   "extension": true,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "WIDE-INTEGER"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "wide::WideRational",
+     "doc": "A fraction of two wide whole numbers, in lowest terms, with a positive denominator.\n\nBoth parts stand at one budget, and the budget holds for the numerator and for the denominator\nof each reduced result: a result either part of which needs more limbs is refused with\n[`Error::BudgetSpent`]. Each result is formed by cross-multiplication and divided once by the\ngreatest common divisor of its two parts. Equality, order and hashing go by the number alone.\nIt is a [`Scalar`]: `zero` and `one` stand at [`MAX_LIMBS`], so in code generic over the trait\nthe caller's own values set the budget.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::wide::{WideInteger, WideRational};\nuse fastwsp::Error;\n\nlet a = WideRational::new(&WideInteger::new(6, 64)?, &WideInteger::new(-4, 64)?)?;\nassert_eq!(a.to_string(), \"-3/2\");\nassert_eq!(a, WideRational::parse(\"-1.5\", 64)?);\n// (7/8)^48 passes what a Rational holds, and stays exact here.\nlet step = WideRational::parse(\"7/8\", 64)?;\nlet mut power = WideRational::parse(\"1\", 64)?;\nfor _ in 0..48 {\n    power = power.checked_mul(&step)?;\n}\nassert_eq!(power.denominator().bits(), 145);\nassert!(matches!(power.to_rational(), Err(Error::Overflow { .. })));\nassert_eq!(a.to_rational()?, Rational::new(-3, 2)?);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct WideRational",
+     "python": true
+    },
+    {
+     "entry": "wide::check_fraction",
+     "doc": "Whether `claimed` is the fraction `numerator / denominator`: the denominator is not zero and\n`numerator × claimed.denominator` equals `claimed.numerator × denominator`.\n\nIt multiplies; it never divides and never takes a greatest common divisor. It proves the value,\nnot the lowest terms: those are the type's own invariant. The products are formed on copies\nrestated at [`MAX_LIMBS`]. A denominator of zero is `OutsideDomain`; a product past the ceiling\nis `BudgetSpent { budget: 4096 }`: nothing is accepted unchecked.\n\n# Example\n\n```\nuse fastwsp::ground::wide::{check_fraction, WideInteger, WideRational};\n\nlet w = |n: i128| WideInteger::new(n, 64);\nlet claimed = WideRational::parse(\"-3/2\", 64)?;\nassert!(check_fraction(&w(6)?, &w(-4)?, &claimed)?);\nassert!(!check_fraction(&w(6)?, &w(4)?, &claimed)?);\nassert!(check_fraction(&w(6)?, &w(0)?, &claimed).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_fraction(numerator: &WideInteger, denominator: &WideInteger, claimed: &WideRational) -> Result<bool, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    64
+   ],
+   "level": 1
+  },
+  {
+   "code": "TOKEN-SPAN",
+   "name": "words and sentences as offsets that tile the text",
+   "stratum": "ground",
+   "module": "token",
+   "entry": [
+    "token::Tokens",
+    "token::words",
+    "token::sentences",
+    "token::check_words",
+    "token::check_sentences"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "LEX-SPLIT",
+    "SPAN-UNITS"
+   ],
+   "carries": [
+    "SPAN-COVER"
+   ],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "token::Tokens",
+     "doc": "A text cut into pieces that tile it (TOKEN-SPAN): tokens, each with a label, and the gaps\nbetween them, each with the label [`GAP`].\n\nThe pieces are never empty, the first starts at 0, each starts where the one before ends and\nthe last ends at the length; no two gaps stand side by side, while two tokens may. The offsets\nare counted in one [`Unit`], and the value holds no text: 12 bytes a piece on a 64-bit\nplatform.\n\n# Example\n\n```\nuse fastwsp::ground::lex::Splitter;\nuse fastwsp::ground::token::{self, Tokens, GAP, NUMBER, WORD};\n\nlet splitter = Splitter::read(\n    \"splitter\\nterminators . ! ?\\nclosers\\nopeners\\nabbreviations\\ninitials no\\n\\\n     list-markers\\napostrophes '\\njoiners . ,\",\n)?;\nlet text = \"It's 2.5 m.\";\nlet words = token::words(&splitter, text)?;\nlet labels: Vec<u32> = words.pieces().iter().map(|piece| piece.label()).collect();\nassert_eq!(labels, [WORD, GAP, NUMBER, GAP, WORD, GAP]);\nlet texts: Vec<&str> = words.tokens().iter().map(|t| &text[t.start()..t.end()]).collect();\nassert_eq!(texts, [\"It's\", \"2.5\", \"m\"]);\n// Byte 6 is in piece 2, the number; the bytes read back as the same value.\nassert_eq!(words.at(6), Some(2));\nassert_eq!(Tokens::read(&words.bytes())?, words);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Tokens",
+     "python": true
+    },
+    {
+     "entry": "token::words",
+     "doc": "The words of a text as offsets (TOKEN-SPAN): the words [`Splitter::words`] gives, each where\nit stands, in bytes, and the stretches between them as gaps.\n\nA word that starts with a letter is a [`WORD`]: a run of letters, with an apostrophe of the\nsplitter inside it between two letters. One that starts with a digit is a [`NUMBER`]: a run of\ndigits, with a joiner of the splitter inside it between two digits. Every other character is\nin a gap. A token's text, each apostrophe replaced by the first one listed and then\nlower-cased, is the word [`Splitter::words`] gives in that place.\n\nRefused with `OutsideDomain`: a text that gives more than [`MAX_PIECES`] pieces.\n\n# Example\n\n```\nuse fastwsp::ground::lex::Splitter;\nuse fastwsp::ground::token::{check_words, words, NUMBER, WORD};\n\nlet splitter = Splitter::read(\n    \"splitter\\nterminators . ! ?\\nclosers\\nopeners\\nabbreviations\\ninitials no\\n\\\n     list-markers\\napostrophes '\\njoiners . ,\",\n)?;\nlet text = \"1,000.5x\";\nlet found = words(&splitter, text)?;\n// Two tokens that abut: a number, then a word.\nlet seen: Vec<(usize, usize, u32)> =\n    found.pieces().iter().map(|p| (p.start(), p.end(), p.label())).collect();\nassert_eq!(seen, [(0, 7, NUMBER), (7, 8, WORD)]);\nassert!(check_words(&splitter, text, &found));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn words(splitter: &Splitter, text: &str) -> Result<Tokens, Error>",
+     "python": true
+    },
+    {
+     "entry": "token::sentences",
+     "doc": "The sentences of a text as offsets (TOKEN-SPAN): the sentences [`Splitter::split`] gives,\neach where it stands, in bytes, labelled with the number of its paragraph counted from 1, and\nthe white space between them as gaps.\n\nThe splitter rewrites line ends, trims lines and joins them by one space, and it neither\ndrops, adds nor reorders a character that is not white space. So sentence `k` is found by\ncounting: it starts at the next character that is not white space and ends after as many of\nthem as the splitter's sentence `k` holds. A token's text is that sentence once every run of\nwhite space that holds a line break is read as one space.\n\nRefused with `OutsideDomain`: a text that gives more than [`MAX_PIECES`] pieces. The call\nholds what [`Splitter::split`] holds while it runs; the value it returns holds no text.\n\n# Example\n\n```\nuse fastwsp::ground::lex::Splitter;\nuse fastwsp::ground::token::{check_sentences, sentences};\n\nlet splitter = Splitter::read(\n    \"splitter\\nterminators . ! ?\\nclosers\\nopeners\\nabbreviations dr\\ninitials no\\n\\\n     list-markers\\napostrophes\\njoiners\",\n)?;\nlet text = \"Dr. Lee came. It\\nrained!\\n\\nDid it?\";\nlet found = sentences(&splitter, text)?;\nlet seen: Vec<(&str, u32)> =\n    found.tokens().iter().map(|t| (&text[t.start()..t.end()], t.label())).collect();\nassert_eq!(seen, [(\"Dr. Lee came.\", 1), (\"It\\nrained!\", 1), (\"Did it?\", 2)]);\nassert!(check_sentences(&splitter, text, &found));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn sentences(splitter: &Splitter, text: &str) -> Result<Tokens, Error>",
+     "python": true
+    },
+    {
+     "entry": "token::check_words",
+     "doc": "Whether `tokens` holds the words of `text` under `splitter` (TOKEN-SPAN).\n\nIt tests, in this order: that the offsets are bytes, the length is the text's and every end\nis a character boundary; that every label is [`GAP`], [`WORD`] or [`NUMBER`]; that the\ntokens' texts, each apostrophe replaced by the first one listed and then lower-cased, are the\nwords [`Splitter::words`] gives, one for one; that a token is a [`WORD`] exactly when it\nstarts with a letter and a [`NUMBER`] exactly when it starts with a digit; and that the\nsplitter finds no word in a gap. It calls [`Splitter::words`], which gives text and no\noffsets, and never [`words`].\n\n# Example\n\n```\nuse fastwsp::ground::lex::Splitter;\nuse fastwsp::ground::span::{Span, Unit};\nuse fastwsp::ground::token::{check_words, words, Tokens, WORD};\n\nlet splitter = Splitter::read(\n    \"splitter\\nterminators .\\nclosers\\nopeners\\nabbreviations\\ninitials no\\n\\\n     list-markers\\napostrophes\\njoiners\",\n)?;\nassert!(check_words(&splitter, \"to be\", &words(&splitter, \"to be\")?));\n// One token over the whole text is not its words.\nlet forged = Tokens::new(Unit::Byte, 5, &[Span::new(0, 5, WORD)?])?;\nassert!(!check_words(&splitter, \"to be\", &forged));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_words(splitter: &Splitter, text: &str, tokens: &Tokens) -> bool",
+     "python": true
+    },
+    {
+     "entry": "token::check_sentences",
+     "doc": "Whether `tokens` holds the sentences of `text` under `splitter` (TOKEN-SPAN).\n\nIt tests, in this order: that the offsets are bytes, the length is the text's and every end\nis a character boundary; that every gap is white space alone; that each token's text, with\nevery run of white space that holds a line break read as one space, is the sentence\n[`Splitter::split`] gives in that place, one for one; and that each label is the number of\nthat sentence's paragraph, counted from 1. It calls [`Splitter::split`], which gives text\nand no offsets, and never [`sentences`].\n\n# Example\n\n```\nuse fastwsp::ground::lex::Splitter;\nuse fastwsp::ground::span::{Span, Unit};\nuse fastwsp::ground::token::{check_sentences, sentences, Tokens};\n\nlet splitter = Splitter::read(\n    \"splitter\\nterminators .\\nclosers\\nopeners\\nabbreviations\\ninitials no\\n\\\n     list-markers\\napostrophes\\njoiners\",\n)?;\nlet text = \"It came. It went.\";\nassert!(check_sentences(&splitter, text, &sentences(&splitter, text)?));\n// Two sentences given as one are refused.\nlet merged = Tokens::new(Unit::Byte, 17, &[Span::new(0, 17, 1)?])?;\nassert!(!check_sentences(&splitter, text, &merged));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_sentences(splitter: &Splitter, text: &str, tokens: &Tokens) -> bool",
+     "python": true
+    }
+   ],
+   "works": [],
+   "level": 1
+  },
+  {
+   "code": "TOKEN-NAMES",
+   "name": "an identifier cut into words by a delivered rule table",
+   "stratum": "ground",
+   "module": "token",
+   "entry": [
+    "token::NameRules",
+    "token::name",
+    "token::name_words",
+    "token::check_name"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "TOKEN-SPAN"
+   ],
+   "carries": [
+    "SPAN-UNITS"
+   ],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "token::NameRules",
+     "doc": "How an identifier is cut into words (TOKEN-NAMES): the characters that part words, and the\ncut rules, each naming the classes of character between which a word begins. The table is a\nvalue the caller hands in; nothing about a writing style is built in.\n\nIts text is three lines joined by one line feed, with none at the end:\n\n```text\nnames\nseparators _ - .\ncuts l|U U|Ul a|9 9|a\n```\n\nA separator is one character that is not white space, listed once. A cut is `LEFT|RIGHT`,\neach side one to four class letters, listed once: `a` a letter, `U` an upper-case letter, `l`\na lower-case letter, `9` a digit, `x` any character, each as the standard library decides it.\nThe order of the cuts is their rank and is kept. Either list may be empty (the key alone), and\neach holds at most [`MAX_RULES`]. On reading, extra spaces and one final line feed are\nallowed; [`NameRules::text`] writes the one canonical form, so the digest does not depend on\nthe spacing.\n\n# Example\n\n```\nuse fastwsp::ground::token::{name, name_words, NameRules};\n\nlet rules = NameRules::read(\"names\\nseparators _ - .\\ncuts l|U U|Ul a|9 9|a\")?;\nassert_eq!((rules.separators(), rules.cuts(), rules.cut(1)), (&['_', '-', '.'][..], 4, Some(\"U|Ul\")));\nfor written in [\"fooBar\", \"FooBar\", \"foo_bar\", \"FOO__BAR\", \"foo-bar\", \"foo.bar\"] {\n    assert_eq!(name_words(written, &name(&rules, written)?)?, [\"foo\", \"bar\"]);\n}\nassert_eq!(NameRules::read(&rules.text())?, rules);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct NameRules",
+     "python": true
+    },
+    {
+     "entry": "token::name",
+     "doc": "An identifier cut into words (TOKEN-NAMES), as offsets in bytes that tile it.\n\nA maximal stretch of separators is one gap. A maximal stretch without one is a run. Between\ntwo characters of a run, a rule `LEFT|RIGHT` holds when the characters before the boundary, as\nmany as `LEFT` has letters, and the characters after it, as many as `RIGHT` has, all lie in\nthe run and are of the classes written, in order. The run is cut wherever a rule holds. The\nfirst word of a run carries [`NAME_START`]; a word that begins at a cut carries\n[`NAME_CUT`]` + k`, `k` being the first rule in the table's order that holds there.\n\nRefused with `OutsideDomain`: a text that gives more than [`MAX_PIECES`] pieces.\n\n# Example\n\n```\nuse fastwsp::ground::token::{check_name, name, NameRules, NAME_CUT, NAME_START};\n\nlet rules = NameRules::read(\"names\\nseparators _ - .\\ncuts l|U U|Ul a|9 9|a\")?;\nlet found = name(&rules, \"HTTPServer2Go\")?;\nlet seen: Vec<(usize, usize, u32)> =\n    found.pieces().iter().map(|p| (p.start(), p.end(), p.label())).collect();\n// HTTP, then Server by rule 1, 2 by rule 2 and Go by rule 3.\nassert_eq!(\n    seen,\n    [(0, 4, NAME_START), (4, 10, NAME_CUT + 1), (10, 11, NAME_CUT + 2), (11, 13, NAME_CUT + 3)]\n);\nassert!(check_name(&rules, \"HTTPServer2Go\", &found));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn name(rules: &NameRules, text: &str) -> Result<Tokens, Error>",
+     "python": true
+    },
+    {
+     "entry": "token::name_words",
+     "doc": "The words of an identifier in one normal form (TOKEN-NAMES): each token's text, lower-cased\ncharacter by character, in order. Under one table, a name written in several ways gives the\nsame list.\n\nRefused with `OutsideDomain`: tokens not counted in bytes, a length that is not the text's,\nand an end that is not a character boundary of the text.\n\n# Example\n\n```\nuse fastwsp::ground::token::{name, name_words, NameRules};\n\nlet rules = NameRules::read(\"names\\nseparators _\\ncuts l|U a|9 9|a\")?;\nassert_eq!(name_words(\"x86_64\", &name(&rules, \"x86_64\")?)?, [\"x\", \"86\", \"64\"]);\n// The tokens of another name do not fit this one.\nassert!(name_words(\"x86\", &name(&rules, \"x86_64\")?).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn name_words(text: &str, tokens: &Tokens) -> Result<Vec<String>, Error>",
+     "python": true
+    },
+    {
+     "entry": "token::check_name",
+     "doc": "Whether `tokens` holds the words of the identifier `text` under `rules` (TOKEN-NAMES).\n\nIt tests, in this order: that the offsets are bytes, the length is the text's and every end\nis a character boundary; that every label is [`GAP`], [`NAME_START`] or [`NAME_CUT`]` + k`\nwith `k` a rule of the table; that a gap is separators alone and a token holds none; that a\ntoken at the start or after a gap carries [`NAME_START`]; that where two tokens meet, the rule\nnamed holds and no earlier one; and that inside a token no rule holds anywhere. It reads each\nrule from its text, by a matcher of its own, and never calls [`name`].\n\n# Example\n\n```\nuse fastwsp::ground::span::{Span, Unit};\nuse fastwsp::ground::token::{check_name, name, NameRules, Tokens, NAME_START};\n\nlet rules = NameRules::read(\"names\\nseparators _\\ncuts l|U\")?;\nassert!(check_name(&rules, \"fooBar\", &name(&rules, \"fooBar\")?));\n// The cut left out: a rule holds inside the one token.\nlet whole = Tokens::new(Unit::Byte, 6, &[Span::new(0, 6, NAME_START)?])?;\nassert!(!check_name(&rules, \"fooBar\", &whole));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_name(rules: &NameRules, text: &str, tokens: &Tokens) -> bool",
+     "python": true
+    }
+   ],
+   "works": [],
+   "level": 2
+  },
+  {
+   "code": "LOGIC-FORMULA",
+   "name": "formulas over linear comparisons: one text, one normal form of rows, clauses",
+   "stratum": "ground",
+   "module": "logic",
+   "entry": [
+    "logic::parse",
+    "logic::render",
+    "logic::clauses",
+    "logic::Claims",
+    "logic::Formula",
+    "logic::Kind",
+    "logic::Relation",
+    "logic::Clauses"
+   ],
+   "anchor": "ext 9.4",
+   "credit": "Wikipedia 2026",
+   "method": "the clause form that gives each joined part of a formula a new variable, as the encyclopedia's account states it, which is not its origin",
+   "relation": "extended",
+   "departure": "the parts are declared statements and the base rows of linear comparisons, each comparison first brought to one normal form; and and or take any number of parts, and the clauses of implies, iff, = and ≠ are derived; every definition is given both ways, so that in each truth of the statements and the rows exactly one truth of the definitions satisfies the clauses, and in it each claim's literal is the claim",
+   "status": "implemented",
+   "extension": true,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "logic::parse",
+     "doc": "The value a text writes. Refused with `GrammarError` when a line does not read, every such\nline named with its number, counted from 1 with the blank ones, and the first thing wrong\nwith it; and with `OutsideDomain` when the text is over [`LIMIT`] bytes, which is tested\nbefore anything is read, or its canonical text would be. The module's documentation gives\nthe grammar.\n\n# Example\n\n```\nuse fastwsp::ground::logic::{parse, render};\nuse fastwsp::Error;\nlet claims = parse(\"real x\\nreal y\\n\\na:  ((1 x+ 2/4 y>=0.50))\")?;\nassert_eq!(render(&claims), \"real x\\nreal y\\na: x + 1/2 y >= 1/2\\n\");\nlet refused = parse(\"real x\\nc: y <= 1\\nreal x\\nd: x <\\n\").unwrap_err();\nlet Error::GrammarError { errors } = refused else { unreachable!() };\nassert_eq!(errors[0], (2, \"y is not declared\".to_string()));\nassert_eq!(errors[1], (3, \"a declaration after a claim\".to_string()));\nassert_eq!(errors[2], (4, \"unexpected end of line\".to_string()));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn parse(text: &str) -> Result<Claims, Error>",
+     "python": false
+    },
+    {
+     "entry": "logic::render",
+     "doc": "The canonical text of a value: one line a declaration, `kind name`, then one line a claim,\n`name: formula`, each ended by a line feed, and nothing else; the empty text for no value.\n[`parse`] reads it back to the same value.\n\n# Example\n\n```\nuse fastwsp::ground::logic::{parse, render};\nlet claims = parse(\"statement p\\nstatement q\\nreal x\\nc:(p and q)and not(x-1>=-x)\\n\")?;\nlet text = render(&claims);\nassert_eq!(text, \"statement p\\nstatement q\\nreal x\\nc: (p and q) and not x - 1 >= -x\\n\");\nassert_eq!(parse(&text)?, claims);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn render(claims: &Claims) -> String",
+     "python": false
+    },
+    {
+     "entry": "logic::clauses",
+     "doc": "The normal form of a value: its base rows, its clauses and one literal a claim, as the\nmodule's documentation sets them out. The output is fixed by the value: the same claims give\nthe same rows, variables and clauses, in the same order. It holds at most 4 clauses a node\nof the formulas. Refused with `OutsideDomain` when the base rows would hold more than\n[`LIMIT`] cells, `r` rows of `n` declared numbers counting `r × (n + 1)`, tested each time a\nnew row would be kept; and with `Overflow` when a sum, a product, the factor of a row or a\nchange of sign needs more than 128 bits.\n\n# Example\n\n```\nuse fastwsp::ground::logic::{clauses, parse};\nlet found = clauses(&parse(\"real x\\nreal y\\na: x + 1/2 y >= 1/2\\nb: 4 x > 2 - 2 y\\n\")?)?;\n// Both claims ask about the one row 2 x + y, at 1: at least it, and above it.\nassert_eq!(found.rows.len(), 2);\nassert_eq!(found.rows[0], ((vec![2.into(), 1.into()], 1.into()), true));\nassert_eq!(found.rows[1], ((vec![2.into(), 1.into()], 1.into()), false));\nassert_eq!((found.tops, found.definitions), (vec![-1, -2], 0));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn clauses(claims: &Claims) -> Result<Clauses, Error>",
+     "python": true
+    },
+    {
+     "entry": "logic::Claims",
+     "doc": "Declarations and named claims over them: the value this module reads, writes and brings to\nits normal form. Every value has one canonical text, at most [`LIMIT`] bytes of it.\n\n# Example\n\n```\nuse fastwsp::ground::logic::{parse, render};\nlet text = \"whole n\\nstatement p\\nc1: n <= 25\\nc2: p implies n >= 32\\n\";\nlet claims = parse(text)?;\nassert_eq!(render(&claims), text);\nassert_eq!(claims.value(&[true], &[30.into()])?, [false, false]);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Claims",
+     "python": false
+    },
+    {
+     "entry": "logic::Formula",
+     "doc": "A formula: a declared statement, a comparison of two linear sides, or formulas joined.\n\nIts `Clone`, `==`, `Debug` and drop go as deep as the value; a value deeper than [`DEPTH`] is\nrefused by [`Claims::new`] and is its maker's to take apart.\n\n# Example\n\n```\nuse fastwsp::ground::logic::{parse, Formula};\nlet claims = parse(\"statement p\\nstatement q\\nc: not p or q\\n\")?;\nlet want = Formula::Or(vec![Formula::Not(Box::new(Formula::Statement(0))), Formula::Statement(1)]);\nassert_eq!(claims.claims()[0].1, want);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub enum Formula",
+     "python": false
+    },
+    {
+     "entry": "logic::Kind",
+     "doc": "What a declaration declares.\n\n# Example\n\n```\nuse fastwsp::ground::logic::{parse, Kind};\nlet claims = parse(\"statement p\\nreal x\\nwhole n\\n\")?;\nlet kinds: Vec<Kind> = claims.declarations().iter().map(|(kind, _)| *kind).collect();\nassert_eq!(kinds, [Kind::Statement, Kind::Real, Kind::Whole]);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub enum Kind",
+     "python": false
+    },
+    {
+     "entry": "logic::Relation",
+     "doc": "The relation of a comparison, written `<=`, `<`, `>=`, `>`, `=` and `!=`.\n\n# Example\n\n```\nuse fastwsp::ground::logic::{parse, Formula, Relation};\nlet claims = parse(\"real x\\na: x != 1\\n\")?;\nassert!(matches!(&claims.claims()[0].1, Formula::Compare(_, Relation::Ne, _)));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub enum Relation",
+     "python": false
+    },
+    {
+     "entry": "logic::Clauses",
+     "doc": "The normal form of claims: variables numbered from 1, the declared statements first, then\nthe base rows, then the definitions; clauses over them; and one literal a claim.\n\n# Example\n\n```\nuse fastwsp::ground::logic::{clauses, parse};\nlet found = clauses(&parse(\"statement p\\nreal x\\nc: p implies x < 100\\n\")?)?;\nassert_eq!((found.statements, found.rows.len(), found.definitions), (1, 1, 1));\nassert_eq!(found.clauses, [vec![-3, -1, 2], vec![3, 1], vec![3, -2]]);\nassert_eq!(found.tops, [3]);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Clauses",
+     "python": false
+    }
+   ],
+   "works": [
+    85
    ],
    "level": 1
   },
@@ -5531,8 +6383,8 @@
     }
    ],
    "works": [
-    30,
-    35
+    32,
+    38
    ],
    "level": 2
   },
@@ -5587,8 +6439,8 @@
     }
    ],
    "works": [
-    65,
-    66
+    69,
+    70
    ],
    "level": 2
   },
@@ -5643,8 +6495,8 @@
     }
    ],
    "works": [
-    34,
-    35
+    36,
+    38
    ],
    "level": 2
   },
@@ -5701,8 +6553,8 @@
     }
    ],
    "works": [
-    35,
-    55
+    38,
+    58
    ],
    "level": 2
   },
@@ -6085,8 +6937,8 @@
     }
    ],
    "works": [
-    26,
-    62
+    27,
+    66
    ],
    "level": 0
   },
@@ -6273,7 +7125,7 @@
     }
    ],
    "works": [
-    27
+    28
    ],
    "level": 2
   },
@@ -6389,7 +7241,7 @@
     }
    ],
    "works": [
-    29
+    30
    ],
    "level": 3
   },
@@ -6444,8 +7296,8 @@
     }
    ],
    "works": [
-    56,
-    69
+    59,
+    73
    ],
    "level": 2
   },
@@ -6674,7 +7526,7 @@
     }
    ],
    "works": [
-    82
+    90
    ],
    "level": 5
   },
@@ -7487,7 +8339,7 @@
     }
    ],
    "works": [
-    50
+    53
    ],
    "level": 2
   },
@@ -7648,7 +8500,7 @@
    ],
    "works": [
     17,
-    71
+    75
    ],
    "level": 2
   },
@@ -7704,10 +8556,10 @@
     }
    ],
    "works": [
-    72,
-    73,
-    74,
-    75
+    76,
+    77,
+    78,
+    79
    ],
    "level": 2
   },
@@ -7779,7 +8631,7 @@
    ],
    "works": [
     15,
-    70
+    74
    ],
    "level": 3
   },
@@ -7891,8 +8743,8 @@
     }
    ],
    "works": [
-    68,
-    76
+    72,
+    80
    ],
    "level": 3
   },
@@ -7947,7 +8799,7 @@
     }
    ],
    "works": [
-    29
+    30
    ],
    "level": 1
   },
@@ -8460,6 +9312,77 @@
    "level": 2
   },
   {
+   "code": "INFER-HORN",
+   "name": "what follows from if-then rules over atoms: the least model, each atom with its stage and the rule that gave it",
+   "stratum": "know",
+   "module": "infer",
+   "entry": [
+    "infer::HornRules",
+    "infer::HornClosure",
+    "infer::horn_closure",
+    "infer::horn_check"
+   ],
+   "anchor": "ext 13.2",
+   "credit": "Wikipedia 2026",
+   "method": "unit propagation over Horn clauses",
+   "relation": "extended",
+   "departure": "definite rules only, over numbered atoms; run level by level with a counter a rule, so every atom carries the least round in which it follows and the least rule, in the canonical order, that gives it there; the result is its own certificate, a derivation for every atom that follows and a closed set for every atom that does not, and a separate check accepts that one result and no other",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "infer::HornRules",
+     "doc": "If-then rules over numbered atoms, in one canonical form: each body ascending without\nrepeats, the rules ascending by `(head, body)` without repeats. A rule's index is its place\nin that order.\n\n# Example\n\n```\nuse fastwsp::know::infer::HornRules;\nlet rules = HornRules::new(4, &[(vec![1], 2), (vec![], 0), (vec![0], 1)])?;\nassert_eq!(rules.len(), 3);\nassert_eq!(rules.rule(2), Some((&[1u32][..], 2)));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct HornRules",
+     "python": true
+    },
+    {
+     "entry": "infer::HornClosure",
+     "doc": "What follows from a set of rules: for every atom its stage, the least round in which it\nfollows (0 where it does not), and its reason, the index of the rule that gave it there.\nA closure made by [`horn_closure`] is a result; one read from bytes is a claim about some\nrules, which only [`horn_check`] ties to them.\n\n# Example\n\n```\nuse fastwsp::know::infer::{horn_closure, HornRules};\nlet rules = HornRules::new(4, &[(vec![], 0), (vec![0], 1), (vec![1], 2)])?;\nlet closure = horn_closure(&rules);\nassert_eq!(closure.derived(), [0, 1, 2]);\nassert_eq!(closure.stage(2)?, 3);\nassert!(!closure.follows(3)?);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct HornClosure",
+     "python": true
+    },
+    {
+     "entry": "infer::horn_closure",
+     "doc": "What follows from `rules`: the least set of atoms closed under them, each atom with its\nstage and its reason. Bottom-up, a counter a rule and a list of rules an atom, a round at a\ntime. It passes over the rules, their body atoms and the atoms a fixed number of times, so\nthe work is linear in their number. It cannot fail: the sizes were refused by\n[`HornRules::new`].\n\n# Example\n\n```\nuse fastwsp::know::infer::{horn_check, horn_closure, HornRules};\nlet rules = HornRules::new(5, &[\n    (vec![], 0), (vec![], 1), (vec![0, 1], 2), (vec![0], 3), (vec![3], 2), (vec![0], 4), (vec![1], 4),\n])?;\nlet closure = horn_closure(&rules);\nassert_eq!(closure.derived(), [0, 1, 2, 3, 4]);\nassert_eq!(closure.reason(4)?, Some(5));\nhorn_check(&rules, &closure)?;\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn horn_closure(rules: &HornRules) -> HornClosure",
+     "python": true
+    },
+    {
+     "entry": "infer::horn_check",
+     "doc": "Whether `closure` is what follows from `rules`: `Ok(())` exactly when it equals\n[`horn_closure`]`(rules)`, which this never calls. It passes once over the atoms, reading\nthe reason of each one that follows, and once over the rules, and holds nothing beyond a\nfixed number of words. Four tests, the first failure\nreturned as `OutsideDomain` with the test and its atom or rule named: the same universe (as\nmany atoms in both); membership (the reason of every atom that follows is a rule, and that\nrule's head is the atom); well founded (every body atom of that rule follows, and the atom's\nstage is one more than the largest of their stages, 1 for a fact); closed and least (for\nevery rule whose body atoms all follow, the head follows, no later than one round after the\nlast of them, and where it is exactly then, its reason is no larger than the rule).\n\n# Example\n\n```\nuse fastwsp::know::infer::{horn_check, horn_closure, HornClosure, HornRules};\nlet rules = HornRules::new(2, &[(vec![], 0), (vec![0], 1)])?;\nlet other = HornRules::new(2, &[(vec![], 0)])?;\nhorn_check(&rules, &horn_closure(&rules))?;\nassert!(horn_check(&rules, &horn_closure(&other)).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn horn_check(rules: &HornRules, closure: &HornClosure) -> Result<(), Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    86
+   ],
+   "level": 0
+  },
+  {
    "code": "ORACLE-BUDGET",
    "name": "budget",
    "stratum": "measure",
@@ -8958,7 +9881,7 @@
     }
    ],
    "works": [
-    57
+    60
    ],
    "level": 2
   },
@@ -9281,7 +10204,7 @@
    ],
    "works": [
     20,
-    60
+    63
    ],
    "level": 1
   },
@@ -9382,8 +10305,8 @@
    "works": [
     11,
     20,
-    31,
-    60
+    33,
+    63
    ],
    "level": 4
   },
@@ -9449,7 +10372,7 @@
     }
    ],
    "works": [
-    53
+    56
    ],
    "level": 1
   },
@@ -9511,7 +10434,7 @@
     }
    ],
    "works": [
-    54
+    57
    ],
    "level": 1
   },
@@ -9578,7 +10501,7 @@
    ],
    "works": [
     14,
-    48
+    51
    ],
    "level": 1
   },
@@ -9645,7 +10568,7 @@
    ],
    "works": [
     10,
-    48
+    51
    ],
    "level": 1
   },
@@ -9704,7 +10627,7 @@
     }
    ],
    "works": [
-    43
+    46
    ],
    "level": 1
   },
@@ -9763,7 +10686,7 @@
     }
    ],
    "works": [
-    43
+    46
    ],
    "level": 1
   },
@@ -9853,7 +10776,7 @@
    ],
    "works": [
     7,
-    28
+    29
    ],
    "level": 2
   },
@@ -9913,7 +10836,7 @@
     }
    ],
    "works": [
-    63
+    67
    ],
    "level": 2
   },
@@ -9973,7 +10896,7 @@
     }
    ],
    "works": [
-    63
+    67
    ],
    "level": 2
   },
@@ -10026,7 +10949,7 @@
     }
    ],
    "works": [
-    49
+    52
    ],
    "level": 1
   },
@@ -10087,9 +11010,9 @@
     }
    ],
    "works": [
-    39,
-    40,
-    44
+    42,
+    43,
+    47
    ],
    "level": 2
   },
@@ -10141,8 +11064,8 @@
     }
    ],
    "works": [
-    37,
-    47
+    40,
+    50
    ],
    "level": 1
   },
@@ -10202,8 +11125,8 @@
     }
    ],
    "works": [
-    37,
-    47
+    40,
+    50
    ],
    "level": 2
   },
@@ -10264,8 +11187,8 @@
     }
    ],
    "works": [
-    42,
-    45
+    45,
+    48
    ],
    "level": 2
   },
@@ -10326,7 +11249,7 @@
     }
    ],
    "works": [
-    45
+    48
    ],
    "level": 2
   },
@@ -10404,9 +11327,97 @@
     }
    ],
    "works": [
-    33
+    35
    ],
    "level": 0
+  },
+  {
+   "code": "SCORE-CONFUSION",
+   "name": "the table of true against given classes, and precision, recall and F1 from its counts",
+   "stratum": "measure",
+   "module": "score",
+   "entry": [
+    "score::Confusion",
+    "score::ClassCounts",
+    "score::ClassMean",
+    "score::confusion",
+    "score::check_confusion",
+    "score::MAX_CLASSES"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Van Rijsbergen 1979; Opitz & Burst 2019",
+   "method": "precision, recall and the effectiveness measure at equal weight",
+   "relation": "extended",
+   "departure": "F1 is one less van Rijsbergen's E where precision and recall weigh the same, taken from the three counts of a class, so it is defined wherever the class occurs on either side; a share whose denominator is 0 is given as none, never as 0; the mean over classes is given both ways, over the classes where the share is defined and over all with none counted as 0, which is the convention of Opitz & Burst, with the count of each; the mean of the per-class F1 is given, their averaged F1, and their F1 of averages is not; pooled over classes with one class an item, precision, recall and F1 are one number, the share agreed; the table is a fold that merges, with one byte form; a weight other than equal is not given",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "score::Confusion",
+     "doc": "The table of true against given classes: the cell `(truth, given)` counts the items whose true\nclass is `truth` and whose given class is `given`, classes numbered from 0. It is a fold: items\nare added one at a time or by count, two tables of the same classes merge, and any cut and any\norder of the items gives the same table, the same bytes and the same digest. It holds\n`classes * classes` counts and nothing that grows with the items.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::score::Confusion;\nlet mut t = Confusion::new(2)?;\nt.add_all(&[0, 0, 1], &[0, 1, 1])?;\nassert_eq!((t.items(), t.agreed()), (3, 2));\nassert_eq!(t.class(1)?.precision(), Some(Rational::new(1, 2)?));\nassert_eq!(t.pooled(), Some(Rational::new(2, 3)?));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Confusion",
+     "python": true
+    },
+    {
+     "entry": "score::ClassCounts",
+     "doc": "The three counts of one class, or of any two sets: how many are in both, how many only in the\ngiven set and how many only in the true set. Precision, recall and F1 are each one division of\nthem, exact, and none where the denominator is 0.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::score::ClassCounts;\nlet c = ClassCounts::new(3, 2, 0)?;\nassert_eq!(c.precision(), Some(Rational::new(3, 5)?));\nassert_eq!(c.recall(), Some(Rational::new(1, 1)?));\nassert_eq!(c.f1(), Some(Rational::new(3, 4)?));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct ClassCounts",
+     "python": true
+    },
+    {
+     "entry": "score::ClassMean",
+     "doc": "One share (precision, recall or F1) over the classes of a table: its sum over the classes where\nit is defined, how many classes that is, and the mean both ways.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::score::confusion;\n// Class 2 is never given, so its precision is none.\nlet m = confusion(&[0, 0, 1, 2], &[0, 1, 1, 1], 3)?.mean_precision()?;\nassert_eq!((m.defined(), m.classes()), (2, 3));\nassert_eq!(m.sum(), Rational::new(4, 3)?);\nassert_eq!(m.over_defined(), Some(Rational::new(2, 3)?));\nassert_eq!(m.over_all(), Rational::new(4, 9)?);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct ClassMean",
+     "python": true
+    },
+    {
+     "entry": "score::confusion",
+     "doc": "The table of two lists, the true class and the given class of each item, over `classes`\nclasses. Refused with `OutsideDomain` for no class or more than [`MAX_CLASSES`], for lists of\ndifferent lengths and for a class that is not below `classes`.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::score::confusion;\nlet t = confusion(&[0, 0, 0, 1, 1, 1, 2, 2], &[0, 0, 1, 1, 1, 1, 0, 1], 3)?;\nassert_eq!(t.class(1)?.f1(), Some(Rational::new(3, 4)?));\nassert_eq!(t.class(2)?.precision(), None);\nassert_eq!(t.mean_f1()?.over_all(), Rational::new(17, 36)?);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn confusion(truth: &[usize], given: &[usize], classes: usize) -> Result<Confusion, Error>",
+     "python": true
+    },
+    {
+     "entry": "score::check_confusion",
+     "doc": "Whether `claim` is the table of the two lists, decided without building one: every item is\ntaken out of a copy of the claim's cells, and the claim holds when no cell is asked for more\nthan it has and the cells sum to the number of items. A table of more classes with the same\ncells holds too: it is the table of the same lists at that number of classes. Refused with\n`OutsideDomain` for lists of different lengths.\n\n# Example\n\n```\nuse fastwsp::measure::score::{check_confusion, confusion};\nlet (truth, given) = ([0, 1, 1], [0, 0, 1]);\nassert!(check_confusion(&truth, &given, &confusion(&truth, &given, 2)?)?);\nassert!(!check_confusion(&truth, &given, &confusion(&given, &truth, 2)?)?);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_confusion(truth: &[usize], given: &[usize], claim: &Confusion) -> Result<bool, Error>",
+     "python": true
+    },
+    {
+     "entry": "score::MAX_CLASSES",
+     "doc": "The largest number of classes a [`Confusion`] takes. A table holds one count for each pair of\nclasses, 8 bytes each, so the largest is 8,388,608 bytes whatever the number of items.\n\n# Example\n\n```\nuse fastwsp::measure::score::{Confusion, MAX_CLASSES};\nassert!(Confusion::new(MAX_CLASSES).is_ok());\nassert!(Confusion::new(MAX_CLASSES + 1).is_err());\n```",
+     "sig": "pub const MAX_CLASSES: usize = 1024;",
+     "python": false
+    }
+   ],
+   "works": [
+    25,
+    82
+   ],
+   "level": 1
   },
   {
    "code": "LEDGER-REPLAY",
@@ -11121,7 +12132,7 @@
     }
    ],
    "works": [
-    51
+    54
    ],
    "level": 5
   },
@@ -11185,7 +12196,7 @@
     }
    ],
    "works": [
-    52
+    55
    ],
    "level": 5
   },
@@ -11457,7 +12468,7 @@
     }
    ],
    "works": [
-    82
+    90
    ],
    "level": 6
   },
@@ -11509,7 +12520,7 @@
     }
    ],
    "works": [
-    82
+    90
    ],
    "level": 0
   },
@@ -11611,7 +12622,7 @@
     }
    ],
    "works": [
-    82
+    90
    ],
    "level": 0
   },
@@ -11727,7 +12738,7 @@
    ],
    "works": [
     3,
-    82
+    90
    ],
    "level": 0
   }

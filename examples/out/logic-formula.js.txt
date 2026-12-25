@@ -1,0 +1,26 @@
+the rules in their one form:
+  whole pupils
+  real cost
+  statement coach
+  size: pupils <= 40
+  floor: 30 <= pupils
+  budget: coach implies cost < 300
+  price: cost = 10 pupils + 50
+digest 9433a0c52a4eca9b, the loose text's the same: true
+coach true, 30 pupils at 350: size true, floor true, budget false, price true
+coach false, 30 pupils at 350: size true, floor true, budget true, price true
+5 base rows, variables 2 to 6:
+  2: pupils <= 40
+  3: pupils < 30
+  4: cost < 300
+  5: 10 pupils - cost <= -50
+  6: 10 pupils - cost < -50
+2 definitions, 6 clauses; the claims' literals 2 -3 7 8
+  budget, 7: [-7 -1 4] [7 1] [7 -4]
+  price, 8: [-8 5] [-8 -6] [8 -5 6]
+coach true: none, y = (0, 10, 1, 1, 0), so 0 <= -50
+coach false: a point, 40 pupils at 450
+a text with a word for a number:
+  line 2: forty is not declared
+  line 3: a declaration after a claim
+  line 4: cost is not declared

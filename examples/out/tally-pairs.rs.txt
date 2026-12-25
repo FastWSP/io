@@ -1,0 +1,16 @@
+the roll: bread butter jam | bread milk | milk bread butter | jam bread butter milk
+12 items, 3 cuts: bread 4, butter 3, jam 2, milk 3
+paired more than once: bread then butter 3, bread then milk 2
+butter then bread: 0
+pairs in all: 12 in the baskets, 21 on the roll uncut
+  butter then bread uncut: 2
+two tills merged, a cut between, the same fold: true
+merged with no cut: milk then milk 1
+a budget of 12: BudgetSpent: the budget of 12 evaluations is spent
+  the fold as it was: 8 items, 10 entries
+585 bytes, digest 9ea7ba40d894b255
+  read back the same: true
+  read with a budget of 12: BudgetSpent: the budget of 12 evaluations is spent
+checked against the roll: true
+  at a reach of 3: false
+  the last two baskets as one: false

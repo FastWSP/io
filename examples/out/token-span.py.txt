@@ -1,0 +1,15 @@
+48 pieces: 23 words, 1 number, 24 gaps
+3 sentences, in paragraphs 1 1 2
+frost at bytes 0 to 5: sentence 1, paragraph 1
+frost at bytes 132 to 137: sentence 3, paragraph 2
+the sentence of byte 60: Mr. Hale's dahlias were lost by morning.
+the last frost: bytes 132 to 137, scalar values 128 to 133
+  UTF-16 units 129 to 134
+marked:
+[Frost] came early, after 3 mild nights. Mr. Hale's dahlias
+were lost by morning.
+
+Next spring 🌱: café chairs out, and no talk of [frost].
+607 bytes, digest 5c1e0e36dd00d234
+  read back the same: true
+checked: true; the number 3 labelled a word: false

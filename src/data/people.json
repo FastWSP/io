@@ -175,6 +175,11 @@
    "credited": "B. Boser",
    "source": "https://proceedings.neurips.cc/paper/1989/hash/53c3bce66e43be4f209556518c2fcb54-Abstract.html"
   },
+  "brent-rp": {
+   "name": "R. P. Brent",
+   "slug": "r-p-brent",
+   "credited": "R. P. Brent"
+  },
   "brin-s": {
    "name": "Sergey Brin",
    "slug": "sergey-brin",
@@ -193,6 +198,11 @@
    "slug": "rudy-bunel",
    "credited": "R. Bunel",
    "source": "https://arxiv.org/abs/1711.00455"
+  },
+  "burst-s": {
+   "name": "S. Burst",
+   "slug": "s-burst",
+   "credited": "S. Burst"
   },
   "chen-am": {
    "name": "An Mei Chen",
@@ -230,6 +240,11 @@
    "credited": "C. K. Chow",
    "source": "https://doi.org/10.1109/TEC.1957.5222035",
    "bio": "Pattern-recognition researcher known for Chow–Liu trees and the optimal reject rule."
+  },
+  "church-kw": {
+   "name": "K. W. Church",
+   "slug": "k-w-church",
+   "credited": "K. W. Church"
   },
   "cohen-j": {
    "name": "Jacob Cohen",
@@ -457,6 +472,11 @@
    "slug": "charlie-a-hamm",
    "credited": "C. A. Hamm",
    "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "hanks-p": {
+   "name": "P. Hanks",
+   "slug": "p-hanks",
+   "credited": "P. Hanks"
   },
   "harman-d": {
    "name": "Donna Harman",
@@ -913,6 +933,11 @@
     }
    }
   },
+  "opitz-j": {
+   "name": "J. Opitz",
+   "slug": "j-opitz",
+   "credited": "J. Opitz"
+  },
   "ossen-a": {
    "name": "Arnfried Ossen",
    "slug": "arnfried-ossen",
@@ -1284,6 +1309,11 @@
    "credited": "J. Uesato",
    "source": "https://arxiv.org/abs/1810.12715"
   },
+  "van-rijsbergen-cj": {
+   "name": "C. J. van Rijsbergen",
+   "slug": "c-j-van-rijsbergen",
+   "credited": "C. J. van Rijsbergen"
+  },
   "varam-d": {
    "name": "Dara Varam",
    "slug": "dara-varam",
@@ -1450,6 +1480,11 @@
    "slug": "menglong-zhu",
    "credited": "M. Zhu",
    "source": "https://arxiv.org/abs/1712.05877"
+  },
+  "zimmermann-p": {
+   "name": "P. Zimmermann",
+   "slug": "p-zimmermann",
+   "credited": "P. Zimmermann"
   }
  }
 }

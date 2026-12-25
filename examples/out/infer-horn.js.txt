@@ -1,0 +1,22 @@
+11 rules handed in, 10 in one form; in reverse the same: true
+  0: flour
+  1: water
+  2: yeast
+  3: oven
+  4: dough from flour, water
+  5: bread from yeast, oven, dough
+  6: bread from oven, dough
+  7: toast from bread
+  8: cake from flour, oven, eggs
+  9: starter from flour, water, starter
+what follows, each at its stage by its reason:
+  flour 1 by 0, water 1 by 1, yeast 1 by 2, oven 1 by 3, dough 2 by 4, bread 3 by 5, toast 4 by 7
+what does not: eggs, cake, starter
+toast is derived by the rules 0 1 2 3 4 5 7
+checked: accepted
+without the toast rule:
+  OutsideDomain: infer::horn_check is not defined here: closed and least: rule 7, with the head 6: its body follows and its head does not
+with eggs bought: cake at stage 2; no atom lost, no stage raised: true
+rules 160 bytes, closure 104, read back the same: true
+  digests c51373912e333c17 and b0ec8165d24517c3
+a body atom 10: OutsideDomain: infer::HornRules::new is not defined here: rule 0: the body atom 10 is not below the 10 atoms

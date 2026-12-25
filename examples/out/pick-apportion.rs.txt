@@ -1,0 +1,13 @@
+11 seats among Ashby 2900, Brook 1900, Coldwell 800, Dunmore 600
+  hamilton: Ashby 5, Brook 3, Coldwell 2, Dunmore 1
+  jefferson: Ashby 6, Brook 3, Coldwell 1, Dunmore 1
+  webster: Ashby 5, Brook 4, Coldwell 1, Dunmore 1
+12 seats, hamilton: Ashby 6, Brook 4, Coldwell 1, Dunmore 1
+Dunmore at 800: Ashby 5, Brook 3, Coldwell 1, Dunmore 1 sure, 1 open between Coldwell and Dunmore
+  to Coldwell: Ashby 5, Brook 3, Coldwell 2, Dunmore 1
+  to Dunmore: Ashby 5, Brook 3, Coldwell 1, Dunmore 2
+fair by largest remainders: 5 3 2 1 true; 5 4 1 1 false
+its text: pick-shares; method hamilton; seats 11; sure 5 3 1 1; tied 2 3; open 1, digest 5ba321a6d3d921ed
+the shares made: holds
+Coldwell outright: fails
+  a seat it gives or leaves open is as fairly another claim's

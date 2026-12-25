@@ -1,0 +1,15 @@
+40 runners: 815915283247897734345611269596115894272000000000 orders
+  48 digits in 3 limbs of 64 bits, 160 bits
+33 runners: 123 bits; 34 runners: 128 bits
+under 2 limbs: 34 runners, 2 limbs
+  a 35th runner: BudgetSpent: the budget of 2 evaluations is spent
+the orders of 40 over 38's: 1560, remainder 0
+shared with 2^160: 274877906944, which is 2^38
+-45 minutes by 60: hour -1, minute 15
+  checked: hour -1, minute 15 true; hour 0, minute -45 false
+12389 by 259 in base 16: 15 2, remainder 8 13
+  1 correction, 1 add-back
+  in limbs of 64 bits: 47, remainder 216
+48 bytes, digest 52752295148a6877
+  read back the same: true
+  read under 2 limbs: BudgetSpent: the budget of 2 evaluations is spent

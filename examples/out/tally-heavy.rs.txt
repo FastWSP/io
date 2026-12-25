@@ -1,0 +1,15 @@
+15 visits: sparrow 6, tit 2, robin 4, finch 2, wren 1
+held: sparrow 4, robin 2, finch 1; seen 15, kept 7, slack 2
+  sparrow 6: 4 to 6, tit 2: 0 to 2, robin 4: 2 to 4, finch 2: 1 to 3, wren 1: 0 to 2
+  seen more than 15/4 times: sparrow true, robin true
+  checked against the visits: true
+two notebooks merged: sparrow 4, robin 2, tit 1; slack 2
+  tit 2: 1 to 3, finch 2: 0 to 2
+  the whole day's notebook: false; checked: true
+  merged with a notebook of 1 counter:
+    OutsideDomain: the heavy tally is not defined here: folds of 3 and 1 counters do not merge
+robin, wren and finch merged:
+  the first two first, finch 1; the last two first, robin 1
+128 bytes, digest d5170848b1654709
+  read back the same: true
+  sparrow at 7: checked false

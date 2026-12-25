@@ -126,7 +126,8 @@ export const named = (people) => {
 export const personId = (p) => `${p.family}-${p.given.replace(/[^A-Za-z]/g, "")}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 // a credited work's anchor on /people/: its first author and its year; a work whose author is a body, not people
 // (NIST, 2007), the body's name and its year
-export const workId = (w) => `${w.people.length ? personId(w.people[0]) : w.org.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${w.year}`;
+// a work's anchor: its first author's, or its body's, and its year, and its title where an earlier work holds those two
+export const workId = (w) => `${w.people.length ? personId(w.people[0]) : w.org.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${w.year}${w.also ? `-${w.also}` : ""}`;
 // the name a work is sorted and found by: its first author's family name, or the body's
 export const firstName = (w) => (w.people.length ? w.people[0].family : w.org);
 

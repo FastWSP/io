@@ -1,8 +1,8 @@
 {
- "version": "0.9.3",
+ "version": "0.9.4",
  "sources": {
-  "index": "https://github.com/FastWSP/fastwsp/blob/v0.9.3/CAPABILITIES.csv",
-  "design": "https://github.com/FastWSP/fastwsp/blob/v0.9.3/FASTWSP-SPEC-LLD.md#4-the-core-determinism-score-cds"
+  "index": "https://github.com/FastWSP/fastwsp/blob/v0.9.4/CAPABILITIES.csv",
+  "design": "https://github.com/FastWSP/fastwsp/blob/v0.9.4/FASTWSP-SPEC-LLD.md#4-the-core-determinism-score-cds"
  },
  "method": {
   "question": "how much of its result is fixed by mathematics inside the crate, and how much is decided by something outside it?",
@@ -1398,6 +1398,267 @@
     "k": "verify takes the table, the class, the text and the list and never touches Matcher: each hit is compared with the text and its two neighbours, the order is checked, and a plain search of every name at every offset must count as many. A second party writes that search again in a few lines. The recount costs the text times the bytes of the names, which is more than the scan it checks. (recompute)",
     "c": "Matcher::new sets fail and inner in one breadth-first pass over the nodes. push reads each byte once: step makes fewer than two moves a byte whatever the number of names, each a binary search among at most 256 children, and settle walks the chain of names that end at the byte, twice. With no class that chain is the hits given; with a class it also holds the names whose byte before is inside it. One pass over the text and a step for each name that ends in it. (pass)",
     "s": "Names are byte strings of a finite table of at most 2^24 nodes, and the rule is a class of byte values. A state of another matcher, a position past u64::MAX and a first byte that settles more hits than the budget are refused. No alphabet of tokens and no near match. (finite, refusal)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "PICK-DECIDE": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "why": {
+    "g": "decide returns the options within the margin of the best by exact comparison of fractions, with the best and the gap as exact fractions, or a typed refusal; nothing is rounded and no tie is broken (entry)",
+    "k": "verify_decision reads the scores and the decision alone, calls nothing of decide, and holds the count, the best, the floor, each tied option and the gap in three passes over the scores (recompute)",
+    "c": "decide passes over the scores three times, for the largest, for the count and the next score, and to list the tied; verify_decision passes over them a fixed number of times (pass)",
+    "s": "No network goes in: it takes any list of exact scores, the empty one included, under any floor and any margin from 0, and refuses only more than 2^20 scores and a subtraction that leaves i128, limits of size and not of kind (no-refusal)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "PICK-APPORTION": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "why": {
+    "g": "apportion returns the whole set of fair answers as one value, by exact comparison of the claims scaled to whole numbers: the seats every fair answer gives, the claims that tie and the seats open among them, never one answer picked from a tie; or a typed refusal (entry)",
+    "k": "verify_shares scales the claims again by its own lines, calls nothing of apportion, and after the scaling holds the counts, their sum and the strict order of what was won, what ties and what was not in one pass over the claims (recompute)",
+    "c": "Largest remainders is one pass and one sort, but a divisor method takes one heap step for each seat, a count declared apart from the claims and capped at 2^20, so the cost follows the seats and not the size of the claims alone (sort, repeat)",
+    "s": "Claims are fractions of 0 or more whose common denominator and scaled sum stay within 2^100, seats are at most 2^20, and the method is one of three the crate names; a negative claim, a larger total and seats with no claim above 0 are refused (finite, refusal)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "TALLY-PAIRS": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "why": {
+    "g": "PairFold holds whole-number counts and nothing else: push, cut and merge add u64 counts, every sum is checked before anything is changed, and the fold of a list cut anywhere and merged is the fold of the whole to the byte. A count past u64 or a fold past its budget is refused, never rounded. (entry)",
+    "k": "check_pairs counts the tokens, the cuts, the head, the tail, every token and every pair again from the marks by two plain loops. It reads the fold only through its accessors, calls none of push, cut, merge or read, and tests that every token the fold names is in the marks before it counts. (recompute)",
+    "c": "PairFold::stretch pairs each token with every one of the reach tokens before it (the loop over tokens[j - r..j]), and merge pairs up to reach tokens of one tail with up to reach of the other head. The work is tokens times reach, a product of two declared counts, each step a BTreeMap lookup; it is one pass only at a fixed reach. (repeat)",
+    "s": "It takes any list of texts as tokens, but PairFold::new refuses a reach past MAX_REACH = 1,024 and push a token past MAX_TOKEN = 65,535 bytes, where a count exists. It also refuses a fold past the caller's budget of entries (BudgetSpent) and a count past u64 (Overflow). The caps make a declared subclass. (refusal, finite)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "second: each token is paired with every one of the reach tokens before it, so the work is tokens times reach, a product of declared counts (repeat)",
+    "s": "second: a reach past 1,024 and a token past 65,535 bytes are refused where a count exists, so the scope follows the caps (refusal, finite)"
+   }
+  },
+  "TALLY-HEAVY": {
+   "exposed": true,
+   "first": {
+    "class": "B",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 84
+   },
+   "second": {
+    "class": "B",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 79
+   },
+   "why": {
+    "g": "HeavyFold gives each count as floor and ceiling: never above the true count, and below it by at most slack = (seen - kept) div (counters + 1). The counters are not the true counts, and the tokens held depend on the order of the input and of the merges, since merge is not associative. What the entry promises is the stated bound. (entry)",
+    "k": "check_heavy counts every token again from the input. It tests membership first, then seen, the number of counters, each counter at 1 or more, their sum at most seen, and c <= f <= c + slack for every token of the input. It reads the fold only through counters, seen and items and calls none of push, merge, kept or slack. (recompute)",
+    "c": "push is one pass: a token finds its counter or takes a free one in a BTreeMap lookup, and the step that takes one from every counter costs the counters and happens at most seen / (counters + 1) times, so the pass stays linear in the tokens. merge adds the counters and sorts them once. (pass, sort)",
+    "s": "It takes any list of texts as tokens, but HeavyFold::new refuses more than MAX_COUNTERS = 1,048,576 counters and push a token past MAX_TOKEN = 65,535 bytes, and seen past u64 is an Overflow. The caps make a declared subclass. (refusal, finite)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "second: more than 1,048,576 counters and a token past 65,535 bytes are refused, so the scope follows the caps (refusal, finite)"
+   }
+  },
+  "WIDE-INTEGER": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "why": {
+    "g": "A value is a sign and limbs with no zero on top. checked_add, checked_sub, checked_mul, div_rem and gcd work on the limbs exactly, and from_parts refuses a result of more limbs than the budget with BudgetSpent, returning nothing partial. long_division gives the digits of the quotient and the remainder by fixed steps, and check_division is true only where the remainder is in range and quotient times divisor plus remainder equals the dividend. No float and no rounding in the file.",
+    "k": "A second party computes any output again with whole numbers of its own, as the tests do against i128 and at small digit sizes. A quotient and its remainder are confirmed by one product and one sum: check_division calls with_budget, checked_mul, checked_add, negated, signum and the order, and never div_rem, gcd or divide_digits.",
+    "c": "mag_mul is a loop over one operand's limbs inside a loop over the other's; long_division makes a pass over the divisor for each digit of the quotient; mag_gcd repeats a long division a step; decimal and Display make a pass over the limbs for each 19 digits. Each is a product of two declared counts or more: polynomial, not linear.",
+    "s": "Whole numbers under a stated budget and nothing else: budget_checked refuses a budget outside 1 to MAX_LIMBS = 4096, from_parts every result past its budget, and divide_digits a list longer than MAX_DIGITS. A finite domain of whole numbers that the crate names."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "WIDE-RATIONAL": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "why": {
+    "g": "lowest forms each result from exact products of limb lists, divides both parts once by mag_gcd and tests the budget on the reduced parts, refusing with BudgetSpent. new, parse and checked_div refuse a zero denominator, read refuses bytes that are not in lowest terms, and Scalar::tanh is InexactRefused. Every answer is the exact fraction or a typed refusal.",
+    "k": "A second party computes the fraction again with fractions of its own and compares the reduced forms, as the tests do against Rational. check_fraction confirms a value by two products and one comparison, with no division and no greatest common divisor.",
+    "c": "Each operation is two or three schoolbook products and one mag_gcd, which repeats a long division a step, each a pass over the limbs: polynomial in the limbs.",
+    "s": "Fractions whose reduced parts fit a stated budget of at most 4096 limbs, and Scalar for WideRational refuses tanh in every case (InexactRefused), so only ReLU and linear arithmetic is covered."
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "TOKEN-SPAN": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "words reads the characters once with the splitter's own classes and its two lists, so each token's text, apostrophes replaced and lowered, is the word Splitter::words gives there; sentences finds sentence k by counting as many characters that are not white space as the splitter's sentence k holds. The offsets are byte boundaries and the labels a closed set: an equality, and more than MAX_PIECES pieces is refused, never cut short. (entry)",
+    "k": "check_words and check_sentences read the text, the splitter and the answer, compare each token's text with the strings Splitter::words and Splitter::split give, which carry no offsets, and call neither words, sentences, joins nor Found; check_words reads the apostrophes from the splitter's text in lines of its own. A second party recomputes the answer from the text. (recompute)",
+    "c": "words is one pass over the characters; sentences is one call of Splitter::split and one pass that counts; check_words is Splitter::words of the text and of each gap, together a pass; check_sentences is one split, one pass and one squeeze of each token; at is a binary search; bytes and read are one pass over the pieces; convert is one UnitIndex::convert an end, a binary search and a read of at most the index's stride. (pass)",
+    "s": "Any well-formed text under any splitter the caller hands in; offsets are whole numbers and labels u32, and words, sentences and Tokens::new refuse more than MAX_PIECES = 2^22 pieces. Whole numbers under a stated size, no network. (finite)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "TOKEN-NAMES": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "name cuts each run of characters that are not separators at every boundary where a rule's classes hold of the at most four characters on each side inside the run, and labels each word with the least rule that holds: the definition, an equality. The table is read whole or refused with every wrong line, and more than MAX_PIECES pieces is refused. (entry)",
+    "k": "check_name reads each rule from its text with a matcher of its own (rule_holds), never calling name, first_cut, classes or side, and tests that gaps are separators alone, tokens hold none, a run starts with NAME_START, the named rule holds where two tokens meet and no earlier one, and no rule holds inside a token. (recompute)",
+    "c": "name is one pass over the characters; at each boundary it reads at most four classes a side and tries at most MAX_RULES = 64 rules, a declared constant; check_name reads the same at each boundary; name_words is one pass; NameRules::read is one pass over its two lines, each entry compared with at most 64 before it. (pass)",
+    "s": "Any well-formed name under any table of at most 64 separators and 64 cuts over five classes the standard library decides; offsets are whole numbers, and more than MAX_PIECES = 2^22 pieces is refused. A closed set of classes and whole numbers under a stated size, no network. (finite)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
+  "LOGIC-FORMULA": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 15,
+    "s": 10,
+    "score": 90
+   },
+   "why": {
+    "g": "parse and render are an exact map between a text and a value, with no tolerance; value gives each claim's truth from sums in checked i128 rationals; clauses gives each comparison's row in whole numbers with no common divisor (primitive_factor), the relation turned with its sign, and exact clauses over the rows. Nothing is an enclosure or an unknown, and what cannot be held exactly is refused, Overflow or OutsideDomain (entry).",
+    "k": "A second party writes the construction again without the producer: render's rules, the three steps of a row's normal form and the steps of the clauses fix every output, which a plain reference recomputes item for item; value is evaluated again, rows_of is a change of sign, and the law of the clauses is then checked from the rows and the clauses alone (recompute).",
+    "c": "parse, render, digest and value pass once over the text or the value; clauses makes a dense row of n numbers and its primitive factor for each comparison and looks it up in a BTreeMap of the rows kept, so its cost is the comparisons times the declared numbers, a product of declared counts (repeat).",
+    "s": "It takes every formula of its grammar, but refuses in every case a text or a value's text over LIMIT = 1,048,576 bytes, a formula deeper than DEPTH = 64, more than 1,048,576 nodes and terms, and base rows past 1,048,576 cells, sizes the crate names: a declared subclass, as LP-STRICT's limit of numbers is read (refusal, finite)."
    },
    "settled": {
     "g": "",
@@ -3001,6 +3262,35 @@
     "s": ""
    }
   },
+  "INFER-HORN": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "horn_closure fires each rule in the round after the last atom of its body is taken and keeps the least rule of that round, so every stage is the least round and every reason the least candidate: an equality with the least model, nothing left unknown. HornRules::new refuses what is past its sizes and never cuts. (entry)",
+    "k": "horn_check reads the rules through rule() and the closure's stages and reasons, in one pass of the atoms and one of the rules; it builds no list and no queue, never calls horn_closure, and its four tests pass exactly one closure. A second party can also run the plain rounds again. (recompute)",
+    "c": "new sorts each body and the rules once; horn_closure passes the rules, their body atoms and the atoms a fixed number of times, each counter lowered once for each body atom; horn_check is one pass of the atoms and one of the rules; derivation is a pass over the atoms reached and one sort. (sort, pass)",
+    "s": "Rules with a head over numbered atoms: new refuses more than ATOMS_MAX = 2^22 atoms and more than OCCURRENCES_MAX = 2^24 occurrences, and there is no clause without a head, no variable and no negation. Whole numbers under a stated size. (refusal, finite)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": ""
+   }
+  },
   "ORACLE-BUDGET": {
    "exposed": false,
    "first": {
@@ -3869,6 +4159,35 @@
     "k": "",
     "c": "",
     "s": ""
+   }
+  },
+  "SCORE-CONFUSION": {
+   "exposed": true,
+   "first": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 15,
+    "score": 100
+   },
+   "second": {
+    "class": "E",
+    "k": 25,
+    "c": 20,
+    "s": 10,
+    "score": 95
+   },
+   "why": {
+    "g": "Every output is a count or an exact fraction of counts: ClassCounts::precision, recall and f1 are each one Rational::new of sums taken in u128 below 2^65, none where the denominator is 0; the means add by checked_add and divide by checked_div, and refuse with Overflow rather than round; bytes, digest and read are functions of the cells alone, and read refuses what does not write back the same. No tolerance anywhere. (entry)",
+    "k": "check_confusion compares the checked sum of a private copy of the claim's cells with the number of items, then takes every item out of the copy; it builds no table, calls neither confusion nor add, and never reads the claim's items(). Each share is one division of three counts and each mean a sum of at most 1,024 fractions, computed again by anyone. (recompute)",
+    "c": "add_all passes twice over the items, the classes checked before any is counted; class reads one row and one strided column, so a mean reads every cell twice; bytes is one pass over the cells, and check_confusion one copy of the cells and one pass over the items: linear in the items and the cells. (pass)",
+    "s": "Labels are whole numbers below a declared number of classes, at most MAX_CLASSES = 1,024: new refuses 0 and more, a class not below the table's is refused, the items stop at u64::MAX, and a mean refuses a step past 127 bits a side. A finite domain under a stated cap, as BITS-SET is under MAX_MEMBERS. (finite, refusal)"
+   },
+   "settled": {
+    "g": "",
+    "k": "",
+    "c": "",
+    "s": "second: a table of more than 1,024 classes is refused, and so is a class not below the table's, so the scope follows the cap (refusal, finite)"
    }
   },
   "LEDGER-REPLAY": {
@@ -146114,6 +146433,3505 @@
      "carries": [],
      "checked_by": [],
      "level": 0
+    },
+    {
+     "code": "LEDGER-REPLAY",
+     "name": "replay to identical bytes",
+     "stratum": "measure",
+     "module": "ledger",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "GATE-VALIDITY",
+      "DATA-RULE-TABLE",
+      "DATA-SPLIT",
+      "ORACLE-HOST",
+      "ORACLE-BATCH",
+      "STAT-PREREGISTERED",
+      "LEDGER-HASH-CHAIN"
+     ],
+     "carries": [
+      "NUM-RATIONAL",
+      "SEED-STREAMS",
+      "NET-FORWARD",
+      "ORACLE-BUDGET"
+     ],
+     "checked_by": [],
+     "level": 5
+    },
+    {
+     "code": "RANK-COLLECTION-BYTES",
+     "name": "a collection's counts as ledger fields",
+     "stratum": "measure",
+     "module": "rank",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [],
+     "carries": [
+      "RANK-BM25"
+     ],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "ARM-NO-EDIT",
+     "name": "no edit",
+     "stratum": "search",
+     "module": "arm",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "ORACLE-HOST"
+     ],
+     "carries": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "checked_by": [],
+     "level": 5
+    },
+    {
+     "code": "ARM-REFERENCE",
+     "name": "reference repair",
+     "stratum": "search",
+     "module": "arm",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NET-VALUE",
+      "ORACLE-HOST"
+     ],
+     "carries": [
+      "NUM-RATIONAL"
+     ],
+     "checked_by": [],
+     "level": 5
+    },
+    {
+     "code": "ARM-PLACEBO",
+     "name": "placebo",
+     "stratum": "search",
+     "module": "arm",
+     "class": "S",
+     "g": 12,
+     "k": 10,
+     "c": 15,
+     "s": 10,
+     "score": 47,
+     "band": "Trial",
+     "rests_on": [
+      "SEED-STREAMS",
+      "NET-VALUE",
+      "ORACLE-HOST"
+     ],
+     "carries": [
+      "NUM-RATIONAL"
+     ],
+     "checked_by": [
+      "STAT-STANDARD-ERROR"
+     ],
+     "level": 5
+    },
+    {
+     "code": "ARM-RANDOM-SEARCH",
+     "name": "random search under a budget",
+     "stratum": "search",
+     "module": "arm",
+     "class": "S",
+     "g": 12,
+     "k": 10,
+     "c": 15,
+     "s": 10,
+     "score": 47,
+     "band": "Trial",
+     "rests_on": [
+      "SEED-STREAMS",
+      "NET-VALUE",
+      "GATE-VALIDITY",
+      "ORACLE-HOST"
+     ],
+     "carries": [
+      "NUM-RATIONAL"
+     ],
+     "checked_by": [
+      "STAT-STANDARD-ERROR"
+     ],
+     "level": 5
+    },
+    {
+     "code": "ARM-MAJORITY",
+     "name": "majority floor",
+     "stratum": "search",
+     "module": "arm",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NET-VALUE",
+      "ORACLE-HOST"
+     ],
+     "carries": [
+      "NUM-RATIONAL"
+     ],
+     "checked_by": [],
+     "level": 5
+    },
+    {
+     "code": "ARM-TRAINED",
+     "name": "trained arm (optional)",
+     "stratum": "search",
+     "module": "arm",
+     "class": "S",
+     "g": 12,
+     "k": 10,
+     "c": 15,
+     "s": 10,
+     "score": 47,
+     "band": "Trial",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NUM-FLOAT",
+      "SEED-STREAMS",
+      "NET-VALUE",
+      "ORACLE-HOST"
+     ],
+     "carries": [
+      "DATA-RULE-TABLE"
+     ],
+     "checked_by": [
+      "STAT-STANDARD-ERROR"
+     ],
+     "level": 5
+    },
+    {
+     "code": "REPAIR-VISIBLE",
+     "name": "visible faults by structure",
+     "stratum": "search",
+     "module": "repair",
+     "class": "C",
+     "g": 32,
+     "k": 18,
+     "c": 8,
+     "s": 5,
+     "score": 63,
+     "band": "Bound",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "READ-GRADE"
+     ],
+     "carries": [
+      "READ-DECISION-LIST"
+     ],
+     "checked_by": [
+      "TABLE-EXHAUSTIVE"
+     ],
+     "level": 4
+    },
+    {
+     "code": "REPAIR-INVISIBLE",
+     "name": "invisible faults by class enumeration",
+     "stratum": "search",
+     "module": "repair",
+     "class": "C",
+     "g": 32,
+     "k": 18,
+     "c": 8,
+     "s": 10,
+     "score": 68,
+     "band": "Bound",
+     "rests_on": [
+      "NET-VALUE",
+      "READ-GRADE"
+     ],
+     "carries": [
+      "NUM-RATIONAL",
+      "READ-DECISION-LIST",
+      "REPAIR-VISIBLE"
+     ],
+     "checked_by": [
+      "TABLE-EXHAUSTIVE"
+     ],
+     "level": 4
+    },
+    {
+     "code": "REPAIR-BY-READING",
+     "name": "repair guided by a reading",
+     "stratum": "search",
+     "module": "repair",
+     "class": "C",
+     "g": 32,
+     "k": 18,
+     "c": 8,
+     "s": 5,
+     "score": 63,
+     "band": "Bound",
+     "rests_on": [
+      "NET-VALUE",
+      "READ-DECISION-LIST",
+      "READ-GRADE",
+      "READ-STRUCTURE",
+      "REPAIR-INVISIBLE"
+     ],
+     "carries": [
+      "NUM-RATIONAL",
+      "BUILD-DECISION-LIST",
+      "REPAIR-VISIBLE"
+     ],
+     "checked_by": [
+      "TABLE-EXHAUSTIVE"
+     ],
+     "level": 5
+    },
+    {
+     "code": "REPAIR-PERCEPTRON",
+     "name": "the perceptron, as edits from any one-layer linear network",
+     "stratum": "search",
+     "module": "repair",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "EDIT-DIFF"
+     ],
+     "carries": [
+      "TABLE-AGREEMENT"
+     ],
+     "checked_by": [],
+     "level": 5
+    },
+    {
+     "code": "REPAIR-WINNOW",
+     "name": "Winnow, its weights exact, as a two-output network",
+     "stratum": "search",
+     "module": "repair",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "EDIT-DIFF"
+     ],
+     "carries": [
+      "TABLE-AGREEMENT",
+      "REPAIR-PERCEPTRON"
+     ],
+     "checked_by": [],
+     "level": 5
+    },
+    {
+     "code": "CHOOSE-BEST-OF-K",
+     "name": "choose among k candidates",
+     "stratum": "search",
+     "module": "choose",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "ORACLE-HOST"
+     ],
+     "carries": [
+      "NUM-RATIONAL",
+      "GATE-VALIDITY"
+     ],
+     "checked_by": [],
+     "level": 5
+    },
+    {
+     "code": "TASK-PROBLEMS",
+     "name": "problems P1-P6 as typed values",
+     "stratum": "host",
+     "module": "task",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "TEXT-GRAMMAR",
+      "EDIT-PROGRAM",
+      "COUNT-PARAMS",
+      "COUNT-EDIT",
+      "TABLE-SAME-FUNCTION",
+      "TABLE-AGREEMENT",
+      "READ-DECISION-LIST",
+      "READ-GRADE",
+      "LEDGER-HASH-CHAIN"
+     ],
+     "carries": [
+      "NET-FORWARD",
+      "DATA-RULE-TABLE",
+      "DATA-SPLIT"
+     ],
+     "checked_by": [],
+     "level": 4
+    },
+    {
+     "code": "PROTOCOL-RUN",
+     "name": "arms x controls x repeats",
+     "stratum": "host",
+     "module": "protocol",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "SEED-STREAMS",
+      "NET-VALUE",
+      "NET-FORWARD",
+      "TEXT-GRAMMAR",
+      "EDIT-PROGRAM",
+      "COUNT-PARAMS",
+      "COUNT-EDIT",
+      "SYM-COPY",
+      "TABLE-EXHAUSTIVE",
+      "DATA-TWINS",
+      "DATA-SPLIT",
+      "READ-DECISION-LIST",
+      "ORACLE-HOST",
+      "STAT-PREREGISTERED",
+      "LEDGER-HASH-CHAIN",
+      "TASK-PROBLEMS"
+     ],
+     "carries": [
+      "TABLE-AGREEMENT",
+      "BUILD-DECISION-LIST",
+      "DATA-RULE-TABLE",
+      "ORACLE-BUDGET",
+      "ARM-PLACEBO",
+      "ARM-RANDOM-SEARCH",
+      "SOCKET-PROGRAMMER"
+     ],
+     "checked_by": [],
+     "level": 6
+    },
+    {
+     "code": "SOCKET-PROGRAMMER",
+     "name": "the programmer interface",
+     "stratum": "host",
+     "module": "socket",
+     "class": "O",
+     "g": 0,
+     "k": 25,
+     "c": 0,
+     "s": 10,
+     "score": 35,
+     "band": "Frontier",
+     "rests_on": [
+      "TEXT-GRAMMAR",
+      "BUILD-RECIPE",
+      "ORACLE-HOST",
+      "TASK-PROBLEMS"
+     ],
+     "carries": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "GATE-VALIDITY",
+      "SOCKET-ZERO-FEEDBACK",
+      "SOCKET-BUDGETED",
+      "SOCKET-RECIPE",
+      "SOCKET-HEALTHY"
+     ],
+     "checked_by": [
+      "TASK-PROBLEMS"
+     ],
+     "level": 6
+    },
+    {
+     "code": "SOCKET-ZERO-FEEDBACK",
+     "name": "zero-feedback programmer (B = 0)",
+     "stratum": "host",
+     "module": "socket",
+     "class": "O",
+     "g": 0,
+     "k": 25,
+     "c": 0,
+     "s": 10,
+     "score": 35,
+     "band": "Frontier",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [
+      "TASK-PROBLEMS"
+     ],
+     "level": 0
+    },
+    {
+     "code": "SOCKET-BUDGETED",
+     "name": "budgeted programmer (B > 0)",
+     "stratum": "host",
+     "module": "socket",
+     "class": "O",
+     "g": 0,
+     "k": 25,
+     "c": 0,
+     "s": 10,
+     "score": 35,
+     "band": "Frontier",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [
+      "TASK-PROBLEMS"
+     ],
+     "level": 0
+    },
+    {
+     "code": "SOCKET-RECIPE",
+     "name": "recipe programmer",
+     "stratum": "host",
+     "module": "socket",
+     "class": "O",
+     "g": 0,
+     "k": 25,
+     "c": 0,
+     "s": 5,
+     "score": 30,
+     "band": "Frontier",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [
+      "TASK-PROBLEMS"
+     ],
+     "level": 0
+    },
+    {
+     "code": "SOCKET-READER",
+     "name": "reader programmer with controls",
+     "stratum": "host",
+     "module": "socket",
+     "class": "O",
+     "g": 0,
+     "k": 25,
+     "c": 0,
+     "s": 10,
+     "score": 35,
+     "band": "Frontier",
+     "rests_on": [
+      "SEED-STREAMS",
+      "NET-VALUE",
+      "SYM-COPY",
+      "DATA-TWINS",
+      "READ-DECISION-LIST",
+      "READ-GENERAL",
+      "TASK-PROBLEMS",
+      "SOCKET-PROGRAMMER"
+     ],
+     "carries": [
+      "NUM-RATIONAL"
+     ],
+     "checked_by": [
+      "TASK-PROBLEMS"
+     ],
+     "level": 7
+    },
+    {
+     "code": "SOCKET-HEALTHY",
+     "name": "healthy-network control",
+     "stratum": "host",
+     "module": "socket",
+     "class": "O",
+     "g": 0,
+     "k": 25,
+     "c": 0,
+     "s": 10,
+     "score": 35,
+     "band": "Frontier",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [
+      "TASK-PROBLEMS"
+     ],
+     "level": 0
+    }
+   ]
+  },
+  {
+   "version": "0.9.4",
+   "date": "2026-12-24",
+   "index": "CAPABILITIES.csv",
+   "n": 159,
+   "mean": 87.9,
+   "bands": {
+    "Law": 86,
+    "Proof": 48,
+    "Bound": 13,
+    "Trial": 6,
+    "Frontier": 6
+   },
+   "changes": {
+    "added": [
+     "PICK-DECIDE",
+     "PICK-APPORTION",
+     "TALLY-PAIRS",
+     "TALLY-HEAVY",
+     "WIDE-INTEGER",
+     "WIDE-RATIONAL",
+     "TOKEN-SPAN",
+     "TOKEN-NAMES",
+     "LOGIC-FORMULA",
+     "INFER-HORN",
+     "SCORE-CONFUSION"
+    ],
+    "removed": [],
+    "changed": [],
+    "method": false
+   },
+   "fingerprint": "6eda51d840194772",
+   "scores": [
+    {
+     "code": "NUM-RATIONAL",
+     "name": "exact rationals",
+     "stratum": "ground",
+     "module": "num",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "NUM-INTERVAL",
+     "name": "outward-rounded intervals",
+     "stratum": "ground",
+     "module": "num",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 87,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "NUM-FLOAT",
+     "name": "float mode with an error bound",
+     "stratum": "ground",
+     "module": "num",
+     "class": "C",
+     "g": 32,
+     "k": 18,
+     "c": 8,
+     "s": 10,
+     "score": 68,
+     "band": "Bound",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "NET-FORWARD"
+     ],
+     "carries": [],
+     "checked_by": [
+      "NET-FORWARD"
+     ],
+     "level": 3
+    },
+    {
+     "code": "NUM-LOG2-FIXED",
+     "name": "binary logarithm in fixed point, by squaring",
+     "stratum": "ground",
+     "module": "num",
+     "class": "B",
+     "g": 24,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 79,
+     "band": "Bound",
+     "rests_on": [],
+     "carries": [
+      "NUM-RATIONAL"
+     ],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "NUM-COS-FIXED",
+     "name": "cosine in fixed point, exact",
+     "stratum": "ground",
+     "module": "num",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "SEED-STREAMS",
+     "name": "one seed, named substreams",
+     "stratum": "ground",
+     "module": "seed",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "NET-VALUE",
+     "name": "network value, architecture, addresses",
+     "stratum": "ground",
+     "module": "net",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "SEED-STREAMS"
+     ],
+     "carries": [
+      "NUM-FLOAT"
+     ],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "NET-FORWARD",
+     "name": "forward pass and decision",
+     "stratum": "ground",
+     "module": "net",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [
+      "NUM-INTERVAL",
+      "NUM-FLOAT"
+     ],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "NET-REJECT-OPTION",
+     "name": "decide, or abstain within a margin",
+     "stratum": "ground",
+     "module": "net",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "NET-FORWARD"
+     ],
+     "carries": [
+      "NUM-INTERVAL",
+      "NUM-FLOAT"
+     ],
+     "checked_by": [],
+     "level": 3
+    },
+    {
+     "code": "NET-SCALED",
+     "name": "exact fractions at integer speed",
+     "stratum": "ground",
+     "module": "net",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "NET-FORWARD"
+     ],
+     "carries": [
+      "NUM-FLOAT"
+     ],
+     "checked_by": [],
+     "level": 3
+    },
+    {
+     "code": "TEXT-GRAMMAR",
+     "name": "one strict grammar: parse and render",
+     "stratum": "ground",
+     "module": "text",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "TEXT-LENGTH",
+     "name": "text-length law",
+     "stratum": "ground",
+     "module": "text",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "TEXT-GRAMMAR"
+     ],
+     "carries": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "checked_by": [
+      "TEXT-GRAMMAR"
+     ],
+     "level": 3
+    },
+    {
+     "code": "EDIT-PROGRAM",
+     "name": "edits as short programs",
+     "stratum": "ground",
+     "module": "edit",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NET-VALUE",
+      "TEXT-GRAMMAR"
+     ],
+     "carries": [
+      "NUM-RATIONAL"
+     ],
+     "checked_by": [],
+     "level": 3
+    },
+    {
+     "code": "EDIT-DIFF",
+     "name": "difference of two networks",
+     "stratum": "ground",
+     "module": "edit",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NET-VALUE",
+      "TEXT-GRAMMAR",
+      "EDIT-PROGRAM"
+     ],
+     "carries": [
+      "NUM-RATIONAL"
+     ],
+     "checked_by": [
+      "EDIT-PROGRAM"
+     ],
+     "level": 4
+    },
+    {
+     "code": "EDIT-PROJECT",
+     "name": "projection edit",
+     "stratum": "ground",
+     "module": "edit",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "EDIT-PROGRAM"
+     ],
+     "carries": [
+      "TEXT-GRAMMAR"
+     ],
+     "checked_by": [
+      "EDIT-PROGRAM"
+     ],
+     "level": 4
+    },
+    {
+     "code": "GATE-VALIDITY",
+     "name": "four validity gates, total",
+     "stratum": "ground",
+     "module": "gate",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "TEXT-GRAMMAR"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 3
+    },
+    {
+     "code": "GATE-SPOT-CHECK",
+     "name": "stated-output spot check",
+     "stratum": "ground",
+     "module": "gate",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NET-VALUE",
+      "NET-FORWARD"
+     ],
+     "carries": [
+      "NUM-RATIONAL"
+     ],
+     "checked_by": [],
+     "level": 3
+    },
+    {
+     "code": "BLOCK-VALUE",
+     "name": "stacked exact numbers in one canonical array",
+     "stratum": "ground",
+     "module": "block",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "LEX-SPLIT",
+     "name": "sentences and words by fixed rules over delivered lists",
+     "stratum": "ground",
+     "module": "lex",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "LEX-PORTER",
+     "name": "suffix stripping by rules in Porter's notation",
+     "stratum": "ground",
+     "module": "lex",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "LEX-HASHING",
+     "name": "the hashing trick, on FNV-1a",
+     "stratum": "ground",
+     "module": "lex",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "LEX-TEXTTILING",
+     "name": "TextTiling's block comparison: gap scores in fixed point",
+     "stratum": "ground",
+     "module": "lex",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-COS-FIXED"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "LEX-TEXTTILING-DEPTH",
+     "name": "TextTiling's depths and boundaries, on any exact gap scores",
+     "stratum": "ground",
+     "module": "lex",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 15,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "LEX-PUNKT",
+     "name": "Punkt's type stage: abbreviation types learnt from a text's counts",
+     "stratum": "ground",
+     "module": "lex",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 87,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NUM-INTERVAL",
+      "NUM-LOG2-FIXED",
+      "LEX-SPLIT"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "LEX-DUNNING",
+     "name": "Dunning's log-likelihood ratio of two binomials, enclosed",
+     "stratum": "ground",
+     "module": "lex",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 87,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NUM-INTERVAL",
+      "NUM-LOG2-FIXED"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "LEX-PUNKT-TOKEN",
+     "name": "Punkt's token stage: each full stop decided from the token after it",
+     "stratum": "ground",
+     "module": "lex",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 87,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "LEX-SPLIT",
+      "LEX-PUNKT",
+      "LEX-DUNNING"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 3
+    },
+    {
+     "code": "VEC-INT8",
+     "name": "int8 codes of vectors, with an exact similarity and a certified bound",
+     "stratum": "ground",
+     "module": "vec",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 87,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NUM-COS-FIXED"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "LP-SIMPLEX",
+     "name": "linear programs, exact and certified",
+     "stratum": "ground",
+     "module": "lp",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 15,
+     "score": 88,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "LP-STRICT",
+     "name": "rows, strict ones included: a point, or multipliers that refute them",
+     "stratum": "ground",
+     "module": "lp",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "LP-SIMPLEX"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "GRAPH-ROWS",
+     "name": "weighted rows, held exactly and compactly",
+     "stratum": "ground",
+     "module": "graph",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "GRAPH-PROPAGATE",
+     "name": "a fixed number of propagation steps in integers, every floor counted",
+     "stratum": "ground",
+     "module": "graph",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 82,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "GRAPH-ROWS"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "BITS-SET",
+     "name": "sets as bitsets, counted exactly",
+     "stratum": "ground",
+     "module": "bits",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "ALIGN-EDIT",
+     "name": "the fewest substitutions, deletions and insertions between two token sequences, with the script",
+     "stratum": "ground",
+     "module": "align",
+     "class": "E",
+     "g": 40,
+     "k": 18,
+     "c": 15,
+     "s": 10,
+     "score": 83,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "ALIGN-DIFF",
+     "name": "the longest common subsequence's length and a shortest script of deletions and insertions only",
+     "stratum": "ground",
+     "module": "align",
+     "class": "E",
+     "g": 40,
+     "k": 18,
+     "c": 15,
+     "s": 10,
+     "score": 83,
+     "band": "Proof",
+     "rests_on": [
+      "ALIGN-EDIT"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "SPAN-UNITS",
+     "name": "an offset converted among bytes, scalar values and UTF-16 units, exactly",
+     "stratum": "ground",
+     "module": "span",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "SPAN-COVER",
+     "name": "labelled intervals as the ordered partition into maximal runs, gaps included",
+     "stratum": "ground",
+     "module": "span",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "SPAN-NEST",
+     "name": "whether intervals nest, with the forest or a crossing pair",
+     "stratum": "ground",
+     "module": "span",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [],
+     "carries": [
+      "SPAN-COVER"
+     ],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "LEX-FOLD-BYTES",
+     "name": "the two Punkt folds as ledger fields",
+     "stratum": "ground",
+     "module": "lex",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "LEX-SPLIT"
+     ],
+     "carries": [
+      "LEX-PUNKT",
+      "LEX-PUNKT-TOKEN"
+     ],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "GRAPH-ROWS-BYTES",
+     "name": "weighted rows as ledger fields",
+     "stratum": "ground",
+     "module": "graph",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "GRAPH-ROWS"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "SCAN-TRIE",
+     "name": "a static table of names with shared prefixes: both lookups and the longest prefix",
+     "stratum": "ground",
+     "module": "scan",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "SCAN-AHO-CORASICK",
+     "name": "every occurrence of every name of a table in a text, in one pass, across chunks",
+     "stratum": "ground",
+     "module": "scan",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "SCAN-TRIE"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "PICK-DECIDE",
+     "name": "a decision that can say nothing, or these tie",
+     "stratum": "ground",
+     "module": "pick",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "PICK-APPORTION",
+     "name": "whole seats from claims, a tie as the set of fair answers",
+     "stratum": "ground",
+     "module": "pick",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "TALLY-PAIRS",
+     "name": "ordered pairs of tokens within a reach, as a fold that merges",
+     "stratum": "ground",
+     "module": "tally",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "TALLY-HEAVY",
+     "name": "the frequent tokens under a fixed number of counters, each count with its bound",
+     "stratum": "ground",
+     "module": "tally",
+     "class": "B",
+     "g": 24,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 79,
+     "band": "Bound",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "WIDE-INTEGER",
+     "name": "whole numbers of any size, under a stated budget of 64-bit limbs",
+     "stratum": "ground",
+     "module": "wide",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "WIDE-RATIONAL",
+     "name": "fractions of two wide whole numbers, in lowest terms, under the same budget",
+     "stratum": "ground",
+     "module": "wide",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "WIDE-INTEGER"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "TOKEN-SPAN",
+     "name": "words and sentences as offsets that tile the text",
+     "stratum": "ground",
+     "module": "token",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "LEX-SPLIT",
+      "SPAN-UNITS"
+     ],
+     "carries": [
+      "SPAN-COVER"
+     ],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "TOKEN-NAMES",
+     "name": "an identifier cut into words by a delivered rule table",
+     "stratum": "ground",
+     "module": "token",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "TOKEN-SPAN"
+     ],
+     "carries": [
+      "SPAN-UNITS"
+     ],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "LOGIC-FORMULA",
+     "name": "formulas over linear comparisons: one text, one normal form of rows, clauses",
+     "stratum": "ground",
+     "module": "logic",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "COUNT-PARAMS",
+     "name": "parameter-count law",
+     "stratum": "law",
+     "module": "count",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "COUNT-EDIT",
+     "name": "edit size and share",
+     "stratum": "law",
+     "module": "count",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "COUNT-COMPILED",
+     "name": "compiled-size law",
+     "stratum": "law",
+     "module": "count",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 5,
+     "score": 90,
+     "band": "Proof",
+     "rests_on": [
+      "COUNT-PARAMS"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "COUNT-SIGNATURE",
+     "name": "written-network signature",
+     "stratum": "law",
+     "module": "count",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "COUNT-ROUNDING",
+     "name": "rounding law",
+     "stratum": "law",
+     "module": "count",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 92,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "SYM-PERMUTE",
+     "name": "unit permutation",
+     "stratum": "law",
+     "module": "sym",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NET-VALUE"
+     ],
+     "carries": [
+      "NUM-RATIONAL"
+     ],
+     "checked_by": [
+      "TABLE-SAME-FUNCTION"
+     ],
+     "level": 2
+    },
+    {
+     "code": "SYM-RESCALE",
+     "name": "positive rescaling (ReLU)",
+     "stratum": "law",
+     "module": "sym",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [
+      "TABLE-SAME-FUNCTION"
+     ],
+     "level": 2
+    },
+    {
+     "code": "SYM-SIGN-FLIP",
+     "name": "sign flip (tanh)",
+     "stratum": "law",
+     "module": "sym",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [
+      "TABLE-SAME-FUNCTION"
+     ],
+     "level": 2
+    },
+    {
+     "code": "SYM-CANONICAL",
+     "name": "canonical form under the symmetries",
+     "stratum": "law",
+     "module": "sym",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [
+      "SYM-PERMUTE",
+      "SYM-RESCALE",
+      "SYM-SIGN-FLIP"
+     ],
+     "level": 2
+    },
+    {
+     "code": "SYM-COPY",
+     "name": "symmetric copy",
+     "stratum": "law",
+     "module": "sym",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 15,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "SEED-STREAMS",
+      "NET-VALUE",
+      "SYM-PERMUTE",
+      "SYM-RESCALE",
+      "SYM-SIGN-FLIP"
+     ],
+     "carries": [],
+     "checked_by": [
+      "TABLE-SAME-FUNCTION"
+     ],
+     "level": 3
+    },
+    {
+     "code": "TABLE-EXHAUSTIVE",
+     "name": "exhaustive table",
+     "stratum": "law",
+     "module": "table",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof",
+     "rests_on": [
+      "NET-VALUE",
+      "NET-FORWARD"
+     ],
+     "carries": [
+      "NUM-RATIONAL"
+     ],
+     "checked_by": [],
+     "level": 3
+    },
+    {
+     "code": "TABLE-SAME-FUNCTION",
+     "name": "functional equality on a domain",
+     "stratum": "law",
+     "module": "table",
+     "class": "E",
+     "g": 40,
+     "k": 18,
+     "c": 8,
+     "s": 10,
+     "score": 76,
+     "band": "Bound",
+     "rests_on": [
+      "NET-VALUE",
+      "NET-FORWARD"
+     ],
+     "carries": [
+      "NUM-RATIONAL"
+     ],
+     "checked_by": [
+      "TABLE-EXHAUSTIVE"
+     ],
+     "level": 3
+    },
+    {
+     "code": "TABLE-AGREEMENT",
+     "name": "agreement, score, majority floor",
+     "stratum": "law",
+     "module": "table",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "NET-FORWARD",
+      "TEXT-GRAMMAR",
+      "BLOCK-VALUE",
+      "TABLE-KEEP"
+     ],
+     "carries": [
+      "NUM-FLOAT",
+      "TABLE-EXHAUSTIVE"
+     ],
+     "checked_by": [],
+     "level": 3
+    },
+    {
+     "code": "TABLE-SUPPORT",
+     "name": "support: where the points lie",
+     "stratum": "law",
+     "module": "table",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "NET-FORWARD",
+      "TEXT-GRAMMAR",
+      "TABLE-KEEP"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 3
+    },
+    {
+     "code": "TABLE-KEEP",
+     "name": "what a fold keeps, declared",
+     "stratum": "law",
+     "module": "table",
+     "class": "B",
+     "g": 24,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 84,
+     "band": "Proof",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "BUILD-STEP",
+     "name": "step on an integer form",
+     "stratum": "make",
+     "module": "build",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [
+      "NET-FORWARD"
+     ],
+     "level": 2
+    },
+    {
+     "code": "BUILD-MCCULLOCH-PITTS",
+     "name": "AND, OR, NOT, XOR",
+     "stratum": "make",
+     "module": "build",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [
+      "TABLE-EXHAUSTIVE"
+     ],
+     "level": 2
+    },
+    {
+     "code": "BUILD-PARITY",
+     "name": "parity with n units",
+     "stratum": "make",
+     "module": "build",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [
+      "TABLE-EXHAUSTIVE"
+     ],
+     "level": 2
+    },
+    {
+     "code": "BUILD-PRIORITY",
+     "name": "priority weights and priority layer",
+     "stratum": "make",
+     "module": "build",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "BUILD-DECISION-LIST",
+     "name": "rule-list compiler",
+     "stratum": "make",
+     "module": "build",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "BUILD-PRIORITY"
+     ],
+     "carries": [
+      "COUNT-COMPILED"
+     ],
+     "checked_by": [
+      "TABLE-EXHAUSTIVE"
+     ],
+     "level": 3
+    },
+    {
+     "code": "BUILD-PIECEWISE",
+     "name": "piecewise-linear curves",
+     "stratum": "make",
+     "module": "build",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [
+      "NET-FORWARD"
+     ],
+     "level": 2
+    },
+    {
+     "code": "BUILD-SOFT-STEP",
+     "name": "saturating soft steps",
+     "stratum": "make",
+     "module": "build",
+     "class": "B",
+     "g": 24,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 79,
+     "band": "Bound",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "BUILD-SYMMETRIC",
+     "name": "symmetric-function compiler",
+     "stratum": "make",
+     "module": "build",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [
+      "TABLE-EXHAUSTIVE"
+     ],
+     "level": 2
+    },
+    {
+     "code": "BUILD-TRUTH-TABLE",
+     "name": "truth-table compiler",
+     "stratum": "make",
+     "module": "build",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "BUILD-DECISION-LIST"
+     ],
+     "carries": [
+      "COUNT-COMPILED"
+     ],
+     "checked_by": [
+      "TABLE-EXHAUSTIVE"
+     ],
+     "level": 4
+    },
+    {
+     "code": "BUILD-RECIPE",
+     "name": "recipes: networks written by code",
+     "stratum": "make",
+     "module": "build",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "BUILD-STEP",
+      "BUILD-MCCULLOCH-PITTS",
+      "BUILD-PARITY",
+      "BUILD-DECISION-LIST",
+      "BUILD-PIECEWISE",
+      "BUILD-SYMMETRIC",
+      "BUILD-TRUTH-TABLE"
+     ],
+     "carries": [
+      "COUNT-COMPILED"
+     ],
+     "checked_by": [],
+     "level": 5
+    },
+    {
+     "code": "GROW-SILENT-UNIT",
+     "name": "wider: a unit nobody listens to",
+     "stratum": "make",
+     "module": "grow",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NET-VALUE"
+     ],
+     "carries": [
+      "NUM-RATIONAL"
+     ],
+     "checked_by": [
+      "TABLE-SAME-FUNCTION"
+     ],
+     "level": 2
+    },
+    {
+     "code": "GROW-NET2WIDER",
+     "name": "wider: a unit split in two",
+     "stratum": "make",
+     "module": "grow",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [
+      "TABLE-SAME-FUNCTION"
+     ],
+     "level": 2
+    },
+    {
+     "code": "GROW-NET2DEEPER",
+     "name": "deeper with ReLU",
+     "stratum": "make",
+     "module": "grow",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [
+      "TABLE-SAME-FUNCTION"
+     ],
+     "level": 2
+    },
+    {
+     "code": "GROW-DEEPER-TANH",
+     "name": "deeper with tanh",
+     "stratum": "make",
+     "module": "grow",
+     "class": "B",
+     "g": 24,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 84,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "GROW-SILENT-INPUT",
+     "name": "an input nobody listens to",
+     "stratum": "make",
+     "module": "grow",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NET-VALUE"
+     ],
+     "carries": [
+      "NUM-RATIONAL"
+     ],
+     "checked_by": [
+      "TABLE-SAME-FUNCTION"
+     ],
+     "level": 2
+    },
+    {
+     "code": "DATA-RULE-TABLE",
+     "name": "rule tables with reference networks",
+     "stratum": "make",
+     "module": "data",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "SEED-STREAMS",
+      "NET-VALUE",
+      "NET-FORWARD",
+      "BUILD-PARITY",
+      "BUILD-DECISION-LIST",
+      "BUILD-PIECEWISE"
+     ],
+     "carries": [
+      "COUNT-COMPILED"
+     ],
+     "checked_by": [
+      "TABLE-AGREEMENT"
+     ],
+     "level": 4
+    },
+    {
+     "code": "DATA-OBSERVED-TABLE",
+     "name": "observed tables with their ceiling and conflicts",
+     "stratum": "make",
+     "module": "data",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "SEED-STREAMS",
+      "NET-VALUE"
+     ],
+     "carries": [
+      "TABLE-AGREEMENT",
+      "BUILD-DECISION-LIST",
+      "DATA-RULE-TABLE",
+      "DATA-SPLIT"
+     ],
+     "checked_by": [
+      "TABLE-AGREEMENT"
+     ],
+     "level": 2
+    },
+    {
+     "code": "DATA-COUNT-THEN-COMPILE",
+     "name": "teaching by counting, then compiling",
+     "stratum": "make",
+     "module": "data",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "BLOCK-VALUE",
+      "TABLE-KEEP"
+     ],
+     "carries": [
+      "TABLE-AGREEMENT",
+      "BUILD-DECISION-LIST"
+     ],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "DATA-EVERY-DRAW",
+     "name": "every allowed parameter checked",
+     "stratum": "make",
+     "module": "data",
+     "class": "E",
+     "g": 40,
+     "k": 18,
+     "c": 8,
+     "s": 5,
+     "score": 71,
+     "band": "Bound",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-FORWARD",
+      "TABLE-AGREEMENT",
+      "BUILD-DECISION-LIST"
+     ],
+     "carries": [
+      "COUNT-COMPILED",
+      "DATA-RULE-TABLE"
+     ],
+     "checked_by": [],
+     "level": 4
+    },
+    {
+     "code": "DATA-TWINS",
+     "name": "relabelled and feature twins",
+     "stratum": "make",
+     "module": "data",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NET-VALUE",
+      "NET-FORWARD",
+      "DATA-RULE-TABLE"
+     ],
+     "carries": [
+      "NUM-RATIONAL",
+      "BUILD-DECISION-LIST"
+     ],
+     "checked_by": [],
+     "level": 5
+    },
+    {
+     "code": "DATA-SPLIT",
+     "name": "aim, select, report split",
+     "stratum": "make",
+     "module": "data",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "SEED-STREAMS"
+     ],
+     "carries": [
+      "NUM-RATIONAL",
+      "DATA-RULE-TABLE"
+     ],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "DATA-TABLE-BYTES",
+     "name": "a table and its parts as ledger fields",
+     "stratum": "make",
+     "module": "data",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 90,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "TEXT-GRAMMAR",
+      "DATA-OBSERVED-TABLE"
+     ],
+     "carries": [
+      "NET-VALUE",
+      "TABLE-AGREEMENT",
+      "BUILD-DECISION-LIST",
+      "DATA-RULE-TABLE",
+      "DATA-SPLIT"
+     ],
+     "checked_by": [],
+     "level": 3
+    },
+    {
+     "code": "DATA-NAIVE-BAYES",
+     "name": "multinomial naive Bayes, counted, then compiled to a network",
+     "stratum": "make",
+     "module": "data",
+     "class": "B",
+     "g": 24,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 79,
+     "band": "Bound",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NUM-LOG2-FIXED",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "FAULT-VARAM",
+     "name": "the four planted faults",
+     "stratum": "make",
+     "module": "fault",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "FAULT-INVISIBLE",
+     "name": "invisibility check",
+     "stratum": "make",
+     "module": "fault",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NET-VALUE"
+     ],
+     "carries": [
+      "NUM-RATIONAL",
+      "FAULT-VARAM"
+     ],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "BOUND-INTERVAL",
+     "name": "interval propagation",
+     "stratum": "know",
+     "module": "bound",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 87,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NUM-INTERVAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "BOUND-LINEAR-RELAXATION",
+     "name": "linear relaxation, back-substituted",
+     "stratum": "know",
+     "module": "bound",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 82,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NUM-INTERVAL",
+      "NET-VALUE"
+     ],
+     "carries": [
+      "BOUND-INTERVAL"
+     ],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "BOUND-BRANCH-AND-BOUND",
+     "name": "complete bound by branch and bound",
+     "stratum": "know",
+     "module": "bound",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "NET-FORWARD",
+      "LP-SIMPLEX"
+     ],
+     "carries": [
+      "BOUND-INTERVAL"
+     ],
+     "checked_by": [],
+     "level": 3
+    },
+    {
+     "code": "BOUND-SAFE-DECISION",
+     "name": "decision safety under rounding",
+     "stratum": "know",
+     "module": "bound",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 87,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NUM-INTERVAL",
+      "NET-VALUE",
+      "NET-FORWARD"
+     ],
+     "carries": [
+      "BOUND-INTERVAL"
+     ],
+     "checked_by": [],
+     "level": 3
+    },
+    {
+     "code": "BOUND-UNIT-STATUS",
+     "name": "unit status: dead, active, unstable",
+     "stratum": "know",
+     "module": "bound",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 87,
+     "band": "Proof",
+     "rests_on": [
+      "NET-VALUE",
+      "BOUND-INTERVAL"
+     ],
+     "carries": [
+      "NUM-RATIONAL"
+     ],
+     "checked_by": [],
+     "level": 3
+    },
+    {
+     "code": "READ-DECISION-LIST",
+     "name": "the form of a reading",
+     "stratum": "know",
+     "module": "read",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [
+      "TABLE-AGREEMENT",
+      "BUILD-DECISION-LIST"
+     ],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "READ-GRADE",
+     "name": "grader: agreement and size",
+     "stratum": "know",
+     "module": "read",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 10,
+     "score": 83,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "NET-FORWARD",
+      "READ-DECISION-LIST"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 3
+    },
+    {
+     "code": "READ-STRUCTURE",
+     "name": "structure reader",
+     "stratum": "know",
+     "module": "read",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 8,
+     "s": 5,
+     "score": 78,
+     "band": "Bound",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "READ-DECISION-LIST"
+     ],
+     "carries": [
+      "BUILD-DECISION-LIST"
+     ],
+     "checked_by": [
+      "READ-GRADE"
+     ],
+     "level": 2
+    },
+    {
+     "code": "READ-POSITION",
+     "name": "position reader (the control)",
+     "stratum": "know",
+     "module": "read",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 0,
+     "score": 85,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "READ-DECISION-LIST"
+     ],
+     "carries": [
+      "BUILD-DECISION-LIST"
+     ],
+     "checked_by": [
+      "READ-GRADE"
+     ],
+     "level": 2
+    },
+    {
+     "code": "READ-GENERAL",
+     "name": "general reader",
+     "stratum": "know",
+     "module": "read",
+     "class": "B",
+     "g": 24,
+     "k": 18,
+     "c": 8,
+     "s": 10,
+     "score": 60,
+     "band": "Bound",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "NET-FORWARD",
+      "READ-DECISION-LIST",
+      "READ-STRUCTURE",
+      "SHRINK-DEAD",
+      "SHRINK-MERGE",
+      "SHRINK-SILENT",
+      "SHRINK-IDENTITY"
+     ],
+     "carries": [
+      "BUILD-DECISION-LIST"
+     ],
+     "checked_by": [
+      "READ-GRADE"
+     ],
+     "level": 5
+    },
+    {
+     "code": "SHRINK-DEAD",
+     "name": "remove dead units",
+     "stratum": "know",
+     "module": "shrink",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 87,
+     "band": "Proof",
+     "rests_on": [
+      "NET-VALUE",
+      "BOUND-UNIT-STATUS"
+     ],
+     "carries": [
+      "NUM-RATIONAL",
+      "BOUND-INTERVAL"
+     ],
+     "checked_by": [
+      "TABLE-SAME-FUNCTION"
+     ],
+     "level": 4
+    },
+    {
+     "code": "SHRINK-MERGE",
+     "name": "merge proportional duplicates",
+     "stratum": "know",
+     "module": "shrink",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 15,
+     "s": 15,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [
+      "TABLE-SAME-FUNCTION"
+     ],
+     "level": 2
+    },
+    {
+     "code": "SHRINK-SILENT",
+     "name": "remove units nobody listens to",
+     "stratum": "know",
+     "module": "shrink",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NET-VALUE"
+     ],
+     "carries": [
+      "NUM-RATIONAL"
+     ],
+     "checked_by": [
+      "TABLE-SAME-FUNCTION"
+     ],
+     "level": 2
+    },
+    {
+     "code": "SHRINK-IDENTITY",
+     "name": "remove identity layers",
+     "stratum": "know",
+     "module": "shrink",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-VALUE"
+     ],
+     "carries": [],
+     "checked_by": [
+      "TABLE-SAME-FUNCTION"
+     ],
+     "level": 2
+    },
+    {
+     "code": "SHRINK-UNHEARD-INPUT",
+     "name": "remove an input nobody listens to",
+     "stratum": "know",
+     "module": "shrink",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NET-VALUE"
+     ],
+     "carries": [
+      "NUM-RATIONAL"
+     ],
+     "checked_by": [
+      "TABLE-SAME-FUNCTION"
+     ],
+     "level": 2
+    },
+    {
+     "code": "INFER-HORN",
+     "name": "what follows from if-then rules over atoms: the least model, each atom with its stage and the rule that gave it",
+     "stratum": "know",
+     "module": "infer",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "ORACLE-BUDGET",
+     "name": "budget",
+     "stratum": "measure",
+     "module": "oracle",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "ORACLE-FREE-GATES",
+     "name": "free gates",
+     "stratum": "measure",
+     "module": "oracle",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "GATE-VALIDITY"
+     ],
+     "carries": [
+      "NUM-RATIONAL",
+      "ORACLE-HOST"
+     ],
+     "checked_by": [],
+     "level": 4
+    },
+    {
+     "code": "ORACLE-HOST",
+     "name": "evaluate, keeps, report",
+     "stratum": "measure",
+     "module": "oracle",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "SEED-STREAMS",
+      "NET-VALUE",
+      "GATE-VALIDITY",
+      "COUNT-PARAMS",
+      "TABLE-AGREEMENT",
+      "ORACLE-BATCH"
+     ],
+     "carries": [
+      "NUM-RATIONAL",
+      "NET-FORWARD",
+      "TABLE-EXHAUSTIVE",
+      "DATA-RULE-TABLE",
+      "DATA-SPLIT",
+      "ORACLE-BUDGET"
+     ],
+     "checked_by": [],
+     "level": 4
+    },
+    {
+     "code": "ORACLE-BATCH",
+     "name": "fresh batches with replacement",
+     "stratum": "measure",
+     "module": "oracle",
+     "class": "S",
+     "g": 12,
+     "k": 10,
+     "c": 20,
+     "s": 15,
+     "score": 57,
+     "band": "Trial",
+     "rests_on": [
+      "SEED-STREAMS"
+     ],
+     "carries": [],
+     "checked_by": [
+      "STAT-STANDARD-ERROR"
+     ],
+     "level": 1
+    },
+    {
+     "code": "ORACLE-RESCORE",
+     "name": "two modes, exact re-score",
+     "stratum": "measure",
+     "module": "oracle",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "TABLE-AGREEMENT"
+     ],
+     "carries": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "NET-FORWARD"
+     ],
+     "checked_by": [],
+     "level": 4
+    },
+    {
+     "code": "ORACLE-RUN-BYTES",
+     "name": "an arm's run as ledger fields",
+     "stratum": "measure",
+     "module": "oracle",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "TEXT-GRAMMAR"
+     ],
+     "carries": [
+      "NUM-RATIONAL",
+      "NET-VALUE",
+      "ORACLE-HOST"
+     ],
+     "checked_by": [],
+     "level": 3
+    },
+    {
+     "code": "STAT-STANDARD-ERROR",
+     "name": "standard error and paired SE",
+     "stratum": "measure",
+     "module": "stat",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "STAT-OPTIMIZERS-CURSE",
+     "name": "false gain from choosing",
+     "stratum": "measure",
+     "module": "stat",
+     "class": "S",
+     "g": 12,
+     "k": 10,
+     "c": 15,
+     "s": 15,
+     "score": 52,
+     "band": "Trial",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "SEED-STREAMS",
+      "STAT-STANDARD-ERROR"
+     ],
+     "carries": [],
+     "checked_by": [
+      "STAT-STANDARD-ERROR"
+     ],
+     "level": 2
+    },
+    {
+     "code": "STAT-OFFER",
+     "name": "offer and choice",
+     "stratum": "measure",
+     "module": "stat",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "STAT-WIDTH-DEPTH",
+     "name": "width against depth",
+     "stratum": "measure",
+     "module": "stat",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "STAT-OFFER"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "STAT-GAINS",
+     "name": "four gains",
+     "stratum": "measure",
+     "module": "stat",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [
+      "ORACLE-HOST"
+     ],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "STAT-PREREGISTERED",
+     "name": "success rules fixed before a run",
+     "stratum": "measure",
+     "module": "stat",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "LEDGER-HASH-CHAIN"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "STAT-SELECTIVE",
+     "name": "coverage and risk of a classifier that may abstain",
+     "stratum": "measure",
+     "module": "stat",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "TABLE-KEEP"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "STAT-SELECTIVE-LEAN",
+     "name": "the lean of a classifier that may abstain, and answers that never came",
+     "stratum": "measure",
+     "module": "stat",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NET-FORWARD",
+      "NET-REJECT-OPTION",
+      "TABLE-KEEP"
+     ],
+     "carries": [
+      "NET-VALUE"
+     ],
+     "checked_by": [],
+     "level": 4
+    },
+    {
+     "code": "STAT-TWO-WAY-ANOVA",
+     "name": "the two-way analysis of variance, one value a cell",
+     "stratum": "measure",
+     "module": "stat",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "STAT-PERMUTATION-TEST",
+     "name": "the permutation test within blocks, dealt and judged without a call",
+     "stratum": "measure",
+     "module": "stat",
+     "class": "S",
+     "g": 12,
+     "k": 10,
+     "c": 15,
+     "s": 15,
+     "score": 52,
+     "band": "Trial",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "SEED-STREAMS"
+     ],
+     "carries": [],
+     "checked_by": [
+      "STAT-STANDARD-ERROR"
+     ],
+     "level": 1
+    },
+    {
+     "code": "STAT-COHEN-KAPPA",
+     "name": "two coders' agreement beyond chance, each coder's own distribution",
+     "stratum": "measure",
+     "module": "stat",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "STAT-SCOTT-PI",
+     "name": "two coders' agreement beyond chance, one distribution for both",
+     "stratum": "measure",
+     "module": "stat",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "STAT-PK",
+     "name": "Pk: a segmentation against a reference, by a probe of k units",
+     "stratum": "measure",
+     "module": "stat",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "STAT-WINDOWDIFF",
+     "name": "WindowDiff: boundaries counted against a reference's in a probe of k units",
+     "stratum": "measure",
+     "module": "stat",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "STAT-INFORMATION-GAIN",
+     "name": "information gain, chosen exactly, a tie given whole",
+     "stratum": "measure",
+     "module": "stat",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 82,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NUM-INTERVAL",
+      "NUM-LOG2-FIXED"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "STAT-MCNEMAR",
+     "name": "the exact McNemar test, exact where it fits and always enclosed",
+     "stratum": "measure",
+     "module": "stat",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 87,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NUM-INTERVAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "STAT-MCNEMAR-MID-P",
+     "name": "the McNemar test's mid-p, exact where it fits and always enclosed",
+     "stratum": "measure",
+     "module": "stat",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 87,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NUM-INTERVAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "RANK-BM25",
+     "name": "BM25 relevance in fixed point, from a collection folded by its counts",
+     "stratum": "measure",
+     "module": "rank",
+     "class": "B",
+     "g": 24,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 79,
+     "band": "Bound",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NUM-LOG2-FIXED"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "RANK-PAGERANK",
+     "name": "personalised PageRank's top k, its order proved or given as groups",
+     "stratum": "measure",
+     "module": "rank",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 15,
+     "s": 10,
+     "score": 82,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NUM-INTERVAL",
+      "GRAPH-ROWS"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "RANK-PRECISION-AT-K",
+     "name": "the share of a ranking's first k places that hold a relevant document",
+     "stratum": "measure",
+     "module": "rank",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
+    },
+    {
+     "code": "RANK-AVERAGE-PRECISION",
+     "name": "average precision, exact where it fits and always enclosed",
+     "stratum": "measure",
+     "module": "rank",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 87,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NUM-INTERVAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "RANK-DCG",
+     "name": "cumulated gain, and discounted cumulated gain enclosed",
+     "stratum": "measure",
+     "module": "rank",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 87,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NUM-INTERVAL",
+      "NUM-LOG2-FIXED"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "RANK-NDCG",
+     "name": "cumulated gains over the ideal's, from a recall base",
+     "stratum": "measure",
+     "module": "rank",
+     "class": "C",
+     "g": 32,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 87,
+     "band": "Proof",
+     "rests_on": [
+      "NUM-RATIONAL",
+      "NUM-INTERVAL",
+      "NUM-LOG2-FIXED"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 2
+    },
+    {
+     "code": "LEDGER-HASH-CHAIN",
+     "name": "append-only chained record",
+     "stratum": "measure",
+     "module": "ledger",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 15,
+     "score": 100,
+     "band": "Law",
+     "rests_on": [],
+     "carries": [],
+     "checked_by": [],
+     "level": 0
+    },
+    {
+     "code": "SCORE-CONFUSION",
+     "name": "the table of true against given classes, and precision, recall and F1 from its counts",
+     "stratum": "measure",
+     "module": "score",
+     "class": "E",
+     "g": 40,
+     "k": 25,
+     "c": 20,
+     "s": 10,
+     "score": 95,
+     "band": "Law",
+     "rests_on": [
+      "NUM-RATIONAL"
+     ],
+     "carries": [],
+     "checked_by": [],
+     "level": 1
     },
     {
      "code": "LEDGER-REPLAY",

@@ -141,15 +141,36 @@ for (const block of md.split(/\n(?=- |#)/)) {
   else { const t = rest.match(/^(.+?\.)\s+(.*)$/); title = t ? t[1].replace(/\.$/, "") : rest; after = t ? t[2] : ""; }
   const people = [...authors.matchAll(/(?:^|,\s*(?:&\s*)?)([^,&]+?),\s*((?:[A-Z][a-z]?\.\s*-?\s*)+)/g)].map((x) => ({ family: x[1].replace(/^&\s*/, "").trim(), given: x[2].trim() }));
   // a work whose author is a body, not people, "NIST (2007).": no person is read from it, and it is named, and credited,
-  // by the body's name
-  works.push({ section, label: label || null, authors, people, ...(people.length ? {} : { org: authors.trim() }), year: +year, when: when.replace(/^,\s*/, "").trim() || null, title, link, note: after.trim(), credited: [] });
+  // by the body's name, without the full stop the attributions may write after a name that ends in a word
+  // ("Wikipedia contributors. (2026).")
+  const org = authors.trim().replace(/(?<=[a-z]{2})\.$/, "");
+  works.push({ section, label: label || null, authors, people, ...(people.length ? {} : { org }), year: +year, when: when.replace(/^,\s*/, "").trim() || null, title, link, note: after.trim(), credited: [] });
+}
+// a work's anchor is its first author's, or its body's, and its year; where an earlier work holds that pair, the work's
+// title is added, so the earlier keeps the plain anchor (Wikipedia's two articles of 2026)
+{
+  const held = new Set();
+  for (const w of works) {
+    const base = `${w.people[0] ? `${w.people[0].family}, ${w.people[0].given}` : w.org} ${w.year}`;
+    if (held.has(base)) w.also = w.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    held.add(base);
+  }
 }
 // a capability's credit, "Chen, Goodfellow & Shlens 2015; …", names each work by its first author and its year
 for (const c of index.capabilities) {
   for (const part of c.credit ? c.credit.split(/;\s*/) : []) {
     const m = part.match(/^(.+?)\s+(\d{4})\b/);
     const first = m && m[1].split(/,|&| et al\./)[0].trim();
-    const hit = m && works.filter((w) => w.year === +m[2] && (w.people[0] ? w.people[0].family : w.org) === first && !w.label);
+    // a body may be named by its first words, its article left out: "Regents of the University of California 1992" is
+    // The Regents of the University of California (1992), "Wikipedia 2026" Wikipedia contributors (2026)
+    // and a family name that begins with a particle is capitalised where it opens the credit: "Van Rijsbergen 1979" is
+    // van Rijsbergen, C. J. (1979)
+    const up = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    const named = (w) => (w.people[0] ? [w.people[0].family, up(w.people[0].family)].includes(first) : [w.org, w.org.replace(/^The /, "")].some((o) => o === first || o.startsWith(first + " ")));
+    let hit = m && works.filter((w) => w.year === +m[2] && named(w) && !w.label);
+    // one name and year that are two works: the one whose entry says it is credited in this capability
+    const says = (w) => ((w.note.match(/Credited in ([^.:]*)/) || [])[1] || "").includes("`" + c.code + "`");
+    if (hit && hit.length > 1) hit = hit.filter(says);
     if (!hit || hit.length !== 1) throw new Error(`${c.code}: "${part}" names ${hit ? hit.length : 0} works in ATTRIBUTIONS.md`);
     if (!hit[0].credited.includes(c.code)) hit[0].credited.push(c.code);
   }

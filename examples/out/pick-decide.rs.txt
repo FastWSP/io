@@ -1,0 +1,14 @@
+the scores: lemon 26/3, ginger 25/3, plum 23/3, walnut 26/3
+at a margin of 0: tied lemon, walnut; best 26/3, the rest 1/3 behind
+at a margin of 1/3: tied lemon, ginger, walnut; best 26/3, the rest 1 behind
+walnut withdrawn: lemon chosen, ahead by 1/3
+a prize at 9 or more: nothing, best 26/3, none tied
+its text: pick-decision; above none; at-least none; margin 0; options 4; best 26/3; verdict tied; tied 0 3; gap 1/3
+digest 0095ab365b41cbd6; at 1/3, 73d27bba8c50f1bc
+a mark more each: tied lemon, walnut; best 29/3, the rest 1/3 behind
+the decision made: holds
+lemon alone: fails
+  option 3, 26/3, is not tied and is within 0 of 26/3
+  its gap is 1/3, and the best leads the rest by 0
+a gap of 1: fails
+  its gap is 1, and the best leads the rest by 1/3

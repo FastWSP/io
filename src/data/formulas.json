@@ -363,6 +363,44 @@
         "each written `<name> SP <byte length> LF <value> LF`, so a value may hold any bytes, newlines included"
       ]
     },
+    "SCORE-CONFUSION": {
+      "math": [
+        {
+          "tex": "\\operatorname{precision} = \\frac{b}{b + g}, \\quad \\operatorname{recall} = \\frac{b}{b + t}",
+          "is": "with b the items both truly of a class and given it, g the rest given it and t the rest truly of it: each one division, exact, and none where its denominator is 0"
+        },
+        {
+          "tex": "F_1 = \\frac{2\\,b}{2\\,b + g + t} = 1 - E_{1/2}",
+          "is": "F1 from the counts, defined also where precision or recall is not, and none only for a class on neither side: one less van Rijsbergen's effectiveness measure at equal weight"
+        },
+        {
+          "tex": "E_{1/2} = \\frac{\\lvert A \\,\\Delta\\, B \\rvert}{\\lvert A \\rvert + \\lvert B \\rvert}",
+          "is": "at equal weight E is the normalised symmetric difference of the true set A and the given set B of a class, with |A Δ B| = g + t and |A| + |B| = 2b + g + t"
+        },
+        {
+          "tex": "F_1 = \\frac{2\\,P\\,R}{P + R}",
+          "is": "the same number where precision P and recall R are both defined and not both 0"
+        },
+        {
+          "tex": "\\frac{1}{d} \\sum_{c \\in D} s_c \\;\\ge\\; \\frac{1}{k} \\sum_{c \\in D} s_c",
+          "is": "a share s, its mean over the classes both ways: over the d classes D where it is defined, none where d is 0, and over all k of them with a share that is none counted as 0, never the larger"
+        },
+        {
+          "tex": "\\operatorname{pooled} = \\frac{\\sum_c n_{c c}}{\\sum_{t, g} n_{t g}}",
+          "is": "the share that agrees, the diagonal over every item; with one class an item, precision, recall and F1 pooled over the classes are this number"
+        },
+        {
+          "tex": "T(s\\,u) = T(s) + T(u)",
+          "is": "the table of a stream cut anywhere is the sum of the tables of its parts, cell by cell, and any order of the items gives the same table"
+        }
+      ],
+      "says": [
+        "A share whose denominator is 0 is given as none, never as 0, and a mean over classes is given both ways: over the classes where the share is defined, and over all with none counted as 0.",
+        "It is a fold: items are added one at a time or by count, two tables of the same classes merge, and any cut and any order of the items gives the same table, the same bytes and the same digest.",
+        "Precision, recall and F1 are each one division of them, exact, and none where the denominator is 0.",
+        "Whether `claim` is the table of the two lists, decided without building one: every item is taken out of a copy of the claim's cells, and the claim holds when no cell is asked for more than it has and the cells sum to the number of items."
+      ]
+    },
     "NUM-INTERVAL": {
       "math": [
         {
@@ -979,6 +1017,349 @@
         "at each node of the table the matcher holds a link to the longest proper suffix that is a node, and a link to the nearest such suffix that is a name, and the hits that end at a position are read off that second chain. Leaving the chain out would lose exactly the names that end inside longer ones.",
         "an occurrence stands when the byte before it and the byte after it are both outside the class, or the text ends there. With an empty class every occurrence stands. Hits come in increasing order of their end and, where two end together, of their start.",
         "The cost is at most the length of the text times the bytes of all names, in comparisons. It takes no budget and runs to its end."
+      ]
+    },
+    "PICK-DECIDE": {
+      "math": [
+        {
+          "tex": "b = \\max_i s_i, \\quad T = \\{\\, i : b - s_i \\le m \\,\\}",
+          "is": "with b the best score and m the rule's margin, the tied options T are exactly those within the margin of the best, in increasing order; none where there is no option or the best fails the floor"
+        },
+        {
+          "tex": "b > a, \\quad b \\ge \\ell",
+          "is": "the floor: the best must be more than a and at least ℓ, the rule's above and at least, each where given"
+        },
+        {
+          "tex": "\\operatorname{gap} = b - \\max_{i \\notin T} s_i > m",
+          "is": "the gap, the best less the largest score outside the tied, more than the margin; none where every option is tied"
+        },
+        {
+          "tex": "T = \\{\\, i \\,\\} \\;\\Rightarrow\\; \\operatorname{choice} = i",
+          "is": "one tied option is the choice, leading every other by more than the margin; two or more are a tie, and none of them is picked"
+        },
+        {
+          "tex": "T(s + c) = T(s), \\quad b(s + c) = b(s) + c",
+          "is": "one constant added to every score and to both floors moves the best alone; and raising the margin never takes an option out of the tied"
+        }
+      ],
+      "says": [
+        "It never picks among the tied.",
+        "Raising the margin never removes an option from the tied.",
+        "the tied options are exactly those `b` leads by no more than the margin, and the gap is `b` less the largest score outside them, which is more than the margin.",
+        "One tied option is a choice: it leads every other by more than the margin"
+      ]
+    },
+    "PICK-APPORTION": {
+      "math": [
+        {
+          "tex": "f_i = \\lfloor c_i\\,S / C \\rfloor, \\quad r_i = c_i\\,S \\bmod C",
+          "is": "the claims scaled to whole numbers c with sum C: each claim's quota of the S seats, its floor f and its remainder r"
+        },
+        {
+          "tex": "a_i \\in \\{\\, f_i,\\ f_i + 1 \\,\\}",
+          "is": "by largest remainders, a fair answer gives each claim its floor or one more"
+        },
+        {
+          "tex": "a_i = f_i,\\ a_j = f_j + 1 \\;\\Rightarrow\\; r_i \\le r_j",
+          "is": "and in it no claim rounded down, i, has a larger remainder than one rounded up, j"
+        },
+        {
+          "tex": "\\max_i \\frac{c_i}{D(a_i)} \\le \\min_{a_j > 0} \\frac{c_j}{D(a_j - 1)}",
+          "is": "by a divisor method, an answer is fair when one divisor rounds every claim's quotient to its seats: D(k) = k + 1 rounds down, D(k) = k + 1/2 at one half"
+        },
+        {
+          "tex": "a = \\operatorname{sure} + e_X, \\quad X \\subseteq T, \\quad \\lvert X \\rvert = \\operatorname{open}",
+          "is": "the fair answers as one value: the seats every fair answer gives, and one seat more for each claim of any open of the tied claims T; where nothing ties, the one answer"
+        },
+        {
+          "tex": "1 \\le \\operatorname{open} < \\lvert T \\rvert",
+          "is": "where a tie leaves seats open, at least one and fewer than the claims that tie, and a tied claim takes at most one of them"
+        },
+        {
+          "tex": "a(S) \\le a(S + 1)",
+          "is": "under the two divisor methods no claim loses a seat when a seat is added, where both answers are single; by largest remainders one can"
+        }
+      ],
+      "says": [
+        "The value is exact and never breaks a tie.",
+        "Where several are, they are `sure` plus one seat for each claim of any `open` of the `tied`, and exactly those.",
+        "Under [`Method::Jefferson`] and [`Method::Webster`] a claim never loses a seat when a seat is added, where both answers are single; under [`Method::Hamilton`] it can.",
+        "The strict signs are what make the value the whole set: an equality would be a swap that is also fair."
+      ]
+    },
+    "TALLY-PAIRS": {
+      "math": [
+        {
+          "tex": "\\operatorname{pair}(x, y) = \\sum_{0 < j - i \\le r} [\\,m_i = x\\,]\\,[\\,m_j = y\\,]",
+          "is": "the ordered pairs of marks: places i before j, at most the reach r apart, with x at i and y at j, counted only where no cut stands from i to j"
+        },
+        {
+          "tex": "\\sum_x \\operatorname{count}(x) = \\operatorname{tokens}",
+          "is": "the counts of the tokens sum to the number of tokens taken"
+        },
+        {
+          "tex": "\\sum_{x, y} \\operatorname{pair}(x, y) = \\sum_{j = 0}^{n - 1} \\min(j, r) = r\\,n - \\frac{r\\,(r + 1)}{2}",
+          "is": "with no cut, the token at j pairs with the min(j, r) before it: over n tokens, n at least r, that many pairs"
+        },
+        {
+          "tex": "F(s\\,t) = F(s) \\oplus F(t)",
+          "is": "a text cut anywhere: its parts folded apart and merged in order are the fold of the whole, to the byte"
+        },
+        {
+          "tex": "\\operatorname{pair}_{A \\oplus B} = \\operatorname{pair}_A + \\operatorname{pair}_B + \\operatorname{across}",
+          "is": "a merge adds every count, pair by pair, and the pairs across the join"
+        },
+        {
+          "tex": "\\operatorname{across}(x, y) = \\sum_{a + b \\le r} [\\,t_a = x\\,]\\,[\\,h_b = y\\,]",
+          "is": "the pairs across the join, from the first part's tail and the second's head: t_a stands a from the tail's end, its last at 1, and h_b stands b into the head, its first at 0, so a + b is how far apart the two stand"
+        },
+        {
+          "tex": "(A \\oplus B) \\oplus C = A \\oplus (B \\oplus C)",
+          "is": "the merge is associative, the empty fold of the same reach its identity, and not commutative: the order of the parts is the order of the text"
+        }
+      ],
+      "says": [
+        "`pair(x, y)` is the number of places `i < j` with `j − i ≤ r`, `x` at `i`, `y` at `j` and no cut from `i` to `j`.",
+        "So a text may be cut anywhere, its parts folded apart and merged in order, and the fold is the one the whole text gives, to the byte.",
+        "their window is a word and the `w − 1` after it, a reach of `w − 1`.",
+        "a call that would pass it is refused whole and the fold is as it was."
+      ]
+    },
+    "TALLY-HEAVY": {
+      "math": [
+        {
+          "tex": "x \\in H:\\; c_x \\leftarrow c_x + 1",
+          "is": "with H the tokens that hold a counter and c their counters: a token holding a counter adds one to it"
+        },
+        {
+          "tex": "x \\notin H,\\ \\lvert H \\rvert < k:\\; c_x \\leftarrow 1",
+          "is": "a token holding none takes one at 1 while fewer than k tokens hold one"
+        },
+        {
+          "tex": "x \\notin H,\\ \\lvert H \\rvert = k:\\; c_y \\leftarrow c_y - 1 \\quad (y \\in H)",
+          "is": "and where k do, every counter loses one, the ones reaching 0 are freed, and the token is not kept"
+        },
+        {
+          "tex": "c_x \\le f(x) \\le c_x + \\operatorname{slack}",
+          "is": "for every token, f its true count and c its counter or 0: the count given is never above the true one, and below it by at most the slack"
+        },
+        {
+          "tex": "\\operatorname{slack} = \\Bigl\\lfloor \\frac{\\operatorname{seen} - \\operatorname{kept}}{k + 1} \\Bigr\\rfloor \\le \\frac{\\operatorname{seen}}{k + 1}",
+          "is": "the slack: the tokens seen less the counters' sum, over one more than the counters"
+        },
+        {
+          "tex": "f(x) > \\frac{\\operatorname{seen}}{k + 1} \\;\\Rightarrow\\; x \\in H",
+          "is": "so every token taken more than seen / (k + 1) times holds a counter"
+        },
+        {
+          "tex": "c = c_A + c_B, \\quad c \\leftarrow c - c_{(k + 1)}",
+          "is": "a merge adds the counters of each token; where more than k then hold one, the (k + 1)-th largest counter is taken from every one, and those not left positive are freed"
+        },
+        {
+          "tex": "A \\oplus B = B \\oplus A, \\quad (A \\oplus B) \\oplus C \\ne A \\oplus (B \\oplus C)",
+          "is": "the merge is commutative, the empty fold its identity, and not associative: a merged fold keeps the bound, and need not be the fold of the whole text"
+        }
+      ],
+      "says": [
+        "a token holding a counter adds one to it; a token holding none takes one at 1 while fewer than `k` tokens hold one; and where `k` do, every counter loses one, the ones reaching 0 are freed and the token is not kept.",
+        "So every token taken more than `seen / (k + 1)` times holds a counter.",
+        "add the counters, take the `(k + 1)`-th largest from every one, drop the ones not left positive.",
+        "A merged fold keeps the bound; it need not be the fold the whole text gives, and its merge is not associative."
+      ]
+    },
+    "WIDE-INTEGER": {
+      "math": [
+        {
+          "tex": "n = \\pm \\sum_{i = 0}^{k - 1} \\ell_i\\, 2^{64 i}, \\quad k \\le B \\le 4096",
+          "is": "a whole number as a sign and k limbs ℓ of 64 bits, least significant first, k at most its budget B of limbs"
+        },
+        {
+          "tex": "B(x) = \\min(B(a), B(b))",
+          "is": "a result x of a and b has the smaller of their budgets, and one that needs more limbs is refused: nothing partial is returned and the operands are untouched"
+        },
+        {
+          "tex": "\\operatorname{limbs}(a\\,b) \\in \\{\\, m + n - 1,\\ m + n \\,\\}",
+          "is": "a product of m and n limbs holds m + n − 1 or m + n, so one that cannot fit is refused from the two counts, before anything is allocated"
+        },
+        {
+          "tex": "n = q\\,d + r, \\quad 0 \\le r < \\lvert d \\rvert",
+          "is": "division is Euclidean: for a divisor d ≠ 0 the one pair, −7 by 2 being (−4, 1); the checker holds a claimed pair to exactly this, by multiplying and adding alone"
+        },
+        {
+          "tex": "f = \\Bigl\\lfloor \\frac{b}{v_{n-1} + 1} \\Bigr\\rfloor",
+          "is": "the kernel, in base b = 2^bits with a divisor of n digits v: both are scaled by f, so the divisor's top digit is at least half the base"
+        },
+        {
+          "tex": "\\hat q = \\Bigl\\lfloor \\frac{u_{j+n}\\, b + u_{j+n-1}}{v_{n-1}} \\Bigr\\rfloor \\ge q",
+          "is": "each digit is estimated from the top two digits u of what is left and the divisor's top one, never below the true digit q"
+        },
+        {
+          "tex": "\\hat q \\ge b \\;\\vee\\; \\hat q\\, v_{n-2} > \\hat r\\, b + u_{j+n-2}",
+          "is": "a correction: while either holds, the estimate falls by 1 and its remainder r̂ rises by the divisor's top digit; the product is then taken off, and the divisor added back while what is left is negative"
+        },
+        {
+          "tex": "\\gcd(a, b) = \\gcd(b, a \\bmod b), \\quad \\gcd(a, 0) = \\lvert a \\rvert",
+          "is": "Euclid's greatest common divisor, never negative, and gcd(0, 0) = 0 by declaration"
+        }
+      ],
+      "says": [
+        "nothing partial is returned and the operands are untouched.",
+        "Division is Euclidean: the remainder is never negative.",
+        "and each digit of the quotient is estimated from the top two digits of what is left and the divisor's top digit, lowered while its product with the divisor's top two digits passes the top three (a correction), the product subtracted, and the divisor added back while the difference is negative (an add-back).",
+        "The digit size is the one parameter, so the code that runs at 64 bits is the code tested on every case of a small base."
+      ]
+    },
+    "WIDE-RATIONAL": {
+      "math": [
+        {
+          "tex": "\\frac{p}{q}, \\quad q > 0, \\quad \\gcd(p, q) = 1",
+          "is": "a fraction of two wide whole numbers in lowest terms, its denominator positive, both parts at one budget"
+        },
+        {
+          "tex": "\\frac{a}{b} + \\frac{c}{d} = \\frac{(a\\,d + c\\,b) / g}{b\\,d / g}",
+          "is": "each result is formed by cross-multiplication and divided once, by g"
+        },
+        {
+          "tex": "g = \\gcd(a\\,d + c\\,b,\\ b\\,d)",
+          "is": "g is the greatest common divisor of the two parts so formed"
+        },
+        {
+          "tex": "\\operatorname{limbs}(p),\\ \\operatorname{limbs}(q) \\le B",
+          "is": "the budget B holds for each part of the reduced result: what is computed on the way may pass it, and is never refused for that"
+        },
+        {
+          "tex": "\\frac{a}{b} < \\frac{c}{d} \\quad \\text{exactly when} \\quad a\\,d < c\\,b",
+          "is": "order is by cross-multiplication, the denominators being positive"
+        },
+        {
+          "tex": "\\frac{p}{q} = \\frac{n}{d} \\quad \\text{exactly when} \\quad q \\ne 0,\\ p\\,d = n\\,q",
+          "is": "the checker, given p and q and a claimed n/d: it multiplies, never divides nor takes a greatest common divisor, and proves the value, not the lowest terms"
+        }
+      ],
+      "says": [
+        "Each result is formed by cross-multiplication and divided once by the greatest common divisor of its two parts.",
+        "the budget holds for the numerator and for the denominator of each reduced result",
+        "It multiplies; it never divides and never takes a greatest common divisor.",
+        "It proves the value, not the lowest terms: those are the type's own invariant."
+      ]
+    },
+    "TOKEN-SPAN": {
+      "math": [
+        {
+          "tex": "s_1 = 0, \\quad s_{i + 1} = e_i, \\quad e_n = \\lvert T \\rvert, \\quad s_i < e_i",
+          "is": "the n pieces tile the text T: the first starts at 0, each starts where the one before ends, the last ends at the length and none is empty, so every byte lies in exactly one"
+        },
+        {
+          "tex": "\\ell_i = 0 \\;\\Rightarrow\\; \\ell_{i + 1} \\ne 0",
+          "is": "a gap carries the label 0, and no two gaps stand side by side; two tokens may"
+        },
+        {
+          "tex": "\\operatorname{lower}(\\operatorname{apos}(t_k)) = w_k",
+          "is": "words: the k-th token's text, each apostrophe replaced by the first one listed and then lower-cased, is the k-th word the splitter gives; its label is 1 where it starts with a letter and 2 where it starts with a digit"
+        },
+        {
+          "tex": "\\operatorname{space}(t_k) = u_k, \\quad \\ell(t_k) = \\operatorname{para}(u_k)",
+          "is": "sentences: the k-th token's text, every run of white space that holds a line break read as one space, is the splitter's k-th sentence, and its label is the number of that sentence's paragraph, counted from 1"
+        },
+        {
+          "tex": "\\operatorname{at}(o) = i \\quad \\text{exactly when} \\quad s_i \\le o < e_i",
+          "is": "the one piece that holds an offset o, found by a binary search of the ends, so that a word is looked up in the sentences of the same text by where it starts"
+        },
+        {
+          "tex": "(s_i, e_i, \\ell_i) \\mapsto (u(s_i),\\ u(e_i),\\ \\ell_i)",
+          "is": "the same pieces in scalar values or UTF-16 units: each end converted by an index of the text, the labels and the count unchanged"
+        }
+      ],
+      "says": [
+        "the first starts at 0, each starts where the one before ends, and the last ends at the text's length.",
+        "no two gaps stand side by side, while two tokens may.",
+        "A token's text, each apostrophe replaced by the first one listed and then lower-cased, is the word [`Splitter::words`] gives in that place.",
+        "sentence `k` is found by counting: it starts at the next character that is not white space and ends after as many of them as the splitter's sentence `k` holds."
+      ]
+    },
+    "TOKEN-NAMES": {
+      "math": [
+        {
+          "tex": "c_{b - p + j} \\in L_j \\quad (1 \\le j \\le p)",
+          "is": "a rule of p class letters on its left and q on its right holds at the boundary after the b-th character of a run when the p characters before it lie in the run and are of the classes written on the left, in order"
+        },
+        {
+          "tex": "c_{b + j} \\in R_j \\quad (1 \\le j \\le q)",
+          "is": "and the q characters after it lie in the run and are of the classes written on the right, in order"
+        },
+        {
+          "tex": "\\ell(t) = 2 + \\min \\{\\, k : \\text{rule } k \\text{ holds at } s \\,\\}",
+          "is": "the run is cut wherever a rule holds, and a word that begins at a cut, at s, carries 2 + k, k being the first rule in the table's order that holds there"
+        },
+        {
+          "tex": "\\ell(t) = 1 \\text{ at a run's start}",
+          "is": "the first word of a run, at the start of the name or after a gap, carries 1"
+        },
+        {
+          "tex": "\\text{gap} \\subseteq S, \\quad c \\notin S \\text{ for } c \\in \\text{token}",
+          "is": "a maximal stretch of the separators S is one gap, and a token holds none of them"
+        },
+        {
+          "tex": "s < b < e \\;\\Rightarrow\\; \\text{no rule holds at } b",
+          "is": "inside a token, between its start s and its end e, no rule holds anywhere: the checker tests this and the lines above, reading each rule by a matcher of its own"
+        },
+        {
+          "tex": "w_k = \\operatorname{lower}(t_k)",
+          "is": "a name's words: each token's text lower-cased character by character, in order, so that under one table a name written in several ways gives the same list"
+        }
+      ],
+      "says": [
+        "The run is cut wherever a rule holds.",
+        "a word that begins at a cut carries [`NAME_CUT`]` + k`, `k` being the first rule in the table's order that holds there.",
+        "It reads each rule from its text, by a matcher of its own, and never calls [`name`].",
+        "Under one table, a name written in several ways gives the same list.",
+        "[`NameRules::text`] writes the one canonical form, so the digest does not depend on the spacing."
+      ]
+    },
+    "LOGIC-FORMULA": {
+      "math": [
+        {
+          "tex": "a \\cdot x \\le \\beta \\quad \\text{or} \\quad a \\cdot x < \\beta",
+          "is": "each comparison over the declared numbers becomes a base row: a_j the coefficients of number j on the left less those on the right, and β the constants on the right less those on the left"
+        },
+        {
+          "tex": "\\gcd(a_1, \\ldots, a_n) = 1, \\quad a_f > 0",
+          "is": "a positive factor makes the coefficients whole numbers with no common divisor; where the first that is not zero, a_f, is below zero, both sides change sign and the relation turns round; with no number left, β becomes −1, 0 or 1"
+        },
+        {
+          "tex": "{\\ge}:\\ \\neg\\,\\operatorname{lt}, \\quad {>}:\\ \\neg\\,\\operatorname{le}",
+          "is": "over the two base rows le, a · x ≤ β, and lt, a · x < β, with ≤ le and < lt: ≥ is not lt, and > is not le"
+        },
+        {
+          "tex": "{=}:\\ \\operatorname{le} \\wedge \\neg\\,\\operatorname{lt}, \\quad {\\ne}:\\ \\operatorname{lt} \\vee \\neg\\,\\operatorname{le}",
+          "is": "= is le and not lt, and ≠ is lt or not le"
+        },
+        {
+          "tex": "d = p_1 \\wedge \\cdots \\wedge p_k:\\quad [\\neg d, p_i],\\ [d, \\neg p_1, \\ldots, \\neg p_k]",
+          "is": "each joined part takes a definition d, with clauses that say the two are equal, given both ways: for and, d forces each part, and all the parts force d"
+        },
+        {
+          "tex": "d = p_1 \\vee \\cdots \\vee p_k:\\quad [\\neg d, p_1, \\ldots, p_k],\\ [d, \\neg p_i]",
+          "is": "for or, d forces some part, and each part forces d"
+        },
+        {
+          "tex": "d = (p \\Rightarrow q):\\quad [\\neg d, \\neg p, q],\\ [d, p],\\ [d, \\neg q]",
+          "is": "for implies, d with p forces q, p false forces d, and q true forces d; iff takes four clauses, and = and ≠ three each over their two rows"
+        },
+        {
+          "tex": "\\operatorname{top}_j \\text{ is true exactly when claim } j \\text{ is}",
+          "is": "in every truth of the statements and the base rows exactly one truth of the definitions satisfies the clauses, and in it each claim's literal is true exactly when the claim is; no claim is asserted"
+        },
+        {
+          "tex": "\\#\\text{clauses} \\le 4 \\cdot \\#\\text{nodes}",
+          "is": "a joined part of k parts adds at most k + 1 clauses, an implies 3 and an iff 4, and a comparison at most 3, so there are at most 4 clauses a node"
+        }
+      ],
+      "says": [
+        "Nothing here searches or decides: a value is read, written, answered at a full assignment, and brought to one normal form that a search or a linear program can take.",
+        "So two comparisons that ask the same question, written with another positive factor, with a term on the other side or with the terms in another order, give the same row.",
+        "No claim is asserted: a caller adds the clause `[tops[j]]` for each claim it wants to hold.",
+        "It holds at most 4 clauses a node of the formulas."
       ]
     },
     "BOUND-INTERVAL": {
@@ -1814,6 +2195,44 @@
       "says": [
         "Removes `input` when nothing hears it: every unit of the first layer gives it weight 0 (NB §6.1 on the input side, run backwards). The inputs after it move down one, so a table read by the network drops the same column.",
         "Dropping the input [`crate::make::grow::add_silent_input`] added gives back the network it grew from, weight for weight and name for name."
+      ]
+    },
+    "INFER-HORN": {
+      "math": [
+        {
+          "tex": "B \\subseteq S \\;\\Rightarrow\\; h \\in S \\text{ for every rule } (B, h)",
+          "is": "a set S of atoms is closed when every rule whose body lies inside it has its head inside it, and the atoms that follow are the least closed set"
+        },
+        {
+          "tex": "M_n = \\{\\, h : (B, h) \\text{ a rule},\\ B \\subseteq M_{n - 1} \\,\\}",
+          "is": "round n holds every head whose body lies inside the round before it, M_0 being empty, so round 1 holds the facts; the rounds grow, and stop growing after at most as many rounds as there are atoms, at the least closed set"
+        },
+        {
+          "tex": "\\operatorname{stage}(a) = \\min \\{\\, n : a \\in M_n \\,\\}",
+          "is": "an atom's stage is the least round that holds it, and 0 where it does not follow"
+        },
+        {
+          "tex": "\\operatorname{stage}(h) = 1 + \\max_{b \\in B} \\operatorname{stage}(b)",
+          "is": "the rules that give h at its stage, every body atom following and h one round after the last of them, are its candidates, and its reason is the least of them in the canonical order; for a fact the stage is 1"
+        },
+        {
+          "tex": "R \\subseteq R',\\ \\operatorname{stage}(a) > 0 \\;\\Rightarrow\\; \\operatorname{stage}'(a) > 0",
+          "is": "more rules lose no atom that follows"
+        },
+        {
+          "tex": "R \\subseteq R',\\ \\operatorname{stage}(a) > 0 \\;\\Rightarrow\\; \\operatorname{stage}'(a) \\le \\operatorname{stage}(a)",
+          "is": "and raise the stage of none of them; an atom that did not follow may come to follow"
+        },
+        {
+          "tex": "\\operatorname{check}(R, c) \\text{ passes exactly when } c = \\operatorname{closure}(R)",
+          "is": "the check tests the same universe, membership, well founded, and closed and least, in that order, never making a closure, and accepts exactly one"
+        }
+      ],
+      "says": [
+        "A set of atoms is closed when every rule whose body lies inside it has its head inside it.",
+        "The set of all atoms is closed and an intersection of closed sets is closed, so there is a least closed set: the atoms that follow.",
+        "The stage of an atom is the least round that holds it, and its reason is the least rule, in the canonical order, whose head it is and whose body atoms all have smaller stages.",
+        "[`horn_check`] reads the rules and a closure, never calls [`horn_closure`], and accepts exactly one closure for a set of rules: the one [`horn_closure`] gives."
       ]
     },
     "ARM-RANDOM-SEARCH": {

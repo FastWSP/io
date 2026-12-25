@@ -176,8 +176,13 @@ export function scaffold(by, seen, edges, { wrap = Infinity } = {}) {
       const up = n.row === c ? n.from.map((a) => ({ a, x: n.floor ? fx : mid(itemOf.get(a)) })) : [{ lane: c, x: mid(n.lane.get(c)) }];
       for (const d of dn) if (d.x === null) { d.x = up[(up.length - 1) >> 1].x; port.set(`${n.id} ${d.t}`, d.x); }
       let xs = [...up, ...dn].map((p) => p.x);
-      // a line all but straight is drawn straight
-      if (Math.max(...xs) - Math.min(...xs) < 0.5) { for (const p of [...up, ...dn]) p.x = up[0].x; xs = xs.map(() => up[0].x); }
+      // a line all but straight is drawn straight, and the lane it goes on down through moves with it, so the next
+      // channel takes it from where it is drawn
+      if (Math.max(...xs) - Math.min(...xs) < 0.5) {
+        for (const p of [...up, ...dn]) p.x = up[0].x;
+        for (const d of dn) if (d.lane !== undefined) { const l = n.lane.get(d.lane); l.x += up[0].x - mid(l); }
+        xs = xs.map(() => up[0].x);
+      }
       chans[c].segs.push({ net: n, up, dn, lo: Math.min(...xs), hi: Math.max(...xs) });
     }
   }

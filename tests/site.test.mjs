@@ -982,13 +982,18 @@ test("the repair run's every number is counted again by the page's own code, and
 });
 
 // a credited work whose author is a body, not people (NIST's appendix, 2007, at 0.8.14): it is named by the body's name
-// wherever a work's people would be, anchored on /people/ by that name and its year, and makes no page of a person
+// wherever a work's people would be, anchored on /people/ by that name and its year, and makes no page of a person. A
+// work whose anchor an earlier work holds, its first author's or its body's and its year, adds its own title, so the
+// earlier keeps the anchor it had (Wikipedia's two articles of 2026, at 0.9.4)
 test("a credited work whose author is a body, not people, is named and anchored by it, and makes no person's page", () => {
   const orgs = L.works.filter((w) => w.org && w.credited.length);
+  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const pair = (w) => `${w.people.length ? personId(w.people[0]) : slug(w.org)}-${w.year}`;
+  const anchor = (w) => (L.works.slice(0, L.works.indexOf(w)).some((v) => pair(v) === pair(w)) ? `${pair(w)}-${slug(w.title)}` : pair(w));
   assert.ok(orgs.some((w) => w.org === "NIST" && w.year === 2007 && w.credited.includes("RANK-AVERAGE-PRECISION")), "NIST's appendix is not read as a body's work");
   for (const w of orgs) {
     const id = workId(w);
-    assert.equal(id, `${w.org.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${w.year}`);
+    assert.equal(id, anchor(w));
     assert.deepEqual(w.people, [], `${w.org} ${w.year} has people`);
     assert.ok(html["/people/"].includes(`<li class="credit" id="${id}">`) && html["/people/"].includes(`<p class="credit-org">${esc(w.org)}</p>`), `/people/ does not hold ${id}`);
     for (const c of w.credited) {
@@ -996,10 +1001,13 @@ test("a credited work whose author is a body, not people, is named and anchored 
       assert.ok(h.includes(`href="/people/#${id}">${esc(w.org)}</a>`), `${c}'s page does not name ${w.org} where its people would be`);
       assert.ok(h.includes(`<p class="credit-who">${esc(w.org)} <span class="yr">${w.year}</span></p>`), `${c}'s credit does not name ${w.org}`);
     }
-    assert.ok(!pages.some((u) => u === `/people/${id.replace(/-\d+$/, "")}/`), `${w.org} has a person's page`);
+    assert.ok(!pages.some((u) => u === `/people/${slug(w.org)}/`), `${w.org} has a person's page`);
   }
-  // and every work with people keeps the anchor it had: its first author's and its year
-  for (const w of L.works.filter((w) => w.people.length)) assert.equal(workId(w), `${personId(w.people[0])}-${w.year}`);
+  assert.ok(orgs.some((w) => w.org === "Wikipedia contributors" && workId(w) === "wikipedia-contributors-2026") && orgs.some((w) => workId(w) === "wikipedia-contributors-2026-horn-satisfiability"), "Wikipedia's two articles of 2026 are not told apart, the first with the plain anchor");
+  // and every work with people keeps the anchor it had: its first author's and its year, with its title where an
+  // earlier work holds that pair
+  for (const w of L.works.filter((w) => w.people.length)) assert.equal(workId(w), anchor(w));
+  assert.equal(new Set(L.works.map(workId)).size, L.works.length, "two works share an anchor");
 });
 
 // whose the site is (the owner's ruling, 2026-12-22): its content is Peter Styk's, free to use under CC BY 4.0 with credit
@@ -2431,6 +2439,769 @@ test("the five programs of 0.9.3 hold their own claims: each record written agai
     assert.equal(matcher.mostAtOnce(), most);
     assert.deepEqual(verify(lib, enc(letters), text, matcher.find(text, 10)), []);
     for (const v of [lib, matcher, state]) v.free();
+  }
+});
+
+// the eleven programs of 0.9.4, each held to its own claims apart from the library: a decision and an apportionment by
+// §6.46's definitions over exact fractions; each tally counted plainly and written again as its ledger fields; whole
+// numbers and fractions by BigInt, and a long division in base 16 by hand; words, sentences and a name's words found by
+// their rules over the text's bytes; claims brought to rows and clauses by §6.50's steps; what follows from rules by
+// rounds; and a confusion table counted and written again. Then the library is asked the same
+test("the eleven programs of 0.9.4 hold their own claims: each decision, seat, count, number, piece, row, round and cell found again apart from the library, and every digest from bytes written here", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  const printed = (s) => read(`examples/out/${s}.js.txt`).split("\n").filter((l) => l);
+  const field = (name, value) => `${name} ${Buffer.byteLength(value)}\n${value}\n`;
+  const refused = (op, reason) => `OutsideDomain: ${op} is not defined here: ${reason}`;
+  const spent = (budget) => `BudgetSpent: the budget of ${budget} evaluations is spent`;
+  const list = (src, name) => JSON.parse((src.match(new RegExp(`const ${name} = (\\[[^\\n]+\\]);`)) || [, "null"])[1]);
+  const byBytes = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
+  // exact fractions as pairs of BigInt in lowest terms, the denominator above 0
+  const gcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
+  const Q = (n, d = 1n) => { n = BigInt(n); d = BigInt(d); if (d < 0n) [n, d] = [-n, -d]; const g = gcd(n, d) || 1n; return [n / g, d / g]; };
+  const add = ([a, b], [c, d]) => Q(a * d + c * b, b * d), sub = ([a, b], [c, d]) => Q(a * d - c * b, b * d);
+  const mul = ([a, b], [c, d]) => Q(a * c, b * d), div = ([a, b], [c, d]) => Q(a * d, b * c);
+  const cmp = ([a, b], [c, d]) => (a * d < c * b ? -1 : a * d > c * b ? 1 : 0);
+  const most = (xs) => xs.reduce((x, y) => (cmp(y, x) > 0 ? y : x));
+  const str = ([n, d]) => (d === 1n ? `${n}` : `${n}/${d}`);
+  const none = (x) => (x === undefined ? "none" : str(x));
+
+  // ---- a decision that can say nothing, or these tie: four cakes at a village show
+  {
+    const src = read("examples/js/pick-decide.mjs"), out = printed("pick-decide");
+    const cakes = list(src, "cakes"), marks = list(src, "marks");
+    assert.ok(cakes?.length === 4 && marks?.length === 4, "the program's cakes and marks are not where this test reads them");
+    const scores = marks.map((m) => Q(m.reduce((a, b) => a + b, 0), 3));
+    // §6.46: b the best; the floor passes when b is more than above and at least atLeast, each where given; the tied are
+    // the options within the margin of b, in order; the gap is b less the best outside them, absent when all are tied
+    const decide = (s, margin = Q(0), above, atLeast) => {
+      const best = most(s);
+      const passes = (above === undefined || cmp(best, above) > 0) && (atLeast === undefined || cmp(best, atLeast) >= 0);
+      const tied = passes ? s.flatMap((x, i) => (cmp(sub(best, x), margin) <= 0 ? [i] : [])) : [];
+      const rest = s.filter((_, i) => !tied.includes(i));
+      const gap = passes && rest.length ? sub(best, most(rest)) : undefined;
+      const verdict = ["nothing", "chosen"][tied.length] || "tied";
+      return { best, tied, gap, margin, above, atLeast, options: s.length, verdict };
+    };
+    // its text: a line a name and its value, the rule's three lines first; a list joined by spaces, none where empty
+    const text = (d) => ["pick-decision", `above ${none(d.above)}`, `at-least ${none(d.atLeast)}`, `margin ${str(d.margin)}`, `options ${d.options}`,
+      `best ${str(d.best)}`, `verdict ${d.verdict}`, `tied ${d.tied.length ? d.tied.join(" ") : "none"}`, `gap ${none(d.gap)}`].join("\n") + "\n";
+    const named = (options) => options.map((i) => cakes[i]).join(", ");
+    const told = (d) => `${d.verdict} ${named(d.tied)}; best ${str(d.best)}, the rest ${str(d.gap)} behind`;
+    const level = decide(scores), near = decide(scores, Q(1, 3)), three = decide(scores.slice(0, 3)), floor = decide(scores, Q(0), undefined, Q(9));
+    const raised = decide(marks.map((m) => Q(m.reduce((a, b) => a + b, 0) + 3, 3)));
+    let line = 0;
+    assert.equal(out[line++], `the scores: ${cakes.map((c, i) => `${c} ${str(scores[i])}`).join(", ")}`, "pick-decide: the scores are not the mean marks");
+    assert.equal(out[line++], `at a margin of 0: ${told(level)}`, "pick-decide: the decision at a margin of 0 is not this");
+    assert.equal(out[line++], `at a margin of 1/3: ${told(near)}`, "pick-decide: the decision at a margin of 1/3 is not this");
+    assert.equal(three.verdict, "chosen");
+    assert.equal(out[line++], `walnut withdrawn: ${cakes[three.tied[0]]} chosen, ahead by ${str(three.gap)}`, "pick-decide: the choice without walnut is not this");
+    assert.ok(floor.verdict === "nothing" && floor.tied.length === 0);
+    assert.equal(out[line++], `a prize at 9 or more: nothing, best ${str(floor.best)}, none tied`, "pick-decide: the floor of 9 is not refused so");
+    assert.equal(out[line++], `its text: ${text(level).trimEnd().split("\n").join("; ")}`, "pick-decide: the decision's text is not this");
+    assert.equal(out[line++], `digest ${sha(text(level)).slice(0, 16)}; at 1/3, ${sha(text(near)).slice(0, 16)}`, "pick-decide: the digests are not of these texts");
+    // a mark more from each judge adds 1 to every score: the best alone moves, by 1
+    assert.ok(cmp(raised.best, add(level.best, Q(1))) === 0 && String(raised.tied) === String(level.tied) && cmp(raised.gap, level.gap) === 0);
+    assert.equal(out[line++], `a mark more each: ${told(raised)}`, "pick-decide: the raised decision is not this");
+    // the checker's two subtractions, the tied against best less the margin and the gap against the rest's best
+    const reasons = (s, d) => {
+      const r = [];
+      for (const [i, x] of s.entries()) if (!d.tied.includes(i) && cmp(sub(d.best, x), d.margin) <= 0) r.push(`option ${i}, ${str(x)}, is not tied and is within ${str(d.margin)} of ${str(d.best)}`);
+      const lead = sub(d.best, most(s.filter((_, i) => !d.tied.includes(i))));
+      if (cmp(lead, d.gap) !== 0) r.push(`its gap is ${str(d.gap)}, and the best leads the rest by ${str(lead)}`);
+      return r;
+    };
+    const verdict = (r) => (r.length ? ["fails", ...r.map((x) => `  ${x}`)] : ["holds"]);
+    const shown = (label, r) => { const v = verdict(r); assert.deepEqual(out.slice(line, line + v.length), [`${label}: ${v[0]}`, ...v.slice(1)], `pick-decide: the checker's reasons for ${label} are not these`); line += v.length; };
+    shown("the decision made", reasons(scores, level));
+    const alone = { ...level, tied: [0] }, wide = { ...level, gap: Q(1) };
+    shown("lemon alone", reasons(scores, alone));
+    shown("a gap of 1", reasons(scores, wide));
+    assert.equal(out.length, line, "pick-decide: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { Decision, Rule, decide: libDecide, verifyDecision } = fw.ground.pick;
+    const rule = new Rule(0), lib = libDecide(scores.map(str), rule);
+    assert.equal(lib.text(), text(level), "the library's decision is not this text");
+    assert.equal(lib.digest(), sha(text(level)));
+    const forged = new Decision(rule, 4, str(level.best), [0], str(level.gap));
+    assert.deepEqual(verifyDecision(scores.map(str), forged), reasons(scores, alone));
+    for (const v of [rule, lib, forged]) v.free();
+  }
+
+  // ---- whole seats from claims, a tie as the set of fair answers: four villages share a committee
+  {
+    const src = read("examples/js/pick-apportion.mjs"), out = printed("pick-apportion");
+    const villages = list(src, "villages"), people = list(src, "people"), grown = list(src, "grown");
+    assert.ok(villages?.length === 4 && people?.length === 4 && grown?.length === 4, "the program's villages and claims are not where this test reads them");
+    // §6.46 by largest remainders: the floors of the quotas, then a seat for each of the largest remainders; claims at
+    // the last remainder that does not fit whole are tied, and the seats left are open among them
+    const hamilton = (c, seats) => {
+      const C = c.reduce((a, b) => a + b, 0);
+      const sure = c.map((x) => Math.floor((x * seats) / C)), r = c.map((x) => (x * seats) % C);
+      let left = seats - sure.reduce((a, b) => a + b, 0), tied = [];
+      for (const rho of [...new Set(r)].sort((a, b) => b - a)) {
+        if (!left) break;
+        const at = r.flatMap((x, i) => (x === rho ? [i] : []));
+        if (at.length <= left) { for (const i of at) sure[i]++; left -= at.length; } else { tied = at; break; }
+      }
+      return { sure, tied, open: tied.length ? left : 0 };
+    };
+    // a divisor method: a seat at a time to the largest c / D(a), every claim at that level together where they fit
+    const divisor = (c, seats, D) => {
+      const sure = c.map(() => 0);
+      let left = seats, tied = [];
+      while (left) {
+        const level = c.map((x, i) => div(Q(x), D(sure[i]))), top = most(level);
+        const at = level.flatMap((x, i) => (cmp(x, top) === 0 ? [i] : []));
+        if (at.length <= left) { for (const i of at) sure[i]++; left -= at.length; } else { tied = at; break; }
+      }
+      return { sure, tied, open: tied.length ? left : 0 };
+    };
+    const method = { hamilton: (c, s) => hamilton(c, s), jefferson: (c, s) => divisor(c, s, (k) => Q(k + 1)), webster: (c, s) => divisor(c, s, (k) => Q(2 * k + 1, 2)) };
+    const seated = (seats) => seats.map((n, i) => `${villages[i]} ${n}`).join(", ");
+    let line = 0;
+    assert.equal(out[line++], `11 seats among ${villages.map((v, i) => `${v} ${people[i]}`).join(", ")}`);
+    for (const m of ["hamilton", "jefferson", "webster"]) {
+      const s = method[m](people, 11);
+      assert.equal(s.tied.length, 0, `${m} ties on the eleven seats`);
+      assert.equal(out[line++], `  ${m}: ${seated(s.sure)}`, `pick-apportion: the ${m} seats are not these`);
+    }
+    // a twelfth seat by largest remainders takes one of Coldwell's
+    const eleven = hamilton(people, 11), twelve = hamilton(people, 12);
+    assert.ok(twelve.sure[2] < eleven.sure[2], "a twelfth seat does not take one of Coldwell's");
+    assert.equal(out[line++], `12 seats, hamilton: ${seated(twelve.sure)}`, "pick-apportion: the twelve seats are not these");
+    const tie = hamilton(grown, 11);
+    assert.ok(tie.tied.length === 2 && tie.open === 1, "Coldwell and Dunmore at 800 do not tie for one seat");
+    assert.equal(out[line++], `Dunmore at 800: ${seated(tie.sure)} sure, ${tie.open} open between ${tie.tied.map((i) => villages[i]).join(" and ")}`, "pick-apportion: the tie is not this");
+    for (const chosen of tie.tied) assert.equal(out[line++], `  to ${villages[chosen]}: ${seated(tie.sure.map((n, i) => n + (i === chosen)))}`, "pick-apportion: a choice's answer is not this");
+    // a fair answer is the sure seats and one more for each of any open of the tied
+    const contains = (s, a) => { const d = a.map((n, i) => n - s.sure[i]); return d.every((x, i) => x === 0 || (x === 1 && s.tied.includes(i))) && d.reduce((x, y) => x + y, 0) === s.open; };
+    const asked = [[5, 3, 2, 1], [5, 4, 1, 1]];
+    assert.equal(out[line++], `fair by largest remainders: ${asked.map((a) => `${a.join(" ")} ${contains(tie, a)}`).join("; ")}`, "pick-apportion: which answers are fair is not this");
+    const text = ["pick-shares", "method hamilton", "seats 11", `sure ${tie.sure.join(" ")}`, `tied ${tie.tied.join(" ")}`, `open ${tie.open}`].join("\n") + "\n";
+    assert.equal(out[line++], `its text: ${text.trimEnd().split("\n").join("; ")}, digest ${sha(text).slice(0, 16)}`, "pick-apportion: the shares' text or digest is not this");
+    assert.equal(out[line++], "the shares made: holds");
+    // the seat given outright where Coldwell's remainder is Dunmore's: an equal remainder rounded down
+    const r = grown.map((x) => (x * 11) % grown.reduce((a, b) => a + b, 0));
+    assert.equal(r[2], r[3], "Coldwell's and Dunmore's remainders are not equal");
+    assert.deepEqual(out.slice(line, line + 2), ["Coldwell outright: fails", "  a seat it gives or leaves open is as fairly another claim's"], "pick-apportion: the outright seat is not refused so");
+    line += 2;
+    assert.equal(out.length, line, "pick-apportion: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { Shares, apportion, verifyShares } = fw.ground.pick;
+    const lib = apportion(grown, 11, "hamilton"), outright = new Shares("hamilton", 11, [5, 3, 2, 1], [], 0);
+    assert.equal(lib.text(), text, "the library's shares are not this text");
+    assert.equal(lib.digest(), sha(text));
+    assert.deepEqual(verifyShares(grown, lib), []);
+    assert.equal(verifyShares(grown, outright).length, 1);
+    for (const m of ["jefferson", "webster"]) { const s = apportion(people, 11, m); assert.deepEqual(s.only, method[m](people, 11).sure); s.free(); }
+    for (const v of [lib, outright]) v.free();
+  }
+
+  // ---- ordered pairs within a reach, as a fold that merges: a bakery's till roll
+  {
+    const src = read("examples/js/tally-pairs.mjs"), out = printed("tally-pairs");
+    const baskets = [...((src.match(/const baskets = \[\n([\s\S]*?)\n\];/) || [, ""])[1]).matchAll(/^ {2}(\[[^\n]+\]),$/gm)].map((m) => JSON.parse(m[1]));
+    assert.ok(baskets.length === 4 && src.includes("new PairFold(2, budget)"), "the program's baskets and reach are not where this test reads them");
+    // the fold of a list of runs, a cut between each two: every token, and every ordered pair at most r places apart in
+    // one run; its head, the first r tokens before any cut, and its tail, the last r after the last one
+    const plain = (runs, r = 2) => {
+      const ones = new Map(), pairs = new Map();
+      for (const run of runs) run.forEach((t, j) => {
+        ones.set(t, (ones.get(t) || 0) + 1);
+        for (let i = Math.max(0, j - r); i < j; i++) { const k = `${run[i]}\n${t}`; pairs.set(k, (pairs.get(k) || 0) + 1); }
+      });
+      return { r, ones, pairs, tokens: runs.flat().length, cuts: runs.length - 1, head: runs[0].slice(0, r), tail: runs.at(-1).slice(-r) };
+    };
+    const pair = (f, a, b) => f.pairs.get(`${a}\n${b}`) || 0;
+    const sorted = (f) => [...f.pairs].map(([k, n]) => [...k.split("\n"), n]).sort((x, y) => byBytes(x[0], y[0]) || byBytes(x[1], y[1]));
+    const ones = (f) => [...f.ones].sort(([a], [b]) => byBytes(a, b));
+    // §6.47's ledger fields: the reach, the counts, the head and the tail, each token with its count, each pair with its
+    // count, the tokens and the pairs ascending by their bytes
+    const record = (f) => field("record", "tally-pairs") + field("reach", `${f.r}`) + field("tokens", `${f.tokens}`) + field("cuts", `${f.cuts}`)
+      + [["head", f.head], ["tail", f.tail]].map(([name, l]) => field(name, `${l.length}`) + l.map((t) => field("token", t)).join("")).join("")
+      + field("ones", `${f.ones.size}`) + ones(f).map(([t, n]) => field("token", t) + field("count", `${n}`)).join("")
+      + field("pairs", `${f.pairs.size}`) + sorted(f).map(([a, b, n]) => field("first", a) + field("second", b) + field("count", `${n}`)).join("");
+    const entries = (f) => f.ones.size + f.pairs.size, total = (f) => [...f.pairs.values()].reduce((a, b) => a + b, 0);
+    const day = plain(baskets), roll = plain([baskets.flat()]), text = record(day);
+    let line = 0;
+    assert.equal(out[line++], `the roll: ${baskets.map((b) => b.join(" ")).join(" | ")}`);
+    assert.equal(out[line++], `${day.tokens} items, ${day.cuts} cuts: ${ones(day).map(([t, n]) => `${t} ${n}`).join(", ")}`, "tally-pairs: the items are not counted so");
+    assert.equal(out[line++], `paired more than once: ${sorted(day).filter(([, , n]) => n > 1).map(([a, b, n]) => `${a} then ${b} ${n}`).join(", ")}`, "tally-pairs: the pairs are not counted so");
+    assert.equal(out[line++], `butter then bread: ${pair(day, "butter", "bread")}`, "tally-pairs: a pair is not in the order rung up");
+    // uncut, the token at j pairs with the min(j, 2) before it
+    assert.equal(total(roll), baskets.flat().reduce((a, _, j) => a + Math.min(j, 2), 0));
+    assert.equal(out[line++], `pairs in all: ${total(day)} in the baskets, ${total(roll)} on the roll uncut`, "tally-pairs: the pairs in all are not these");
+    assert.equal(out[line++], `  butter then bread uncut: ${pair(roll, "butter", "bread")}`);
+    // the two tills merged with a cut between are the four baskets cut where each ends; with no cut, the second and third
+    // baskets are one run
+    assert.equal(record(plain([...baskets.slice(0, 2), ...baskets.slice(2)])), text);
+    assert.equal(out[line++], "two tills merged, a cut between, the same fold: true");
+    const joined = plain([baskets[0], [...baskets[1], ...baskets[2]], baskets[3]]);
+    assert.equal(out[line++], `merged with no cut: milk then milk ${pair(joined, "milk", "milk")}`, "tally-pairs: the merge with no cut is not this");
+    // the budget counts distinct tokens and pairs: the first three baskets hold 10, and the fourth would make 13
+    const three = plain(baskets.slice(0, 3)), four = plain(baskets);
+    assert.ok(entries(three) <= 12 && entries(four) > 12, "the fourth basket does not pass a budget of 12");
+    assert.equal(out[line++], `a budget of 12: ${spent(12)}`, "tally-pairs: the fourth basket is not refused so");
+    assert.equal(out[line++], `  the fold as it was: ${three.tokens} items, ${entries(three)} entries`, "tally-pairs: the fold is not as it was");
+    assert.equal(out[line++], `${Buffer.byteLength(text)} bytes, digest ${sha(text).slice(0, 16)}`, "tally-pairs: the fold's bytes or digest are not these");
+    assert.equal(out[line++], "  read back the same: true");
+    assert.ok(entries(day) > 12);
+    assert.equal(out[line++], `  read with a budget of 12: ${spent(12)}`);
+    // the checker counts again: at a reach of 3, or with the last two baskets as one, the fold is another
+    assert.notEqual(record(plain(baskets, 3)), text);
+    assert.notEqual(record(plain([...baskets.slice(0, 2), baskets.slice(2).flat()])), text);
+    assert.deepEqual(out.slice(line, line + 3), ["checked against the roll: true", "  at a reach of 3: false", "  the last two baskets as one: false"], "tally-pairs: the checker does not say this");
+    line += 3;
+    assert.equal(out.length, line, "tally-pairs: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { PairFold, checkPairs } = fw.ground.tally;
+    const lib = new PairFold(2, 100);
+    baskets.forEach((b, i) => { if (i) lib.cut(); lib.push(b); });
+    assert.equal(Buffer.from(lib.bytes()).toString(), text, "the library's fold is not these fields");
+    assert.equal(lib.digest(), sha(text));
+    assert.ok(checkPairs(baskets.flatMap((b, i) => (i ? [null, ...b] : b)), 2, lib));
+    lib.free();
+  }
+
+  // ---- the frequent tokens under a fixed number of counters: a bird table watched through a day
+  {
+    const src = read("examples/js/tally-heavy.mjs"), out = printed("tally-heavy");
+    const morning = list(src, "morning"), afternoon = list(src, "afternoon"), visits = [...morning, ...afternoon];
+    assert.ok(morning?.length === 8 && afternoon?.length === 7 && src.includes("new HeavyFold(3)"), "the program's visits are not where this test reads them");
+    const count = (kind) => visits.filter((v) => v === kind).length, kinds = [...new Set(visits)];
+    // §6.47: a token held adds 1; one not held takes a free counter; with none free, every counter loses 1 and those at 0
+    // are freed. A merge adds the counters and, past k held, takes the (k + 1)-th largest from every one
+    const fold = (k, tokens) => {
+      const held = new Map();
+      for (const t of tokens) {
+        if (held.has(t)) held.set(t, held.get(t) + 1);
+        else if (held.size < k) held.set(t, 1);
+        else for (const [u, n] of [...held]) { if (n > 1) held.set(u, n - 1); else held.delete(u); }
+      }
+      return { k, seen: tokens.length, held };
+    };
+    const merge = (a, b) => {
+      const held = new Map(a.held);
+      for (const [t, n] of b.held) held.set(t, (held.get(t) || 0) + n);
+      if (held.size > a.k) {
+        const cut = [...held.values()].sort((x, y) => y - x)[a.k];
+        for (const [t, n] of [...held]) { if (n > cut) held.set(t, n - cut); else held.delete(t); }
+      }
+      return { k: a.k, seen: a.seen + b.seen, held };
+    };
+    const kept = (f) => [...f.held.values()].reduce((a, b) => a + b, 0), slack = (f) => Math.floor((f.seen - kept(f)) / (f.k + 1));
+    const floor = (f, t) => f.held.get(t) || 0;
+    const shown = (f) => [...f.held].sort(([a, n], [b, m]) => m - n || byBytes(a, b)).map(([t, n]) => `${t} ${n}`).join(", ");
+    const bounds = (f, some) => some.map((t) => `${t} ${count(t)}: ${floor(f, t)} to ${floor(f, t) + slack(f)}`).join(", ");
+    const holds = (f) => kinds.every((t) => floor(f, t) <= count(t) && count(t) <= floor(f, t) + slack(f));
+    const record = (f) => field("record", "tally-heavy") + field("counters", `${f.k}`) + field("seen", `${f.seen}`) + field("held", `${f.held.size}`)
+      + [...f.held].sort(([a], [b]) => byBytes(a, b)).map(([t, n]) => field("token", t) + field("count", `${n}`)).join("");
+    const day = fold(3, visits), am = merge(fold(3, morning), fold(3, afternoon)), text = record(day);
+    let line = 0;
+    assert.equal(out[line++], `${visits.length} visits: ${kinds.map((t) => `${t} ${count(t)}`).join(", ")}`);
+    assert.equal(out[line++], `held: ${shown(day)}; seen ${day.seen}, kept ${kept(day)}, slack ${slack(day)}`, "tally-heavy: the day's counters are not these");
+    assert.equal(out[line++], `  ${bounds(day, kinds)}`, "tally-heavy: the bounds are not these");
+    assert.ok(holds(day), "a true count is outside its bound");
+    const many = kinds.filter((t) => count(t) * 4 > visits.length);
+    assert.ok(many.every((t) => floor(day, t) > 0), "a kind seen more than 15/4 times holds no counter");
+    assert.equal(out[line++], `  seen more than 15/4 times: ${many.map((t) => `${t} true`).join(", ")}`, "tally-heavy: the frequent kinds are not these");
+    assert.equal(out[line++], "  checked against the visits: true");
+    assert.equal(out[line++], `two notebooks merged: ${shown(am)}; slack ${slack(am)}`, "tally-heavy: the merged counters are not these");
+    assert.equal(out[line++], `  ${bounds(am, ["tit", "finch"])}`, "tally-heavy: the merged bounds are not these");
+    assert.ok(holds(am) && record(am) !== text, "the merge is outside the bound, or is the day's notebook");
+    assert.equal(out[line++], "  the whole day's notebook: false; checked: true");
+    assert.deepEqual(out.slice(line, line + 2), ["  merged with a notebook of 1 counter:", `    ${refused("the heavy tally", "folds of 3 and 1 counters do not merge")}`], "tally-heavy: the fold of 1 counter is not refused so");
+    line += 2;
+    // three watches of one counter merged in two groupings hold different kinds
+    const one = (t) => fold(1, [t]);
+    const first = merge(merge(one("robin"), one("wren")), one("finch")), last = merge(one("robin"), merge(one("wren"), one("finch")));
+    assert.notEqual(shown(first), shown(last));
+    assert.deepEqual(out.slice(line, line + 2), ["robin, wren and finch merged:", `  the first two first, ${shown(first)}; the last two first, ${shown(last)}`], "tally-heavy: the two groupings are not these");
+    line += 2;
+    assert.equal(out[line++], `${Buffer.byteLength(text)} bytes, digest ${sha(text).slice(0, 16)}`, "tally-heavy: the fold's bytes or digest are not these");
+    assert.equal(out[line++], "  read back the same: true");
+    // the sparrow's counter raised from 4 to 7, past its 6 visits
+    assert.ok(floor(day, "sparrow") === 4 && count("sparrow") === 6 && text.split("sparrow\ncount 1\n4\n").length === 2);
+    assert.equal(out[line++], "  sparrow at 7: checked false", "tally-heavy: the raised counter is not caught");
+    assert.equal(out.length, line, "tally-heavy: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { HeavyFold, checkHeavy } = fw.ground.tally;
+    const lib = new HeavyFold(3);
+    lib.push(visits);
+    assert.equal(Buffer.from(lib.bytes()).toString(), text, "the library's fold is not these fields");
+    assert.equal(lib.digest(), sha(text));
+    const forged = HeavyFold.read(Buffer.from(text.replace("sparrow\ncount 1\n4\n", "sparrow\ncount 1\n7\n")));
+    assert.ok(checkHeavy(visits, lib) && !checkHeavy(visits, forged));
+    for (const v of [lib, forged]) v.free();
+  }
+
+  // ---- whole numbers of any size under a budget of limbs: the orders in which runners cross a line
+  const bitsOf = (x) => (x < 0n ? -x : x).toString(2).length - (x === 0n ? 1 : 0);
+  const limbsOf = (x) => Math.max(1, Math.ceil(bitsOf(x) / 64));
+  const limbBytes = (x) => { const m = x < 0n ? -x : x, b = Buffer.alloc(8 * limbsOf(x)); for (let i = 0; i < limbsOf(x); i++) b.writeBigUInt64LE((m >> BigInt(64 * i)) & ((1n << 64n) - 1n), 8 * i); return b; };
+  // a head line padded with spaces so that it and its line feed fill a multiple of 8 bytes
+  const head = (words) => Buffer.from(words + " ".repeat((8 - ((words.length + 1) % 8)) % 8) + "\n");
+  const sign = (x) => (x < 0n ? "-" : x === 0n ? "0" : "+");
+  {
+    const src = read("examples/js/wide-integer.mjs"), out = printed("wide-integer");
+    assert.ok(src.includes("for (let n = 1; n <= 40; n++)") && src.includes("divideDigits([5n, 6n, 0n, 3n], [3n, 0n, 1n], 4)"), "the program's runners and long division are not where this test reads them");
+    const fact = [1n];
+    for (let n = 1n; n <= 40n; n++) fact.push(fact.at(-1) * n);
+    const whole = fact[40];
+    let line = 0;
+    assert.equal(out[line++], `40 runners: ${whole} orders`, "wide-integer: 40! is not this");
+    assert.equal(out[line++], `  ${`${whole}`.length} digits in ${limbsOf(whole)} limbs of 64 bits, ${bitsOf(whole)} bits`, "wide-integer: 40!'s size is not this");
+    // an i128 holds 127 bits and a sign
+    assert.ok(bitsOf(fact[33]) <= 127 && bitsOf(fact[34]) > 127);
+    assert.equal(out[line++], `33 runners: ${bitsOf(fact[33])} bits; 34 runners: ${bitsOf(fact[34])} bits`, "wide-integer: 33! and 34! are not these sizes");
+    assert.ok(limbsOf(fact[34]) === 2 && limbsOf(fact[35]) > 2, "34! does not fit two limbs, or 35! does");
+    assert.equal(out[line++], `under 2 limbs: 34 runners, ${limbsOf(fact[34])} limbs`);
+    assert.equal(out[line++], `  a 35th runner: ${spent(2)}`, "wide-integer: the 35th runner is not refused so");
+    assert.equal(out[line++], `the orders of 40 over 38's: ${whole / fact[38]}, remainder ${whole % fact[38]}`, "wide-integer: 40!/38! is not this");
+    const shared = gcd(whole, 1n << 160n);
+    assert.equal(out[line++], `shared with 2^160: ${shared}, which is 2^${bitsOf(shared) - 1}`, "wide-integer: the power of two shared is not this");
+    // Euclidean: the remainder never negative
+    const [q, r] = [-1n, 15n];
+    assert.ok(q * 60n + r === -45n && r >= 0n && r < 60n);
+    assert.equal(out[line++], `-45 minutes by 60: hour ${q}, minute ${r}`, "wide-integer: the division is not Euclidean");
+    // the checker's multiplication and add, and the remainder's range: 0 · 60 − 45 is −45, its remainder below 0
+    assert.ok(0n * 60n - 45n === -45n);
+    assert.equal(out[line++], "  checked: hour -1, minute 15 true; hour 0, minute -45 false");
+    // long division by hand in base 16, digits least significant first: scale by f = ⌊b / (v_top + 1)⌋, estimate each
+    // digit from the window's top two digits over the divisor's top one, lower it while it is not a digit or passes
+    // the window's top three against the divisor's top two, and add the divisor back where the window goes below zero
+    const digits = (d) => d.reduce((a, x, i) => a + (x << BigInt(4 * i)), 0n);
+    const byHand = (u, v) => {
+      const b = 16n, n = v.length, m = u.length - n, f = b / (v[n - 1] + 1n);
+      const of = (x, k) => Array.from({ length: k }, (_, i) => (x >> BigInt(4 * i)) & 15n);
+      const un = of(digits(u) * f, u.length + 1), vn = of(digits(v) * f, n), V = digits(vn);
+      const quotient = [];
+      let corrections = 0, addBacks = 0;
+      for (let j = m; j >= 0; j--) {
+        const t = un[j + n] * b + un[j + n - 1];
+        let qh = t / vn[n - 1], rh = t % vn[n - 1];
+        while (qh >= b || qh * vn[n - 2] > rh * b + un[j + n - 2]) { qh--; rh += vn[n - 1]; corrections++; if (rh >= b) break; }
+        let w = digits(un.slice(j, j + n + 1)) - qh * V;
+        if (w < 0n) { qh--; w += V; addBacks++; }
+        of(w, n + 1).forEach((x, i) => { un[j + i] = x; });
+        quotient[j] = qh;
+      }
+      const top = (d) => { const l = [...d]; while (l.length && l.at(-1) === 0n) l.pop(); return l; };
+      return { quotient: top(quotient), remainder: top(of(digits(un.slice(0, n)) / f, n)), corrections, addBacks };
+    };
+    const hand = byHand([5n, 6n, 0n, 3n], [3n, 0n, 1n]);
+    assert.ok(digits(hand.quotient) === 12389n / 259n && digits(hand.remainder) === 12389n % 259n, "the hand division is not 12389 by 259");
+    assert.equal(out[line++], `12389 by 259 in base 16: ${hand.quotient.join(" ")}, remainder ${hand.remainder.join(" ")}`, "wide-integer: the hand division's digits are not these");
+    assert.equal(out[line++], `  ${hand.corrections} correction, ${hand.addBacks} add-back`, "wide-integer: the hand division's steps are not these");
+    assert.equal(out[line++], `  in limbs of 64 bits: ${12389n / 259n}, remainder ${12389n % 259n}`);
+    // §6.48's bytes: the line, its sign and its limbs, then each limb little-endian
+    const data = Buffer.concat([head(`wide integer ${sign(whole)} ${limbsOf(whole)}`), limbBytes(whole)]);
+    assert.equal(out[line++], `${data.length} bytes, digest ${sha(data).slice(0, 16)}`, "wide-integer: 40!'s bytes or digest are not these");
+    assert.equal(out[line++], "  read back the same: true");
+    assert.equal(out[line++], `  read under 2 limbs: ${spent(2)}`, "wide-integer: 40! is not refused under two limbs");
+    assert.equal(out.length, line, "wide-integer: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { WideInteger, divideDigits } = fw.ground.wide;
+    const lib = new WideInteger(whole, 64), d = divideDigits([5n, 6n, 0n, 3n], [3n, 0n, 1n], 4);
+    assert.deepEqual(Buffer.from(lib.bytes()), data, "the library's bytes are not these");
+    assert.equal(lib.digest(), sha(data));
+    assert.deepEqual([[...d.quotient], [...d.remainder], d.corrections, d.addBacks], [hand.quotient, hand.remainder, hand.corrections, hand.addBacks]);
+    for (const v of [lib, d]) v.free();
+  }
+
+  // ---- fractions of two wide whole numbers under the same budget: a string of lamps in series
+  {
+    const src = read("examples/js/wide-rational.mjs"), out = printed("wide-rational");
+    assert.ok(src.includes('WideRational.parse("0.98", 64)') && src.includes('WideRational.parse("0.96", 64)'), "the program's chances are not where this test reads them");
+    const lamp = Q(98, 100), pow = (x, n) => Array.from({ length: n }).reduce((a) => mul(a, x), Q(1));
+    const lit = pow(lamp, 40), [top, bottom] = lit;
+    let line = 0;
+    assert.equal(out[line++], `a lamp lights with a chance of ${str(lamp)}`);
+    assert.equal(out[line++], `all 40 lit: a chance of ${`${top}`.length} digits over ${`${bottom}`.length}, ${bitsOf(top)} and ${bitsOf(bottom)} bits`, "wide-rational: the chance's size is not this");
+    const places = (top * 10n ** 6n) / bottom;
+    assert.ok(places >= 100000n);
+    assert.equal(out[line++], `  its first six places: 0.${places}`, "wide-rational: the first six places are not these");
+    assert.ok(top > (1n << 127n) - 1n, "the chance fits a Rational");
+    assert.equal(out[line++], "  as a Rational: Overflow: narrowing a wide rational would overflow");
+    // 22 lamps fit two limbs a part, and the 23rd does not
+    const at22 = pow(lamp, 22), at23 = pow(lamp, 23);
+    assert.ok(Math.max(...at22.map(limbsOf)) === 2 && Math.max(...at23.map(limbsOf)) > 2, "22 lamps do not fit two limbs, or 23 do");
+    assert.equal(out[line++], `under 2 limbs: 22 lamps, ${limbsOf(at22[1])} limbs`);
+    assert.equal(out[line++], `  a 23rd lamp: ${spent(2)}`, "wide-rational: the 23rd lamp is not refused so");
+    assert.equal(out[line++], `40 at 0.98 likelier lit than 20 at 0.96: ${cmp(lit, pow(Q(96, 100), 20)) > 0}`, "wide-rational: the comparison is not this");
+    assert.equal(out[line++], `the 40th lamp's share: ${str(div(lit, pow(lamp, 39)))}`);
+    // the checker multiplies: p/q is n/d exactly when p·d = n·q
+    const checks = (p, q) => p * bottom === top * q;
+    assert.equal(out[line++], `checked as 98^40 over 100^40: ${checks(98n ** 40n, 100n ** 40n)}; over 100^39: ${checks(98n ** 40n, 100n ** 39n)}`, "wide-rational: the checker does not say this");
+    const data = Buffer.concat([head(`wide rational ${sign(top)} ${limbsOf(top)} ${limbsOf(bottom)}`), limbBytes(top), limbBytes(bottom)]);
+    assert.equal(out[line++], `${data.length} bytes, digest ${sha(data).slice(0, 16)}`, "wide-rational: the chance's bytes or digest are not these");
+    assert.equal(out[line++], "  read back the same: true");
+    assert.ok(limbsOf(top) > 3);
+    assert.equal(out[line++], `  read under 3 limbs: ${spent(3)}`, "wide-rational: the chance is not refused under three limbs");
+    assert.equal(out.length, line, "wide-rational: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { WideRational } = fw.ground.wide;
+    const lib = new WideRational(top, bottom, 64);
+    assert.deepEqual(Buffer.from(lib.bytes()), data, "the library's bytes are not these");
+    assert.equal(lib.digest(), sha(data));
+    lib.free();
+  }
+
+  // ---- words and sentences as offsets that tile the text: a page of a garden diary
+  const u64 = (v) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(v)); return b; };
+  const u32 = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v); return b; };
+  // §6.49's bytes: the line token-spans 1, the unit, the length and the count, then each piece's end and label
+  const spanBytes = (length, pieces, unit = 0) => Buffer.concat([Buffer.from("token-spans 1\n"), Buffer.from([unit]), u64(length), u64(pieces.length), ...pieces.flatMap(([, e, l]) => [u64(e), u32(l)])]);
+  // pieces that tile a text: the tokens found, and a gap between each two that do not meet
+  const tile = (length, tokens) => { const p = []; let at = 0; for (const [s, e, l] of tokens) { if (s > at) p.push([at, s, 0]); p.push([s, e, l]); at = e; } if (at < length) p.push([at, length, 0]); return p; };
+  {
+    const src = read("examples/js/token-span.mjs"), out = printed("token-span");
+    const page = [...((src.match(/const page =\n([\s\S]*?);\n/) || [, ""])[1]).matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`)).join("");
+    assert.ok(page.startsWith("Frost came early") && src.includes("abbreviations mr") && src.includes("joiners . ,"), "the program's page and splitter are not where this test reads them");
+    const bytes = Buffer.from(page), at = (i) => Buffer.byteLength(page.slice(0, i));
+    // a word starts with a letter and runs on through letters, with an apostrophe between two; a number starts with a
+    // digit, with a full stop or a comma between two digits; everything else lies in a gap
+    const tokens = [...page.matchAll(/\p{Alphabetic}+(?:'\p{Alphabetic}+)*|\p{N}+(?:[.,]\p{N}+)*/gu)].map((m) => [at(m.index), at(m.index + m[0].length), /\p{N}/u.test(m[0][0]) ? 2 : 1]);
+    const pieces = tile(bytes.length, tokens), count = (l) => pieces.filter((p) => p[2] === l).length;
+    // the sentences: a paragraph ends at a blank line, and a sentence after a full stop that does not end the
+    // abbreviation mr, each from its first character that is not white space
+    const sentences = [];
+    page.split("\n\n").forEach((para, k, all) => {
+      const base = all.slice(0, k).reduce((a, p) => a + p.length + 2, 0);
+      for (const m of para.matchAll(/\S(?:[^]*?)(?<!\bMr)\.(?=\s|$)/g)) sentences.push([at(base + m.index), at(base + m.index + m[0].length), k + 1]);
+    });
+    const said = tile(bytes.length, sentences), text = ([s, e]) => bytes.subarray(s, e).toString();
+    let line = 0;
+    assert.equal(out[line++], `${pieces.length} pieces: ${count(1)} words, ${count(2)} number, ${count(0)} gaps`, "token-span: the words are not these pieces");
+    assert.equal(out[line++], `${sentences.length} sentences, in paragraphs ${sentences.map((s) => s[2]).join(" ")}`, "token-span: the sentences are not these");
+    const frosts = pieces.flatMap((p, i) => (text(p).toLowerCase() === "frost" ? [i] : []));
+    for (const i of frosts) {
+      const [s, e] = pieces[i], k = sentences.findIndex(([a, b]) => a <= s && s < b);
+      assert.equal(out[line++], `frost at bytes ${s} to ${e}: sentence ${k + 1}, paragraph ${sentences[k][2]}`, "token-span: a frost is not where this says");
+    }
+    const sixty = sentences.find(([a, b]) => a <= 60 && 60 < b);
+    assert.equal(out[line++], `the sentence of byte 60: ${text(sixty).replace("\n", " ")}`, "token-span: the sentence of byte 60 is not this");
+    // an offset in bytes, in scalar values and in UTF-16 units: the characters and the code units before it
+    const before = (b) => bytes.subarray(0, b).toString();
+    const last = pieces[frosts.at(-1)], scalar = (b) => [...before(b)].length, utf16 = (b) => before(b).length;
+    assert.equal(out[line++], `the last frost: bytes ${last[0]} to ${last[1]}, scalar values ${scalar(last[0])} to ${scalar(last[1])}`, "token-span: the last frost's scalar values are not these");
+    assert.equal(out[line++], `  UTF-16 units ${utf16(last[0])} to ${utf16(last[1])}`, "token-span: the last frost's UTF-16 units are not these");
+    const marked = pieces.map((p, i) => (frosts.includes(i) ? `[${text(p)}]` : text(p))).join("");
+    const lines = ["marked:", ...marked.split("\n").filter((l) => l)];
+    assert.deepEqual(out.slice(line, line + lines.length), lines, "token-span: the page is not marked so");
+    line += lines.length;
+    const data = spanBytes(bytes.length, pieces);
+    assert.equal(out[line++], `${data.length} bytes, digest ${sha(data).slice(0, 16)}`, "token-span: the words' bytes or digest are not these");
+    assert.equal(out[line++], "  read back the same: true");
+    // a token is a word exactly when it starts with a letter: the number 3, labelled a word, is not one
+    assert.ok(pieces.some(([s, , l]) => l === 2 && /\p{N}/u.test(String.fromCodePoint(bytes[s]))));
+    assert.equal(out[line++], "checked: true; the number 3 labelled a word: false", "token-span: the checker does not say this");
+    assert.equal(out.length, line, "token-span: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { Splitter } = fw.ground.lex, { words, sentences: libSentences } = fw.ground.token;
+    const spl = (src.match(/Splitter\.read\(\n\s*("(?:[^"\\]|\\.)*") \+\n\s*("(?:[^"\\]|\\.)*"),\n\s*\)/) || []).slice(1).map((t) => JSON.parse(t)).join("");
+    assert.ok(spl.startsWith("splitter\n"), "the program's splitter is not where this test reads it");
+    const splitter = Splitter.read(spl), w = words(splitter, page), z = libSentences(splitter, page);
+    assert.deepEqual(Buffer.from(w.bytes()), data, "the library's words are not these bytes");
+    assert.deepEqual(Buffer.from(z.bytes()), spanBytes(bytes.length, said), "the library's sentences are not these bytes");
+    for (const v of [splitter, w, z]) v.free();
+  }
+
+  // ---- an identifier cut into words by a delivered rule table: one name written five ways
+  {
+    const src = read("examples/js/token-names.mjs"), out = printed("token-names");
+    const table = (src.match(/const rules = NameRules\.read\(("[^"\n]+")\);/) || [, '""'])[1], other = (src.match(/const plain = NameRules\.read\(("[^"\n]+")\);/) || [, '""'])[1];
+    const ways = list(src, "ways"), header = (src.match(/const header = "([^"]+)";/) || [])[1];
+    assert.ok(ways?.length === 5 && header && JSON.parse(table).startsWith("names\n"), "the program's tables and names are not where this test reads them");
+    // a table: its separators, and its cuts in rank order, each LEFT|RIGHT of class letters
+    const parse = (t) => { const [, s, c] = JSON.parse(t).split("\n").map((l) => l.trim().split(/\s+/).slice(1)); return { text: JSON.parse(t), seps: s, cuts: c.map((x) => x.split("|")) }; };
+    const rules = parse(table), plain = parse(other);
+    // the classes as the standard library decides them: a letter, upper-case, lower-case, a digit, any character
+    const cls = { a: (c) => /\p{Alphabetic}/u.test(c) && !/\p{N}/u.test(c), U: (c) => /\p{Uppercase}/u.test(c), l: (c) => /\p{Lowercase}/u.test(c), 9: (c) => /\p{N}/u.test(c), x: () => true };
+    // a stretch of separators is a gap; in a run, a rule holds between two characters when the ones before and after,
+    // as many as it names, lie in the run and are of its classes; a word begins at the first rule that holds
+    const holds = (r, ch, i, j, b) => r.cuts.findIndex(([L, R]) => b - L.length >= i && b + R.length <= j && [...L].every((c, t) => cls[c](ch[b - L.length + t])) && [...R].every((c, t) => cls[c](ch[b + t])));
+    const cut = (r, text) => {
+      const ch = [...text], off = [0], out = [];
+      for (const c of ch) off.push(off.at(-1) + Buffer.byteLength(c));
+      for (let i = 0; i < ch.length;) {
+        const sep = r.seps.includes(ch[i]);
+        let j = i;
+        while (j < ch.length && r.seps.includes(ch[j]) === sep) j++;
+        if (sep) out.push([off[i], off[j], 0]);
+        else {
+          let s = i, label = 1;
+          for (let b = i + 1; b < j; b++) { const k = holds(r, ch, i, j, b); if (k >= 0) { out.push([off[s], off[b], label]); [s, label] = [b, 2 + k]; } }
+          out.push([off[s], off[j], label]);
+        }
+        i = j;
+      }
+      return out;
+    };
+    const wordsOf = (text, pieces) => pieces.filter((p) => p[2]).map(([s, e]) => Buffer.from(text).subarray(s, e).toString().toLowerCase());
+    let line = 0;
+    assert.equal(out[line++], `separators ${rules.seps.join(" ")}; cuts in rank order ${rules.cuts.map((c) => c.join("|")).join(" ")}`);
+    assert.equal(out[line++], "one name written five ways:");
+    for (const w of ways) assert.equal(out[line++], `  ${w}: ${wordsOf(w, cut(rules, w)).join(" ")}`, `token-names: ${w} is not cut so`);
+    assert.equal(new Set(ways.map((w) => wordsOf(w, cut(rules, w)).join(" "))).size, 1, "the five ways do not give one list of words");
+    const found = cut(rules, header);
+    const began = ([, , l]) => (l === 1 ? "at the start" : `by ${rules.cuts[l - 2].join("|")}`);
+    assert.equal(out[line++], `${header}: ${found.map((p) => `${header.slice(p[0], p[1])} ${began(p)}`).join(", ")}`, "token-names: the identifier is not cut so");
+    assert.equal(out[line++], `  without the digit rules: ${wordsOf(header, cut(plain, header)).join(" ")}`, "token-names: the other table does not cut it so");
+    // the table's one form: three lines, one space between words, no final line feed; its digest is that text's
+    const canonical = ["names", `separators ${rules.seps.join(" ")}`, `cuts ${rules.cuts.map((c) => c.join("|")).join(" ")}`].join("\n");
+    assert.equal(canonical, rules.text, "the program's table is not written in its one form");
+    assert.equal(out[line++], `the table written loosely: the same text true, digest ${sha(canonical).slice(0, 16)}`, "token-names: the table's digest is not this");
+    // the first cut a byte on: a rule then holds inside the first token
+    const first = found[0][1], ch = [...header];
+    assert.ok(holds(rules, ch, 0, ch.length, first) === 0 && first + 1 < found[1][1], "the first cut is not one of l|U");
+    assert.equal(out[line++], "checked: true; the first cut a byte on: false", "token-names: the checker does not say this");
+    const shorter = "parseHTTP";
+    assert.deepEqual(out.slice(line, line + 2), [`the pieces of ${header} given for ${shorter}:`, `  ${refused("an identifier's words", `the tokens cover ${Buffer.byteLength(header)} bytes and the text has ${Buffer.byteLength(shorter)}`)}`], "token-names: another name's pieces are not refused so");
+    line += 2;
+    assert.equal(out.length, line, "token-names: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { NameRules, name } = fw.ground.token;
+    const lib = NameRules.read(rules.text), got = name(lib, header);
+    assert.deepEqual(got.pieces().map((p) => [p.start, p.end, p.label]), found, "the library's pieces are not these");
+    assert.equal(lib.digest(), sha(canonical));
+    assert.deepEqual(Buffer.from(got.bytes()), spanBytes(Buffer.byteLength(header), found));
+    for (const v of [lib, got]) v.free();
+  }
+
+  // ---- claims over statements and linear comparisons, one text and one normal form: a school trip's rules
+  {
+    const src = read("examples/js/logic-formula.mjs"), out = printed("logic-formula");
+    const lines = [...((src.match(/const loose = \[\n([\s\S]*?)\n\]\.join\("\\n"\) \+ "\\n";/) || [, ""])[1]).matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]);
+    const [names, numbers] = JSON.parse((src.match(/const \[names, numbers\] = (\[\[[^\n]+\]\]);/) || [, "[[],[]]"])[1]);
+    assert.ok(lines.length === 8 && names.length === 4 && numbers.length === 2, "the program's rules are not where this test reads them");
+    // the tokens of a line: names, numbers, the relations, signs and the colon; written again one space apart, the
+    // colon against the claim's name
+    const tokensOf = (l) => l.match(/<=|>=|!=|[<>=+\-:()]|[0-9]+(?:\/[0-9]+|\.[0-9]+)?|[^\s<>=!+\-:().,*/]+/g) || [];
+    const canonical = lines.filter((l) => l.trim()).map((l) => { const t = tokensOf(l); return t[1] === ":" ? `${t[0]}: ${t.slice(2).join(" ")}` : t.join(" "); }).join("\n") + "\n";
+    assert.ok(!/[()]/.test(canonical), "a parenthesis this test does not read");
+    const claims = canonical.trimEnd().split("\n").filter((l) => l.includes(":")).map((l) => tokensOf(l));
+    // a linear side as its terms: a coefficient and a number's place, or a constant; a comparison is two sides and a
+    // relation; a claim is a comparison, or a statement that implies one
+    const side = (t) => { const terms = []; let s = 1n; for (let i = 0; i < t.length; i++) { if (t[i] === "+" || t[i] === "-") { s = t[i] === "-" ? -1n : 1n; continue; } const c = /^[0-9]/.test(t[i]) ? BigInt(t[i]) : 1n; const name = /^[0-9]/.test(t[i]) ? (numbers.includes(t[i + 1]) ? t[++i] : null) : t[i]; terms.push([s * c, name]); s = 1n; } return terms; };
+    const RELS = ["<=", "<", ">=", ">", "=", "!="];
+    const compare = (t) => { const k = t.findIndex((x) => RELS.includes(x)); return { left: side(t.slice(0, k)), rel: t[k], right: side(t.slice(k + 1)) }; };
+    const parsed = claims.map((t) => { const body = t.slice(2), k = body.indexOf("implies"); return k < 0 ? { name: t[0], cmp: compare(body) } : { name: t[0], stmt: body[0], cmp: compare(body.slice(k + 1)) }; });
+    assert.ok(parsed.every((c) => !c.stmt || (c.stmt === "coach" && claims.find((t) => t[0] === c.name).indexOf("implies") === 3)), "a claim this test does not read");
+    const sum = (terms, x) => terms.reduce((a, [c, n]) => a + c * (n ? x[numbers.indexOf(n)] : 1n), 0n);
+    const holds = { "<=": (a, b) => a <= b, "<": (a, b) => a < b, ">=": (a, b) => a >= b, ">": (a, b) => a > b, "=": (a, b) => a === b, "!=": (a, b) => a !== b };
+    const answer = (c, coach, x) => (c.stmt && !coach) || holds[c.cmp.rel](sum(c.cmp.left, x), sum(c.cmp.right, x));
+    let line = 0;
+    const shown = ["the rules in their one form:", ...canonical.trimEnd().split("\n").map((l) => `  ${l}`)];
+    assert.deepEqual(out.slice(line, line + shown.length), shown, "logic-formula: the rules' one form is not this");
+    line += shown.length;
+    assert.equal(out[line++], `digest ${sha(canonical).slice(0, 16)}, the loose text's the same: true`, "logic-formula: the digest is not of the one form");
+    for (const coach of [true, false]) assert.equal(out[line++], `coach ${coach}, 30 pupils at 350: ${parsed.map((c) => `${c.name} ${answer(c, coach, [30n, 350n])}`).join(", ")}`, "logic-formula: the answers at 30 pupils are not these");
+    // §6.50: a the coefficients on the left less those on the right, β the constants on the right less those on the
+    // left, made whole with no common divisor, and turned so that the first coefficient that is not 0 is above 0
+    const rowOf = (c) => {
+      let a = numbers.map((n) => [...c.left, ...c.right.map(([k, m]) => [-k, m])].filter(([, m]) => m === n).reduce((s, [k]) => s + k, 0n));
+      let beta = [...c.right, ...c.left.map(([k, m]) => [-k, m])].filter(([, m]) => !m).reduce((s, [k]) => s + k, 0n);
+      const g = a.reduce((x, y) => gcd(x, y), 0n) || 1n;
+      [a, beta] = [a.map((x) => x / g), beta];
+      assert.equal(beta % g, 0n, "a row this test does not scale");
+      beta /= g;
+      let rel = c.rel;
+      if (a.find((x) => x !== 0n) < 0n) { a = a.map((x) => -x); beta = -beta; rel = { "<=": ">=", "<": ">", ">=": "<=", ">": "<", "=": "=", "!=": "!=" }[rel]; }
+      return { a, beta, rel };
+    };
+    // the base rows in order of first meeting, le before lt; then a literal for each comparison
+    const base = [], key = (a, beta, strict) => `${a.join(",")}|${beta}|${strict}`;
+    const place = (a, beta, strict) => { let i = base.findIndex((r) => key(r.a, r.beta, r.strict) === key(a, beta, strict)); if (i < 0) i = base.push({ a, beta, strict }) - 1; return 1 + 1 + i; };
+    const statements = 1, defs = [], clauses = [];
+    const literalOf = (c) => {
+      const { a, beta, rel } = rowOf(c);
+      const rows = { "<=": [false], "<": [true], ">": [false], ">=": [true], "=": [false, true], "!=": [true, false] }[rel].map((s) => place(a, beta, s));
+      return { rel, rows };
+    };
+    const metered = parsed.map((c) => literalOf(c.cmp));
+    const tops = parsed.map((c, i) => {
+      const { rel, rows } = metered[i];
+      let lit = { "<=": rows[0], "<": rows[0], ">": -rows[0], ">=": -rows[0] }[rel];
+      if (rel === "=") { const d = statements + base.length + defs.push("=") ; clauses.push([-d, rows[0]], [-d, -rows[1]], [d, -rows[0], rows[1]]); lit = d; }
+      if (c.stmt) { const p = 1, d = statements + base.length + defs.push("implies"); clauses.push([-d, -p, lit], [d, p], [d, -lit]); lit = d; }
+      return lit;
+    });
+    const written = ({ a, beta, strict }) => { let t = ""; a.forEach((c, i) => { if (!c) return; const m = c < 0n ? -c : c, term = m === 1n ? numbers[i] : `${m} ${numbers[i]}`; t += c < 0n ? (t ? ` - ${term}` : `-${term}`) : t ? ` + ${term}` : term; }); return `${t} ${strict ? "<" : "<="} ${beta}`; };
+    const last = statements + base.length;
+    assert.equal(out[line++], `${base.length} base rows, variables ${statements + 1} to ${last}:`, "logic-formula: the base rows are not these");
+    for (const [i, r] of base.entries()) assert.equal(out[line++], `  ${statements + 1 + i}: ${written(r)}`, "logic-formula: a base row is not this");
+    assert.equal(out[line++], `${defs.length} definitions, ${clauses.length} clauses; the claims' literals ${tops.join(" ")}`, "logic-formula: the definitions or the literals are not these");
+    for (const [i, top] of tops.entries()) if (Math.abs(top) > last) assert.equal(out[line++], `  ${names[i]}, ${top}: ${clauses.filter((c) => c.includes(top) || c.includes(-top)).map((c) => `[${c.join(" ")}]`).join(" ")}`, "logic-formula: a definition's clauses are not these");
+    // the rows that literals say: +v the row, −v the row that holds where it does not; then the answer, each checked:
+    // multipliers none below 0 whose rows cancel and leave 0 <= t with t below 0, or a point that meets every row
+    const rowsOf = (lits) => lits.map((l) => { const r = base[Math.abs(l) - 1 - statements]; return l > 0 ? [r.a.map((x) => Q(x)), Q(r.beta), r.strict] : [r.a.map((x) => Q(-x)), Q(-r.beta), !r.strict]; });
+    for (const [coach, chosen] of [[true, [2, -3, 4, 5, -6]], [false, [2, -3, 5, -6]]]) {
+      // the literals: size's and floor's, budget's row where the coach is hired, and price's two
+      assert.deepEqual(chosen, [tops[0], tops[1], ...(coach ? [clauses[0][2]] : []), clauses[3][1], clauses[4][1]], "the literals asked are not read off the clauses so");
+      const rows = rowsOf(chosen), got = out[line++];
+      const point = got.match(new RegExp(`^coach ${coach}: a point, (\\S+) pupils at (\\S+)$`)), none = got.match(new RegExp(`^coach ${coach}: none, y = \\(([^)]*)\\), so 0 <= (\\S+)$`));
+      if (point) {
+        const x = point.slice(1, 3).map((v) => Q(...v.split("/")));
+        for (const [a, b, strict] of rows) { const v = a.reduce((s, c, i) => add(s, mul(c, x[i])), Q(0)); assert.ok(strict ? cmp(v, b) < 0 : cmp(v, b) <= 0, `logic-formula: the point does not meet a row with the coach ${coach}`); }
+        assert.ok(!coach, "logic-formula: a point is found with the coach");
+      } else {
+        assert.ok(none, `logic-formula: the answer with the coach ${coach} is neither a point nor multipliers`);
+        const y = none[1].split(", ").map((v) => Q(...v.split("/"))), t = rows.reduce((s, [, b], r) => add(s, mul(y[r], b)), Q(0));
+        assert.ok(y.every((v) => cmp(v, Q(0)) >= 0) && numbers.every((_, j) => cmp(rows.reduce((s, [a], r) => add(s, mul(y[r], a[j])), Q(0)), Q(0)) === 0), "logic-formula: the multipliers do not cancel the rows");
+        assert.ok(cmp(t, Q(0)) < 0 && none[2] === str(t), "logic-formula: the multipliers do not leave a number below 0");
+        assert.ok(coach, "logic-formula: the rows without the coach are refuted");
+      }
+    }
+    // one unreadable line refuses the whole text: a word where a number stands, a declaration after a claim, and so a
+    // name that line would have declared
+    const bad = JSON.parse((src.match(/const bad = ("[^"\n]+");/) || [, '""'])[1]).split("\n");
+    assert.ok(bad[1] === "size: pupils <= forty" && bad[2] === "real cost" && bad[3].startsWith("price: cost"), "the program's unreadable text is not where this test reads it");
+    assert.deepEqual(out.slice(line, line + 4), ["a text with a word for a number:", "  line 2: forty is not declared", "  line 3: a declaration after a claim", "  line 4: cost is not declared"], "logic-formula: the unreadable lines are not named so");
+    line += 4;
+    assert.equal(out.length, line, "logic-formula: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { canonical: libCanonical, clauses: libClauses, digest, value } = fw.ground.logic;
+    const loose = lines.join("\n") + "\n";
+    assert.equal(libCanonical(loose), canonical, "the library's one form is not this");
+    assert.equal(digest(loose), sha(canonical));
+    const [s, rows, d, found, t] = libClauses(loose);
+    assert.deepEqual([s, rows.map(([a, b, strict]) => [a, b, strict]), d, found, t], [statements, base.map((r) => [r.a.map(String), String(r.beta), r.strict]), defs.length, clauses, tops]);
+    assert.deepEqual(value(loose, [true], [30, 350]), parsed.map((c) => answer(c, true, [30n, 350n])));
+  }
+
+  // ---- what follows from if-then rules over atoms: what a kitchen can make tonight
+  {
+    const src = read("examples/js/infer-horn.mjs"), out = printed("infer-horn");
+    const names = [...list(src, "names"), ...JSON.parse(`[${(src.match(/names\.push\(([^)\n]+)\);/) || [, ""])[1]}]`)];
+    const given = [...((src.match(/const given = \[\n([\s\S]*?)\n\];/) || [, ""])[1]).matchAll(/rule\(([^)]*)\)/g)].map((m) => JSON.parse(`[${m[1]}]`)).map(([h, ...b]) => [b.map((x) => names.indexOf(x)), names.indexOf(h)]);
+    assert.ok(names.length === 10 && given.length === 11 && given.at(-1)[1] === names.indexOf("toast"), "the program's atoms and rules are not where this test reads them");
+    const at = (n) => names.indexOf(n), A = names.length;
+    // §6.51's one form: each body ascending without repeats, the rules ascending by head and then body, without repeats
+    const order = (x, y) => x[1] - y[1] || x[0].reduce((d, v, i) => d || (i < y[0].length ? v - y[0][i] : 1), 0) || x[0].length - y[0].length;
+    const form = (rules) => { const seen = new Set(); return rules.map(([b, h]) => [[...new Set(b)].sort((p, q) => p - q), h]).sort(order).filter((r) => { const k = JSON.stringify(r); return !seen.has(k) && seen.add(k); }); };
+    // the rounds: round n holds each head whose body is in the rounds before; an atom's stage is its first round, its
+    // reason the least rule giving it there, every body atom of a smaller stage
+    const close = (rules) => {
+      const stage = Array(A).fill(0), reason = Array(A).fill(-1);
+      for (let n = 1; ; n++) {
+        const fired = rules.flatMap(([b, h], r) => (!stage[h] && b.every((x) => stage[x] && stage[x] < n) ? [[h, r]] : []));
+        if (!fired.length) break;
+        for (const [h, r] of fired) if (!stage[h] || reason[h] > r) [stage[h], reason[h]] = [n, reason[h] >= 0 && stage[h] === n ? Math.min(reason[h], r) : r];
+      }
+      return { stage, reason };
+    };
+    const rules = form(given), c = close(rules);
+    const written = ([b, h]) => names[h] + (b.length ? ` from ${b.map((x) => names[x]).join(", ")}` : "");
+    let line = 0;
+    assert.deepEqual(form([...given].reverse()), rules, "the rules in reverse are another form");
+    assert.equal(out[line++], `${given.length} rules handed in, ${rules.length} in one form; in reverse the same: true`, "infer-horn: the rules' one form is not this size");
+    for (const [i, r] of rules.entries()) assert.equal(out[line++], `  ${i}: ${written(r)}`, "infer-horn: a rule of the one form is not this");
+    const follows = names.map((_, a) => a).filter((a) => c.stage[a]);
+    assert.deepEqual(out.slice(line, line + 2), ["what follows, each at its stage by its reason:", `  ${follows.map((a) => `${names[a]} ${c.stage[a]} by ${c.reason[a]}`).join(", ")}`], "infer-horn: what follows is not this");
+    line += 2;
+    // what follows is closed under the rules, which is why nothing else follows
+    assert.ok(rules.every(([b, h]) => !b.every((x) => c.stage[x]) || c.stage[h]), "what follows is not closed");
+    assert.equal(out[line++], `what does not: ${names.filter((_, a) => !c.stage[a]).join(", ")}`);
+    // a derivation: the reasons of the atom and of every atom reached through their bodies, by stage and then head
+    const reached = new Set(), walk = (a) => { if (reached.has(a)) return; reached.add(a); for (const b of rules[c.reason[a]][0]) walk(b); };
+    walk(at("toast"));
+    const steps = [...reached].sort((x, y) => c.stage[x] - c.stage[y] || x - y).map((a) => c.reason[a]);
+    assert.equal(out[line++], `toast is derived by the rules ${steps.join(" ")}`, "infer-horn: toast's derivation is not this");
+    // the check's four tests, in order, the first failure named: the same universe, membership, well founded, and
+    // closed and least
+    const check = (rs, k) => {
+      for (let a = 0; a < A; a++) {
+        if (!k.stage[a]) continue;
+        const r = rs[k.reason[a]];
+        if (!r) return `membership: atom ${a}: its reason, rule ${k.reason[a]}, is not a rule`;
+        if (r[1] !== a) return `membership: atom ${a}: its reason, rule ${k.reason[a]}, has the head ${r[1]}`;
+        if (!r[0].every((x) => k.stage[x]) || 1 + Math.max(0, ...r[0].map((x) => k.stage[x])) !== k.stage[a]) return `well founded: atom ${a}: its stage ${k.stage[a]} is not one more than the largest stage in the body of its reason, rule ${k.reason[a]}`;
+      }
+      for (const [r, [b, h]] of rs.entries()) {
+        if (!b.every((x) => k.stage[x])) continue;
+        const n = 1 + Math.max(0, ...b.map((x) => k.stage[x]));
+        if (!k.stage[h]) return `closed and least: rule ${r}, with the head ${h}: its body follows and its head does not`;
+        if (k.stage[h] > n) return `closed and least: rule ${r}, with the head ${h}: it gives its head in round ${n}, before the head's stage ${k.stage[h]}`;
+        if (k.stage[h] === n && k.reason[h] > r) return `closed and least: rule ${r}, with the head ${h}: it gives its head at its stage ${n} and is below the head's reason, rule ${k.reason[h]}`;
+      }
+      return "accepted";
+    };
+    const said = (why) => (why === "accepted" ? why : refused("infer::horn_check", why));
+    assert.equal(out[line++], `checked: ${said(check(rules, c))}`, "infer-horn: the closure made is not accepted");
+    const short = close(form(given.slice(0, -1)));
+    assert.deepEqual(out.slice(line, line + 2), ["without the toast rule:", `  ${said(check(rules, short))}`], "infer-horn: the closure without the toast rule is not refused so");
+    line += 2;
+    // more rules lose no atom and raise no stage
+    const more = close(form([...given, [[], at("eggs")]]));
+    assert.ok(follows.every((a) => more.stage[a] && more.stage[a] <= c.stage[a]));
+    assert.equal(out[line++], `with eggs bought: cake at stage ${more.stage[at("cake")]}; no atom lost, no stage raised: true`, "infer-horn: the eggs bought do not give this");
+    // §6.51's bytes: a head line padded to a multiple of 8, then 4-byte numbers, little-endian
+    const ruleBytes = Buffer.concat([head(`horn-rules ${A} ${rules.length} ${rules.reduce((s, [b]) => s + b.length, 0)}`), ...rules.flatMap(([b, h]) => [u32(h), u32(b.length), ...b.map(u32)])]);
+    const closureBytes = Buffer.concat([head(`horn-closure ${A} ${follows.length}`), ...names.flatMap((_, a) => [u32(c.stage[a]), u32(c.stage[a] ? c.reason[a] : 0xffffffff)])]);
+    assert.equal(out[line++], `rules ${ruleBytes.length} bytes, closure ${closureBytes.length}, read back the same: true`, "infer-horn: the bytes are not these sizes");
+    assert.equal(out[line++], `  digests ${sha(ruleBytes).slice(0, 16)} and ${sha(closureBytes).slice(0, 16)}`, "infer-horn: the digests are not of these bytes");
+    assert.equal(out[line++], `a body atom 10: ${refused("infer::HornRules::new", `rule 0: the body atom ${A} is not below the ${A} atoms`)}`, "infer-horn: an atom past the last is not refused so");
+    assert.equal(out.length, line, "infer-horn: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { HornRules, hornCheck, hornClosure } = fw.know.infer;
+    const lib = new HornRules(A, given), k = hornClosure(lib), fewer = new HornRules(A, given.slice(0, -1)), s = hornClosure(fewer);
+    assert.deepEqual(Buffer.from(lib.bytes()), ruleBytes, "the library's rules are not these bytes");
+    assert.deepEqual(Buffer.from(k.bytes()), closureBytes, "the library's closure is not these bytes");
+    assert.deepEqual([...k.derivation(lib, at("toast"))], steps);
+    assert.throws(() => hornCheck(lib, s), { name: "OutsideDomain" });
+    for (const v of [lib, k, fewer, s]) v.free();
+  }
+
+  // ---- the table of true against given classes: a recycling yard's sorter
+  {
+    const src = read("examples/js/score-confusion.mjs"), out = printed("score-confusion");
+    const names = list(src, "names"), lab = (n) => (src.match(new RegExp(`const ${n} = labels\\("([^"]+)"\\);`)) || [, ""])[1].split(" ").map((w) => names.indexOf(w));
+    const truth = lab("truth"), given = lab("given"), k = names.length;
+    assert.ok(k === 5 && truth.length === 12 && given.length === 12 && !truth.includes(-1) && !given.includes(-1), "the program's classes and lists are not where this test reads them");
+    const table = (t, g) => { const n = names.map(() => names.map(() => 0)); t.forEach((x, i) => n[x][g[i]]++); return n; };
+    const day = table(truth, given), half = [table(truth.slice(0, 6), given.slice(0, 6)), table(truth.slice(6), given.slice(6))];
+    // a table of a stream cut anywhere is the sum of its parts', cell by cell
+    assert.ok(day.every((row, t) => row.every((n, g) => n === half[0][t][g] + half[1][t][g])));
+    let line = 0;
+    assert.equal(out[line++], "the morning merged with the afternoon is the day: true");
+    const grid = ["true class, by the class given:", " ".repeat(9) + names.map((n) => n.padStart(8)).join(""), ...day.map((row, t) => `  ${names[t].padEnd(7)}${row.map((n) => String(n).padStart(8)).join("")}`)];
+    assert.deepEqual(out.slice(line, line + grid.length), grid, "score-confusion: the table is not this");
+    line += grid.length;
+    const items = truth.length, agreed = day.reduce((s, row, c) => s + row[c], 0);
+    const share = (n, d) => (d ? str(Q(n, d)) : "none");
+    assert.equal(out[line++], `${items} items, ${agreed} agreed: pooled ${share(agreed, items)}`, "score-confusion: the agreement is not this");
+    // §6.52: b the cell (c, c), g the rest of column c, t the rest of row c; precision b / (b + g), recall b / (b + t),
+    // F1 2b / (2b + g + t), each none where its denominator is 0
+    const counts = (c) => { const b = day[c][c]; return { b, g: day.reduce((s, row) => s + row[c], 0) - b, t: day[c].reduce((s, n) => s + n, 0) - b }; };
+    const shares = (c) => { const { b, g, t } = counts(c); return { precision: [b, b + g], recall: [b, b + t], f1: [2 * b, 2 * b + g + t] }; };
+    for (const [c, n] of names.entries()) { const s = shares(c); assert.equal(out[line++], `  ${n}: precision ${share(...s.precision)}, recall ${share(...s.recall)}, F1 ${share(...s.f1)}`, `score-confusion: ${n}'s shares are not these`); }
+    // a mean both ways: over the classes where the share is defined, and over all with none as 0
+    for (const label of ["precision", "F1"]) {
+      const of = names.map((_, c) => shares(c)[label === "F1" ? "f1" : "precision"]).filter(([, d]) => d);
+      const sum = of.reduce((s, [n, d]) => add(s, Q(n, d)), Q(0));
+      const those = of.length ? str(div(sum, Q(of.length))) : "none", all = str(div(sum, Q(k)));
+      assert.equal(out[line++], `mean ${label}, defined for ${of.length} of ${k}: over those ${those}, over all ${all}`, `score-confusion: the mean ${label} is not this`);
+    }
+    // §6.52's ledger fields: the classes, the items, and a cell for each count above 0, row by row
+    const record = (n) => field("record", "score-confusion") + field("classes", `${k}`) + field("items", `${n.flat().reduce((a, b) => a + b, 0)}`)
+      + n.flatMap((row, t) => row.flatMap((x, g) => (x ? [field("cell", `${t} ${g} ${x}`)] : []))).join("");
+    const text = record(day);
+    assert.equal(out[line++], `${Buffer.byteLength(text)} bytes, digest ${sha(text).slice(0, 16)}, read back the same: true`, "score-confusion: the table's bytes or digest are not these");
+    // the lists swapped give the table turned about its diagonal, another table
+    assert.notEqual(record(table(given, truth)), text);
+    assert.equal(out[line++], "checked: true; with the two lists swapped: false", "score-confusion: the checker does not say this");
+    assert.deepEqual(out.slice(line, line + 2), [`a sixth class: ${refused("a confusion table", `the class ${k} is not below the number of classes, ${k}`)}`, `  still ${items} items`], "score-confusion: the sixth class is not refused so");
+    line += 2;
+    assert.equal(out.length, line, "score-confusion: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { checkConfusion, confusion } = fw.measure.score;
+    const lib = confusion(truth, given, k);
+    assert.equal(Buffer.from(lib.bytes()).toString(), text, "the library's table is not these fields");
+    assert.equal(lib.digest(), sha(text));
+    assert.ok(checkConfusion(truth, given, lib) && !checkConfusion(given, truth, lib));
+    lib.free();
   }
 });
 

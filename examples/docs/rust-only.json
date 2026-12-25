@@ -18,5 +18,29 @@
   "scan-aho-corasick--hit": {
     "python": "In Python a hit is a tuple (start, end, pattern) of ints, read by position, and fastwsp.ground.scan has no Hit: Hit::new has no counterpart, since hits_bytes, hits_digest and verify take any such tuple.",
     "javascript": "In JavaScript a hit is a record {start, end, pattern}, frozen as a matcher gives it and read by its fields, and ground.scan has no Hit: Hit::new has no counterpart, since hitsBytes, hitsDigest and verify take any record with those three fields."
+  },
+  "pick-decide--verdict": {
+    "python": "In Python a verdict is its word, nothing, chosen or tied, as a Decision gives it, and fastwsp.ground.pick has no Verdict: Verdict::as_str has no counterpart, since the word is the value.",
+    "javascript": "In JavaScript a verdict is its word, nothing, chosen or tied, as a Decision gives it, and ground.pick has no Verdict: Verdict::as_str has no counterpart, since the word is the value."
+  },
+  "pick-apportion": {
+    "python": "In Python a method is its word, hamilton, jefferson or webster, given as a str to apportion and Shares, and fastwsp.ground.pick has no Method: neither Method::ALL nor Method::read has a counterpart, and a word that is none of the three shows only as the OutsideDomain refusal apportion and Shares give it, its reason naming the three.",
+    "javascript": "In JavaScript a method is its word, hamilton, jefferson or webster, given as a string to apportion and Shares, and ground.pick has no Method: neither Method::ALL nor Method::read has a counterpart, and a word that is none of the three shows only as the OutsideDomain refusal apportion and Shares give it, its reason naming the three."
+  },
+  "logic-formula--formula": {
+    "python": "In Python claims cross as their text, which canonical, digest, value, clauses and rows each read, and fastwsp.ground.logic has no Formula: a claim's formula is neither built nor taken apart node by node, and canonical writes it in its one form, with a parenthesis only where the grammar needs one.",
+    "javascript": "In JavaScript claims cross as their text, which canonical, digest, value, clauses and rows each read, and ground.logic has no Formula: a claim's formula is neither built nor taken apart node by node, and canonical writes it in its one form, with a parenthesis only where the grammar needs one."
+  },
+  "logic-formula--kind": {
+    "python": "In Python a declaration's kind is its word, statement, real or whole, at the head of its line of the text, and fastwsp.ground.logic has no Kind: the word is read where the text is read, and value takes one truth for each statement and one number for each real or whole, in the order of the declarations.",
+    "javascript": "In JavaScript a declaration's kind is its word, statement, real or whole, at the head of its line of the text, and ground.logic has no Kind: the word is read where the text is read, and value takes one truth for each statement and one number for each real or whole, in the order of the declarations."
+  },
+  "logic-formula--relation": {
+    "python": "In Python a comparison's relation is written in the text, as <=, <, >=, >, = or !=, and fastwsp.ground.logic has no Relation: it is read where the text is read, and clauses shows it as the base rows and literals it asks, a row at most or below its bound, and two rows for = and for !=.",
+    "javascript": "In JavaScript a comparison's relation is written in the text, as <=, <, >=, >, = or !=, and ground.logic has no Relation: it is read where the text is read, and clauses shows it as the base rows and literals it asks, a row at most or below its bound, and two rows for = and for !=."
+  },
+  "score-confusion--max-classes": {
+    "python": "In Python fastwsp.measure.score has no MAX_CLASSES constant: its ceiling of 1,024 classes shows only as the OutsideDomain refusal that Confusion and confusion give a larger number of classes.",
+    "javascript": "In JavaScript measure.score has no MAX_CLASSES constant: its ceiling of 1,024 classes shows only as the OutsideDomain refusal that Confusion and confusion give a larger number of classes."
   }
 }

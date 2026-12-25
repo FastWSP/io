@@ -1,0 +1,20 @@
+the morning merged with the afternoon is the day: true
+true class, by the class given:
+            paper   glass     tin    foil    card
+  paper         3       1       0       0       0
+  glass         0       3       0       0       0
+  tin           1       0       2       0       0
+  foil          1       0       1       0       0
+  card          0       0       0       0       0
+12 items, 8 agreed: pooled 2/3
+  paper: precision 3/5, recall 3/4, F1 2/3
+  glass: precision 3/4, recall 1, F1 6/7
+  tin: precision 2/3, recall 2/3, F1 2/3
+  foil: precision none, recall 0, F1 0
+  card: precision none, recall none, F1 none
+mean precision, defined for 3 of 5: over those 121/180, over all 121/300
+mean F1, defined for 4 of 5: over those 23/42, over all 46/105
+140 bytes, digest da150b7a489db14c, read back the same: true
+checked: true; with the two lists swapped: false
+a sixth class: OutsideDomain: a confusion table is not defined here: the class 5 is not below the number of classes, 5
+  still 12 items
