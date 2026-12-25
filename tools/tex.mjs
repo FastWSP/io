@@ -26,6 +26,11 @@ const fence = (w, d) => {
 };
 
 const THIN = '<mspace width="0.1667em"/>';
+// a prime as TeX sets it: U+2032 is drawn high already, so as a superscript at a script's size it was a small tick
+// above the letter; it is set at the size of what it marks ("+0" keeps that, in an index too) and lowered by a
+// superscript's rise, so it stands from just above the letter's top to a third of the way down it, with an index under
+// it (W′ₙ)
+const PRIME = '<mpadded voffset="-0.36em" scriptlevel="+0"><mo>′</mo></mpadded>';
 // an operand ends a term: anything but an operator (an <mo>, not an accent's <mover>), unless it closes a bracket
 // what ends an operand: anything but an operator, or a closing bracket, ceiling, floor or angle (so the sign after
 // ⌈x⌉ is a sum's, never a sign of what follows)
@@ -104,7 +109,7 @@ export function tex(src, { display = true } = {}) {
         skip();
         if (src[i] === "_" && sub === null) { i++; sub = arg(); }
         else if (src[i] === "^" && sup === null) { i++; sup = arg(); }
-        else if (src[i] === "'" && sup === null) { i++; sup = "<mo>′</mo>"; }   // W'_ℓ: the prime over the subscript
+        else if (src[i] === "'" && sup === null) { i++; sup = PRIME; }   // W'_ℓ: the prime over the subscript
         else break;
       }
       // a function's name (ln, exp, …, or one of its own, \operatorname{relu}) as TeX sets it: a thin space after an

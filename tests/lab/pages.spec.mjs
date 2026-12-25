@@ -72,6 +72,54 @@ test('every formula, a typeset rule or the docs\' own, fits its place at every w
 	expect(bad, bad.join('\n')).toEqual([]);
 });
 
+// every prime in a rule or a docs formula, as laid out: U+2032 is drawn high already, so a prime set as a script's small
+// tick stood above its letter (GROW-NET2WIDER's W′ₙ, seen in Chrome); set at its letter's size and lowered by a
+// superscript's rise (tools/tex.mjs), it stands as TeX's does, its top a little above the letter's and its foot in it
+const primes = (t) => (t.replace(/\\text\{[^}]*\}/g, '').match(/'/g) || []).length;
+const formulasOf = (c) => [...(F[c.code]?.math || []).map((m) => m.tex), ...c.docs.flatMap((d) => [...(d.doc || '').matchAll(/\$\$([\s\S]+?)\$\$/g)].map((m) => m[1]))];
+test('every prime in a formula stands by its letter as TeX sets it: at the letter\'s size, from just above its top into it', async ({ page }) => {
+	test.setTimeout(120000);
+	const codes = LIB.capabilities.filter((c) => formulasOf(c).some(primes));
+	expect(codes.length, 'the formulas carry primes on 25 or more algorithms\' pages').toBeGreaterThanOrEqual(25);
+	await page.setViewportSize({ width: 1366, height: 900 });
+	const bad = [];
+	// each prime shown, against the letter or name it marks: sizes and heights in that letter's size
+	const shown = () => page.evaluate(async () => {
+		await document.fonts.ready;
+		await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+		return [...document.querySelectorAll('mo')].filter((mo) => mo.textContent === '′' && mo.getBoundingClientRect().height > 0).map((mo) => {
+			const base = mo.closest('msup, msubsup')?.firstElementChild;
+			if (!base) return { base: null };
+			const q = mo.getBoundingClientRect(), b = base.getBoundingClientRect(), em = parseFloat(getComputedStyle(base).fontSize);
+			return { base: base.textContent, size: parseFloat(getComputedStyle(mo).fontSize) / em, above: (b.top - q.top) / em, into: (q.bottom - b.top) / em };
+		});
+	});
+	const judge = (where, set, written) => {
+		if (set.length < written) bad.push(`${where}: ${set.length} primes shown, fewer than the ${written} its rules write`);
+		for (const p of set) {
+			const at = `${where}'s ${p.base}′`;
+			if (p.base === null) { bad.push(`${where}: a prime marks nothing, set outside a script`); continue; }
+			if (Math.abs(p.size - 1) > 0.01) bad.push(`${at}: set at ${p.size.toFixed(2)} of its letter's size`);
+			if (p.above > 0.3) bad.push(`${at}: its top ${p.above.toFixed(2)} of the letter's size above the letter's`);
+			if (p.into < 0.03) bad.push(`${at}: its foot ${(-p.into).toFixed(2)} of the letter's size above the letter, a tick over it`);
+		}
+	};
+	const ruled = (code) => (F[code]?.math || []).reduce((n, m) => n + primes(m.tex), 0);
+	for (const c of codes) {
+		await page.goto(`/algorithms/${c.code.toLowerCase()}/`);
+		judge(c.code, await shown(), ruled(c.code));
+	}
+	// and on the index, where each card sets its rule a line at a time, fitted to the card
+	await page.goto('/algorithms/');
+	judge('the index', await shown(), Object.keys(F).reduce((n, code) => n + ruled(code), 0));
+	// and where the design and the plays set one: N′(Dx) of §6.2 in its text, the rules the plays show
+	for (const at of ['/lld/6-2/', '/play/learn/', '/play/weigh/', '/play/rules/', '/play/squeeze/']) {
+		await page.goto(at);
+		judge(at, await shown(), 1);
+	}
+	expect(bad, bad.join('\n')).toEqual([]);
+});
+
 // every algorithm's page on a phone: nothing in it, a long name in its docs included, makes the page wider than the
 // window (a strip of tabs or a block of code scrolls inside itself)
 test('every algorithm\'s page is no wider than a phone\'s window', async ({ page }) => {

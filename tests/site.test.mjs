@@ -8005,6 +8005,26 @@ test("a formula is spaced as TeX spaces it: signs, the names of functions, a lis
   for (const t of [String.raw`G \in \{0, 1\}`, String.raw`y = \lfloor a + b \rfloor`, String.raw`y = f(a, b)`]) assert.equal(texTerms(t).split("</math>").length, 2, `${t} is split inside its brackets`);
 });
 
+test("a prime stands where TeX's does: at the size of what it marks, lowered by a superscript's rise, an index under it", () => {
+  const body = (t) => tex(t).replace(/<annotation[\s\S]*$/, "");
+  // U+2032 is drawn high already: as a superscript at a script's size it was a small tick above the letter (W′ₙ of
+  // GROW-NET2WIDER, seen in Chrome); "+0" keeps the size of what it marks, where "0" would set it full size in an index
+  const PRIMED = '<mpadded voffset="-0.36em" scriptlevel="+0"><mo>′</mo></mpadded>';
+  assert.equal(body("W'_n"), `<math display="block"><semantics><msubsup><mi>W</mi><mi>n</mi>${PRIMED}</msubsup>`, "W′ₙ: the prime is not over the index, at the letter's size and lowered");
+  assert.equal(body("h'"), `<math display="block"><semantics><msup><mi>h</mi>${PRIMED}</msup>`, "h′: the prime is not at the letter's size and lowered");
+  assert.equal(body("W_\\ell'"), `<math display="block"><semantics><msubsup><mi>W</mi><mi>ℓ</mi>${PRIMED}</msubsup>`, "W_ℓ′: a prime after the index is not over it");
+  assert.ok(body("D_{i',j'}").includes(`<msub><mi>D</mi><mrow><msup><mi>i</mi>${PRIMED}</msup><mo>,</mo><msup><mi>j</mi>${PRIMED}</msup></mrow></msub>`), "D_{i′,j′}: a prime in an index is not set as one at the top");
+  assert.ok(body("\\operatorname{net}'(x)").includes(`<msup><mi mathvariant="normal">net</mi>${PRIMED}</msup><mo`), "net′(x): a name's prime is not set as a letter's");
+  // and in every rule: no prime is left a script's small tick
+  let primes = 0;
+  for (const [code, f] of Object.entries(json("src/data/formulas.json").formulas)) for (const m of f.math || []) {
+    const set = tex(m.tex);
+    primes += set.split(PRIMED).length - 1;
+    assert.ok(!set.split(PRIMED).join("").includes("<mo>′</mo>"), `${code}: ${m.tex} has a prime left a script's small tick`);
+  }
+  assert.ok(primes >= 61, `the rules hold ${primes} primes, fewer than the 61 they held at fastwsp 0.9.19`);
+});
+
 // ------------------------------------------------------------------------------------------- the people, a page each
 const LICENCES = /^(CC BY(-SA)? [1-4]\.0|CC0 1\.0|Public domain|No known copyright restrictions)$/;
 
