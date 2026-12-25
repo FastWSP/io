@@ -1424,6 +1424,11 @@
    "credited": "M. Tang",
    "source": "https://arxiv.org/abs/1712.05877"
   },
+  "tarjan-r": {
+   "name": "R. Tarjan",
+   "slug": "r-tarjan",
+   "credited": "R. Tarjan"
+  },
   "tedrake-r": {
    "name": "Russ Tedrake",
    "slug": "russ-tedrake",

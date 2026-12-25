@@ -3770,6 +3770,56 @@
         "the order on tokens only groups equal windows, so the answer does not depend on it",
         "a ratio over no window is refused"
       ]
+    },
+    "GRAPH-STRONG": {
+      "math": [
+        {
+          "tex": "\\pi(u) = \\pi(v) \\;\\Leftrightarrow\\; u \\to^{*} v \\;\\wedge\\; v \\to^{*} u",
+          "is": "π(v) the number of the part of v: two nodes are in one part exactly when each reaches the other, u →* v a path of edges from u to v, the edges read with direction and their weights not at all"
+        },
+        {
+          "tex": "(u, v) \\in E \\;\\Rightarrow\\; \\pi(u) \\le \\pi(v)",
+          "is": "no edge goes back to a lower number: the nodes in the order of their parts' numbers are an order the edges follow, and no two parts reach each other both ways"
+        },
+        {
+          "tex": "\\pi(P_i) = k - 1 - i, \\quad 0 \\le i < k",
+          "is": "P_i, the part the search completes i-th of k, takes the number k − 1 − i: a node its root reaches outside it is in a part completed before it, so of a higher number"
+        },
+        {
+          "tex": "d^{\\pm}(v) = 0 \\;\\Leftrightarrow\\; v = \\min\\,\\{\\, u : \\pi(u) = \\pi(v) \\,\\}",
+          "is": "a node is at depth 0, in the tree out of its part's root and in the tree into it alike, exactly when it is its part's least node: one root a part, the same in both trees"
+        },
+        {
+          "tex": "d^{\\pm}(v) > 0 \\;\\Rightarrow\\; d^{\\pm}(p^{\\pm}(v)) = d^{\\pm}(v) - 1",
+          "is": "any other node is one deeper than its parent, in either tree, so the walk along the parents ends at a node at depth 0"
+        },
+        {
+          "tex": "\\pi(p^{\\pm}(v)) = \\pi(v)",
+          "is": "and every parent is of its node's part, so that walk ends at the part's root"
+        },
+        {
+          "tex": "d^{+}(v) > 0 \\;\\Rightarrow\\; (p^{+}(v),\\, v) \\in E,\\; (v,\\, p^{-}(v)) \\in E",
+          "is": "for a node not the root, an edge from its parent in the tree out and an edge to its parent in the tree in: a path from the root to every node of the part and back, so each part is strongly connected"
+        },
+        {
+          "tex": "l = 0 \\;\\Rightarrow\\; \\pi(u) < \\pi(v) \\text{ for every } (u, v) \\in E",
+          "is": "l the length of the cycle named: with none named, every edge, a loop included, goes to a higher number, so no path returns to where it began and the graph has no cycle"
+        },
+        {
+          "tex": "(c_i,\\, c_{(i + 1) \\bmod l}) \\in E, \\quad 0 \\le i < l",
+          "is": "a cycle named is one of the rows: each step of it, and the step from its last node back to its first, is an edge"
+        },
+        {
+          "tex": "c_i = c_j \\;\\Rightarrow\\; i = j, \\quad 0 \\le i, j < l",
+          "is": "and no node is in it twice"
+        }
+      ],
+      "says": [
+        "A part's least node is its root, its own parent at depth 0 in both trees.",
+        "And `cycle`: empty where the graph has no cycle; else, in the part of least number that holds one, the root alone where it has an edge to itself, or else the path of the tree out of the root to the least node with an edge back to it; the edge from the last node to the first closes it.",
+        "with no cycle named, every edge goes forward, which is the order McConnell, Mehlhorn, Näher & Schweitzer (2011) name as the certificate that a graph has none.",
+        "It does not prove that the depths are the shortest, the parents the least, the numbering the search's or the cycle the one [`strong_components`] names: another witness of the same parts passes."
+      ]
     }
   }
 }

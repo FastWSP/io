@@ -1,0 +1,15 @@
+5 parts among 8 places, in an order the streets follow:
+  0: the station
+  1: the square, the church, the market
+  2: the library
+  3: the park, the harbour
+  4: the hospital
+  the church: 1 from the square, 2 back to it
+  the market: 2 from the square, 1 back to it
+a way round: the square, the church, the market, and back
+  196 bytes, digest c1f3d98181466067
+  the parts checked: holds
+  the harbour before the library: holds
+  the square before the station: OutsideDomain: graph strong check is not defined here: the edge (0, 1) goes back from part 1 to 0
+a place left out: OutsideDomain: graph strong is not defined here: lists of lengths 7, 8, 8, 8 and 8 for the part numbers, the parents and depths out and the parents and depths in: each node has one of each
+a part numbered 8: OutsideDomain: graph strong is not defined here: node 0: its part number 8 is not below 8, the number of nodes
