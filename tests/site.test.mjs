@@ -56,6 +56,10 @@ const decode = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&
 const metas = (h, attr, name) => [...h.matchAll(new RegExp(`<meta ${attr}="${name.replace(/[.:]/g, "\\$&")}" content="([^"]*)"`, "g"))].map((m) => decode(m[1]));
 const eq = (a, b) => a === b;
 const meta1 = (h, attr, name) => { const m = metas(h, attr, name); return m.length === 1 ? m[0] : undefined; };
+// the words beside a rule as shown: a run of subscripts holding a letter the type has no glyph for (ᵢ ᵣ ᵤ ᵥ ⱼ) is set as a
+// subscript of the plain letters, each Unicode subscript read as the character it lowers
+const LOWERED = Object.fromEntries("ᵢi ᵣr ᵤu ᵥv ⱼj ₀0 ₁1 ₂2 ₃3 ₄4 ₅5 ₆6 ₇7 ₈8 ₉9 ₊+ ₋− ₌= ₍( ₎) ₐa ₑe ₒo ₓx ₕh ₖk ₗl ₘm ₙn ₚp ₛs ₜt".split(" ").map((p) => [...p]));
+const shownIs = (t) => esc(t).replace(/[ᵢᵣᵤᵥⱼ₀-₉₊₋₌₍₎ₐₑₒₓₕₖₗₘₙₚₛₜ]+/gu, (run) => (/[ᵢᵣᵤᵥⱼ]/u.test(run) ? `<sub>${[...run].map((c) => LOWERED[c]).join("")}</sub>` : run));
 const linkHref = (h, rel) => [...h.matchAll(new RegExp(`<link rel="${rel}" href="([^"]*)"`, "g"))].map((m) => m[1]);
 const headOf = (h) => (h.match(/<head>([\s\S]*?)<\/head>/) || [, ""])[1];   // an inline <svg> has <title>s of its own
 const titleOf = (head) => { const m = [...head.matchAll(/<title>([^<]*)<\/title>/g)]; return m.length === 1 ? decode(m[0][1]) : undefined; };
@@ -5647,7 +5651,7 @@ test("each typeset rule is MathML made at build time, beside the documentation's
     const box = (h.match(/<figure class="formula-box"[\s\S]*?<\/figure>/) || [""])[0];
     assert.ok(box, `${code}'s page has no typeset rule`);
     assert.equal((box.match(/<math display="block">/g) || []).length, f.math.length, `${code}'s page does not typeset each line of its rule`);
-    for (const m of f.math) assert.ok(box.includes(`<span class="f-is">${esc(m.is)}</span>`), `${code}: the line "${m.is}" is not shown`);
+    for (const m of f.math) assert.ok(box.includes(`<span class="f-is">${shownIs(m.is)}</span>`), `${code}: the line "${m.is}" is not shown`);
     assert.ok(box.indexOf("<math") < box.indexOf('class="f-plain"'), `${code}: the typeset rule does not come before the documentation's words`);
   }
   // the Content-Security-Policy allows no inline style, so a style attribute would be dropped and reported in every browser
@@ -5693,7 +5697,7 @@ test("each algorithm's card carries its name, its people and their years, every 
       const box = (page.match(/<figure class="formula-box"[\s\S]*?<\/figure>/) || [""])[0];
       assert.deepEqual(tx(rule), tx(box), `${c.code}'s card does not carry every line of its rule as its page does`);
       assert.equal((rule.match(/<math display="block">/g) || []).length, f.math.length, `${c.code}'s card does not typeset each line`);
-      f.math.forEach((m, i) => assert.ok(rule.includes(`<li${i ? " hidden" : ""}><div class="f-m"><math display="block">`) && rule.includes(`<span class="ac-is">${esc(m.is)}</span>`), `${c.code}'s card: line ${i + 1} is not there, or not as it should show`));
+      f.math.forEach((m, i) => assert.ok(rule.includes(`<li${i ? " hidden" : ""}><div class="f-m"><math display="block">`) && rule.includes(`<span class="ac-is">${shownIs(m.is)}</span>`), `${c.code}'s card: line ${i + 1} is not there, or not as it should show`));
       assert.equal((rule.match(/<li>/g) || []).length, 1, `${c.code}'s card shows more than one line at first`);
       if (f.math.length > 1) assert.ok(rule.includes(`<p class="ac-step" hidden><button type="button" class="ac-prev"`) && rule.includes(`<span class="ac-at" aria-live="polite">1 of ${f.math.length}</span>`), `${c.code}'s card cannot step through its ${f.math.length} lines`);
       else assert.ok(!rule.includes("ac-step"), `${c.code}'s card steps through one line`);
@@ -8039,6 +8043,22 @@ test("a prime stands where TeX's does: at the size of what it marks, lowered by 
     assert.ok(!set.split(PRIMED).join("").includes("<mo>′</mo>"), `${code}: ${m.tex} has a prime left a script's small tick`);
   }
   assert.ok(primes >= 61, `the rules hold ${primes} primes, fewer than the 61 they held at fastwsp 0.9.19`);
+});
+
+test("a subscript letter the type has no glyph for is set as a subscript of the plain letter, in the words beside a rule and in a credit's note", () => {
+  // ᵢ ᵣ ᵤ ᵥ and ⱼ are phonetics' letters, which neither the site's type nor the system's after it draws: a stray font set
+  // them small and low (STAT-INFORMATION-GAIN's cⱼ, LP-STRICT's aᵣ, seen in Chrome); x₁ and ℓₖ the type draws
+  const RARE = /[\u1D62-\u1D6A\u2C7C]/u;
+  const bad = [];
+  for (const u of content) for (const m of html[u].matchAll(/<(span|p) class="(f-is|ac-is|credit-note)">([\s\S]*?)<\/\1>/g)) {
+    if (RARE.test(m[3].replace(/<[^>]*>/g, ""))) bad.push(`${u}: ${m[2]} "${m[3].replace(/<[^>]*>/g, "").slice(0, 70)}"`);
+  }
+  assert.deepEqual(bad, [], "a subscript letter the type has no glyph for is left to a stray font");
+  for (const [u, said] of [["/algorithms/stat-information-gain/", "c<sub>j</sub> items of class j"], ["/algorithms/stat-information-gain/", "n<sub>i</sub> items have value i, H<sub>i</sub> the entropy"], ["/algorithms/lp-strict/", "a<sub>r</sub> · x ≤ β<sub>r</sub>"], ["/algorithms/graph-propagate/", "T<sub>u</sub> the row"], ["/people/claude-shannon/", "Σ p<sub>i</sub> log p<sub>i</sub>"]]) {
+    assert.ok(html[u].includes(said), `${u} does not read "${said}"`);
+  }
+  // a run the type draws keeps its glyphs
+  assert.ok(html["/algorithms/sample-quantile/"].includes("x₁ ≤ … ≤ xₙ"), "SAMPLE-QUANTILE's x₁ ≤ … ≤ xₙ lost the glyphs the type draws");
 });
 
 // ------------------------------------------------------------------------------------------- the people, a page each

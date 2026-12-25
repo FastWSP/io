@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tex } from "./tex.mjs";
-import { SITE, esc, slug, cap, md, plain, named, personId, workId, firstName, crumbs, crumbsLd, meta, highlight, words, said, stackMap, creditLine, tenth } from "./site.mjs";
+import { SITE, esc, slug, cap, md, plain, subs, named, personId, workId, firstName, crumbs, crumbsLd, meta, highlight, words, said, stackMap, creditLine, tenth } from "./site.mjs";
 import { playgrounds } from "./playgrounds.mjs";
 import { portraitOf } from "./portraits.mjs";
 import { FIGURE, figureOf } from "./figures.mjs";
@@ -241,7 +241,7 @@ const POINTERS = [
 ];
 for (const [words, then] of POINTERS) if (!L.works.some((w) => (w.note || "").includes(words + then))) throw new Error(`no note says "${words + then}" now`);
 const pointed = (h) => POINTERS.reduce((s, [words, then, to]) => s.split(esc(words + then)).join(`<a href="${esc(to())}"${/^https?:/.test(to()) ? ' rel="noopener"' : ""}>${esc(words)}</a>${esc(then)}`), h);
-const workNote = (w) => (w.note ? `<p class="credit-note">${pointed(md(unlinked(w.note), { inline: true }))}</p>` : "");
+const workNote = (w) => (w.note ? `<p class="credit-note">${subs(pointed(md(unlinked(w.note), { inline: true })))}</p>` : "");
 const relationLine = (c) => {
   const pub = `a <a href="${METHODS}">published method</a>, <b>${esc(c.method)}</b>`;
   if (c.relation === "as published") return `It computes ${pub}, as its source publishes it.`;
@@ -362,7 +362,7 @@ for (const [code, f] of Object.entries(F)) {
   for (const s of f.says) if (!docs.includes(flat(s))) throw new Error(`${code}: the documentation no longer says "${s.slice(0, 60)}"`);
 }
 const formulaOf = (c) => { const f = F[c.code]; return f ? `<figure class="formula-box" aria-labelledby="formula-${slug(c.code)}">
-      <div class="f-math">${f.math.map((m) => `<div class="f-line"><div class="f-m">${mathml(m.tex)}</div><span class="f-is">${esc(m.is)}</span></div>`).join("")}</div>
+      <div class="f-math">${f.math.map((m) => `<div class="f-line"><div class="f-m">${mathml(m.tex)}</div><span class="f-is">${subs(esc(m.is))}</span></div>`).join("")}</div>
       <div class="f-plain"><p class="f-k">As the library's documentation writes it</p>${f.says.map((s) => (s.startsWith("```") ? `<pre class="f-pre"><code>${esc(s.replace(/^```[a-z]*\n|\n?```$/g, ""))}</code></pre>` : `<p>${md(s, { inline: true })}</p>`)).join("")}</div>
       <figcaption id="formula-${slug(c.code)}">The rule, typeset: read from the documentation and the library's source.</figcaption>
     </figure>` : ""; };
@@ -627,7 +627,7 @@ const ENTRIES = 2;
 // beside each step of a play
 const ruleOf = (c) => {
   const f = F[c.code];
-  return f ? `<div class="ac-rule"><ol class="ac-lines" aria-label="Its rule, line by line">${f.math.map((m, i) => `<li${i ? " hidden" : ""}><div class="f-m">${mathml(m.tex)}</div><span class="ac-is">${esc(m.is)}</span></li>`).join("")}</ol>${f.math.length > 1 ? `<p class="ac-step" hidden><button type="button" class="ac-prev" aria-label="The line before">‹</button><span class="ac-at" aria-live="polite">1 of ${f.math.length}</span><button type="button" class="ac-next" aria-label="The next line">›</button></p>` : ""}</div>` : "";
+  return f ? `<div class="ac-rule"><ol class="ac-lines" aria-label="Its rule, line by line">${f.math.map((m, i) => `<li${i ? " hidden" : ""}><div class="f-m">${mathml(m.tex)}</div><span class="ac-is">${subs(esc(m.is))}</span></li>`).join("")}</ol>${f.math.length > 1 ? `<p class="ac-step" hidden><button type="button" class="ac-prev" aria-label="The line before">‹</button><span class="ac-at" aria-live="polite">1 of ${f.math.length}</span><button type="button" class="ac-next" aria-label="The next line">›</button></p>` : ""}</div>` : "";
 };
 function acard(c, { rule: typed = true } = {}) {
   const play = playOf(c), more = c.entry.length - ENTRIES;

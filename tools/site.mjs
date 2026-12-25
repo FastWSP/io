@@ -119,6 +119,12 @@ export function md(text, { inline = false, code = null } = {}) {
   return out.join("\n");
 }
 
+// a subscript letter the site's type has no glyph for (ᵢ ᵣ ᵤ ᵥ, and ⱼ: phonetics' letters, which a stray font draws small
+// and low) is written as a subscript of the plain letter, with the run of subscripts it stands in, so the run is set in
+// one face; text only, never inside a tag, and a run the type can draw (x₁, ℓₖ) keeps its glyphs
+const SUBS = { ᵢ: "i", ᵣ: "r", ᵤ: "u", ᵥ: "v", ᵦ: "β", ᵧ: "γ", ᵨ: "ρ", ᵩ: "φ", ᵪ: "χ", ⱼ: "j", ...Object.fromEntries([..."₀₁₂₃₄₅₆₇₈₉"].map((c, k) => [c, String(k)])), "₊": "+", "₋": "−", "₌": "=", "₍": "(", "₎": ")", ₐ: "a", ₑ: "e", ₒ: "o", ₓ: "x", ₔ: "ə", ₕ: "h", ₖ: "k", ₗ: "l", ₘ: "m", ₙ: "n", ₚ: "p", ₛ: "s", ₜ: "t" };
+export const subs = (html) => html.split(/(<[^>]*>)/).map((part, k) => (k % 2 ? part : part.replace(/[\u2080-\u209C\u1D62-\u1D6A\u2C7C]+/gu, (run) => (/[\u1D62-\u1D6A\u2C7C]/u.test(run) ? `<sub>${[...run].map((c) => SUBS[c] ?? c).join("")}</sub>` : run)))).join("");
+
 // a code span named by the word beside it ("a layer after `after`", "`steps` steps") keeps a mark, in quotes, where the
 // backticks go: it would read as one word written twice
 const twin = (t) => t.replace(/`(\w+)`/g, (m, w, at) => {
