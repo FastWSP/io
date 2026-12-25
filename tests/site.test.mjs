@@ -2808,7 +2808,8 @@ test("the eleven programs of 0.9.4 hold their own claims: each decision, seat, c
     assert.equal(out[line++], `${data.length} bytes, digest ${sha(data).slice(0, 16)}`, "wide-integer: 40!'s bytes or digest are not these");
     assert.equal(out[line++], "  read back the same: true");
     assert.equal(out[line++], `  read under 2 limbs: ${spent(2)}`, "wide-integer: 40! is not refused under two limbs");
-    assert.equal(out.length, line, "wide-integer: the program prints a line this test does not hold");
+    // the three lines after these, the root of 0.9.19, are held by its own test
+    assert.equal(out.length, line + 3, "wide-integer: the program prints a line this test, or the test of 0.9.19, does not hold");
     // the library, asked the same
     const { WideInteger, divideDigits } = fw.ground.wide;
     const lib = new WideInteger(whole, 64), d = divideDigits([5n, 6n, 0n, 3n], [3n, 0n, 1n], 4);
@@ -2847,7 +2848,8 @@ test("the eleven programs of 0.9.4 hold their own claims: each decision, seat, c
     assert.equal(out[line++], "  read back the same: true");
     assert.ok(limbsOf(top) > 3);
     assert.equal(out[line++], `  read under 3 limbs: ${spent(3)}`, "wide-rational: the chance is not refused under three limbs");
-    assert.equal(out.length, line, "wide-rational: the program prints a line this test does not hold");
+    // the three lines after these, the nearest float of 0.9.19, are held by its own test
+    assert.equal(out.length, line + 3, "wide-rational: the program prints a line this test, or the test of 0.9.19, does not hold");
     // the library, asked the same
     const { WideRational } = fw.ground.wide;
     const lib = new WideRational(top, bottom, 64);
@@ -5313,6 +5315,113 @@ test("the program of 0.9.18 holds its own claims: every pair of a high score and
     assert.deepEqual([[result.greater, result.tied, result.less].map(Number), result.share, Buffer.from(result.bytes()), result.digest(), merged.map((r) => r.digest())], [[week.greater, week.tied, week.less], shareOf(week), text, sha(text), [sha(text), sha(text)]], "the library folds the week otherwise");
     assert.deepEqual([verdict(() => checkPairs(high, low, result, pairs)), verdict(() => checkPairs(high, low, made, pairs)), verdict(() => checkPairs(high, low, result, pairs - 1)), verdict(() => new PairsInOrder(30, 5, 12, 6, 8))], [claim(week), claim(forged), ...refusals], "the library's checker or its refusals answer otherwise");
     for (const v of [whole, result, early, late, late2, early2, ...merged, made]) v.free();
+  }
+});
+
+test("the programs of 0.9.19 hold their own claims: the floor of a square root and its remainder found by halving, and the nearest float by its definition, held first to Brent and Zimmermann's root of 123,456,789 and to §6.48's worked floats, ties and edge; then the library asked the same", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const printed = (s) => read(`examples/out/${s}.js.txt`).split("\n").filter((l) => l);
+  const has = (src, parts) => parts.every((s) => src.includes(s));
+  const refusal = (run) => { try { run(); return "accepted"; } catch (e) { return `${e.name}: ${e.message}`; } };
+  // the floor of a square root by halving an interval that holds it, lo² ≤ n < hi²: no Newton step, and no division
+  // but by 2; the remainder is what is left
+  const rootOf = (n) => {
+    let [lo, hi] = [0n, 1n];
+    while (hi * hi <= n) hi *= 2n;
+    while (hi - lo > 1n) { const mid = (lo + hi) / 2n; if (mid * mid <= n) lo = mid; else hi = mid; }
+    return { s: lo, r: n - lo * lo };
+  };
+  // a claimed root and remainder, as §6.48 defines the one true pair: both not negative, s² + r = n and r ≤ 2s
+  const holds = (n, s, r) => s >= 0n && r >= 0n && r <= 2n * s && s * s + r === n;
+  // the nearest float to p/q, q above 0, by its definition: x = |p/q| lies in [2^e, 2^(e + 1)), the floats there are
+  // spaced 2^u, u = e − 52 but never below −1074, and the float is N·2^u for N the whole number nearest x / 2^u, a tie
+  // to the even N, all in BigInt; null where N·2^u is 2^1024 or more, past the largest float
+  const bitlen = (v) => v.toString(2).length;
+  const nearest = (p, q) => {
+    if (p === 0n) return 0;
+    const a = p < 0n ? -p : p;
+    let e = bitlen(a) - bitlen(q);
+    if (e >= 0 ? a < q << BigInt(e) : a << BigInt(-e) < q) e--;
+    const u = Math.max(e - 52, -1074);
+    const [num, den] = u >= 0 ? [a, q << BigInt(u)] : [a << BigInt(-u), q];
+    let N = num / den;
+    const twice = 2n * (num % den);
+    if (twice > den || (twice === den && N % 2n === 1n)) N++;
+    if (N > 0n && bitlen(N) + u > 1024) return null;
+    const x = Number(N) * 2 ** u;
+    return p < 0n ? -x : x;
+  };
+  const bitsOf = (x) => { const v = new DataView(new ArrayBuffer(8)); v.setFloat64(0, x); return v.getBigUint64(0); };
+  const ofBits = (b) => { const v = new DataView(new ArrayBuffer(8)); v.setBigUint64(0, b); return v.getFloat64(0); };
+
+  // Brent and Zimmermann's worked root (p. 26), and the documentation's: 17 is 4² + 1, and 3² + 8 is not the floor's
+  assert.deepEqual([rootOf(123456789n), holds(17n, 4n, 1n), holds(17n, 3n, 8n), rootOf(0n)], [{ s: 11111n, r: 2468n }, true, false, { s: 0n, r: 0n }], "the root of 123,456,789 is not the book's 11,111 with 2,468 left, or the documentation's 17 is not so");
+  // §6.48's worked floats: a tenth either way and a third, as JavaScript writes them, which it rounds to the nearest;
+  // the ties at 2^53 + 1 and 2^53 + 3, to the even; the least subnormal, half of it to 0 and just above half to it; a
+  // negative too small for any float, -0; the largest float, the last fraction below the refusal, and the refusal
+  const big = 2n ** 1024n;
+  assert.deepEqual(
+    [nearest(1n, 10n), nearest(-1n, 10n), nearest(1n, 3n), nearest(2n ** 53n + 1n, 1n), nearest(2n ** 53n + 3n, 1n)],
+    [0.1, -0.1, 1 / 3, 2 ** 53, 2 ** 53 + 4], "a tenth, a third or a tie is not §6.48's float");
+  assert.deepEqual(
+    [nearest(1n, 2n ** 1074n), nearest(1n, 2n ** 1075n), nearest(2n ** 10n + 1n, 2n ** 1085n), Object.is(nearest(-1n, 2n ** 1076n), -0)],
+    [Number.MIN_VALUE, 0, Number.MIN_VALUE, true], "the least subnormal, half of it or just above half is not §6.48's");
+  assert.deepEqual([nearest(big - 2n ** 971n, 1n), nearest(big - 2n ** 970n - 1n, 1n), nearest(big - 2n ** 970n, 1n), nearest(-(big - 2n ** 970n), 1n)], [Number.MAX_VALUE, Number.MAX_VALUE, null, null], "the largest float, or the edge of the refusal at 2^1024 − 2^970, is not §6.48's");
+
+  // every n below 2^12 and every p/q with |p| and q below 2^6: the library's root and remainder, and its float, are
+  // those found here, its checks pass them, and refuse one less as the root and the float whose bits are one more
+  const { Root, WideInteger, WideRational, checkNearest, checkRoot } = fw.ground.wide;
+  for (let k = 0n; k < 4096n; k++) {
+    const n = new WideInteger(k, 64), made = n.sqrtRem(), { s, r } = rootOf(k);
+    const [root, rest] = [made.root, made.remainder], ok = root.toBigInt() === s && rest.toBigInt() === r && checkRoot(n, made);
+    const [less, more] = [new WideInteger(s - 1n, 64), new WideInteger(r + 2n * s - 1n, 64)], forged = new Root(less, more);
+    const refused = !checkRoot(n, forged) && !holds(k, s - 1n, r + 2n * s - 1n);
+    for (const v of [n, made, root, rest, less, more, forged]) v.free();
+    if (!ok || !refused) assert.fail(`the library roots ${k} otherwise, or passes one less as its root`);
+  }
+  for (let p = -63n; p <= 63n; p++) for (let q = 1n; q < 64n; q++) {
+    const v = WideRational.parse(`${p}/${q}`, 64), x = nearest(p, q), y = v.nearestF64(), up = ofBits(bitsOf(x) + 1n);
+    const ok = Object.is(x, y) && checkNearest(v, x) && !checkNearest(v, up);
+    v.free();
+    if (!ok) assert.fail(`the library's nearest float to ${p}/${q} is ${y}, not ${x}, or its check answers otherwise`);
+  }
+
+  {
+    const src = read("examples/js/wide-integer.mjs"), out = printed("wide-integer");
+    assert.ok(has(src, ["const root = whole.sqrtRem();", "const twice = root.root.add(root.root);", "const [less, more] = [root.root.sub(wide(1)), root.remainder.add(twice).sub(wide(1))];", "const checks = [root, forged].map((claim) => checkRoot(whole, claim));", "refusal(() => wide(-1).sqrtRem())"]), "wide-integer: the root, the forged claim or the refused are not the ones written here");
+    let whole = 1n;
+    for (let n = 1n; n <= 40n; n++) whole *= n;
+    const { s, r } = rootOf(whole);
+    // the root's words: the kind and the operation are §6.48's, the reason the crate's own
+    const negative = "OutsideDomain: a wide square root is not defined here: a whole square root is taken of a number that is not below zero";
+    assert.ok(s * s <= whole && whole < (s + 1n) * (s + 1n) && r <= 2n * s, "the root of the orders of 40 is not its floor");
+    assert.deepEqual(out.slice(-3), [
+      `the root of the orders of 40: ${s}, remainder ${r}`,
+      `  checked: ${holds(whole, s, r)}; one less, the rest left over: ${holds(whole, s - 1n, r + 2n * s - 1n)}`,
+      `  the root of -1: ${negative}`,
+    ], "wide-integer: what the program prints of the root is not what the orders of 40 give");
+    // the library, asked the same
+    const n = new WideInteger(whole, 64), made = n.sqrtRem(), minus = new WideInteger(-1, 64);
+    const forged = new Root(new WideInteger(s - 1n, 64), new WideInteger(r + 2n * s - 1n, 64));
+    assert.deepEqual([made.root.toBigInt(), made.remainder.toBigInt(), checkRoot(n, made), checkRoot(n, forged), refusal(() => minus.sqrtRem())], [s, r, true, false, negative], "the library roots the orders of 40 otherwise");
+    for (const v of [n, made, minus, forged]) v.free();
+  }
+  {
+    const src = read("examples/js/wide-rational.mjs"), out = printed("wide-rational");
+    assert.ok(has(src, ["const near = lit.nearestF64();", "lamp.nearestF64()", "view.setFloat64(0, near);", "view.setBigUint64(0, view.getBigUint64(0) + 1n);", "const [fit, past] = [checkNearest(lit, near), checkNearest(lit, above)];"]), "wide-rational: the floats or the checks are not the ones written here");
+    // all 40 lit is 0.98^40, 49^40 over 50^40 in lowest terms; one lamp's chance is 49/50, which JavaScript writes 0.98
+    const [p, q] = [49n ** 40n, 50n ** 40n], near = nearest(p, q), above = ofBits(bitsOf(near) + 1n);
+    const claim = (x) => `${Object.is(x, near)}`;
+    assert.ok(nearest(49n, 50n) === 0.98 && above > near, "one lamp's chance is not 0.98, or the float above is not above");
+    assert.deepEqual(out.slice(-3), [
+      `the nearest float to all 40 lit: ${near}`,
+      `  to one lamp's chance: ${nearest(49n, 50n)}`,
+      `  checked: ${claim(near)}; the float above it: ${claim(above)}`,
+    ], "wide-rational: what the program prints of the float is not what 40 lamps give");
+    // the library, asked the same
+    const lit = WideRational.parse(`${p}/${q}`, 64);
+    assert.deepEqual([lit.nearestF64(), checkNearest(lit, near), checkNearest(lit, above)], [near, true, false], "the library's nearest float to all 40 lit, or its check, is otherwise");
+    lit.free();
   }
 });
 

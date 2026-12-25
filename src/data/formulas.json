@@ -1199,13 +1199,27 @@
         {
           "tex": "\\gcd(a, b) = \\gcd(b, a \\bmod b), \\quad \\gcd(a, 0) = \\lvert a \\rvert",
           "is": "Euclid's greatest common divisor, never negative, and gcd(0, 0) = 0 by declaration"
+        },
+        {
+          "tex": "n = s^2 + r, \\quad 0 \\le r \\le 2s",
+          "is": "the floor of the square root of a whole number n ≥ 0 and its remainder: the one such pair, so that s² ≤ n < (s + 1)²; a number below zero is refused"
+        },
+        {
+          "tex": "u \\leftarrow \\Bigl\\lfloor \\frac{s + \\lfloor n / s \\rfloor}{2} \\Bigr\\rfloor",
+          "is": "the method, Brent and Zimmermann's SqrtInt: s takes u's value and u this one, from u = 2^⌈bits/2⌉, which is not below the root, until u is not below s, the root being that s; each pass is one long division"
+        },
+        {
+          "tex": "s,\\ r \\ge 0, \\quad r \\le 2s, \\quad s^2 + r = n",
+          "is": "the checker holds a claimed root s and remainder r to exactly this, their signs and sizes first: one product and one sum, and no division; only a number n below zero is refused"
         }
       ],
       "says": [
         "nothing partial is returned and the operands are untouched.",
         "Division is Euclidean: the remainder is never negative.",
         "and each digit of the quotient is estimated from the top two digits of what is left and the divisor's top digit, lowered while its product with the divisor's top two digits passes the top three (a correction), the product subtracted, and the divisor added back while the difference is negative (an add-back).",
-        "The digit size is the one parameter, so the code that runs at 64 bits is the code tested on every case of a small base."
+        "The digit size is the one parameter, so the code that runs at 64 bits is the code tested on every case of a small base.",
+        "[`WideInteger::sqrt_rem`] gives the floor of a square root with its remainder, checked by [`check_root`] with one product and one sum;",
+        "the root and the remainder are not negative, the root has at most half the bits of `n`, rounded up, the remainder is at most twice the root, and `root² + remainder` is `n`."
       ]
     },
     "WIDE-RATIONAL": {
@@ -1233,13 +1247,27 @@
         {
           "tex": "\\frac{p}{q} = \\frac{n}{d} \\quad \\text{exactly when} \\quad q \\ne 0,\\ p\\,d = n\\,q",
           "is": "the checker, given p and q and a claimed n/d: it multiplies, never divides nor takes a greatest common divisor, and proves the value, not the lowest terms"
+        },
+        {
+          "tex": "\\lvert x - \\operatorname{fl}(x) \\rvert \\le \\lvert x - g \\rvert",
+          "is": "fl(x), the float nearest to a fraction x, is at least as near as every finite 64-bit float g, the subnormals included; of two equally near, the one whose last bit is 0; its sign is x's, so a negative x nearer 0 than half the least float gives −0"
+        },
+        {
+          "tex": "\\lvert x \\rvert \\ge 2^{1024} - 2^{970} \\;\\Rightarrow\\; \\text{refused}",
+          "is": "Overflow, for exactly the fractions whose nearest float, the exponent unbounded, would be 2^1024 or more: 2^1024 − 2^970 lies halfway between the largest float and 2^1024, and its tie goes to the even one, 2^1024"
+        },
+        {
+          "tex": "\\tfrac{1}{2}(g^{-} + g) \\le \\lvert x \\rvert \\le \\tfrac{1}{2}(g + g^{+})",
+          "is": "the checker, for a claimed float g of x's sign read by its bits, g⁻ and g⁺ the floats whose bits are one less and one more: g is the nearest exactly when |x| lies between the two midpoints, on one only where g's last bit is 0; it orders fractions and never refuses"
         }
       ],
       "says": [
         "Each result is formed by cross-multiplication and divided once by the greatest common divisor of its two parts.",
         "the budget holds for the numerator and for the denominator of each reduced result",
         "It multiplies; it never divides and never takes a greatest common divisor.",
-        "It proves the value, not the lowest terms: those are the type's own invariant."
+        "It proves the value, not the lowest terms: those are the type's own invariant.",
+        "[`WideRational::nearest_f64`] gives the nearest 64-bit float, a tie going to the even one, checked by [`check_nearest`] against the midpoints to the float's two neighbours.",
+        "It never refuses: each midpoint is a whole number over `2^1075`, its parts at most 34 limbs, and it is compared with `|value|` by the order of fractions, which takes no budget."
       ]
     },
     "TOKEN-SPAN": {

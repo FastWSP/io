@@ -1,4 +1,4 @@
-use fastwsp::ground::wide::{check_fraction, WideInteger, WideRational};
+use fastwsp::ground::wide::{check_fraction, check_nearest, WideInteger, WideRational};
 
 // what a refusal says, or that the thing was accepted
 fn refusal<T>(run: Result<T, fastwsp::Error>) -> String {
@@ -77,5 +77,17 @@ fn main() -> Result<(), fastwsp::Error> {
     println!("  read back the same: {}", read == *lit);
     let short = refusal(WideRational::read(&data, 3));
     println!("  read under 3 limbs: {short}");
+
+    // the float nearest to a fraction, a tie going to the even one: one division of whole
+    // numbers, and no float arithmetic on the way
+    let near = lit.nearest_f64()?;
+    println!("the nearest float to all 40 lit: {near}");
+    println!("  to one lamp's chance: {}", lamp.nearest_f64()?);
+    // the float whose bits are one more than the nearest's
+    let above = f64::from_bits(near.to_bits() + 1);
+    // the checker sets the chance between the midpoints to the float's two neighbours, by the
+    // order of fractions: the float above is refused
+    let (fit, past) = (check_nearest(lit, near)?, check_nearest(lit, above)?);
+    println!("  checked: {fit}; the float above it: {past}");
     Ok(())
 }

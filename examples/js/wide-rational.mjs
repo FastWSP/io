@@ -1,5 +1,5 @@
 import { ground } from "@fastwsp/fastwsp";
-const { WideInteger, WideRational, checkFraction } = ground.wide;
+const { WideInteger, WideRational, checkFraction, checkNearest } = ground.wide;
 
 // what a refusal says, or that the thing was accepted
 const refusal = (run) => {
@@ -63,5 +63,20 @@ const read = WideRational.read(data, 64);
 console.log(`${data.length} bytes, digest ${lit.digest().slice(0, 16)}`);
 console.log(`  read back the same: ${read.equals(lit)}`);
 console.log(`  read under 3 limbs: ${refusal(() => WideRational.read(data, 3))}`);
+
+// the float nearest to a fraction, a tie going to the even one: one division of whole
+// numbers, and no float arithmetic on the way
+const near = lit.nearestF64();
+console.log(`the nearest float to all 40 lit: ${near}`);
+console.log(`  to one lamp's chance: ${lamp.nearestF64()}`);
+// the float whose bits are one more than the nearest's
+const view = new DataView(new ArrayBuffer(8));
+view.setFloat64(0, near);
+view.setBigUint64(0, view.getBigUint64(0) + 1n);
+const above = view.getFloat64(0);
+// the checker sets the chance between the midpoints to the float's two neighbours, by the
+// order of fractions: the float above is refused
+const [fit, past] = [checkNearest(lit, near), checkNearest(lit, above)];
+console.log(`  checked: ${fit}; the float above it: ${past}`);
 const made = [lamp, top, bottom, places, narrow, dimmer, twenty, written, read];
 for (const value of [...chances, ...made]) value.free();

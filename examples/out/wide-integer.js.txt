@@ -13,3 +13,6 @@ shared with 2^160: 274877906944, which is 2^38
 48 bytes, digest 52752295148a6877
   read back the same: true
   read under 2 limbs: BudgetSpent: the budget of 2 evaluations is spent
+the root of the orders of 40: 903280290523322408635610, remainder 315962139518370239927900
+  checked: true; one less, the rest left over: false
+  the root of -1: OutsideDomain: a wide square root is not defined here: a whole square root is taken of a number that is not below zero

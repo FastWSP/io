@@ -1,5 +1,5 @@
 import { ground } from "@fastwsp/fastwsp";
-const { Division, WideInteger, checkDivision, divideDigits } = ground.wide;
+const { Division, Root, WideInteger, checkDivision, checkRoot, divideDigits } = ground.wide;
 
 // what a refusal says, or that the thing was accepted
 const refusal = (run) => {
@@ -64,5 +64,19 @@ const read = WideInteger.read(data, 64);
 console.log(`${data.length} bytes, digest ${whole.digest().slice(0, 16)}`);
 console.log(`  read back the same: ${read.equals(whole)}`);
 console.log(`  read under 2 limbs: ${refusal(() => WideInteger.read(data, 2))}`);
+
+// the floor of the square root, with what is left over: the one root whose square is not
+// above the orders of 40 while the next one's is, by Newton's iteration on whole numbers
+const root = whole.sqrtRem();
+console.log(`the root of the orders of 40: ${root.root}, remainder ${root.remainder}`);
+// the checker multiplies once and adds once: one less as the root, with 2s − 1 more left
+// over, sums to the orders again and is refused, more than twice the root being left
+const twice = root.root.add(root.root);
+const [less, more] = [root.root.sub(wide(1)), root.remainder.add(twice).sub(wide(1))];
+const forged = new Root(less, more);
+const checks = [root, forged].map((claim) => checkRoot(whole, claim));
+console.log(`  checked: ${checks[0]}; one less, the rest left over: ${checks[1]}`);
+console.log(`  the root of -1: ${refusal(() => wide(-1).sqrtRem())}`);
 const made = [narrow, over, half, twos, shared, early, hand, same, read];
-for (const value of [...orders, ...made]) value.free();
+const rooted = [root, twice, less, more, forged];
+for (const value of [...orders, ...made, ...rooted]) value.free();

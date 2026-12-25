@@ -10,3 +10,6 @@ checked as 98^40 over 100^40: true; over 100^39: false
 88 bytes, digest 606636fa1321a82b
   read back the same: true
   read under 3 limbs: BudgetSpent: the budget of 3 evaluations is spent
+the nearest float to all 40 lit: 0.44570040395095106
+  to one lamp's chance: 0.98
+  checked: true; the float above it: false

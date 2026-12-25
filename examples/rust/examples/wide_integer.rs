@@ -1,4 +1,6 @@
-use fastwsp::ground::wide::{check_division, divide_digits, Division, WideInteger};
+use fastwsp::ground::wide::{
+    check_division, check_root, divide_digits, Division, Root, WideInteger,
+};
 
 // what a refusal says, or that the thing was accepted
 fn refusal<T>(run: Result<T, fastwsp::Error>) -> String {
@@ -80,5 +82,21 @@ fn main() -> Result<(), fastwsp::Error> {
     println!("  read back the same: {}", read == *whole);
     let short = refusal(WideInteger::read(&data, 2));
     println!("  read under 2 limbs: {short}");
+
+    // the floor of the square root, with what is left over: the one root whose square is not
+    // above the orders of 40 while the next one's is, by Newton's iteration on whole numbers
+    let root = whole.sqrt_rem()?;
+    let (s, r) = (&root.root, &root.remainder);
+    println!("the root of the orders of 40: {s}, remainder {r}");
+    // the checker multiplies once and adds once: one less as the root, with 2s − 1 more left
+    // over, sums to the orders again and is refused, more than twice the root being left
+    let twice = s.checked_add(s)?;
+    let less = s.checked_sub(&wide(1)?)?;
+    let more = r.checked_add(&twice)?.checked_sub(&wide(1)?)?;
+    let forged = Root::new(less, more);
+    let (held, refused) = (check_root(whole, &root)?, check_root(whole, &forged)?);
+    println!("  checked: {held}; one less, the rest left over: {refused}");
+    let negative = refusal(wide(-1)?.sqrt_rem());
+    println!("  the root of -1: {negative}");
     Ok(())
 }

@@ -1,5 +1,12 @@
 from fastwsp import Refused
-from fastwsp.ground.wide import Division, WideInteger, check_division, divide_digits
+from fastwsp.ground.wide import (
+    Division,
+    Root,
+    WideInteger,
+    check_division,
+    check_root,
+    divide_digits,
+)
 
 
 # what a refusal says, or that the thing was accepted
@@ -76,3 +83,16 @@ read = WideInteger.read(data, 64)
 print(f"{len(data)} bytes, digest {whole.digest()[:16]}")
 print(f"  read back the same: {said(read == whole)}")
 print(f"  read under 2 limbs: {refusal(lambda: WideInteger.read(data, 2))}")
+
+# the floor of the square root, with what is left over: the one root whose square is not
+# above the orders of 40 while the next one's is, by Newton's iteration on whole numbers
+root = whole.sqrt_rem()
+print(f"the root of the orders of 40: {root.root}, remainder {root.remainder}")
+# the checker multiplies once and adds once: one less as the root, with 2s − 1 more left
+# over, sums to the orders again and is refused, more than twice the root being left
+twice = root.root + root.root
+less, more = root.root - wide(1), root.remainder + twice - wide(1)
+forged = Root(less, more)
+checks = [said(check_root(whole, claim)) for claim in (root, forged)]
+print(f"  checked: {checks[0]}; one less, the rest left over: {checks[1]}")
+print(f"  the root of -1: {refusal(lambda: wide(-1).sqrt_rem())}")

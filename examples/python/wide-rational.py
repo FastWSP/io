@@ -1,5 +1,7 @@
+import struct
+
 from fastwsp import Refused
-from fastwsp.ground.wide import WideInteger, WideRational, check_fraction
+from fastwsp.ground.wide import WideInteger, WideRational, check_fraction, check_nearest
 
 
 # what a refusal says, or that the thing was accepted
@@ -74,3 +76,16 @@ read = WideRational.read(data, 64)
 print(f"{len(data)} bytes, digest {lit.digest()[:16]}")
 print(f"  read back the same: {said(read == lit)}")
 print(f"  read under 3 limbs: {refusal(lambda: WideRational.read(data, 3))}")
+
+# the float nearest to a fraction, a tie going to the even one: one division of whole
+# numbers, and no float arithmetic on the way
+near = lit.nearest_f64()
+print(f"the nearest float to all 40 lit: {near}")
+print(f"  to one lamp's chance: {lamp.nearest_f64()}")
+# the float whose bits are one more than the nearest's
+(bits,) = struct.unpack("<Q", struct.pack("<d", near))
+above = struct.unpack("<d", struct.pack("<Q", bits + 1))[0]
+# the checker sets the chance between the midpoints to the float's two neighbours, by the
+# order of fractions: the float above is refused
+fit, past = said(check_nearest(lit, near)), said(check_nearest(lit, above))
+print(f"  checked: {fit}; the float above it: {past}")
