@@ -3,8 +3,10 @@
 /
 /404.html
 /algorithms/
+/algorithms/align-common-run/
 /algorithms/align-diff/
 /algorithms/align-edit/
+/algorithms/align-resemblance/
 /algorithms/arm-majority/
 /algorithms/arm-no-edit/
 /algorithms/arm-placebo/
@@ -311,6 +313,7 @@
 /lld/6-63/
 /lld/6-64/
 /lld/6-65/
+/lld/6-66/
 /lld/6-7/
 /lld/6-8/
 /lld/6-9/
@@ -330,6 +333,7 @@
 /people/
 /people/a-dasgupta/
 /people/a-v-aho/
+/people/a-z-broder/
 /people/ailsa-land-s.webp
 /people/ailsa-land.webp
 /people/ailsa-land/
@@ -390,6 +394,7 @@
 /people/f-g-sayward/
 /people/f-yergeau/
 /people/g-kamath/
+/people/g-zweig/
 /people/gagandeep-singh/
 /people/geoffrey-hinton-s.webp
 /people/geoffrey-hinton.webp
@@ -470,6 +475,7 @@
 /people/m-j-fisher/
 /people/m-mikaitis/
 /people/m-pawan-kumar/
+/people/m-s-manasse/
 /people/markus-puschel/
 /people/marti-a-hearst/
 /people/martin-porter/
@@ -548,6 +554,7 @@
 /people/russ-tedrake/
 /people/s-bohme/
 /people/s-burst/
+/people/s-c-glassman/
 /people/s-naher/
 /people/samuel-h-brooks/
 /people/samy-bengio-s.webp
@@ -612,8 +619,10 @@
 /play/turns/
 /play/weigh/
 /robots.txt
+/run/align-common-run.mjs
 /run/align-diff.mjs
 /run/align-edit.mjs
+/run/align-resemblance.mjs
 /run/arm-majority.mjs
 /run/arm-no-edit.mjs
 /run/arm-placebo.mjs
@@ -656,6 +665,8 @@
 /run/data-split.mjs
 /run/data-table-bytes.mjs
 /run/data-twins.mjs
+/run/docs/align-common-run--sharedruns.mjs
+/run/docs/align-common-run.mjs
 /run/docs/align-diff--diff-script.mjs
 /run/docs/align-diff.mjs
 /run/docs/align-edit--edit-script.mjs
@@ -663,6 +674,8 @@
 /run/docs/align-edit--kind.mjs
 /run/docs/align-edit--script.mjs
 /run/docs/align-edit.mjs
+/run/docs/align-resemblance--overlap.mjs
+/run/docs/align-resemblance.mjs
 /run/docs/arm-majority.mjs
 /run/docs/arm-no-edit.mjs
 /run/docs/arm-placebo.mjs
@@ -1169,6 +1182,7 @@
 /wspds/wspds-0.9.13.csv
 /wspds/wspds-0.9.14.csv
 /wspds/wspds-0.9.15.csv
+/wspds/wspds-0.9.16.csv
 /wspds/wspds-0.9.2.csv
 /wspds/wspds-0.9.3.csv
 /wspds/wspds-0.9.4.csv
