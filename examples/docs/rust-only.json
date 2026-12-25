@@ -51,6 +51,10 @@
     "python": "In Python fastwsp.measure.score has no MAX_CLASSES constant: its ceiling of 1,024 classes shows only as the OutsideDomain refusal that Confusion and confusion give a larger number of classes.",
     "javascript": "In JavaScript measure.score has no MAX_CLASSES constant: its ceiling of 1,024 classes shows only as the OutsideDomain refusal that Confusion and confusion give a larger number of classes."
   },
+  "score-pairs-in-order--max-scores": {
+    "python": "In Python fastwsp.measure.score has no MAX_SCORES constant: its ceiling of 65,536 distinct scores shows only as the OutsideDomain refusal that PairsFold and pairs_in_order give the score one past it.",
+    "javascript": "In JavaScript measure.score has no MAX_SCORES constant: its ceiling of 65,536 distinct scores shows only as the OutsideDomain refusal that PairsFold and pairsInOrder give the score one past it."
+  },
   "fact-store--fact": {
     "python": "In Python a statement is a tuple (subject, relation, kind, value, denied, source, sureness), kind the word name or whole and sureness a Fraction, and fastwsp.ground.fact has no Fact: a store's insert takes any such tuple and refuses it as Fact::new refuses, and the canonical order shows in the order a store's get gives its statements.",
     "javascript": "In JavaScript a statement is a frozen record {subject, relation, kind, value, denied, source, sureness}, a whole value given back as decimal text and the sureness as exact text, and ground.fact has no Fact: a store's insert takes any such record and refuses it as Fact::new refuses, and the canonical order shows in the order a store's get gives its statements."

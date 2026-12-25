@@ -917,6 +917,11 @@
    "slug": "m-s-manasse",
    "credited": "M. S. Manasse"
   },
+  "mann-hb": {
+   "name": "H. B. Mann",
+   "slug": "h-b-mann",
+   "credited": "H. B. Mann"
+  },
   "mann-t": {
    "name": "Timothy Mann",
    "slug": "timothy-mann",
@@ -1555,6 +1560,11 @@
    "slug": "tsui-wei-weng",
    "credited": "T.-W. Weng",
    "source": "https://arxiv.org/abs/1811.00866"
+  },
+  "whitney-dr": {
+   "name": "D. R. Whitney",
+   "slug": "d-r-whitney",
+   "credited": "D. R. Whitney"
   },
   "wiener-y": {
    "name": "Yair Wiener",

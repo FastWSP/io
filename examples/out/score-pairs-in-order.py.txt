@@ -1,0 +1,12 @@
+6 spam and 8 other: 48 pairs, above in 38, level in 4, below in 6
+  share in order 5/6, a level pair counted a half
+  79 bytes, digest 563052886f4f608d
+the two parts merged, either way: digest 563052886f4f608d and 563052886f4f608d
+  the sides swapped: share 1/6, above in 6, level in 4, below in 38
+  every point doubled and 1 added: above in 38, level in 4, below in 6
+  the counts checked pair by pair: holds
+  a level pair claimed as above: does not hold
+  a pair past the budget: BudgetSpent: the budget of 47 evaluations is spent
+Mann and Whitney's example: U = 1 of 36, 0 level
+counts that do not add up: OutsideDomain: pairs in order is not defined here: greater, tied and less do not sum to high times low, 48
+no mail at all: no share

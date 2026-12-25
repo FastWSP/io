@@ -3824,6 +3824,60 @@
         "with no cycle named, every edge goes forward, which is the order McConnell, Mehlhorn, Näher & Schweitzer (2011) name as the certificate that a graph has none.",
         "It does not prove that the depths are the shortest, the parents the least, the numbering the search's or the cycle the one [`strong_components`] names: another witness of the same parts passes."
       ]
+    },
+    "SCORE-PAIRS-IN-ORDER": {
+      "math": [
+        {
+          "tex": "n_{>} = \\lvert \\{\\, (a, b) \\in H \\times L : s(a) > s(b) \\,\\} \\rvert",
+          "is": "the pairs in order: one item a of the high side H and one item b of the low side L, the score s putting a above b"
+        },
+        {
+          "tex": "n_{=} = \\lvert \\{\\, (a, b) \\in H \\times L : s(a) = s(b) \\,\\} \\rvert",
+          "is": "the tied pairs, the two scored the same, scores being exact fractions compared in their own order"
+        },
+        {
+          "tex": "n_{>} + n_{=} + n_{<} = h\\,l",
+          "is": "and the pairs the wrong way, n_<, are the rest: h and l the items of each side, and h·l every pair"
+        },
+        {
+          "tex": "r = \\frac{2\\,n_{>} + n_{=}}{2\\,h\\,l}, \\quad h\\,l > 0",
+          "is": "the share in order, a tied pair counted one half: an exact fraction from 0, every high below every low, to 1, every high above, and 1/2 where all scores are equal"
+        },
+        {
+          "tex": "h\\,l = 0 \\;\\Rightarrow\\; r \\text{ none}",
+          "is": "over no pair the share is nothing over nothing: none, never 0"
+        },
+        {
+          "tex": "r(L, H) = 1 - r(H, L), \\quad h\\,l > 0",
+          "is": "the sides swapped, the pairs in order and those the wrong way change places and the tied stay, so the two shares sum to 1"
+        },
+        {
+          "tex": "s'(x) = f(s(x)),\\; f \\text{ strictly rising} \\;\\Rightarrow\\; n' = n",
+          "is": "a strictly rising map of the scores, a constant added or every score doubled, leaves the three counts n as they were: only the order of the scores is read"
+        },
+        {
+          "tex": "n_{=} = 0 \\;\\Rightarrow\\; n_{>} = U",
+          "is": "where no score is tied, the pairs in order are Mann and Whitney's U, the times a y precedes an x in the order, the x's the high side; their U leaves ties untreated, and here a tied pair counts one half"
+        },
+        {
+          "tex": "n_{>} = \\sum_{v} a_v \\sum_{u < v} b_u",
+          "is": "the method: one walk over the distinct scores v in rising order, a_v the high items and b_v the low items scored v, the lows below kept as one running count"
+        },
+        {
+          "tex": "F(S_1 S_2) = F(S_1) \\oplus F(S_2) = F(S_2) \\oplus F(S_1)",
+          "is": "F the fold of a stream of items, each a side and a score: the stream cut anywhere, its two parts' folds merged in either order are the fold of the whole"
+        },
+        {
+          "tex": "d \\le 2^{16}, \\quad h\\,l < 2^{126}",
+          "is": "d the distinct scores of both sides together: a score past 65,536 of them is refused, and h·l at 2^126 or more, so that twice and 2·h·l stay below 2^127 and every share fits an exact fraction"
+        }
+      ],
+      "says": [
+        "Every number here is a count or an exact fraction of counts; nothing is rounded.",
+        "Items are added one at a time or by count, two folds merge, and any cut and any order of the items gives the same fold",
+        "It holds one entry a distinct score, at most [`MAX_SCORES`], and never the items.",
+        "Whether `claim` is the pairs of the two lists, decided without a fold: every pair is compared once, and three counts are kept."
+      ]
     }
   }
 }
