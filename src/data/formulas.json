@@ -1495,6 +1495,108 @@
         "[`proportion`] is not called, and no sum of its is formed again: where it sums the terms from the count seen outwards, this sums the others and compares with `1 − alpha/2`."
       ]
     },
+    "FACT-STORE": {
+      "math": [
+        {
+          "tex": "\\operatorname{key}(f) = (s, r, k, v, d, o, p, q)",
+          "is": "a statement's parts compared from the left, each as a number: subject, relation, kind, value, denial, source, and the sureness p/q in lowest terms, numerator first, an order of form and not of size; the store holds its statements in this one order"
+        },
+        {
+          "tex": "0 \\le p/q \\le 1",
+          "is": "the sureness, an exact fraction from 0 to 1, refused outside it; a statement with any part changed, the sureness too, is another statement"
+        },
+        {
+          "tex": "\\lvert B \\rvert = h + 40 + 8\\,u + 88\\,n",
+          "is": "the bytes of n statements and u single relations: a head line of h bytes, 16 or 24, the table's 32-byte digest and its count of names, then 8 bytes a single relation and 88 a statement, the same for every order of arrival"
+        },
+        {
+          "tex": "\\operatorname{memory} \\le 160\\,n + 4\\,u + 96",
+          "is": "the bytes a store holds at most as it grows, 80 a statement in a list that doubles"
+        },
+        {
+          "tex": "n \\le \\operatorname{limit} \\le 2^{22}",
+          "is": "at most the limit's statements, the limit at most 4,194,304: a new statement past it is refused and the store left as it was"
+        }
+      ],
+      "says": [
+        "A statement is ordered by its parts in that order, each as a number: a name before a whole number, not denied before denied, and the sureness last, by its numerator and then its denominator in lowest terms. That last is an order of one form, not of size: 1/2 comes before 1/3.",
+        "two stores of the same value are equal and have the same bytes, whatever their limits and in whatever order their statements arrived.",
+        "A name and a whole number are never the same value, whatever their numbers.",
+        "The most statements a store may hold, 4,194,304 (2^22). A limit above it is refused."
+      ]
+    },
+    "FACT-MERGE": {
+      "math": [
+        {
+          "tex": "\\operatorname{merge}(A, B) = A \\cup B",
+          "is": "every statement of either store, each once and every part unchanged, and the single relations of either; the limit is the larger of the two, and a union above it is refused"
+        },
+        {
+          "tex": "A \\cup B = B \\cup A, \\quad A \\cup A = A",
+          "is": "so a merge is the same either way round, and a store merged with itself is itself"
+        },
+        {
+          "tex": "(A \\cup B) \\cup C = A \\cup (B \\cup C)",
+          "is": "the same bytes however three stores are grouped; with unequal limits one grouping may be refused where the other is given, a refusal and never another value"
+        },
+        {
+          "tex": "(s, r, k, v, d)_f = (s, r, k, v, d)_g, \\quad o_f \\ne o_g",
+          "is": "f and g agree: the same subject, relation, value and denial from two sources"
+        },
+        {
+          "tex": "(s, r, k, v)_f = (s, r, k, v)_g, \\quad d_f \\ne d_g",
+          "is": "f is beside its denial: the same subject, relation and value, one denied and one not"
+        },
+        {
+          "tex": "r \\in U, \\quad (s, r)_f = (s, r)_g, \\quad (k, v)_f \\ne (k, v)_g",
+          "is": "two values: one subject and a relation of U, the relations allowed one value a subject, neither statement denied, and a name and a whole number are two values"
+        },
+        {
+          "tex": "\\operatorname{findings}(A) \\subseteq \\operatorname{findings}(A \\cup B)",
+          "is": "every finding of a store is a finding of its merge, since both witnesses are still there and the single relations only grow"
+        },
+        {
+          "tex": "\\sum_{\\text{stretch}} \\tfrac{n(n - 1)}{2} \\le \\operatorname{budget}",
+          "is": "the pairs the checker tries again, n the statements of each stretch of one subject and relation; past the budget the recount is refused before it starts"
+        }
+      ],
+      "says": [
+        "Merging is commutative, associative and idempotent, and nothing is overwritten: where the two disagree both statements stand, and [`Store::findings`] names each disagreement with both witnesses. Every finding of either store is a finding of the merge.",
+        "How many findings of a kind the set holds: every pair of its statements that is such a pair, each once. It is one walk of the store.",
+        "A list that is true, in order and as long as the count is exactly all of them.",
+        "It reads each store by index and compares with its own comparison: it never calls [`merge`] nor any lookup of a store."
+      ]
+    },
+    "RANK-MATCH": {
+      "math": [
+        {
+          "tex": "S = \\sum_{i} \\max(c_{q_i}, 0)",
+          "is": "a document's score for the match: what each place i of the query adds under RANK-BM25, floored at 0, so a term found in half the collection or more adds nothing and never takes away"
+        },
+        {
+          "tex": "\\operatorname{slack} = 3 \\cdot \\#\\{\\, i : 2\\,n_{q_i} < N \\,\\}",
+          "is": "3 for every place of the query whose term can add, a term in fewer than half the N documents, a repeated term counted again"
+        },
+        {
+          "tex": "R - \\operatorname{slack} < S \\le R",
+          "is": "the computed score against the real one R, each term's weight max(log₂((N − n + ½)/(n + ½)), 0) exact and the score taken at 2^f, as S is, where the slack is above 0; S = R = 0 where it is 0"
+        },
+        {
+          "tex": "T = \\{\\, j : S^{*} - S_j \\le m + \\operatorname{slack} \\,\\}",
+          "is": "the tie group: every document the best computed score S* leads by no more than the caller's margin m widened by the slack; none where the best fails the rule's floor or there is no document"
+        },
+        {
+          "tex": "\\lvert T \\rvert \\ge 1, \\; j \\notin T \\;\\Rightarrow\\; R_i - R_j > m",
+          "is": "i a document of the best computed score: every document outside the group is below it in the real scores at 2^f by more than the caller's margin, which the library proves"
+        }
+      ],
+      "says": [
+        "a term found in half the collection or more adds nothing and never takes away. The document's score for the match is the sum of the list, 0 when it is empty: never below 0, and never below the score [`Collection::bm25`] gives.",
+        "3 for every place of the query whose term can add, which is a term found in fewer than half the collection's documents.",
+        "a computed score lies in `(R − slack, R]`, and equals `R` where the slack is 0.",
+        "It never picks among the tied."
+      ]
+    },
     "BOUND-INTERVAL": {
       "math": [
         {

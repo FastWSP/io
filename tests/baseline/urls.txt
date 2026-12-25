@@ -45,6 +45,8 @@
 /algorithms/edit-diff/
 /algorithms/edit-program/
 /algorithms/edit-project/
+/algorithms/fact-merge/
+/algorithms/fact-store/
 /algorithms/fault-invisible/
 /algorithms/fault-varam/
 /algorithms/gate-spot-check/
@@ -101,6 +103,7 @@
 /algorithms/rank-bm25/
 /algorithms/rank-collection-bytes/
 /algorithms/rank-dcg/
+/algorithms/rank-match/
 /algorithms/rank-ndcg/
 /algorithms/rank-pagerank/
 /algorithms/rank-precision-at-k/
@@ -279,6 +282,8 @@
 /lld/6-52/
 /lld/6-53/
 /lld/6-54/
+/lld/6-55/
+/lld/6-56/
 /lld/6-6/
 /lld/6-7/
 /lld/6-8/
@@ -648,6 +653,14 @@
 /run/docs/edit-program--apply.mjs
 /run/docs/edit-program.mjs
 /run/docs/edit-project.mjs
+/run/docs/fact-merge--count.mjs
+/run/docs/fact-merge--findings-bytes.mjs
+/run/docs/fact-merge--findings-digest.mjs
+/run/docs/fact-merge--findings.mjs
+/run/docs/fact-merge--verify-merge.mjs
+/run/docs/fact-merge--verify.mjs
+/run/docs/fact-merge.mjs
+/run/docs/fact-store.mjs
 /run/docs/fault-invisible.mjs
 /run/docs/fault-varam.mjs
 /run/docs/gate-spot-check.mjs
@@ -723,6 +736,11 @@
 /run/docs/rank-collection-bytes.mjs
 /run/docs/rank-dcg--discounted-cumulated-gain.mjs
 /run/docs/rank-dcg.mjs
+/run/docs/rank-match--best-match.mjs
+/run/docs/rank-match--match-slack.mjs
+/run/docs/rank-match--match-terms.mjs
+/run/docs/rank-match--verify-match.mjs
+/run/docs/rank-match.mjs
 /run/docs/rank-ndcg--normalized-discounted-cumulated-gain.mjs
 /run/docs/rank-ndcg.mjs
 /run/docs/rank-pagerank.mjs
@@ -834,6 +852,8 @@
 /run/edit-diff.mjs
 /run/edit-program.mjs
 /run/edit-project.mjs
+/run/fact-merge.mjs
+/run/fact-store.mjs
 /run/fault-invisible.mjs
 /run/fault-varam.mjs
 /run/gate-spot-check.mjs
@@ -882,6 +902,7 @@
 /run/rank-bm25.mjs
 /run/rank-collection-bytes.mjs
 /run/rank-dcg.mjs
+/run/rank-match.mjs
 /run/rank-ndcg.mjs
 /run/rank-pagerank.mjs
 /run/rank-precision-at-k.mjs
@@ -1038,4 +1059,5 @@
 /wspds/wspds-0.9.4.csv
 /wspds/wspds-0.9.5.csv
 /wspds/wspds-0.9.6.csv
+/wspds/wspds-0.9.7.csv
 /wspds/wspds.json

@@ -1,0 +1,19 @@
+4 and 4 notes joined: 8, at most 8
+either way round true, with itself true, digest 7748c36670adfca3
+  oak planted 1890, Ann 3/4
+  oak planted 1902, Ben 1/2
+agrees: 2
+  elm nest crow, Ann 2/3 / elm nest crow, Ben 1
+  oak no nest crow, Ann 1/2 / oak no nest crow, Ben 1/3
+denied: 1
+  ash nest owl, Ann 1 / ash no nest owl, Ben 2/3
+two_values: 1
+  oak planted 1890, Ann 3/4 / oak planted 1902, Ben 1/2
+the agreements as a list: 384 bytes, digest 0816a715e767baff
+the join: holds
+a join without Ben's elm: fails: statement 1 of store 2 is not in the merged store
+the agreements: holds
+one agreement missing: fails: the store holds 2 findings of this kind, and 1 were given
+a budget of 2: BudgetSpent: the budget of 2 evaluations is spent
+another table: OutsideDomain: a merge of statements is not defined here: the two stores are over different tables of names
+five notes in four: OutsideDomain: a merge of statements is not defined here: the union holds 5 statements, above the larger limit of 4

@@ -42,5 +42,21 @@
   "score-confusion--max-classes": {
     "python": "In Python fastwsp.measure.score has no MAX_CLASSES constant: its ceiling of 1,024 classes shows only as the OutsideDomain refusal that Confusion and confusion give a larger number of classes.",
     "javascript": "In JavaScript measure.score has no MAX_CLASSES constant: its ceiling of 1,024 classes shows only as the OutsideDomain refusal that Confusion and confusion give a larger number of classes."
+  },
+  "fact-store--fact": {
+    "python": "In Python a statement is a tuple (subject, relation, kind, value, denied, source, sureness), kind the word name or whole and sureness a Fraction, and fastwsp.ground.fact has no Fact: a store's insert takes any such tuple and refuses it as Fact::new refuses, and the canonical order shows in the order a store's get gives its statements.",
+    "javascript": "In JavaScript a statement is a frozen record {subject, relation, kind, value, denied, source, sureness}, a whole value given back as decimal text and the sureness as exact text, and ground.fact has no Fact: a store's insert takes any such record and refuses it as Fact::new refuses, and the canonical order shows in the order a store's get gives its statements."
+  },
+  "fact-store--value": {
+    "python": "In Python a value is two parts of a statement's tuple, its kind, the word name or whole, and its value, an int, and fastwsp.ground.fact has no Value: a name and a whole number written with the same int differ in their kind, and a word that is neither is refused as OutsideDomain.",
+    "javascript": "In JavaScript a value is two fields of a statement's record, its kind, the word name or whole, and its value, a whole one given back as decimal text, and ground.fact has no Value: a name and a whole number written with the same number differ in their kind, and a word that is neither is refused as OutsideDomain."
+  },
+  "fact-merge--finding": {
+    "python": "In Python a finding is a tuple (found, first, second), found a word and first and second statement tuples, and fastwsp.ground.fact has no Finding: Finding::new has no counterpart, since findings_bytes, findings_digest and verify take any such tuple.",
+    "javascript": "In JavaScript a finding is a record {found, first, second}, frozen as a store gives it, found a word and first and second statement records, and ground.fact has no Finding: Finding::new has no counterpart, since findingsBytes, findingsDigest and verify take any record with those three fields."
+  },
+  "fact-merge--found": {
+    "python": "In Python a kind of finding is its word, agrees, denied or two_values, given as a str to a store's count and findings and to verify, and fastwsp.ground.fact has no Found: a word that is none of the three shows only as the OutsideDomain refusal those give it, its reason naming the three.",
+    "javascript": "In JavaScript a kind of finding is its word, agrees, denied or two_values, given as a string to a store's count and findings and to verify, and ground.fact has no Found: a word that is none of the three shows only as the OutsideDomain refusal those give it, its reason naming the three."
   }
 }

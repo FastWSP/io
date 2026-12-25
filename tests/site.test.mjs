@@ -3452,6 +3452,207 @@ test("the three programs of 0.9.5 hold their own claims: each part, parent, quan
   }
 });
 
+// the three programs of 0.9.7, each held to its own claims apart from the library: a store's statements sorted by §6.55's
+// order and written as its bytes, over a table of names written as §6.45 writes one; a join as the union of two sets and
+// every finding by its definition over every pair; and a match's sums against the real logarithm in doubles, within
+// the slack §6.56 proves (BM25's own within the 3 units a place RANK-BM25 states), its tie group decided from the sums
+// printed and its text written again. Then the library is asked the same
+test("the three programs of 0.9.7 hold their own claims: each store's order, bytes and findings and each join found again apart from the library, each match's sums held to the bounds §6.56 proves and its slack, tie and text found again, and every digest from bytes written here", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  const printed = (s) => read(`examples/out/${s}.js.txt`).split("\n").filter((l) => l);
+  const refused = (op, reason) => `OutsideDomain: ${op} is not defined here: ${reason}`;
+  const byBytes = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
+  // a head line, padded with spaces so that it and its line feed fill a multiple of 8 bytes; whole numbers little-endian
+  const head = (words) => Buffer.from(words + " ".repeat((8 - ((words.length + 1) % 8)) % 8) + "\n");
+  const u64 = (v) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(v)); return b; };
+  const i128 = (v) => { let u = BigInt.asUintN(128, BigInt(v)); const b = Buffer.alloc(16); for (let i = 0; i < 16; i++) { b[i] = Number(u & 0xffn); u >>= 8n; } return b; };
+  const gcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
+  // a table of names as §6.45 writes it: its head, each name's two u64, the bytes it shares with the name before and the
+  // rest, then the rests; the names numbered from 0 in increasing byte order
+  const tableOf = (words) => {
+    const names = [...words].sort(byBytes);
+    let before = "", tail = "";
+    const pairs = names.map((s) => { let k = 0; while (k < before.length && k < s.length && before[k] === s[k]) k++; tail += s.slice(k); before = s; return [k, s.length - k]; });
+    return { names, bytes: Buffer.concat([head(`names ${names.length} ${tail.length}`), ...pairs.flatMap(([a, b]) => [u64(a), u64(b)]), Buffer.from(tail)]) };
+  };
+  // a note as the two fact programs write one: tree, what is said, a year or a name, who, the sureness, and a denial
+  const notesIn = (src, name) => [...((src.match(new RegExp(`const ${name} = \\[\\n([\\s\\S]*?)\\n\\];`)) || [, ""])[1]).matchAll(/^ {2}note\("(\w+)", "(\w+)", (\d+|"\w+"), "(\w+)", "(\d+(?:\/\d+)?)"(, true)?\),$/gm)]
+    .map(([, tree, said, value, by, sure, denied]) => ({ tree, said, value: value.startsWith('"') ? value.slice(1, -1) : BigInt(value), by, sure, denied: !!denied }));
+  // §6.55: a statement is its numbers, compared part by part from the left, the sureness by its pair in lowest terms
+  const statement = (no, n) => {
+    const [p, q] = n.sure.includes("/") ? n.sure.split("/").map(BigInt) : [BigInt(n.sure), 1n], g = gcd(p, q) || 1n;
+    return { s: no(n.tree), r: no(n.said), k: typeof n.value === "bigint" ? 1 : 0, v: typeof n.value === "bigint" ? n.value : BigInt(no(n.value)), d: n.denied ? 1 : 0, o: no(n.by), p: p / g, q: q / g, n };
+  };
+  const KEY = ["s", "r", "k", "v", "d", "o", "p", "q"];
+  const order = (f, g) => { for (const x of KEY) { const a = BigInt(f[x]), b = BigInt(g[x]); if (a !== b) return a < b ? -1 : 1; } return 0; };
+  const set = (fs) => [...fs].sort(order).filter((f, i, all) => i === 0 || order(all[i - 1], f) !== 0);
+  const told = (words, f) => `${words[f.s]} ${f.d ? "no " : ""}${words[f.r]} ${f.k ? f.v : words[Number(f.v)]}, ${words[f.o]} ${f.q === 1n ? f.p : `${f.p}/${f.q}`}`;
+  const factBytes = (f) => Buffer.concat([u64(f.s), u64(f.r), u64(f.k), i128(f.v), u64(f.d), u64(f.o), i128(f.p), i128(f.q)]);
+  const storeBytes = (table, count, singles, fs) => Buffer.concat([head(`facts ${fs.length} ${singles.length}`), createHash("sha256").update(table).digest(), u64(count), ...[...singles].sort((a, b) => a - b).map(u64), ...fs.map(factBytes)]);
+  // the three kinds of finding, by their definitions, over every pair of a set, the first before the second
+  const KINDS = { agrees: 0, denied: 1, two_values: 2 };
+  const is = {
+    agrees: (f, g) => f.s === g.s && f.r === g.r && f.k === g.k && f.v === g.v && f.d === g.d && f.o !== g.o,
+    denied: (f, g) => f.s === g.s && f.r === g.r && f.k === g.k && f.v === g.v && f.d !== g.d,
+    two_values: (f, g, singles) => singles.includes(f.r) && f.s === g.s && f.r === g.r && (f.k !== g.k || f.v !== g.v) && !f.d && !g.d,
+  };
+  const findings = (fs, kind, singles) => fs.flatMap((f, i) => fs.slice(i + 1).filter((g) => is[kind](f, g, singles)).map((g) => [f, g]));
+  const findingsBytes = (kind, pairs) => Buffer.concat([head(`findings ${pairs.length}`), ...pairs.flatMap(([f, g]) => [u64(KINDS[kind]), factBytes(f), factBytes(g)])]);
+  const notesOf = (fs) => fs.map((f) => ({ subject: f.s, relation: f.r, kind: f.k ? "whole" : "name", value: f.k ? f.v : Number(f.v), denied: !!f.d, source: f.o, sureness: f.q === 1n ? `${f.p}` : `${f.p}/${f.q}` }));
+
+  // ---- statements held as a set: one walker's notes on the trees of a village green
+  {
+    const src = read("examples/js/fact-store.mjs"), out = printed("fact-store");
+    const words = JSON.parse((src.match(/const words = (\[[^\]\n]+\]);/) || [, "[]"])[1]), notes = notesIn(src, "notes");
+    assert.ok(words.length === 9 && notes.length === 5 && src.includes("new Store(names, [no(\"planted\")], 5)") && src.includes("ann.insert(notes[2])") && src.includes('{ ...notes[2], sureness: "1" }'), "the program's words, notes and limit are not where this test reads them");
+    const { names, bytes: table } = tableOf(words), no = (w) => names.indexOf(w), fs = set(notes.map((n) => statement(no, n)));
+    assert.equal(fs.length, notes.length, "fact-store: two of the notes are one statement");
+    let k = 0;
+    assert.equal(out[k++], `${fs.length} notes, each new: ${notes.map(() => "true").join(" ")}; again: false`, "fact-store: what the inserts say is not this");
+    assert.equal(out[k++], "in the store's order:");
+    for (const [i, f] of fs.entries()) assert.equal(out[k++], `  ${i} ${told(names, f)}`, `fact-store: place ${i} of the store's order is not this`);
+    const oak = fs.map((f, i) => [f, i]).filter(([f]) => f.s === no("oak")).map(([, i]) => i), planting = fs.findIndex((f) => f.s === no("oak") && f.r === no("planted"));
+    assert.equal(out[k++], `the oak: places ${oak[0]} to ${oak.at(-1)}; its planting: place ${planting}`, "fact-store: where the oak's notes stand is not this");
+    assert.equal(out[k++], "held: true; sure of it: false", "fact-store: a note with another sureness is not another note");
+    // the writers held to the docs' own worked bytes: the store of nothing over he, hers, his and she
+    const four = tableOf(["he", "hers", "his", "she"]), empty = storeBytes(four.bytes, 4, [], []);
+    assert.deepEqual([empty.length, sha(empty)], [56, "87838414c1823c68219d8c9486fe4f3479288ac5464fa12fe54c653b7a29200b"], "the store of nothing is not the 56 bytes and digest its docs give");
+    const singles = [no("planted")], data = storeBytes(table, names.length, singles, fs);
+    assert.equal(out[k++], `${data.length} bytes, "${data.subarray(0, 9)}", digest ${sha(data).slice(0, 16)}`, "fact-store: the bytes or digest are not these");
+    assert.deepEqual(out.slice(k, k + 2), ["walked the other way: true", "read back: true"], "fact-store: the store walked back or read back is not the same");
+    k += 2;
+    assert.ok(src.includes("{ ...notes[0], subject: names.len() }") && src.includes('{ ...notes[1], source: no("Ben"), sureness: "3/2" }') && src.includes('note("elm", "planted", 1875, "Ann", "1/4")') && src.includes('new Names(["oak", "ash"].map(encode), 16)'), "the program's refused notes are not the ones this test holds");
+    assert.deepEqual(out.slice(k), [
+      `a tree with no name: ${refused("a store of statements", `the subject ${names.length} is not the number of one of the ${names.length} names`)}`,
+      `sure beyond certain: ${refused("a statement", "a sureness is from 0 to 1, and this one is 3/2")}`,
+      `a sixth note: ${refused("a store of statements", `the store is at its limit of ${fs.length} statements`)}; still ${fs.length}`,
+      `another table: ${refused("a store of statements read from bytes", "the bytes are over another table of names")}`,
+    ], "fact-store: the four refusals are not these");
+    // the library, asked the same
+    const { Names } = fw.ground.scan, { Store } = fw.ground.fact;
+    const lib = new Names(words.map((w) => Buffer.from(w)), 64), store = new Store(lib, singles, 5);
+    for (const f of notesOf([...fs].reverse())) store.insert(f);
+    assert.deepEqual([Buffer.from(lib.bytes()), Buffer.from(store.bytes())], [table, data], "the library's table or store is not these bytes");
+    for (const v of [store, lib]) v.free();
+  }
+
+  // ---- two sets joined: Ann's notebook and Ben's
+  {
+    const src = read("examples/js/fact-merge.mjs"), out = printed("fact-merge");
+    const words = JSON.parse((src.match(/const words = (\[[^\]\n]+\]);/) || [, "[]"])[1]), annNotes = notesIn(src, "annNotes"), benNotes = notesIn(src, "benNotes");
+    assert.ok(words.length === 9 && annNotes.length === 4 && benNotes.length === 4 && src.includes("[store(annNotes, 4), store(benNotes, 8)]") && src.includes('new Store(names, [no("planted")], limit)'), "the program's words, notebooks and limits are not where this test reads them");
+    const { names, bytes: table } = tableOf(words), no = (w) => names.indexOf(w), singles = [no("planted")];
+    const ann = set(annNotes.map((n) => statement(no, n))), ben = set(benNotes.map((n) => statement(no, n))), both = set([...ann, ...ben]);
+    const data = storeBytes(table, names.length, singles, both);
+    let k = 0;
+    assert.equal(out[k++], `${ann.length} and ${ben.length} notes joined: ${both.length}, at most ${Math.max(4, 8)}`, "fact-merge: the join's count or limit is not this");
+    assert.equal(out[k++], `either way round true, with itself true, digest ${sha(data).slice(0, 16)}`, "fact-merge: the join's digest is not this");
+    for (const f of both.filter((f) => f.s === no("oak") && f.r === no("planted"))) assert.equal(out[k++], `  ${told(names, f)}`, "fact-merge: the oak's two years are not both kept");
+    const found = Object.fromEntries(Object.keys(KINDS).map((kind) => [kind, findings(both, kind, singles)]));
+    for (const [kind, pairs] of Object.entries(found)) {
+      assert.equal(out[k++], `${kind}: ${pairs.length}`, `fact-merge: the count of ${kind} is not this`);
+      for (const [f, g] of pairs) assert.equal(out[k++], `  ${told(names, f)} / ${told(names, g)}`, `fact-merge: a finding of ${kind} is not this pair`);
+    }
+    // the writer held to the docs' own: no finding is its head line alone, and one is 16 + 184 bytes
+    const said = { s: 0, r: 1, k: 0, v: 2n, d: 0, o: 3, p: 1n, q: 1n }, denial = { ...said, d: 1, o: 2, p: 3n, q: 4n };
+    assert.deepEqual([findingsBytes("agrees", []).toString(), findingsBytes("denied", [[said, denial]]).length], ["findings 0     \n", 16 + 184], "a list of findings is not the bytes its docs give");
+    const listed = findingsBytes("agrees", found.agrees);
+    assert.equal(out[k++], `the agreements as a list: ${listed.length} bytes, digest ${sha(listed).slice(0, 16)}`, "fact-merge: the list's bytes or digest are not these");
+    // a join without Ben's elm: the first statement of Ben's, in his own order, that it lacks; the recount's pairs, each
+    // stretch of one subject and relation n(n − 1)/2 of them, above a budget of 2 and within 100
+    assert.ok(src.includes("benNotes.filter((_, i) => i !== 2)") && benNotes[2].tree === "elm" && src.includes("verify(both, \"agrees\", agrees.slice(1), 100)") && src.includes("verify(both, \"agrees\", agrees, 2)"), "the program's lost note, short list and budgets are not the ones this test holds");
+    const lost = ben.findIndex((f) => order(f, statement(no, benNotes[2])) === 0);
+    const stretches = Object.values(Object.groupBy(both, (f) => `${f.s} ${f.r}`)).map((g) => (g.length * (g.length - 1)) / 2).reduce((a, b) => a + b, 0);
+    assert.ok(stretches > 2 && stretches <= 100, `the recount's ${stretches} pairs are not above 2 and within 100`);
+    assert.deepEqual(out.slice(k), [
+      "the join: holds",
+      `a join without Ben's elm: fails: statement ${lost} of store 2 is not in the merged store`,
+      "the agreements: holds",
+      `one agreement missing: fails: the store holds ${found.agrees.length} findings of this kind, and ${found.agrees.length - 1} were given`,
+      "a budget of 2: BudgetSpent: the budget of 2 evaluations is spent",
+      `another table: ${refused("a merge of statements", "the two stores are over different tables of names")}`,
+      `five notes in four: ${refused("a merge of statements", `the union holds ${annNotes.length + 1} statements, above the larger limit of 4`)}`,
+    ], "fact-merge: what the checkers and the refusals say is not this");
+    // the library, asked the same
+    const { Names } = fw.ground.scan, { Store, merge, findingsBytes: libBytes } = fw.ground.fact;
+    const lib = new Names(words.map((w) => Buffer.from(w)), 64), a = new Store(lib, singles, 4), b = new Store(lib, singles, 8);
+    for (const f of notesOf(ann)) a.insert(f);
+    for (const f of notesOf(ben)) b.insert(f);
+    const joined = merge(b, a);
+    assert.deepEqual([Buffer.from(joined.bytes()), Buffer.from(libBytes(joined.findings("agrees", 0, 10)))], [data, listed], "the library's join or list is not these bytes");
+    for (const v of [joined, a, b, lib]) v.free();
+  }
+
+  // ---- a match that can say nothing, or these tie: a village library's shelf
+  {
+    const src = read("examples/js/rank-match.mjs"), out = printed("rank-match");
+    const words = JSON.parse((src.match(/const words = (\[[^\]\n]+\]);/) || [, "[]"])[1]), books = JSON.parse((src.match(/const books = (\[[^\n]+\]);/) || [, "[]"])[1]);
+    assert.ok(words.length === 8 && books.length === 6 && src.includes('const [k1, b, places, rule] = ["6/5", "3/4", 16, new Rule(0, 0)];'), "the program's shelf and parameters are not where this test reads them");
+    // §6.56, in doubles: the real weight of each term, floored at 0 for the match, and the parts each place adds
+    const [k1, b, F] = [6 / 5, 3 / 4, 16], N = books.length, L = books.flat().length;
+    const n = (t) => books.filter((d) => d.includes(t)).length, adds = (t) => 2 * n(t) < N;
+    const part = (t, d) => { const tf = d.filter((x) => x === t).length, B = 1 - b + (b * d.length * N) / L; return tf ? Math.log2((2 * N - 2 * n(t) + 1) / (2 * n(t) + 1)) * 2 ** F * (tf / (k1 * B + tf)) : 0; };
+    const real = (q, d) => q.reduce((s, t) => s + part(t, d), 0), realMatch = (q, d) => q.reduce((s, t) => s + Math.max(part(t, d), 0), 0);
+    const slack = (q) => 3 * q.filter(adds).length;
+    // a computed score lies in (R − slack, R], and is R where the slack is 0; BM25's within 3 units a place below the real
+    // one, as RANK-BM25 states it
+    const near = (s, r, room) => (room ? Number(s) <= r + 1e-6 && Number(s) > r - room - 1e-6 : Number(s) === r);
+    // the decision under a rule of a best above 0 and a margin 0, widened by the slack
+    const decide = (scores, sl) => { const best = Math.max(...scores); if (!(best > 0)) return { tied: [], best }; return { tied: scores.map((s, i) => [s, i]).filter(([s]) => best - s <= sl).map(([, i]) => i), best }; };
+    const told = (d, sl) => `${d.tied.length === 0 ? "nothing" : d.tied.length === 1 ? `chosen ${d.tied[0]}` : `tied ${d.tied.join(" and ")}`}, slack ${sl}, best ${d.best}`;
+    const ask = (q) => q.map((t) => words[t]).join(" "), at = (w) => words.indexOf(w);
+    assert.ok(src.includes("bestMatch(shelf, [1, 2], books") && src.includes("const both = [1, 0];") && src.includes("bestMatch(shelf, [5], books") && src.includes("bestMatch(shelf, [0], books") && src.includes("matchSlack(shelf, [1, 2, 0])"), "the program's queries are not the ones this test holds");
+    let k = 0;
+    // roses and pruning: book 0 carries both; its sums read from the next line, each within its place's 3 units
+    const carried = (out[k + 1].match(/^ {2}book (\d+) carried (\w+) (\d+), (\w+) (\d+)$/) || []).slice(1);
+    const [book, t1, s1, t2, s2] = [Number(carried[0]), at(carried[1]), Number(carried[2]), at(carried[3]), Number(carried[4])];
+    assert.deepEqual([t1, t2], [1, 2], "rank-match: the terms carried are not roses and pruning");
+    assert.ok(near(s1, part(1, books[book]), 3) && near(s2, part(2, books[book]), 3), "rank-match: a sum carried is not within 3 units below its real part");
+    // the other books' scores for roses and pruning: book 2 holds roses alone, the rest hold neither
+    const roses2 = Number((out[k + 3].match(/^ {2}the match: ([\d, ]+);/) || [, ""])[1].split(", ")[2]);
+    assert.deepEqual(books.map((d, i) => [i, d.includes(1), d.includes(2)]).filter(([, r, p]) => r || p), [[book, true, true], [2, true, false]], "rank-match: roses and pruning are not in book 0, and roses alone in book 2");
+    const scores = books.map((_, i) => (i === book ? s1 + s2 : i === 2 ? roses2 : 0));
+    const roses = decide(scores, slack([1, 2]));
+    assert.equal(out[k++], `${ask([1, 2])}: ${told(roses, slack([1, 2]))}`, "rank-match: the match for roses and pruning is not this");
+    assert.equal(out[k++], `  book ${book} carried ${words[t1]} ${s1}, ${words[t2]} ${s2}`);
+    // roses and garden: garden is in four books of six, below 0 under BM25, and adds nothing to the match
+    const both = [1, 0], bm = (out[k].match(/^roses garden, BM25: (.*)$/) || [, ""])[1].split(", ").map(Number);
+    assert.ok(n(0) === 4 && !adds(0) && bm.length === N && bm.every((s, i) => near(s, real(both, books[i]), 3 * both.length) && (books[i].includes(0) ? s < 0 || books[i].includes(1) : s === 0)), "rank-match: a BM25 score is not within its 3 units a place, or garden does not take score away");
+    assert.equal(out[k++], `${ask(both)}, BM25: ${bm.join(", ")}`);
+    const matched = (out[k].match(/^ {2}the match: ([\d, ]+);/) || [, ""])[1].split(", ").map(Number);
+    assert.ok(matched.length === N && matched.every((s, i) => near(s, realMatch(both, books[i]), slack(both)) && s >= 0), "rank-match: a match score is not within the slack below its real one");
+    assert.equal(out[k++], `  the match: ${matched.join(", ")}; ${told(decide(matched, slack(both)), slack(both))}`, "rank-match: the tie for roses and garden is not this");
+    // jam, in two books of length 3; garden alone, which can add nothing
+    assert.ok(n(5) === 2 && books.filter((d) => d.includes(5)).every((d) => d.length === 3), "rank-match: jam is not in two books alike in length");
+    const jam = books.map((d) => (d.includes(5) ? matched[0] : 0));
+    assert.ok([2, 5].every((i) => Math.abs(realMatch([5], books[i]) - realMatch([1], books[0])) < 1e-9), "rank-match: jam's part is not roses' in a book alike");
+    assert.equal(out[k++], `${ask([5])}: ${told(decide(jam, slack([5])), slack([5]))}`, "rank-match: the tie for jam is not this");
+    assert.equal(out[k++], `${ask([0])}: ${told(decide(books.map(() => 0), slack([0])), slack([0]))}`, "rank-match: garden alone is not matched to nothing");
+    assert.equal(out[k++], `the slack of ${ask([1, 2, 0])}: ${slack([1, 2, 0])}`, "rank-match: the slack is not 3 for every word that can add");
+    // the text: the match's two lines, the decision's nine (§6.46), and the carried line of each tied book
+    const gap = roses.best - Math.max(...scores.filter((_, i) => !roses.tied.includes(i)));
+    const text = ["rank-match", `slack ${slack([1, 2])}`, "pick-decision", "above 0", "at-least none", `margin ${slack([1, 2])}`, `options ${N}`, `best ${roses.best}`, "verdict chosen", `tied ${book}`, `gap ${gap}`, `carried ${book} ${t1}:${s1} ${t2}:${s2}`].join("\n") + "\n";
+    const lines = text.trimEnd().split("\n");
+    assert.equal(out[k++], `its text: ${lines.slice(0, 2).join("; ")}; ... ${lines.at(-1)}`, "rank-match: the match's text is not this");
+    assert.equal(out[k++], `${Buffer.byteLength(text)} bytes, digest ${sha(text).slice(0, 16)}`, "rank-match: the match's bytes or digest are not these");
+    assert.ok(src.includes('[[first, [second[0], (BigInt(second[1]) + 1n).toString()]]]') && src.includes("bestMatch(shelf, [1], books, -1, b, places, rule)") && src.includes("bestMatch(shelf, [1], books, k1, b, 49, rule)"), "the program's forged match and refusals are not the ones this test holds");
+    assert.deepEqual(out.slice(k), [
+      "the match: holds",
+      `a sum a unit high: fails: document ${book} is carried by [(${t1}, ${s1}), (${t2}, ${s2 + 1})]; its terms carry [(${t1}, ${s1}), (${t2}, ${s2})]`,
+      `k1 below 0: ${refused("BM25", "k1 = -1; it is at least 0")}`,
+      `49 places: ${refused("BM25", "49 binary places; at most 48")}`,
+    ], "rank-match: what the checker and the refusals say is not this");
+    // the library, asked the same
+    const { Rule } = fw.ground.pick, { Collection, bestMatch } = fw.measure.rank;
+    const shelf = new Collection(), rule = new Rule(0, 0);
+    for (const d of books) shelf.add(d);
+    const m = bestMatch(shelf, [1, 2], books, "6/5", "3/4", 16, rule);
+    assert.equal(m.text(), text, "the library's match is not this text");
+    for (const v of [m, rule, shelf]) v.free();
+  }
+});
+
 // the home page runs every one of them again: a square for each, carrying the digest of what Node printed and how
 // Python's and Rust's outputs compare with it
 test("the home page holds a square for every program a browser can run, with the digest of what Node printed", () => {

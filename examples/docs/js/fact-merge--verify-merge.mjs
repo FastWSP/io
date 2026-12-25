@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import { ground } from "@fastwsp/fastwsp";
+const { Names } = ground.scan;
+const { Store, merge, verifyMerge } = ground.fact;
+
+const bytes = (text) => new TextEncoder().encode(text);
+const fact = (subject, relation, value, denied, source, sureness) =>
+  ({ subject, relation, kind: "name", value, denied, source, sureness });
+const names = new Names(["he", "hers", "his", "she"].map(bytes), 100);
+const [a, b] = [new Store(names, [1], 10), new Store(names, [], 10)];
+a.insert(fact(0, 1, 2, false, 3, 1));
+b.insert(fact(0, 1, 2, true, 2, "3/4"));
+const both = merge(a, b);
+assert.deepEqual(verifyMerge(a, b, both), []);
+assert.deepEqual(verifyMerge(a, b, a), ["statement 0 of store 2 is not in the merged store"]);
+for (const value of [a, b, both, names]) value.free();

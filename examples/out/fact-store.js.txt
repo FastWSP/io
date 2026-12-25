@@ -1,0 +1,16 @@
+5 notes, each new: true true true true true; again: false
+in the store's order:
+  0 ash nest owl, Ann 1
+  1 ash planted 1902, Ann 1/2
+  2 elm nest crow, Ann 2/3
+  3 oak no nest crow, Ann 1/2
+  4 oak planted 1890, Ann 3/4
+the oak: places 3 to 4; its planting: place 4
+held: true; sure of it: false
+504 bytes, "facts 5 1", digest 739497de3f176f69
+walked the other way: true
+read back: true
+a tree with no name: OutsideDomain: a store of statements is not defined here: the subject 9 is not the number of one of the 9 names
+sure beyond certain: OutsideDomain: a statement is not defined here: a sureness is from 0 to 1, and this one is 3/2
+a sixth note: OutsideDomain: a store of statements is not defined here: the store is at its limit of 5 statements; still 5
+another table: OutsideDomain: a store of statements read from bytes is not defined here: the bytes are over another table of names

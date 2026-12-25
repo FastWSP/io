@@ -1,0 +1,13 @@
+roses pruning: chosen 0, slack 6, best 77154
+  book 0 carried roses 24032, pruning 53122
+roses garden, BM25: -1, -24033, -1, 0, -28140, 0
+  the match: 24032, 0, 24032, 0, 0, 0; tied 0 and 2, slack 3, best 24032
+jam: tied 2 and 5, slack 3, best 24032
+garden: nothing, slack 0, best 0
+the slack of roses pruning garden: 6
+its text: rank-match; slack 6; ... carried 0 1:24032 2:53122
+143 bytes, digest 8e1f661a5d9a5f58
+the match: holds
+a sum a unit high: fails: document 0 is carried by [(1, 24032), (2, 53123)]; its terms carry [(1, 24032), (2, 53122)]
+k1 below 0: OutsideDomain: BM25 is not defined here: k1 = -1; it is at least 0
+49 places: OutsideDomain: BM25 is not defined here: 49 binary places; at most 48

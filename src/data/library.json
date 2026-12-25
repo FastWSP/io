@@ -1,9 +1,9 @@
 {
- "version": "0.9.6",
+ "version": "0.9.7",
  "sources": {
-  "crate": "fastwsp 0.9.6 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.6/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.9.6 (PyPI)"
+  "crate": "fastwsp 0.9.7 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.7/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.9.7 (PyPI)"
  },
  "strata": [
   {
@@ -30,7 +30,8 @@
     "tally",
     "wide",
     "token",
-    "logic"
+    "logic",
+    "fact"
    ]
   },
   {
@@ -282,6 +283,10 @@
    "stratum": "ground",
    "doc": "`logic`: formulas over linear comparisons: one text, one normal form of rows, clauses.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LOGIC-FORMULA formulas over linear comparisons: one text, one normal form of rows, clauses: [`parse`], [`render`], [`clauses`], [`Claims`], [`Formula`], [`Kind`], [`Relation`], [`Clauses`], [`Linear`], [`BaseRow`], [`LIMIT`], [`DEPTH`], [`canonical`], [`digest`], [`value`], [`rows`], implemented\n\nA value, [`Claims`], is a list of declarations and a list of named claims. A declaration names\na yes/no statement or a number, real or whole. A claim is a formula over them: declared\nstatements and comparisons of two linear sides, joined by `not`, `and`, `or`, `implies` and\n`iff`. Nothing here searches or decides: a value is read, written, answered at a full\nassignment, and brought to one normal form that a search or a linear program can take.\n\n**The text.** One line a declaration, then one line a claim, each ended by a line feed:\n\n```text\ndeclaration := kind name                 kind: statement | real | whole\nclaim       := name \":\" formula\nformula     := implies [ \"iff\" implies ]             (two sides only)\nimplies     := or [ \"implies\" implies ]              (to the right)\nor          := and { \"or\" and }\nand         := unary { \"and\" unary }\nunary       := \"not\" unary | \"(\" formula \")\" | statement-name | linear rel linear\nrel         := \"<=\" | \"<\" | \">=\" | \">\" | \"=\" | \"!=\"\nlinear      := [ \"-\" ] term { ( \"+\" | \"-\" ) term }\nterm        := number | number name | name\n```\n\n- the text is cut at line feeds only; a line that is empty or only spaces is skipped and\n  counted; a last line without its line feed is read;\n- a number is digits `0` to `9`, a fraction `p/q` or a decimal `p.ddd`, the longest that reads,\n  and a `-` before it is read with it (see [`Rational`]'s grammar);\n- a name is one or more characters, none a space, a control character (below U+0020, or\n  U+007F) or one of `( ) : < > = ! + - * / . ,`; its first is not a digit `0` to `9`, and it is\n  none of the eight words `statement real whole not and or implies iff`. Names are compared\n  byte for byte: nothing is folded or normalised;\n- spaces separate tokens and are needed only between two names or words;\n- declarations come first, and declarations and claims share one space of names; a name is\n  declared on a line above its use;\n- a name where a formula may begin is a statement if it was declared one; otherwise a\n  comparison begins. Parentheses go round a formula, never round one side of a comparison,\n  and leave no trace in the value: `a and b and c` is one `and` of three parts, and\n  `(a and b) and c` an `and` of two, the first of them an `and`.\n\n**One unreadable line refuses the whole text**, and every unreadable line is reported with its\nnumber, counted from 1 with the blank ones, and the first thing wrong with it. A line that\nholds a control character is refused before anything else of it is read. A line whose first\ntoken is `statement`, `real` or `whole` is a declaration; a line whose first two tokens are a\nname and `:` is a claim, and counts as one, for the rule that declarations come first, whether\nor not the rest of it reads. A name is taken only by a line that reads.\n\n**The canonical text** is what [`render`] writes, and [`parse`] reads it back to the same\nvalue: `kind name` a declaration, `name: formula` a claim, one space between tokens, a\nparenthesis only where the grammar needs it, a coefficient of 1 not written, a term below\nzero after the first written with ` - `, and every number as [`Rational`] prints it. A value's\nbytes are that text in UTF-8, and its digest their SHA-256. No value has a text over\n[`LIMIT`] bytes: [`parse`] and [`Claims::new`] refuse one that would.\n\n**The normal form of a comparison.** With `n` declared numbers, a comparison becomes a row\n`a · x ≤ β` or `a · x < β` over them and a sign:\n1. `a_j` is the sum of the coefficients of number `j` on the left less those on the right, and\n   `β` the constants on the right less those on the left;\n2. where some `a_j` is not zero, both are multiplied by the positive factor that makes `a`\n   whole numbers with no common divisor; where every `a_j` is zero, `β` becomes −1, 0 or 1,\n   as it is below zero, zero or above it;\n3. where the first `a_j` that is not zero is below zero, both change sign and the relation\n   turns round.\n\nSo two comparisons that ask the same question, written with another positive factor, with a\nterm on the other side or with the terms in another order, give the same row. Over the two\nbase rows `le`, `a · x ≤ β`, and `lt`, `a · x < β`: `<=` is `le`; `<` is `lt`; `>` is not\n`le`; `>=` is not `lt`; `=` is \"`le` and not `lt`\"; `!=` is \"`lt` or not `le`\". A comparison\nwith no number left in it stays a row of zeros with its `β`.\n\n**The clauses.** [`clauses`] numbers the variables from 1: the declared statements, then the\nbase rows in order of first meeting, then one definition for each joined part (`and`, `or`,\n`implies`, `iff`, `=` and `!=`; a `not` only changes a sign). A literal is `+v` or `−v`. Each\ndefinition `d` is given both ways, so that in every truth of the statements and the base rows\nexactly one truth of the definitions satisfies the clauses, and in it each claim's literal is\ntrue exactly when the claim is:\n- `and` of `p_1 … p_k`: `[−d, p_i]` for each part, then `[d, −p_1, …, −p_k]`;\n- `or` of `p_1 … p_k`: `[−d, p_1, …, p_k]`, then `[d, −p_i]` for each part;\n- `p implies q`: `[−d, −p, q]`, `[d, p]`, `[d, −q]`;\n- `p iff q`: `[−d, −p, q]`, `[−d, p, −q]`, `[d, p, q]`, `[d, −p, −q]`;\n- `=`: `[−d, le]`, `[−d, −lt]`, `[d, −le, lt]`; `!=`: `[−d, lt, −le]`, `[d, −lt]`, `[d, le]`.\n\nNo claim is asserted: a caller adds the clause `[tops[j]]` for each claim it wants to hold.\n[`Clauses::rows_of`] turns literals of base rows into rows and strict marks, the two arguments\nof [`crate::ground::lp::feasible`]."
   },
+  "fact": {
+   "stratum": "ground",
+   "doc": "`fact`: a set of typed statements over numbers, and two such sets joined.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- FACT-STORE a set of typed statements over numbers, each with its source and sureness: one order, one digest: [`Store`], [`Fact`], [`Value`], [`MAX_FACTS`], implemented\n- FACT-MERGE two sets of statements joined, nothing overwritten: agreements and clashes with both witnesses: [`merge`], [`Store::count`], [`Store::findings`], [`Finding`], [`Found`], [`MAX_PAGE`], [`findings_bytes`], [`findings_digest`], [`verify`], [`verify_merge`], implemented\n\n**A statement is six parts**, each a number: a subject, a relation, a value, whether it is\ndenied, a source and a sureness. The subject, the relation and the source are numbers of names\nin a [`Names`] table handed in; the value is such a number or a whole number; the sureness is\nan exact fraction from 0 to 1. Two statements that differ in any part, the sureness included,\nare two statements. Nothing here knows a word or a language: the store holds numbers.\n\n**A [`Store`] is a set.** It keeps its statements in one order, the canonical order, so the\nsame statements give the same bytes and the same digest in whatever order they arrived. A\nstore only grows: nothing is removed and nothing is replaced.\n\n**[`merge`] is the union**, of the statements and of the relations allowed one value a\nsubject. It is commutative, associative and idempotent, and it overwrites nothing: where two\nholders disagree, both statements stand, and the disagreement is a [`Finding`] that names both\nwitnesses. There are three kinds ([`Found`]): two sources that say the same, a statement\nbeside its denial, and two values where the relation allows one. [`verify_merge`] and\n[`verify`] check a merged store and a list of findings from the stores alone: neither calls\nwhat made them."
+  },
   "count": {
    "stratum": "law",
    "doc": "`count`: parameter-count law; edit size and share; compiled-size law; written-network signature; rounding law.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- COUNT-PARAMS parameter-count law: [`params`], implemented\n- COUNT-EDIT edit size and share: [`edit_size`], [`edit_share`], implemented\n- COUNT-COMPILED compiled-size law: [`compiled_size`], [`Layout`], implemented\n- COUNT-SIGNATURE written-network signature: [`signature`], implemented\n- COUNT-ROUNDING rounding law: [`rounding_shift`], implemented"
@@ -336,7 +341,7 @@
   },
   "rank": {
    "stratum": "measure",
-   "doc": "`rank`: documents scored against a query by BM25, from the counts of a collection, the nodes of\nweighted rows by personalised PageRank, and a ranking measured by the gains of its documents.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- RANK-BM25 BM25 relevance in fixed point, from a collection folded by its counts: [`Collection`], implemented\n- RANK-PAGERANK personalised PageRank's top k, its order proved or given as groups: [`pagerank`], [`PageRank`], implemented\n- RANK-PRECISION-AT-K the share of a ranking's first k places that hold a relevant document: [`precision_at_k`], implemented\n- RANK-AVERAGE-PRECISION average precision, exact where it fits and always enclosed: [`average_precision`], [`AveragePrecision`], implemented\n- RANK-DCG cumulated gain, and discounted cumulated gain enclosed: [`cumulated_gain`], [`discounted_cumulated_gain`], implemented\n- RANK-NDCG cumulated gains over the ideal's, from a recall base: [`normalized_cumulated_gain`], [`normalized_discounted_cumulated_gain`], implemented\n- RANK-COLLECTION-BYTES a collection's counts as ledger fields: [`Collection::bytes`], [`Collection::read`], [`Collection::digest`], [`collection_bytes`], [`collection_digest`], [`collection_read`], implemented\n\n**Documents arrive as term indices.** A document is the indices of its terms, in any order,\neach once for each time it occurs. Which words are terms, which are stop words left out, and\nhow a word finds its index (a place in a `Vocabulary`, a hashed slot, a stem) is the caller's\n(`ground::lex`); nothing language-specific is here.\n\n**The collection is a fold.** [`Collection`] keeps what BM25 reads of a collection and nothing\nelse: the number of documents `N`, their summed length `L` (so the average length is `L / N`),\nand for each term the number of documents `n` that contain it. Its memory is in the distinct\nterms. Folds add and merge: the empty collection is merge's identity, merging commutes and\nassociates, and adding a document is merging a collection of that one document, so any order\nof the same documents gives the same collection.\n\n**The score** is BM25 as Robertson & Zaragoza (2009) give it, their equation 3.15 with the\nweight of equation 3.3, summed over the query's terms: for a term of `tf` occurrences in a\ndocument of length `dl`,\n\n```text\nw = log((N − n + 0.5) / (n + 0.5)) · tf / (k1·((1 − b) + b·dl/avdl) + tf),   avdl = L / N\n```\n\nA term repeated in the query counts again (their §3.5.1). The logarithm is in base 2, and each\nterm's weight is taken at `2^f` and floored, so a score is a whole number: see\n[`Collection::bm25`] for what that floor keeps.\n\n**PageRank** ranks the nodes of weighted rows ([`crate::ground::graph::Rows`]) by where a walk\nspends its time when at each step it follows an edge with probability `d`, in proportion to the\nedge's share of its row, and restarts from a distribution `v` otherwise:\n\n```text\nπ = d·π·P + (1 − d)·v,   so   π = (1 − d)·v·(I − dP)⁻¹\n```\n\nIn this form it is Haveliwala's equation 5 (2002), with `α = 1 − d` and `p = v`. The walk is\nPage, Brin, Motwani & Winograd's (1998): their source of rank `E` (Definition 1) is `v` here,\nand a single page for their personalised PageRank (§6); Brin & Page (1998) take `d` near 0.85.\nIt is computed, as they compute it, by iterating from `v`. Three departures:\nan edge's share is its weight over its row's total, not one over the row's length; a row of no\nweight passes nothing on, so what reaches it leaves the walk (no self-link is added and nothing\nis re-injected) and `π` sums to at most 1; and the iteration stops when the order of the top\n`k` is proved, not when a step falls below a tolerance.\n\n**The proof** (own): for any `x`, the residual `r = (1 − d)·v + d·x·P − x` gives\n`π − x = r·(I − dP)⁻¹ = Σ dᵏ·r·Pᵏ`, and no row of `P` sums past 1, so every `|π_u − x_u|` is at\nmost `‖r‖₁ / (1 − d)`. Iterating, the residual of `x_t` is `x_{t+1} − x_t`, so the bound is\nread from each step for free; the one judged is computed again in outward-rounded intervals\n([`crate::ground::num::Interval`]) for the exact shares and `d`, so it holds for them and not\nonly for their doubles. Two nodes are in order when their estimates differ by more than twice\nthat radius; nodes that are not are given together as a group, and an exact tie, as twins in\nthe rows give, is never broken by rounding.\n\n**A ranking is measured by its gains**: one whole number a document, in rank order, the\ncaller's judgement of it (their levels 0 to 3 are an example); a document is relevant when its\ngain is above 0. Precision at a cut-off and average precision are as Harman (1994, §4.2) and\nthe TREC appendix \"Common Evaluation Measures\" (NIST, 2007) give them, the earliest records of\nthem read; neither names an origin. Cumulated gain and its discounted form are Järvelin &\nKekäläinen's (2000), the discount as their 2002 paper changed it, and the normalized forms that\npaper's, over the ideal ranking of a recall base. Every value is exact or enclosed: a fraction,\nor an interval of doubles that holds the real value."
+   "doc": "`rank`: documents scored against a query by BM25, from the counts of a collection, the nodes of\nweighted rows by personalised PageRank, and a ranking measured by the gains of its documents.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- RANK-BM25 BM25 relevance in fixed point, from a collection folded by its counts: [`Collection`], implemented\n- RANK-PAGERANK personalised PageRank's top k, its order proved or given as groups: [`pagerank`], [`PageRank`], implemented\n- RANK-PRECISION-AT-K the share of a ranking's first k places that hold a relevant document: [`precision_at_k`], implemented\n- RANK-AVERAGE-PRECISION average precision, exact where it fits and always enclosed: [`average_precision`], [`AveragePrecision`], implemented\n- RANK-DCG cumulated gain, and discounted cumulated gain enclosed: [`cumulated_gain`], [`discounted_cumulated_gain`], implemented\n- RANK-NDCG cumulated gains over the ideal's, from a recall base: [`normalized_cumulated_gain`], [`normalized_discounted_cumulated_gain`], implemented\n- RANK-COLLECTION-BYTES a collection's counts as ledger fields: [`Collection::bytes`], [`Collection::read`], [`Collection::digest`], [`collection_bytes`], [`collection_digest`], [`collection_read`], implemented\n- RANK-MATCH the best match as one tie group or none, its lead proved: [`Match`], [`best_match`], [`match_terms`], [`match_slack`], [`verify_match`], [`MAX_MATCH_DOCUMENTS`], [`MAX_MATCH_QUERY`], [`MAX_MATCH_CELLS`], implemented\n\n**Documents arrive as term indices.** A document is the indices of its terms, in any order,\neach once for each time it occurs. Which words are terms, which are stop words left out, and\nhow a word finds its index (a place in a `Vocabulary`, a hashed slot, a stem) is the caller's\n(`ground::lex`); nothing language-specific is here.\n\n**The collection is a fold.** [`Collection`] keeps what BM25 reads of a collection and nothing\nelse: the number of documents `N`, their summed length `L` (so the average length is `L / N`),\nand for each term the number of documents `n` that contain it. Its memory is in the distinct\nterms. Folds add and merge: the empty collection is merge's identity, merging commutes and\nassociates, and adding a document is merging a collection of that one document, so any order\nof the same documents gives the same collection.\n\n**The score** is BM25 as Robertson & Zaragoza (2009) give it, their equation 3.15 with the\nweight of equation 3.3, summed over the query's terms: for a term of `tf` occurrences in a\ndocument of length `dl`,\n\n```text\nw = log((N − n + 0.5) / (n + 0.5)) · tf / (k1·((1 − b) + b·dl/avdl) + tf),   avdl = L / N\n```\n\nA term repeated in the query counts again (their §3.5.1). The logarithm is in base 2, and each\nterm's weight is taken at `2^f` and floored, so a score is a whole number: see\n[`Collection::bm25`] for what that floor keeps.\n\n**PageRank** ranks the nodes of weighted rows ([`crate::ground::graph::Rows`]) by where a walk\nspends its time when at each step it follows an edge with probability `d`, in proportion to the\nedge's share of its row, and restarts from a distribution `v` otherwise:\n\n```text\nπ = d·π·P + (1 − d)·v,   so   π = (1 − d)·v·(I − dP)⁻¹\n```\n\nIn this form it is Haveliwala's equation 5 (2002), with `α = 1 − d` and `p = v`. The walk is\nPage, Brin, Motwani & Winograd's (1998): their source of rank `E` (Definition 1) is `v` here,\nand a single page for their personalised PageRank (§6); Brin & Page (1998) take `d` near 0.85.\nIt is computed, as they compute it, by iterating from `v`. Three departures:\nan edge's share is its weight over its row's total, not one over the row's length; a row of no\nweight passes nothing on, so what reaches it leaves the walk (no self-link is added and nothing\nis re-injected) and `π` sums to at most 1; and the iteration stops when the order of the top\n`k` is proved, not when a step falls below a tolerance.\n\n**The proof** (own): for any `x`, the residual `r = (1 − d)·v + d·x·P − x` gives\n`π − x = r·(I − dP)⁻¹ = Σ dᵏ·r·Pᵏ`, and no row of `P` sums past 1, so every `|π_u − x_u|` is at\nmost `‖r‖₁ / (1 − d)`. Iterating, the residual of `x_t` is `x_{t+1} − x_t`, so the bound is\nread from each step for free; the one judged is computed again in outward-rounded intervals\n([`crate::ground::num::Interval`]) for the exact shares and `d`, so it holds for them and not\nonly for their doubles. Two nodes are in order when their estimates differ by more than twice\nthat radius; nodes that are not are given together as a group, and an exact tie, as twins in\nthe rows give, is never broken by rounding.\n\n**A ranking is measured by its gains**: one whole number a document, in rank order, the\ncaller's judgement of it (their levels 0 to 3 are an example); a document is relevant when its\ngain is above 0. Precision at a cut-off and average precision are as Harman (1994, §4.2) and\nthe TREC appendix \"Common Evaluation Measures\" (NIST, 2007) give them, the earliest records of\nthem read; neither names an origin. Cumulated gain and its discounted form are Järvelin &\nKekäläinen's (2000), the discount as their 2002 paper changed it, and the normalized forms that\npaper's, over the ideal ranking of a recall base. Every value is exact or enclosed: a fraction,\nor an interval of doubles that holds the real value."
   },
   "ledger": {
    "stratum": "measure",
@@ -1689,9 +1694,10 @@
    "when": null,
    "title": "The Probabilistic Relevance Framework: BM25 and Beyond",
    "link": "https://doi.org/10.1561/1500000019",
-   "note": "Foundations and Trends in Information Retrieval, 3(4), 333–389. BM25: the weight with no relevance information (eq. 3.3) and the saturated, length-normalised term frequency (eq. 3.12–3.15), summed over the query's terms. Credited in `RANK-BM25`, extended: the logarithm is in base 2 and each term's weight floored at 2^f, so a score lies within 3 units a query term below the real one; the collection is a fold.",
+   "note": "Foundations and Trends in Information Retrieval, 3(4), 333–389. BM25: the weight with no relevance information (eq. 3.3) and the saturated, length-normalised term frequency (eq. 3.12–3.15), summed over the query's terms. Credited in `RANK-BM25`, extended: the logarithm is in base 2 and each term's weight floored at 2^f, so a score lies within 3 units a query term below the real one; the collection is a fold. Credited in `RANK-MATCH`, extended: each term's part of the score is floored at 0, so that a term found in half the collection or more adds nothing, where eq. 3.3 as printed turns below zero; the best match is given as one tie group or as nothing, with a lead proved for the real scores, the sum each term carried, and a checker. The floor is taken from no source read here; the proof and the checker are the crate's own.",
    "credited": [
-    "RANK-BM25"
+    "RANK-BM25",
+    "RANK-MATCH"
    ]
   },
   {
@@ -6310,6 +6316,191 @@
     69,
     73
    ],
+   "level": 2
+  },
+  {
+   "code": "FACT-STORE",
+   "name": "a set of typed statements over numbers, each with its source and sureness: one order, one digest",
+   "stratum": "ground",
+   "module": "fact",
+   "entry": [
+    "fact::Store",
+    "fact::Fact",
+    "fact::Value",
+    "fact::MAX_FACTS"
+   ],
+   "anchor": "ext 4.3",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "SCAN-TRIE"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "fact::Store",
+     "doc": "A set of statements over one table of names, in one order.\n\nThe store holds the digest of the table and how many names it has, never the names. Its value\nis the table, the relations allowed one value a subject, and the statements: two stores of\nthe same value are equal and have the same bytes, whatever their limits and in whatever order\ntheir statements arrived. It holds 80 bytes a statement, in a list that grows by doubling: at\nmost `160·len + 4·singles + 96` bytes.\n\n# Example\n\n```\nuse fastwsp::ground::fact::{Fact, Store, Value};\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::scan::Names;\nlet names = Names::new(&[\"he\", \"hers\", \"his\", \"she\"], 100)?;\nlet said = Fact::new(0, 1, Value::Name(2), false, 3, Rational::ONE)?;\nlet other = Fact::new(0, 1, Value::Name(3), false, 3, Rational::new(1, 2)?)?;\nlet (mut one, mut two) = (Store::new(&names, &[1], 10)?, Store::new(&names, &[1], 99)?);\none.insert(said)?;\none.insert(other)?;\ntwo.insert(other)?;\ntwo.insert(said)?;\nassert_eq!(one, two);\nassert_eq!(one.digest(), two.digest());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Store",
+     "python": true
+    },
+    {
+     "entry": "fact::Fact",
+     "doc": "One statement: a subject, a relation, a value, whether it is denied, a source and a sureness.\n\nA statement is ordered by its parts in that order, each as a number: a name before a whole\nnumber, not denied before denied, and the sureness last, by its numerator and then its\ndenominator in lowest terms. That last is an order of one form, not of size: 1/2 comes\nbefore 1/3.\n\n# Example\n\n```\nuse fastwsp::ground::fact::{Fact, Value};\nuse fastwsp::ground::num::Rational;\nlet half = Fact::new(0, 1, Value::Name(2), false, 3, Rational::new(1, 2)?)?;\nlet third = Fact::new(0, 1, Value::Name(2), false, 3, Rational::new(1, 3)?)?;\nassert!(half < third);\nassert!(Fact::new(0, 1, Value::Name(2), false, 3, Rational::new(3, 2)?).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Fact",
+     "python": false
+    },
+    {
+     "entry": "fact::Value",
+     "doc": "What a statement says of its subject: the number of a name, or a whole number.\n\nA name and a whole number are never the same value, whatever their numbers. In the canonical\norder a name comes before a whole number.\n\n# Example\n\n```\nuse fastwsp::ground::fact::Value;\nassert_ne!(Value::Name(3), Value::Whole(3));\nassert_eq!(Value::Whole(i128::MIN), Value::Whole(i128::MIN));\n```",
+     "sig": "pub enum Value",
+     "python": false
+    },
+    {
+     "entry": "fact::MAX_FACTS",
+     "doc": "The most statements a store may hold, 4,194,304 (2^22). A limit above it is refused.",
+     "sig": "pub const MAX_FACTS: u32 = 1 << 22;",
+     "python": false
+    }
+   ],
+   "works": [],
+   "level": 1
+  },
+  {
+   "code": "FACT-MERGE",
+   "name": "two sets of statements joined, nothing overwritten: agreements and clashes with both witnesses",
+   "stratum": "ground",
+   "module": "fact",
+   "entry": [
+    "fact::merge",
+    "fact::Store::count",
+    "fact::Store::findings",
+    "fact::Finding",
+    "fact::Found",
+    "fact::MAX_PAGE",
+    "fact::findings_bytes",
+    "fact::findings_digest",
+    "fact::verify",
+    "fact::verify_merge"
+   ],
+   "anchor": "ext 4.3",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "FACT-STORE"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "fact::merge",
+     "doc": "The union of two stores over the same table of names: every statement of either, each once\nand every part unchanged; the single relations of either; the larger of the two limits.\n\nMerging is commutative, associative and idempotent, and nothing is overwritten: where the\ntwo disagree both statements stand, and [`Store::findings`] names each disagreement with both\nwitnesses. Every finding of either store is a finding of the merge. It walks both twice: once\nto count the union, once to make it, at 80 bytes a statement.\nRefused with `OutsideDomain`: two stores over different tables, and a union that holds more\nstatements than the larger limit (counted before anything is made).\n\n# Example\n\n```\nuse fastwsp::ground::fact::{merge, Fact, Found, Store, Value};\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::scan::Names;\nlet names = Names::new(&[\"he\", \"hers\", \"his\", \"she\"], 100)?;\nlet (mut a, mut b) = (Store::new(&names, &[1], 10)?, Store::new(&names, &[], 10)?);\na.insert(Fact::new(0, 1, Value::Name(2), false, 3, Rational::ONE)?)?;\nb.insert(Fact::new(0, 1, Value::Name(2), true, 2, Rational::new(3, 4)?)?)?;\nlet both = merge(&a, &b)?;\nassert_eq!(both.digest(), merge(&b, &a)?.digest());\nassert_eq!((both.len(), both.single()), (2, vec![1]));\nassert_eq!((a.count(Found::Denied), both.count(Found::Denied)), (0, 1));\nassert_eq!(merge(&a, &a)?, a);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn merge(a: &Store, b: &Store) -> Result<Store, Error>",
+     "python": true
+    },
+    {
+     "entry": "fact::Store::count",
+     "doc": "How many findings of a kind the set holds: every pair of its statements that is such a\npair, each once. It is one walk of the store.\n\n# Example\n\n```\nuse fastwsp::ground::fact::{Fact, Found, Store, Value};\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::scan::Names;\nlet names = Names::new(&[\"he\", \"hers\", \"his\", \"she\"], 100)?;\nlet mut store = Store::new(&names, &[1], 10)?;\nstore.insert(Fact::new(0, 1, Value::Name(2), false, 3, Rational::ONE)?)?;\nstore.insert(Fact::new(0, 1, Value::Name(3), false, 3, Rational::new(1, 2)?)?)?;\nstore.insert(Fact::new(0, 1, Value::Name(2), true, 2, Rational::new(3, 4)?)?)?;\nstore.insert(Fact::new(0, 1, Value::Name(2), false, 2, Rational::ONE)?)?;\nassert_eq!(store.count(Found::Agrees), 1);\nassert_eq!(store.count(Found::Denied), 2);\nassert_eq!(store.count(Found::TwoValues), 2);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn count(&self, found: Found) -> u64",
+     "python": true
+    },
+    {
+     "entry": "fact::Store::findings",
+     "doc": "The findings of a kind numbered `skip` to `skip + most − 1`, in increasing order of the\nfirst witness and then the second: fewer at the end of the list, none past it. Refused\nwith `OutsideDomain`: a `most` above [`MAX_PAGE`], which is 65,536. The list holds at most\n176 bytes a finding given. It costs one walk of the store to count, and then, for each\nfirst witness on the page, at most a walk of the rest of its subject and relation.\n\n# Example\n\n```\nuse fastwsp::ground::fact::{Fact, Finding, Found, Store, Value, MAX_PAGE};\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::scan::Names;\nlet names = Names::new(&[\"he\", \"hers\", \"his\", \"she\"], 100)?;\nlet mut store = Store::new(&names, &[], 10)?;\nlet said = Fact::new(0, 1, Value::Name(2), false, 3, Rational::ONE)?;\nlet denied = Fact::new(0, 1, Value::Name(2), true, 2, Rational::new(3, 4)?)?;\nstore.insert(denied)?;\nstore.insert(said)?;\nlet page = store.findings(Found::Denied, 0, 10)?;\nassert_eq!(page, vec![Finding::new(Found::Denied, said, denied)]);\nassert!(store.findings(Found::Denied, 1, 10)?.is_empty());\nassert!(store.findings(Found::Denied, 0, MAX_PAGE + 1).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn findings(&self, found: Found, skip: u64, most: u32) -> Result<Vec<Finding>, Error>",
+     "python": true
+    },
+    {
+     "entry": "fact::Finding",
+     "doc": "Two statements of one store and what they are to each other: both witnesses, whole.\n\n# Example\n\n```\nuse fastwsp::ground::fact::{Fact, Finding, Found, Value};\nuse fastwsp::ground::num::Rational;\nlet said = Fact::new(0, 1, Value::Name(2), false, 3, Rational::ONE)?;\nlet denied = Fact::new(0, 1, Value::Name(2), true, 2, Rational::new(3, 4)?)?;\nlet finding = Finding::new(Found::Denied, said, denied);\nassert_eq!((finding.first(), finding.second()), (said, denied));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Finding",
+     "python": false
+    },
+    {
+     "entry": "fact::Found",
+     "doc": "What two statements of one store are found to be to each other.\n\n# Example\n\n```\nuse fastwsp::ground::fact::Found;\nassert_ne!(Found::Denied, Found::TwoValues);\n```",
+     "sig": "pub enum Found",
+     "python": false
+    },
+    {
+     "entry": "fact::MAX_PAGE",
+     "doc": "The most findings one call of [`Store::findings`] gives, 65,536 (2^16). A page above it is\nrefused.",
+     "sig": "pub const MAX_PAGE: u32 = 1 << 16;",
+     "python": false
+    },
+    {
+     "entry": "fact::findings_bytes",
+     "doc": "A list of findings as bytes: a head line `findings <count>`, filled with spaces to a multiple\nof 8 bytes, then 184 bytes a finding: its kind on 8 bytes (0 agrees, 1 denied, 2 two values)\nand its two witnesses, 88 bytes each, as [`Store::bytes`] writes a statement.\n\n# Example\n\n```\nuse fastwsp::ground::fact::{findings_bytes, Fact, Finding, Found, Value};\nuse fastwsp::ground::num::Rational;\nlet said = Fact::new(0, 1, Value::Name(2), false, 3, Rational::ONE)?;\nlet denied = Fact::new(0, 1, Value::Name(2), true, 2, Rational::new(3, 4)?)?;\nlet bytes = findings_bytes(&[Finding::new(Found::Denied, said, denied)]);\nassert_eq!(bytes.len(), 16 + 184);\nassert!(bytes.starts_with(b\"findings 1     \\n\"));\nassert_eq!(findings_bytes(&[]), b\"findings 0     \\n\");\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn findings_bytes(findings: &[Finding]) -> Vec<u8>",
+     "python": true
+    },
+    {
+     "entry": "fact::findings_digest",
+     "doc": "The SHA-256 of [`findings_bytes`], in lower-case hex.\n\n# Example\n\n```\nuse fastwsp::ground::fact::{findings_digest, Fact, Finding, Found, Value};\nuse fastwsp::ground::num::Rational;\nlet a = Fact::new(0, 1, Value::Name(2), false, 2, Rational::ONE)?;\nlet b = Fact::new(0, 1, Value::Name(2), false, 3, Rational::ONE)?;\nlet (one, other) = (Finding::new(Found::Agrees, a, b), Finding::new(Found::Agrees, b, a));\nassert_eq!(findings_digest(&[one]).len(), 64);\nassert_ne!(findings_digest(&[one]), findings_digest(&[other]));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn findings_digest(findings: &[Finding]) -> String",
+     "python": true
+    },
+    {
+     "entry": "fact::verify",
+     "doc": "Checks that `findings` is every finding of one kind in a store, from the store and the list\nalone. Each finding in turn: it is of the kind asked for; both witnesses are statements of\nthe store, found by a walk; the first comes before the second; the pair is what the kind\nsays; and it comes after the finding before it. Then the count: every pair of statements of\none subject and relation is tried against the definition, and as many must be findings as\nthe list holds. A list that is true, in order and as long as the count is exactly all of\nthem. It gives the reasons it refuses, at most the first 8; none means accepted.\n\nThe recount costs the pairs inside each stretch of one subject and relation, at most\n`len·(len − 1)/2`. Refused with `BudgetSpent`, before the recount starts, when the list holds\nno fault and those pairs are more than `budget`. The walks that find the witnesses come before\nit and are under no budget: one walk of the store for the first witnesses together, for each\nfirst witness at most the rest of its subject and relation, and for each fault at most one\nmore walk of the store. It never calls [`Store::count`] nor [`Store::findings`] nor any lookup\nof the store.\n\n# Example\n\n```\nuse fastwsp::ground::fact::{verify, Fact, Found, Store, Value};\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::scan::Names;\nlet names = Names::new(&[\"he\", \"hers\", \"his\", \"she\"], 100)?;\nlet mut store = Store::new(&names, &[], 10)?;\nstore.insert(Fact::new(0, 1, Value::Name(2), false, 3, Rational::ONE)?)?;\nstore.insert(Fact::new(0, 1, Value::Name(2), true, 2, Rational::new(3, 4)?)?)?;\nlet all = store.findings(Found::Denied, 0, 10)?;\nassert!(verify(&store, Found::Denied, &all, 1)?.is_empty());\nassert!(verify(&store, Found::Denied, &all, 0).is_err());\nassert_eq!(\n    verify(&store, Found::Denied, &[], 1)?,\n    [\"the store holds 1 findings of this kind, and 0 were given\"]\n);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn verify(store: &Store, found: Found, findings: &[Finding], budget: u32) -> Result<Vec<String>, Error>",
+     "python": true
+    },
+    {
+     "entry": "fact::verify_merge",
+     "doc": "Checks that `merged` is the union of `a` and `b`, from the three stores alone: the same table\nof names in all three; every statement of `merged` in `a` or in `b`, and every statement of\neither in `merged`, every part equal; then the single relations the same way. It gives the\nreasons it refuses, at most the first 8; none means accepted. It reads each store by index\nand compares with its own comparison: it never calls [`merge`] nor any lookup of a store. It\nis one walk of the three.\n\n# Example\n\n```\nuse fastwsp::ground::fact::{merge, verify_merge, Fact, Store, Value};\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::scan::Names;\nlet names = Names::new(&[\"he\", \"hers\", \"his\", \"she\"], 100)?;\nlet (mut a, mut b) = (Store::new(&names, &[1], 10)?, Store::new(&names, &[], 10)?);\na.insert(Fact::new(0, 1, Value::Name(2), false, 3, Rational::ONE)?)?;\nb.insert(Fact::new(0, 1, Value::Name(2), true, 2, Rational::new(3, 4)?)?)?;\nassert!(verify_merge(&a, &b, &merge(&a, &b)?).is_empty());\nassert_eq!(\n    verify_merge(&a, &b, &a),\n    [\"statement 0 of store 2 is not in the merged store\"]\n);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn verify_merge(a: &Store, b: &Store, merged: &Store) -> Vec<String>",
+     "python": true
+    }
+   ],
+   "works": [],
    "level": 2
   },
   {
@@ -11783,6 +11974,89 @@
    ],
    "works": [],
    "level": 0
+  },
+  {
+   "code": "RANK-MATCH",
+   "name": "the best match as one tie group or none, its lead proved",
+   "stratum": "measure",
+   "module": "rank",
+   "entry": [
+    "rank::Match",
+    "rank::best_match",
+    "rank::match_terms",
+    "rank::match_slack",
+    "rank::verify_match"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Robertson & Zaragoza 2009",
+   "method": "BM25 with the weight of no relevance information",
+   "relation": "extended",
+   "departure": "the score of RANK-BM25 with each term's part floored at 0, so a term in half the collection or more adds nothing and never takes away; every document scored, the decision PICK-DECIDE's under the caller's rule with its margin widened by 3 units a query term that can add, which is how far a computed score may lie below the real one, so a document outside the tie group is proved below the best by more than the caller's margin; the group is given with the sum each term carried, and a checker recomputes it from the collection's counts",
+   "status": "implemented",
+   "extension": true,
+   "cds": 87,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-LOG2-FIXED",
+    "PICK-DECIDE",
+    "RANK-BM25"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "rank::Match",
+     "doc": "The best match among documents (RANK-MATCH): one tie group, or nothing. It holds the slack of\nthe scores, the decision `ground::pick::decide` made under the caller's rule with its margin\nwidened by that slack, and for each tied document the sum each query term carried. Made by\n[`best_match`] and checked by [`verify_match`]; [`Match::new`] makes one to be checked.\n\nIts text is the line `rank-match`, the line `slack`, the nine lines of the decision's text,\nand one line `carried <index> <term>:<sum> ..` for each tied document, the terms ascending,\nor `carried <index> none` where its score is 0.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::pick::{Rule, Verdict};\nuse fastwsp::measure::rank::{best_match, Collection};\n\nlet docs: [&[usize]; 3] = [&[0, 1, 1], &[1, 2], &[2, 2, 3]];\nlet mut c = Collection::new();\nfor d in docs {\n    c.add(d)?;\n}\n// The best must score above 0; no margin beyond the slack.\nlet rule = Rule::new(Some(Rational::ZERO), None, Rational::ZERO)?;\nlet m = best_match(&c, &[0], &docs, Rational::new(6, 5)?, Rational::new(3, 4)?, 16, &rule)?;\nassert_eq!((m.slack(), m.decision().verdict(), m.decision().choice()), (3, Verdict::Chosen, Some(0)));\nassert_eq!((m.carried(), m.scores()), (&[vec![(0, 20885)]][..], vec![20885]));\nassert!(m.text().ends_with(\"tied 0\\ngap 20885\\ncarried 0 0:20885\\n\"));\nassert_eq!(m.bytes(), m.text().into_bytes());\nassert!(m.digest().starts_with(\"99fc4ed9\"));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Match",
+     "python": true
+    },
+    {
+     "entry": "rank::best_match",
+     "doc": "The best match among `documents` for `query` (RANK-MATCH): one tie group, or nothing.\n\nEvery document is scored as [`match_terms`] scores it. The decision is\n[`crate::ground::pick::decide`]'s over those scores, under `rule` with its margin widened by\n[`match_slack`]: where the best score does not pass the rule's floor, or there is no document,\nnothing is tied; otherwise the tie group is every document the best leads by no more than\nthe widened margin. It never picks among the tied.\n\n**What is proved.** With `R` a document's real score at `2^frac_bits` (each term's weight\n`max(log₂((N − n + ½)/(n + ½)), 0)`, exact), a computed score lies in `(R − slack, R]`, and\nequals `R` where the slack is 0. So every document outside the tie group has a real score\nbelow the real score of each document of the best computed score by more than `rule`'s own\nmargin; where the floor passes, the document of the largest real score is in the group, and\nthe real best passes the floor too. A floor that fails says only that the computed score did\nnot pass.\n\nThe documents are read twice and never copied: beyond them it holds 32 bytes a document\nwhile it decides, 96 a distinct query term, 32 a tied document and 32 a carried pair.\n\nRefused as [`match_terms`] refuses, the parameters checked even where there are no\ndocuments; with `OutsideDomain` for more than [`MAX_MATCH_DOCUMENTS`] documents and for a\ntie group that carries more than [`MAX_MATCH_CELLS`] pairs; and with `Overflow` where the\nwidened margin does not fit, or where [`crate::ground::pick::decide`] refuses.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::pick::{Rule, Verdict};\nuse fastwsp::measure::rank::{best_match, verify_match, Collection};\n\nlet docs: [&[usize]; 3] = [&[0, 1, 1], &[1, 2], &[2, 2, 3]];\nlet mut c = Collection::new();\nfor d in docs {\n    c.add(d)?;\n}\nlet (k1, b) = (Rational::new(6, 5)?, Rational::new(3, 4)?);\n// At least 1, to count as a match at all.\nlet rule = Rule::new(None, Some(Rational::ONE), Rational::ZERO)?;\n// By BM25 document 2 alone leads; with the floor, documents 0 and 2 tie, one term each.\nlet m = best_match(&c, &[3, 1, 0], &docs, k1, b, 16, &rule)?;\nassert_eq!((m.decision().verdict(), m.decision().tied()), (Verdict::Tied, &[0, 2][..]));\nassert_eq!(m.carried(), &[vec![(0, 20885)], vec![(3, 20885)]]);\nassert!(verify_match(&c, &[3, 1, 0], &docs, k1, b, 16, &rule, &m)?.is_empty());\n// A term in two documents of three adds nothing: no document matches.\nlet m = best_match(&c, &[1], &docs, k1, b, 16, &rule)?;\nassert_eq!((m.decision().verdict(), m.slack()), (Verdict::Nothing, 0));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn best_match<D: AsRef<[usize]>>(collection: &Collection, query: &[usize], documents: &[D], k1: Rational, b: Rational, frac_bits: u32, rule: &Rule) -> Result<Match, Error>",
+     "python": true
+    },
+    {
+     "entry": "rank::match_terms",
+     "doc": "The sums each query term carries for one document (RANK-MATCH): `(term, sum)`, the terms\nascending, only sums above 0. A term's sum is the times the query asks for it times what\n[`Collection::bm25`] adds for one occurrence of it in the query, floored at 0: a term found in\nhalf the collection or more adds nothing and never takes away. The document's score for the\nmatch is the sum of the list, 0 when it is empty: never below 0, and never below the score\n[`Collection::bm25`] gives.\n\nRefused as [`Collection::bm25`] refuses, in its words, and with `OutsideDomain` for a query\nof more than [`MAX_MATCH_QUERY`] terms.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::rank::{match_terms, Collection};\n\nlet docs: [&[usize]; 3] = [&[0, 1, 1], &[1, 2], &[2, 2, 3]];\nlet mut c = Collection::new();\nfor d in docs {\n    c.add(d)?;\n}\nlet (k1, b) = (Rational::new(6, 5)?, Rational::new(3, 4)?);\n// Term 1 is in two of the three documents: BM25 takes 29,162 away for it, the match nothing.\nassert_eq!(c.bm25(&[3, 1, 0], docs[0], k1, b, 16)?, -8277);\nassert_eq!(match_terms(&c, &[3, 1, 0], docs[0], k1, b, 16)?, vec![(0, 20885)]);\nassert_eq!(match_terms(&c, &[1], docs[0], k1, b, 16)?, vec![]);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn match_terms(collection: &Collection, query: &[usize], document: &[usize], k1: Rational, b: Rational, frac_bits: u32) -> Result<Vec<(usize, i128)>, Error>",
+     "python": true
+    },
+    {
+     "entry": "rank::match_slack",
+     "doc": "How far below the real score a computed one may lie (RANK-MATCH): 3 for every place of the\nquery whose term can add, which is a term found in fewer than half the collection's\ndocuments. It is 0 for an empty query and for an empty collection.\n\nRefused with `OutsideDomain` for a query of more than [`MAX_MATCH_QUERY`] terms.\n\n# Example\n\n```\nuse fastwsp::measure::rank::{match_slack, Collection};\n\nlet mut c = Collection::new();\nfor d in [&[0, 1, 1][..], &[1, 2], &[2, 2, 3]] {\n    c.add(d)?;\n}\n// Terms 0 and 3 are each in one document of three; term 1 is in two, and cannot add.\nassert_eq!(match_slack(&c, &[3, 1, 0])?, 6);\nassert_eq!(match_slack(&c, &[0, 0, 3])?, 9);\nassert_eq!((match_slack(&c, &[1])?, match_slack(&c, &[])?), (0, 0));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn match_slack(collection: &Collection, query: &[usize]) -> Result<u64, Error>",
+     "python": true
+    },
+    {
+     "entry": "rank::verify_match",
+     "doc": "The reasons `found` is not the match of these inputs (RANK-MATCH); empty when it is.\n\nIt reads the collection's three counts and does its own arithmetic: it calls neither\n[`best_match`] nor [`match_terms`], [`match_slack`] or [`Collection::bm25`]. In this order:\nthe decision is over as many options as there are documents, and every carried term is a\nterm of the query that its document holds; the slack is 3 for every place of the query whose\nterm can add; the decision's rule is `rule` with its margin widened by that slack; every\ndocument's score is computed again, and each tied document's pairs equal the ones carried;\nand the decision is checked against those scores by\n[`crate::ground::pick::verify_decision`], whose reasons are added.\n\nRefused as [`best_match`] refuses its parameters, its sizes and a document; and where\n[`crate::ground::pick::verify_decision`] refuses.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::pick::Rule;\nuse fastwsp::measure::rank::{best_match, verify_match, Collection, Match};\n\nlet docs: [&[usize]; 3] = [&[0, 1, 1], &[1, 2], &[2, 2, 3]];\nlet mut c = Collection::new();\nfor d in docs {\n    c.add(d)?;\n}\nlet (k1, b) = (Rational::new(6, 5)?, Rational::new(3, 4)?);\nlet rule = Rule::new(Some(Rational::ZERO), None, Rational::ZERO)?;\nlet m = best_match(&c, &[0], &docs, k1, b, 16, &rule)?;\nassert!(verify_match(&c, &[0], &docs, k1, b, 16, &rule, &m)?.is_empty());\n// A match that carries one unit more is found.\nlet forged = Match::new(m.slack(), m.decision().clone(), vec![vec![(0, 20886)]])?;\nassert!(!verify_match(&c, &[0], &docs, k1, b, 16, &rule, &forged)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn verify_match<D: AsRef<[usize]>>(collection: &Collection, query: &[usize], documents: &[D], k1: Rational, b: Rational, frac_bits: u32, rule: &Rule, found: &Match) -> Result<Vec<String>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    56
+   ],
+   "level": 2
   },
   {
    "code": "SAMPLE-QUANTILE",

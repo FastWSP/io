@@ -225,6 +225,8 @@ export async function* cells(fw, laws, sha256) {
     ["RANK-NDCG", "NUM-LOG2-FIXED", "its stated error is enclosed: each quotient is of two intervals that hold the DCGs"],
     ["LEX-PUNKT", "NUM-LOG2-FIXED", "its stated error is enclosed, and a verdict is read only where the ends clear the threshold"],
     ["LEX-DUNNING", "NUM-LOG2-FIXED", "its stated error is enclosed, and a threshold is read only where the ends clear it"],
+    ["RANK-MATCH", "NUM-LOG2-FIXED", "its stated error is in the slack, and a lead is read only where it clears the margin and the slack"],
+    ["RANK-MATCH", "RANK-BM25", "a score's distance below the real one is the slack, and a lead is read only where it clears the margin and the slack"],
   ];
   const COST = [
     ["BUILD-RECIPE", "BUILD-TRUTH-TABLE", "a truth table's recipe holds its rows"],
