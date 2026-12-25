@@ -4771,12 +4771,22 @@ test("the two programs of 0.9.15 hold their own claims: each table's closed sets
   const contextText = (T) => `concept-context\nobjects ${T.rows.length}\nattributes ${T.m}\n${T.rows.map((r) => `row ${set(r)}\n`).join("")}`;
   const listingText = (m, sets) => `concept-listing\nattributes ${m}\nafter start\n${sets.map((b) => `intent ${set(b)}\n`).join("")}`;
   const basisText = (m, rules) => `concept-basis\nattributes ${m}\n${rules.map(([p, q]) => `premise ${set(p)}\ngives ${set(q)}\n`).join("")}`;
-  // the checkers' first reasons as §6.65 orders them: a listing's sets each closed, then a whole listing's sets met
-  // with every row; a base's conclusions each what its premise's closure adds, the premises keeping each other's
-  // rules, then every set the rules close closed
-  const listingReason = (T, sets) => {
+  // the checkers' first reasons as §6.65 orders them: a listing's sets each closed, one from the start beginning with
+  // the intersection of every row, then a whole listing's sets met with every row and any other's each the next after
+  // the one before; a base's conclusions each what its premise's closure adds, the premises keeping each other's
+  // rules, then the first closed set inside what the rules give from nothing and every set the rules close closed. A
+  // step that no forged answer here breaks is held, not worded
+  const listingReason = (T, sets, after) => {
     const open = sets.findIndex((b) => T.key(T.closure(b)) !== T.key(b));
     if (open >= 0) return `listed set ${open}, ${set(sets[open])}, is not closed in the table`;
+    assert.ok(after !== undefined || !sets.length || T.key(sets[0]) === T.key(T.closed[0]), "a forged listing from the start begins elsewhere, which this test does not word");
+    if (after !== undefined || !sets.length || sets.at(-1).length !== T.m) {
+      for (const [i, c] of sets.entries()) {
+        const want = T.next(i ? sets[i - 1] : after);
+        assert.ok(want && T.key(want) === T.key(c), "a forged part of a listing passes over a closed set, which this test does not word");
+      }
+      return null;
+    }
     for (const b of sets) for (const [g, r] of T.rows.entries()) {
       const met = b.filter((a) => r.includes(a));
       if (!sets.some((c) => T.key(c) === T.key(met))) return `the closed set ${set(met)}, listed set ${set(b)} met with row ${g}, is not listed`;
@@ -4789,6 +4799,7 @@ test("the two programs of 0.9.15 hold their own claims: each table's closed sets
       if (T.key(adds) !== T.key(q)) return `rule ${i} gives ${set(q)} where the table gives ${set(adds)} from ${set(p)}`;
     }
     for (const [p, q] of rules) for (const [p2] of rules) if (p !== p2 && p.every((a) => p2.includes(a))) assert.ok(q.every((a) => p2.includes(a)), "a forged base breaks the rule of nested premises, which this test does not word");
+    assert.ok(T.closed[0].every((a) => T.close([], rules).includes(a)), "a forged base gives less from nothing than the first closed set, which this test does not word");
     for (const b of T.closed) for (const a of [...Array(T.m).keys()].filter((x) => !b.includes(x))) {
       const ba = [...b, a].sort((u, v) => u - v);
       if (!T.closure(ba).every((x) => T.close(ba, rules).includes(x))) return `the rules do not close ${set(ba)}, which the table closes further`;

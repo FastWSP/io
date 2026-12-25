@@ -3683,7 +3683,7 @@
           "is": "P pseudo-closed: P is not closed"
         },
         {
-          "tex": "Q \\subsetneq P \\;\\Rightarrow\\; \\text{closure}(Q) \\subseteq P",
+          "tex": "Q \\text{ pseudo-closed},\\; Q \\subsetneq P \\;\\Rightarrow\\; \\text{closure}(Q) \\subseteq P",
           "is": "and P holds the closure of every pseudo-closed set Q inside it but not equal to it"
         },
         {
@@ -3692,7 +3692,7 @@
         },
         {
           "tex": "\\text{closure}_{\\mathcal{B}}(X) = \\text{closure}(X)",
-          "is": "the least set that holds X and keeps every rule of the base is the table's closure of X: every rule that holds follows from the base, and no list of fewer rules does"
+          "is": "the least set that holds X and keeps every rule of the base is the table's closure of X: every rule that holds follows from the base, and no list of fewer rules that hold does"
         },
         {
           "tex": "t = \\lvert \\{B : B \\text{ closed}\\} \\rvert + \\lvert \\mathcal{B} \\rvert \\le \\text{budget}",

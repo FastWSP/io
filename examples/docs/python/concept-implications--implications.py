@@ -9,5 +9,5 @@ assert base.rules[0] == ((1, 2), (0,))
 try:
     implications(c, 7)
     raise AssertionError("a budget of 7 made a base that meets 8 sets")
-except BudgetSpent:
-    pass
+except BudgetSpent as refused:
+    assert refused.budget == 7
