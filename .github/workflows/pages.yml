@@ -1,11 +1,12 @@
-# Build fastwsp.com with Vite and deploy it to GitHub Pages, on every push to main or by hand.
+# Build fastwsp.com with Vite and deploy it to GitHub Pages from a tag v0.xx.nn whose number is package.json's
+# version: pushed, or run by hand on that tag. A push to main stores commits and publishes nothing.
 # The wasm is the npm package @fastwsp/fastwsp at the version package.json pins: npm checks its registry
 # signatures and provenance, and tools/verify.sh stops the deploy unless dist/ carries those bytes unchanged.
 name: pages
 
 on:
   push:
-    branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions: {}
@@ -26,6 +27,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+      - name: Published from a tag, and the tag is package.json's version
+        run: |
+          test "$GITHUB_REF_TYPE" = tag || { echo "::error::fastwsp.com is published from a tag v0.xx.nn only"; exit 1; }
+          v="v$(node -p 'require("./package.json").version')"
+          test "$GITHUB_REF_NAME" = "$v" || { echo "::error::the tag $GITHUB_REF_NAME is not package.json's $v"; exit 1; }
       - name: Install, exactly as package-lock.json says
         run: npm ci --ignore-scripts
       - name: Registry signatures and provenance
