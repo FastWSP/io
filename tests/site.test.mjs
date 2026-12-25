@@ -5060,6 +5060,150 @@ test("the two programs of 0.9.16 hold their own claims: every shared run found a
   most.free();
 });
 
+test("the program of 0.9.17 holds its own claims: the strong parts found again by closure, numbered by a plain depth-first search, the trees level by level and the cycle by its rule, held first to §6.67's worked numbers and Tarjan's figure; then the library asked the same", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  const printed = (s) => read(`examples/out/${s}.js.txt`).split("\n").filter((l) => l);
+  const has = (src, parts) => parts.every((s) => src.includes(s));
+  const refused = (op, reason) => `OutsideDomain: ${op} is not defined here: ${reason}`;
+  const refusal = (run) => { try { run(); return "holds"; } catch (e) { return `${e.name}: ${e.message}`; } };
+  const nodes = (n) => [...Array(n).keys()];
+  // the strong parts of n nodes and their edges [u, v], each found apart from the library: who reaches whom along
+  // zero or more edges, by closure; a part's number from a plain depth-first search, the nodes in increasing order
+  // and each node's targets in increasing order, a part completed when the first of its nodes the search reaches is
+  // finished and the part completed i-th of k numbered k - 1 - i; the two trees level by level, a node's parent the
+  // least node of its part one level nearer with the edge; and the cycle by its rule
+  const strongOf = (n, edges) => {
+    const r = nodes(n).map((u) => nodes(n).map((v) => u === v));
+    for (const [u, v] of edges) r[u][v] = true;
+    for (const k of nodes(n)) for (const u of nodes(n)) if (r[u][k]) for (const v of nodes(n)) if (r[k][v]) r[u][v] = true;
+    const same = (u, v) => r[u][v] && r[v][u];
+    const out = nodes(n).map((u) => edges.filter(([x]) => x === u).map(([, v]) => v).sort((a, b) => a - b));
+    const seen = Array(n).fill(false), firsts = [];
+    const visit = (u) => {
+      const first = !seen.some((s, w) => s && same(u, w));
+      seen[u] = true;
+      for (const v of out[u]) if (!seen[v]) visit(v);
+      if (first) firsts.push(u);
+    };
+    for (const u of nodes(n)) if (!seen[u]) visit(u);
+    const k = firsts.length, part = nodes(n).map((v) => k - 1 - firsts.findIndex((f) => same(f, v)));
+    const rootOf = (v) => Math.min(...nodes(n).filter((u) => part[u] === part[v]));
+    const tree = (step) => {
+      const parent = nodes(n).map((v) => (rootOf(v) === v ? v : -1)), depth = parent.map((p) => (p >= 0 ? 0 : -1));
+      for (let d = 1; d < n; d++) for (const v of nodes(n)) {
+        if (depth[v] >= 0) continue;
+        const near = edges.map(step).filter(([p, w]) => w === v && part[p] === part[v] && depth[p] === d - 1).map(([p]) => p);
+        if (near.length) [parent[v], depth[v]] = [Math.min(...near), d];
+      }
+      assert.ok(depth.every((d) => d >= 0), "a node of a strong part is not reached inside it from its least node and back");
+      return [parent, depth];
+    };
+    const [outParent, outDepth] = tree(([u, v]) => [u, v]), [inParent, inDepth] = tree(([u, v]) => [v, u]);
+    const q = nodes(k).find((p) => edges.some(([u, v]) => part[u] === p && part[v] === p));
+    const cycle = [];
+    if (q !== undefined) {
+      const root = Math.min(...nodes(n).filter((v) => part[v] === q));
+      if (edges.some(([u, v]) => u === root && v === root)) cycle.push(root);
+      else for (let w = Math.min(...nodes(n).filter((v) => part[v] === q && inDepth[v] === 1)); ; w = outParent[w]) { cycle.unshift(w); if (w === root) break; }
+    }
+    const order = nodes(n).sort((a, b) => part[a] - part[b] || a - b);
+    return { n, k, part, outParent, outDepth, inParent, inDepth, cycle, order, rootOf };
+  };
+  // the bytes as §6.67 writes them: the line filled with spaces to a multiple of 8 with its line feed, then each list
+  // as u32 in little-endian order
+  const bytesOf = (s) => {
+    let line = `graph-strong ${s.n} ${s.k} ${s.cycle.length}`;
+    while ((line.length + 1) % 8) line += " ";
+    const nums = [...s.part, ...s.outParent, ...s.outDepth, ...s.inParent, ...s.inDepth, ...s.cycle], b = Buffer.alloc(line.length + 1 + 4 * nums.length);
+    b.write(`${line}\n`);
+    nums.forEach((x, i) => b.writeUInt32LE(x, line.length + 1 + 4 * i));
+    return b;
+  };
+  const fields = (s) => [s.part, s.outParent, s.outDepth, s.inParent, s.inDepth, s.cycle, s.order, s.k];
+
+  // §6.67's worked numbers first: one node with an edge to itself, 48 bytes; the documentation's examples
+  const loop = strongOf(1, [[0, 0]]), loopBytes = bytesOf(loop);
+  assert.deepEqual([loopBytes.length, loopBytes.subarray(0, 24).toString(), loopBytes.subarray(24).every((x) => x === 0), sha(loopBytes).slice(0, 16)], [48, "graph-strong 1 1 1     \n", true, "5eac3a7bbad1e302"], "one node with an edge to itself is not §6.67's 48 bytes");
+  assert.deepEqual(fields(strongOf(6, [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 3], [5, 4]])), [[1, 1, 1, 2, 2, 0], [0, 0, 1, 3, 3, 5], [0, 1, 2, 0, 1, 0], [0, 2, 0, 3, 3, 5], [0, 2, 1, 0, 1, 0], [0, 1, 2], [5, 0, 1, 2, 3, 4], 3], "the triangle pointing at a pair is not the documentation's");
+  assert.deepEqual([strongOf(3, [[0, 1], [1, 0], [1, 2], [2, 2]]), strongOf(3, [[2, 1], [1, 0]])].map((s) => [s.part, s.cycle, s.order]), [[[0, 0, 1], [0, 1], [0, 1, 2]], [[2, 1, 0], [], [2, 1, 0]]], "the pair before a loop, or the path back to 0, is not the documentation's");
+  // Tarjan's Fig. 3, vertices 1 to 8 numbered 0 to 7: the components of part (c), each rooted at the vertex part (b)
+  // marks, its least
+  const fig3 = strongOf(8, [[0, 1], [1, 2], [1, 7], [2, 3], [2, 6], [3, 4], [4, 2], [4, 5], [6, 3], [6, 5], [7, 0], [7, 6]]);
+  const groups = nodes(fig3.k).map((p) => fig3.order.filter((v) => fig3.part[v] === p));
+  assert.deepEqual([[...groups].sort((a, b) => a[0] - b[0]), groups.map((g) => fig3.rootOf(g[0])).sort()], [[[0, 1, 7], [2, 3, 4, 6], [5]], [0, 2, 5]], "Tarjan's Fig. 3 does not part into {1, 2, 8}, {3, 4, 5, 7} and {6}, rooted at 1, 3 and 6");
+
+  // every graph of up to four nodes, 66,067 of them, a loop allowed: the graphs with no cycle and those of one part
+  // are the counts of labelled graphs long known, and the library gives every field, the bytes, and a check that passes
+  const { Rows, StrongComponents, strongCheck, strongComponents } = fw.ground.graph;
+  const got = (p) => [[...p.part()], [...p.outParent()], [...p.outDepth()], [...p.inParent()], [...p.inDepth()], [...p.cycle()], [...p.order()], p.count()];
+  const rowsOf = (n, list) => new Rows(n, list.map(([u]) => u), list.map(([, v]) => v), list.map(([, , w]) => w ?? 1));
+  let graphs = 0;
+  const acyclic = [], whole = [];
+  for (const n of [0, 1, 2, 3, 4]) {
+    const pairs = nodes(n).flatMap((u) => nodes(n).map((v) => [u, v]));
+    acyclic.push(0);
+    whole.push(0);
+    for (let mask = 0; mask < 2 ** pairs.length; mask++) {
+      const edges = pairs.filter((_, i) => (mask >> i) & 1), s = strongOf(n, edges);
+      graphs++;
+      if (!s.cycle.length) acyclic[n]++;
+      if (s.k === 1) whole[n]++;
+      const rows = rowsOf(n, edges), p = strongComponents(rows);
+      const ok = JSON.stringify(got(p)) === JSON.stringify(fields(s)) && Buffer.from(p.bytes()).equals(bytesOf(s)) && refusal(() => strongCheck(rows, p)) === "holds";
+      rows.free();
+      p.free();
+      if (!ok) assert.fail(`the library parts ${n} nodes with the edges ${JSON.stringify(edges)} otherwise`);
+    }
+  }
+  assert.deepEqual([graphs, acyclic, whole], [66067, [1, 1, 3, 25, 543], [0, 2, 4, 18 * 8, 1606 * 16]], "the graphs of up to four nodes are not as many, or not as many without a cycle or of one part, as long known");
+
+  {
+    const src = read("examples/js/graph-strong.mjs"), out = printed("graph-strong");
+    const places = ["the station", "the square", "the church", "the market", "the park", "the harbour", "the library", "the hospital"];
+    const streets = [[0, 1, 4], [1, 2, 2], [2, 3, 3], [3, 1, 2], [3, 4, 5], [4, 5, 3], [5, 4, 3], [2, 6, 2], [4, 7, 4], [7, 7, 1]];
+    assert.ok(has(src, ['  "the station", "the square", "the church", "the market",\n  "the park", "the harbour", "the library", "the hospital"\n];', "const streets = [\n" + nodes(streets.length / 2).map((i) => `  ${streets.slice(2 * i, 2 * i + 2).map(([u, v, w]) => `["${places[u]}", "${places[v]}", ${w}]`).join(", ")}`).join(",\n") + "\n];", "const rows = new Rows(places.length, ends(0), ends(1), streets.map((street) => street[2]));", 'for (const name of ["the church", "the market"])', "const swap = part.map((k) => (k === 2 ? 3 : k === 3 ? 2 : k));", "const back = part.map((k) => (k === 0 ? 1 : k === 1 ? 0 : k));", "StrongComponents.fromParts(part.slice(1), ...lists)", "const past = part.map((k, v) => (v === 0 ? 8 : k));"]), "graph-strong: the places, the streets, the parts swapped or the refused are not the ones written here");
+    const edges = streets.map(([u, v]) => [u, v]), s = strongOf(places.length, edges), text = bytesOf(s), at = (name) => places.indexOf(name);
+    // what the comments say: every street between two parts goes to a higher number; the library's part and the
+    // harbour's are the two swapped, which no street joins; the station's and the square's the two swapped, a street
+    // from the one to the other; the church and the market are of the square's part, rooted at the square
+    assert.ok(edges.every(([u, v]) => s.part[u] <= s.part[v]), "a street goes back to a lower number");
+    assert.deepEqual([s.part[at("the library")], s.part[at("the harbour")], s.part[at("the station")], s.part[at("the square")]], [2, 3, 0, 1], "the parts swapped are not the library's and the harbour's, and the station's and the square's");
+    assert.ok(!edges.some(([u, v]) => [s.part[u], s.part[v]].sort().join() === "2,3") && edges.some(([u, v]) => u === at("the station") && v === at("the square")), "a street joins the library's part and the harbour's, or none runs from the station to the square");
+    assert.ok(["the church", "the market"].every((name) => s.rootOf(at(name)) === at("the square")) && s.cycle[0] === at("the square"), "the church and the market are not reached from the square, or the way round does not start there");
+    const swapOf = (a, b) => s.part.map((k) => (k === a ? b : k === b ? a : k));
+    // the check's first reason as §6.67 orders it, for the parts renumbered: a renumbering keeps the sizes, the
+    // trees and the roots, so steps 0 to 3 are held, not worded; step 4 is the first edge, by node and then by
+    // target, that goes back to a lower number; then a cycle is named, of distinct nodes, and step 6 is the roots'
+    const checkReason = (part) => {
+      assert.ok(new Set(part).size === s.k && part.every((p) => p < s.k) && nodes(s.n).every((v) => part[s.outParent[v]] === part[v] && part[s.inParent[v]] === part[v]), "a renumbering here breaks a step before the fourth, which this test does not word");
+      const back = [...edges].sort((a, b) => a[0] - b[0] || a[1] - b[1]).find(([u, v]) => part[u] > part[v]);
+      if (back) return refused("graph strong check", `the edge (${back[0]}, ${back[1]}) goes back from part ${part[back[0]]} to ${part[back[1]]}`);
+      assert.ok(s.cycle.length > 0 && new Set(s.cycle).size === s.cycle.length, "a renumbering here names no cycle, or one with a node twice, which this test does not word");
+      return null;
+    };
+    const lengths = [s.part.length - 1, s.outParent.length, s.outDepth.length, s.inParent.length, s.inDepth.length];
+    const refusals = [refused("graph strong", `lists of lengths ${lengths.slice(0, -1).join(", ")} and ${lengths.at(-1)} for the part numbers, the parents and depths out and the parents and depths in: each node has one of each`), refused("graph strong", `node 0: its part number 8 is not below ${places.length}, the number of nodes`)];
+    const named = (vs) => vs.map((v) => places[v]).join(", "), reasons = [s.part, swapOf(2, 3), swapOf(0, 1)].map(checkReason);
+    assert.deepEqual(out, [
+      `${s.k} parts among ${places.length} places, in an order the streets follow:`,
+      ...nodes(s.k).map((p) => `  ${p}: ${named(s.order.filter((v) => s.part[v] === p))}`),
+      ...["the church", "the market"].map((name) => `  ${name}: ${s.outDepth[at(name)]} from the square, ${s.inDepth[at(name)]} back to it`),
+      `a way round: ${named(s.cycle)}, and back`,
+      `  ${text.length} bytes, digest ${sha(text).slice(0, 16)}`,
+      `  the parts checked: ${reasons[0] ?? "holds"}`, `  the harbour before the library: ${reasons[1] ?? "holds"}`, `  the square before the station: ${reasons[2] ?? "holds"}`,
+      `a place left out: ${refusals[0]}`, `a part numbered 8: ${refusals[1]}`,
+    ], "graph-strong: what the program prints is not what its streets give");
+    // the library, asked the same; the minutes, all made 1, change nothing
+    const rows = rowsOf(places.length, streets), ones = rowsOf(places.length, edges), parts = strongComponents(rows), plain = strongComponents(ones);
+    assert.deepEqual([got(parts), Buffer.from(parts.bytes()), parts.digest(), plain.digest()], [fields(s), text, sha(text), sha(text)], "the library finds the town's parts otherwise, or reads the minutes");
+    const made = (part) => StrongComponents.fromParts(part, s.outParent, s.outDepth, s.inParent, s.inDepth, s.cycle), values = [swapOf(2, 3), swapOf(0, 1)].map(made);
+    assert.deepEqual([refusal(() => strongCheck(rows, parts)), ...values.map((v) => refusal(() => strongCheck(rows, v)))], reasons.map((r) => r ?? "holds"), "the library's checker does not hold the parts, pass the harbour's before the library's and refuse the square's before the station's as written here");
+    assert.deepEqual([refusal(() => made(s.part.slice(1))), refusal(() => made(s.part.map((k, v) => (v === 0 ? 8 : k))))], refusals, "the library refuses a place left out and a part numbered 8 otherwise");
+    for (const v of [rows, ones, parts, plain, ...values]) v.free();
+  }
+});
+
 // the home page runs every one of them again: a square for each, carrying the digest of what Node printed and how
 // Python's and Rust's outputs compare with it
 test("the home page holds a square for every program a browser can run, with the digest of what Node printed", () => {
