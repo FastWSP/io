@@ -1160,6 +1160,9 @@ pre.legal { margin: 0.6em 0 0; padding: 14px 16px; max-height: 32em; overflow: a
 .lld-from a { color: var(--label); }
 .lld-designs { font-size: 14.5px; margin: -4px 0 10px; color: var(--label); }
 .lld-doc { max-width: 820px; }
+/* a word longer than its line, as a fraction of 39 digits in §6.69, breaks where the line ends rather than widen a
+   phone's page; in a table a column is never narrower than its longest word, so nothing there moves */
+.lld-doc p, .lld-doc li { overflow-wrap: break-word; }
 .lld-doc h2 { margin-top: 46px; }
 .lld-doc h3 { margin-top: 30px; }
 .lld-doc h4 { font: 600 15px var(--sans); color: var(--fg); margin: 22px 0 8px; }
