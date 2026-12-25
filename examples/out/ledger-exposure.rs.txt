@@ -1,0 +1,14 @@
+the day: exposed, 3 of 7 calls, share 3/7
+  counts 2,1: 2 of the 2 items met
+  an exposure record of 378 bytes, digest 3effff51b67daca6
+the morning: blind, 0 of 3 calls, share 0
+with nothing differing: nothing, 0 of 7 calls, share 0
+no sales: blind, 0 of 0 calls, share none
+cut after four sales: 1,0 and 1,1
+  together 2,1, the day's 2,1
+the day backwards: the same counts: true
+  the same digest of the sales: false
+the day's record: holds
+eggs said unmet: fails: argument 1 is met 1 time, not 0
+honey twice: OutsideDomain: an exposure is not defined here: a differing argument is given twice
+3 counted of 2 sales: OutsideDomain: an exposure is not defined here: the counts sum to 3, above 2 calls

@@ -1,9 +1,9 @@
 {
- "version": "0.9.9",
+ "version": "0.9.10",
  "sources": {
-  "crate": "fastwsp 0.9.9 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.9/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.9.9 (PyPI)"
+  "crate": "fastwsp 0.9.10 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.10/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.9.10 (PyPI)"
  },
  "strata": [
   {
@@ -342,7 +342,7 @@
   },
   "stat": {
    "stratum": "measure",
-   "doc": "`stat`: standard error and paired SE; false gain from choosing; offer and choice; width against depth; four gains; success rules fixed before a run; coverage and risk of a classifier that may abstain; the lean of a classifier that may abstain, and answers that never came; the two-way analysis of variance; the permutation test; two coders' agreement beyond chance; a segmentation against a reference; information gain, and the largest chosen exactly; the exact McNemar test and its mid-p.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- STAT-STANDARD-ERROR standard error and paired SE: [`se`], [`se_paired`], [`se_variance`], [`se_paired_variance`], implemented\n- STAT-OPTIMIZERS-CURSE false gain from choosing: [`selection_gain`], implemented\n- STAT-OFFER offer and choice: [`offer`], [`random_pick`], [`random_pick_cases`], implemented\n- STAT-WIDTH-DEPTH width against depth: [`width`], [`depth`], implemented\n- STAT-GAINS four gains: [`gains`], [`Gains`], implemented\n- STAT-PREREGISTERED success rules fixed before a run: [`SuccessRule`], [`judge`], [`Evidence`], [`Verdict`], [`above`], [`Bits`], [`TAGS`], [`CONDITIONS`], implemented\n- STAT-SELECTIVE coverage and risk of a classifier that may abstain: [`selective`], [`Selective`], [`SelectiveFold`], [`selective_paired`], [`SelectivePairedFold`], implemented\n- STAT-SELECTIVE-LEAN the lean of a classifier that may abstain, and answers that never came: [`selective_lean`], [`SelectiveLean`], [`SelectiveLeanFold`], [`selective_lean_paired`], [`SelectiveLeanPaired`], [`PairOrder`], [`Reply`], [`reply`], implemented\n- STAT-TWO-WAY-ANOVA the two-way analysis of variance, one value a cell: [`two_way`], [`TwoWay`], [`TwoWayFold`], implemented\n- STAT-PERMUTATION-TEST the permutation test within blocks, dealt and judged without a call: [`Permutations`], [`PValue`], implemented\n- STAT-COHEN-KAPPA two coders' agreement beyond chance, each coder's own distribution: [`inter_coder`], [`InterCoder`], [`InterCoderFold`], implemented\n- STAT-SCOTT-PI two coders' agreement beyond chance, one distribution for both: [`inter_coder`], [`InterCoder`], [`InterCoderFold`], implemented\n- STAT-PK Pk: a segmentation against a reference, by a probe of k units: [`segment_probes`], [`SegmentProbes`], implemented\n- STAT-WINDOWDIFF WindowDiff: boundaries counted against a reference's in a probe of k units: [`segment_probes`], [`SegmentProbes`], implemented\n- STAT-INFORMATION-GAIN information gain, chosen exactly, a tie given whole: [`information_gain`], [`split_gain`], [`InformationGain`], [`choose`], [`Choice`], [`ChoiceFold`], [`GAIN_WHOLE_BITS`], implemented\n- STAT-MCNEMAR the exact McNemar test, exact where it fits and always enclosed: [`mcnemar`], [`McNemar`], [`MCNEMAR_STEPS`], implemented\n- STAT-MCNEMAR-MID-P the McNemar test's mid-p, exact where it fits and always enclosed: [`mcnemar`], [`McNemar`], [`MCNEMAR_STEPS`], implemented\n\nThe laws of NB §8, in exact arithmetic wherever the law is rational. The probabilities of\noffer, choice, width and depth are exact, and so are the squares of the standard errors; a\nstandard error itself is a square root, and is a float. The false gain from choosing is\nmeasured by simulation on the stream `stat.selection`, and the gain it measures is exact. The\nfour gains of a run are read from the host's record of it, and are exact.\n\nTwo more measure how a score depends on what was varied. Fisher's (1925) two-way analysis of\nvariance splits a table's variation, rows such as seeds by columns such as arms, into the part\nthat follows the rows, the part that follows the columns and the remainder, exactly. A\npermutation test within blocks judges whether a statistic is larger than its arrangements\ngive by chance, with Phipson and Smyth's (2010) p-value: the crate deals the arrangements and\njudges, and the caller, who computes the statistic, is never called.\n\nTwo more compare two readings of the same items. Cohen's kappa and Scott's pi say how far two coders agree\nbeyond chance, and Pk and WindowDiff how far a segmentation of a text agrees with a reference one, by a probe\nof `k` units; every one is exact.\n\nOne more chooses among attributes by what their values tell of a class: Quinlan's (1986) gain in Shannon's\n(1948) entropy, over any number of classes. The gain is held as a sum of `k · log₂ k` terms of whole counts, so\ntwo gains compare exactly and a tie is given whole; its values in bits are enclosures.\n\nThe last judges two classifiers compared item by item on the same items: given the items only\none of them got right, is the split between them more uneven than chance gives? The exact\nMcNemar test and its mid-p, as Fagerland, Lydersen & Laake (2013) give them, are exact\nfractions while they fit and always enclosed; the counts come from the paired comparisons\nabove."
+   "doc": "`stat`: standard error and paired SE; false gain from choosing; offer and choice; width against depth; four gains; success rules fixed before a run; coverage and risk of a classifier that may abstain; the lean of a classifier that may abstain, and answers that never came; the two-way analysis of variance; the permutation test; two coders' agreement beyond chance; a segmentation against a reference; information gain, and the largest chosen exactly; the exact McNemar test and its mid-p; many coders' agreement beyond chance; a weighted sum judged against its arrangements within blocks.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- STAT-STANDARD-ERROR standard error and paired SE: [`se`], [`se_paired`], [`se_variance`], [`se_paired_variance`], implemented\n- STAT-OPTIMIZERS-CURSE false gain from choosing: [`selection_gain`], implemented\n- STAT-OFFER offer and choice: [`offer`], [`random_pick`], [`random_pick_cases`], implemented\n- STAT-WIDTH-DEPTH width against depth: [`width`], [`depth`], implemented\n- STAT-GAINS four gains: [`gains`], [`Gains`], implemented\n- STAT-PREREGISTERED success rules fixed before a run: [`SuccessRule`], [`judge`], [`Evidence`], [`Verdict`], [`above`], [`Bits`], [`TAGS`], [`CONDITIONS`], implemented\n- STAT-SELECTIVE coverage and risk of a classifier that may abstain: [`selective`], [`Selective`], [`SelectiveFold`], [`selective_paired`], [`SelectivePairedFold`], implemented\n- STAT-SELECTIVE-LEAN the lean of a classifier that may abstain, and answers that never came: [`selective_lean`], [`SelectiveLean`], [`SelectiveLeanFold`], [`selective_lean_paired`], [`SelectiveLeanPaired`], [`PairOrder`], [`Reply`], [`reply`], implemented\n- STAT-TWO-WAY-ANOVA the two-way analysis of variance, one value a cell: [`two_way`], [`TwoWay`], [`TwoWayFold`], implemented\n- STAT-PERMUTATION-TEST the permutation test within blocks, dealt and judged without a call: [`Permutations`], [`PValue`], implemented\n- STAT-COHEN-KAPPA two coders' agreement beyond chance, each coder's own distribution: [`inter_coder`], [`InterCoder`], [`InterCoderFold`], implemented\n- STAT-SCOTT-PI two coders' agreement beyond chance, one distribution for both: [`inter_coder`], [`InterCoder`], [`InterCoderFold`], implemented\n- STAT-PK Pk: a segmentation against a reference, by a probe of k units: [`segment_probes`], [`SegmentProbes`], implemented\n- STAT-WINDOWDIFF WindowDiff: boundaries counted against a reference's in a probe of k units: [`segment_probes`], [`SegmentProbes`], implemented\n- STAT-INFORMATION-GAIN information gain, chosen exactly, a tie given whole: [`information_gain`], [`split_gain`], [`InformationGain`], [`choose`], [`Choice`], [`ChoiceFold`], [`GAIN_WHOLE_BITS`], implemented\n- STAT-MCNEMAR the exact McNemar test, exact where it fits and always enclosed: [`mcnemar`], [`McNemar`], [`MCNEMAR_STEPS`], implemented\n- STAT-MCNEMAR-MID-P the McNemar test's mid-p, exact where it fits and always enclosed: [`mcnemar`], [`McNemar`], [`MCNEMAR_STEPS`], implemented\n- STAT-FLEISS many coders' agreement beyond chance, one distribution for all: [`many_coders`], [`ManyCoders`], [`ManyCodersFold`], [`verify_many_coders`], [`MANY_CODERS_CATEGORIES`], implemented\n- STAT-PERMUTATION-BLOCK a weighted sum judged against its arrangements within blocks, as a value that replays: [`block_test`], [`BlockTest`], [`Tail`], [`verify_block_test`], [`BLOCK_TEST_UNITS`], [`BLOCK_TEST_STEPS`], implemented\n\nThe laws of NB §8, in exact arithmetic wherever the law is rational. The probabilities of\noffer, choice, width and depth are exact, and so are the squares of the standard errors; a\nstandard error itself is a square root, and is a float. The false gain from choosing is\nmeasured by simulation on the stream `stat.selection`, and the gain it measures is exact. The\nfour gains of a run are read from the host's record of it, and are exact.\n\nTwo more measure how a score depends on what was varied. Fisher's (1925) two-way analysis of\nvariance splits a table's variation, rows such as seeds by columns such as arms, into the part\nthat follows the rows, the part that follows the columns and the remainder, exactly. A\npermutation test within blocks judges whether a statistic is larger than its arrangements\ngive by chance, with Phipson and Smyth's (2010) p-value: the crate deals the arrangements and\njudges, and the caller, who computes the statistic, is never called.\nThe block test is that test with the statistic declared as data, a weighted sum, so that its\nanswer is a value with its key that a checker replays.\n\nTwo more compare two readings of the same items. Cohen's kappa and Scott's pi say how far two coders agree\nbeyond chance, multi-pi how far many coders do, and Pk and WindowDiff how far a segmentation of a text agrees with a reference one, by a probe\nof `k` units; every one is exact.\n\nOne more chooses among attributes by what their values tell of a class: Quinlan's (1986) gain in Shannon's\n(1948) entropy, over any number of classes. The gain is held as a sum of `k · log₂ k` terms of whole counts, so\ntwo gains compare exactly and a tie is given whole; its values in bits are enclosures.\n\nThe last judges two classifiers compared item by item on the same items: given the items only\none of them got right, is the split between them more uneven than chance gives? The exact\nMcNemar test and its mid-p, as Fagerland, Lydersen & Laake (2013) give them, are exact\nfractions while they fit and always enclosed; the counts come from the paired comparisons\nabove."
   },
   "rank": {
    "stratum": "measure",
@@ -350,7 +350,7 @@
   },
   "ledger": {
    "stratum": "measure",
-   "doc": "`ledger`: append-only chained record; replay to identical bytes.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LEDGER-HASH-CHAIN append-only chained record: [`Ledger::append`], [`Chain`], [`Record`], [`sha256`], [`first_break`], [`Ledger`], [`field`], [`fields`], [`hex`], [`ZERO`], implemented\n- LEDGER-REPLAY replay to identical bytes: [`replay`], [`Session`], [`Session::offer`], [`Session::commit`], [`Evaluated`], [`Declared`], [`Divergence`], implemented\n\n**Bytes.** A record is its fields in a fixed order, each written `<name> SP <byte length> LF\n<value> LF`, so a value may hold any bytes, newlines included. The order is `kind`, `prev`,\n`streams`, then the kind's `in.*` and `out.*` fields in the order the kind declares them.\n`prev` is the lowercase hex [`sha256`] of the record before, and 64 zeros for the first; the\nhead is the hash of the last record. A ledger ends with a record of kind `end` whose\n`out.records` counts the records before it, so a cut ledger is not a valid one.\n\n**Values.** A whole number in decimal; a fraction `p/q` in lowest terms, the sign on `p`; a\nnetwork as its grammar text; gate names joined by commas; an absent value or an empty list\nas `-`; an answer verbatim; streams as `name@before..after` for each stream drawn, joined by\ncommas, or `-`.\n\n**A session** records an oracle session (NB §11) and [`replay`] recomputes it from the\nheader's seed and settings and the recorded answers: every byte but the answers is derived\nagain, and the first field that differs is reported. A session may be driven by offers whose\nanswers are committed in any order: its records are chained in offer order, so its ledger is\nthe one the same answers give one by one."
+   "doc": "`ledger`: append-only chained record; replay to identical bytes.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LEDGER-HASH-CHAIN append-only chained record: [`Ledger::append`], [`Chain`], [`Record`], [`sha256`], [`first_break`], [`Ledger`], [`field`], [`fields`], [`hex`], [`ZERO`], implemented\n- LEDGER-REPLAY replay to identical bytes: [`replay`], [`Session`], [`Session::offer`], [`Session::commit`], [`Evaluated`], [`Declared`], [`Divergence`], implemented\n- LEDGER-CLAIM a claim, its certificate and its checker's verdict as one chained record: [`Claim`], [`Verdict`], [`verify_claim`], [`MAX_REASONS`], [`MAX_REASON_BYTES`], implemented\n- LEDGER-SUPERSEDE the ruling in force for a key, or that its chain forks: [`Ruling`], [`Succession`], [`Standing`], [`in_force`], [`verify_in_force`], [`MAX_RULINGS`], implemented\n- LEDGER-EXPOSURE the share of calls that fall where two routes can differ, or that the set is blind there: [`Exposure`], [`Sight`], [`exposure`], [`verify_exposure`], [`MAX_DIFFER`], [`MAX_RECOUNT`], implemented\n\n**Bytes.** A record is its fields in a fixed order, each written `<name> SP <byte length> LF\n<value> LF`, so a value may hold any bytes, newlines included. The order is `kind`, `prev`,\n`streams`, then the kind's `in.*` and `out.*` fields in the order the kind declares them.\n`prev` is the lowercase hex [`sha256`] of the record before, and 64 zeros for the first; the\nhead is the hash of the last record. A ledger ends with a record of kind `end` whose\n`out.records` counts the records before it, so a cut ledger is not a valid one.\n\n**Values.** A whole number in decimal; a fraction `p/q` in lowest terms, the sign on `p`; a\nnetwork as its grammar text; gate names joined by commas; an absent value or an empty list\nas `-`; an answer verbatim; streams as `name@before..after` for each stream drawn, joined by\ncommas, or `-`.\n\n**A session** records an oracle session (NB §11) and [`replay`] recomputes it from the\nheader's seed and settings and the recorded answers: every byte but the answers is derived\nagain, and the first field that differs is reported. A session may be driven by offers whose\nanswers are committed in any order: its records are chained in offer order, so its ledger is\nthe one the same answers give one by one."
   },
   "score": {
    "stratum": "measure",
@@ -1036,6 +1036,33 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "DeMillo, R. A., Lipton, R. J., & Sayward, F. G.",
+   "people": [
+    {
+     "family": "DeMillo",
+     "given": "R. A."
+    },
+    {
+     "family": "Lipton",
+     "given": "R. J."
+    },
+    {
+     "family": "Sayward",
+     "given": "F. G."
+    }
+   ],
+   "year": 1978,
+   "when": null,
+   "title": "Hints on test data selection: Help for the practicing programmer",
+   "link": "https://doi.org/10.1109/c-m.1978.218136",
+   "note": "Computer, 11(4), 34–41. Program mutation: test data is judged by whether it tells a program apart from mutants that \"differ from P only in the occurrence of simple errors\"; a mutant it does not tell apart is live, because the data is not sensitive enough to its error or because the mutant is equivalent to the program (p. 36). The paper presents the system as its authors' groups' and points for it to Budd, DeMillo, Lipton & Sayward (1978), which has not yet been read here. Credited in `LEDGER-EXPOSURE`, extended: the two routes and the arguments where they differ are given, not made by mutation, and nothing is run; the calls are counted against each such argument, and a set that meets none is blind there.",
+   "credited": [
+    "LEDGER-EXPOSURE"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "van Rijsbergen, C. J.",
    "people": [
     {
@@ -1698,10 +1725,11 @@
    "when": null,
    "title": "Inter-coder agreement for computational linguistics",
    "link": "https://doi.org/10.1162/coli.07-034-R2",
-   "note": "Computational Linguistics, 34(4), 555–596. The account of Cohen's kappa and Scott's pi that their two credits rest on (§2.4), and its worked example (§2.7, Tables 4 and 5), which the crate, Python and JavaScript give exactly: kappa 121/151 and pi 2393/2993. Credited in `STAT-COHEN-KAPPA` and `STAT-SCOTT-PI`.",
+   "note": "Computational Linguistics, 34(4), 555–596. The account of Cohen's kappa and Scott's pi that their two credits rest on (§2.4), and its worked example (§2.7, Tables 4 and 5), which the crate, Python and JavaScript give exactly: kappa 121/151 and pi 2393/2993. Credited in `STAT-COHEN-KAPPA` and `STAT-SCOTT-PI`. Its §2.5.1 (pp. 562–564) gives the agreement of more than two coders it calls multi-π: the share of agreeing pairs of judgements, item by item, against the chance of one distribution for all coders. Credited in `STAT-FLEISS` as the earliest record of it that has been read, extended: the coefficient alone, exact, a fold over the count of each category, with a checker; every item judged by the same number of coders. The account names Fleiss (1971) as the source (\"A generalization of Scott's π is proposed in Fleiss (1971)\"); that paper has not yet been read here.",
    "credited": [
     "STAT-COHEN-KAPPA",
-    "STAT-SCOTT-PI"
+    "STAT-SCOTT-PI",
+    "STAT-FLEISS"
    ]
   },
   {
@@ -1826,9 +1854,10 @@
    "when": null,
    "title": "Permutation P-values Should Never Be Zero: Calculating Exact P-values When Permutations Are Randomly Drawn",
    "link": "https://doi.org/10.2202/1544-6115.1585",
-   "note": "Statistical Applications in Genetics and Molecular Biology, 9(1), Article 39 ([arXiv:1603.05766](https://arxiv.org/abs/1603.05766)). The p-value (b + 1)/(m + 1), exact over every permutation and valid when they are drawn with replacement. Credited in `STAT-PERMUTATION-TEST`, extended: arrangements within blocks, each drawn one dealt from a seed on its own.",
+   "note": "Statistical Applications in Genetics and Molecular Biology, 9(1), Article 39 ([arXiv:1603.05766](https://arxiv.org/abs/1603.05766)). The p-value (b + 1)/(m + 1), exact over every permutation and valid when they are drawn with replacement. Credited in `STAT-PERMUTATION-TEST`, extended: arrangements within blocks, each drawn one dealt from a seed on its own. Also credited in `STAT-PERMUTATION-BLOCK`, extended: the statistic a weighted sum declared as data and computed at every arrangement, the answer a value with its key that a checker rebuilds; two groups of five give the paper's 252 (its p. 9). The paper says the idea \"was first described by Fisher (1935)\"; that book has not yet been read here.",
    "credited": [
-    "STAT-PERMUTATION-TEST"
+    "STAT-PERMUTATION-TEST",
+    "STAT-PERMUTATION-BLOCK"
    ]
   },
   {
@@ -3428,9 +3457,9 @@
     }
    ],
    "works": [
-    37,
-    72,
-    76
+    38,
+    73,
+    77
    ],
    "level": 0
   },
@@ -3616,7 +3645,7 @@
    ],
    "works": [
     11,
-    36
+    37
    ],
    "level": 3
   },
@@ -3679,8 +3708,8 @@
     }
    ],
    "works": [
-    77,
-    79
+    78,
+    80
    ],
    "level": 3
   },
@@ -3740,7 +3769,7 @@
     }
    ],
    "works": [
-    99
+    100
    ],
    "level": 2
   },
@@ -3797,8 +3826,8 @@
     }
    ],
    "works": [
-    99,
-    100
+    100,
+    101
    ],
    "level": 3
   },
@@ -3860,7 +3889,7 @@
     }
    ],
    "works": [
-    99
+    100
    ],
    "level": 3
   },
@@ -3974,7 +4003,7 @@
     }
    ],
    "works": [
-    98
+    99
    ],
    "level": 4
   },
@@ -4029,7 +4058,7 @@
    ],
    "works": [
     1,
-    99
+    100
    ],
    "level": 3
   },
@@ -4254,7 +4283,7 @@
    ],
    "works": [
     21,
-    29
+    30
    ],
    "level": 0
   },
@@ -4318,8 +4347,8 @@
     }
    ],
    "works": [
-    37,
-    67
+    38,
+    68
    ],
    "level": 0
   },
@@ -4371,7 +4400,7 @@
     }
    ],
    "works": [
-    44
+    45
    ],
    "level": 1
   },
@@ -4437,7 +4466,7 @@
     }
    ],
    "works": [
-    44
+    45
    ],
    "level": 1
   },
@@ -4520,7 +4549,7 @@
     }
    ],
    "works": [
-    66
+    67
    ],
    "level": 2
   },
@@ -4588,8 +4617,8 @@
     }
    ],
    "works": [
-    41,
-    66
+    42,
+    67
    ],
    "level": 2
   },
@@ -4679,7 +4708,7 @@
     }
    ],
    "works": [
-    66
+    67
    ],
    "level": 3
   },
@@ -4732,7 +4761,7 @@
     }
    ],
    "works": [
-    91
+    92
    ],
    "level": 1
   },
@@ -4972,8 +5001,8 @@
     }
    ],
    "works": [
-    45,
-    52
+    46,
+    53
    ],
    "level": 2
   },
@@ -5238,8 +5267,8 @@
     }
    ],
    "works": [
-    48,
-    54
+    49,
+    55
    ],
    "level": 0
   },
@@ -5743,7 +5772,7 @@
    ],
    "works": [
     11,
-    36
+    37
    ],
    "level": 1
   },
@@ -5816,7 +5845,7 @@
     }
    ],
    "works": [
-    90
+    91
    ],
    "level": 1
   },
@@ -5873,7 +5902,7 @@
     }
    ],
    "works": [
-    34
+    35
    ],
    "level": 0
   },
@@ -5930,8 +5959,8 @@
     }
    ],
    "works": [
-    30,
-    73
+    31,
+    74
    ],
    "level": 0
   },
@@ -6009,8 +6038,8 @@
     }
    ],
    "works": [
-    47,
-    70
+    48,
+    71
    ],
    "level": 0
   },
@@ -6070,7 +6099,7 @@
     }
    ],
    "works": [
-    70
+    71
    ],
    "level": 1
   },
@@ -6325,7 +6354,7 @@
     }
    ],
    "works": [
-    92
+    93
    ],
    "level": 1
   },
@@ -6399,8 +6428,8 @@
    ],
    "works": [
     18,
-    71,
-    75
+    72,
+    76
    ],
    "level": 2
   },
@@ -6706,7 +6735,7 @@
    ],
    "works": [
     19,
-    68
+    69
    ],
    "level": 0
   },
@@ -7021,8 +7050,8 @@
     }
    ],
    "works": [
-    35,
-    40
+    36,
+    41
    ],
    "level": 2
   },
@@ -7077,8 +7106,8 @@
     }
    ],
    "works": [
-    77,
-    78
+    78,
+    79
    ],
    "level": 2
   },
@@ -7133,8 +7162,8 @@
     }
    ],
    "works": [
-    39,
-    40
+    40,
+    41
    ],
    "level": 2
   },
@@ -7191,8 +7220,8 @@
     }
    ],
    "works": [
-    40,
-    63
+    41,
+    64
    ],
    "level": 2
   },
@@ -7575,8 +7604,8 @@
     }
    ],
    "works": [
-    30,
-    73
+    31,
+    74
    ],
    "level": 0
   },
@@ -7763,7 +7792,7 @@
     }
    ],
    "works": [
-    31
+    32
    ],
    "level": 2
   },
@@ -7879,7 +7908,7 @@
     }
    ],
    "works": [
-    33
+    34
    ],
    "level": 3
   },
@@ -7934,8 +7963,8 @@
     }
    ],
    "works": [
-    64,
-    81
+    65,
+    82
    ],
    "level": 2
   },
@@ -8164,7 +8193,7 @@
     }
    ],
    "works": [
-    98
+    99
    ],
    "level": 5
   },
@@ -8977,7 +9006,7 @@
     }
    ],
    "works": [
-    58
+    59
    ],
    "level": 2
   },
@@ -9059,7 +9088,7 @@
     }
    ],
    "works": [
-    94
+    95
    ],
    "level": 3
   },
@@ -9220,7 +9249,7 @@
    ],
    "works": [
     20,
-    83
+    84
    ],
    "level": 2
   },
@@ -9276,10 +9305,10 @@
     }
    ],
    "works": [
-    84,
     85,
     86,
-    87
+    87,
+    88
    ],
    "level": 2
   },
@@ -9351,7 +9380,7 @@
    ],
    "works": [
     15,
-    82
+    83
    ],
    "level": 3
   },
@@ -9463,8 +9492,8 @@
     }
    ],
    "works": [
-    80,
-    88
+    81,
+    89
    ],
    "level": 3
   },
@@ -9519,7 +9548,7 @@
     }
    ],
    "works": [
-    33
+    34
    ],
    "level": 1
   },
@@ -10098,7 +10127,7 @@
     }
    ],
    "works": [
-    93
+    94
    ],
    "level": 0
   },
@@ -10601,7 +10630,7 @@
     }
    ],
    "works": [
-    65
+    66
    ],
    "level": 2
   },
@@ -10924,7 +10953,7 @@
    ],
    "works": [
     23,
-    69
+    70
    ],
    "level": 1
   },
@@ -11025,8 +11054,8 @@
    "works": [
     11,
     23,
-    36,
-    69
+    37,
+    70
    ],
    "level": 4
   },
@@ -11092,7 +11121,7 @@
     }
    ],
    "works": [
-    61
+    62
    ],
    "level": 1
   },
@@ -11154,7 +11183,7 @@
     }
    ],
    "works": [
-    62
+    63
    ],
    "level": 1
   },
@@ -11221,7 +11250,7 @@
    ],
    "works": [
     14,
-    56
+    57
    ],
    "level": 1
   },
@@ -11288,7 +11317,7 @@
    ],
    "works": [
     10,
-    56
+    57
    ],
    "level": 1
   },
@@ -11347,7 +11376,7 @@
     }
    ],
    "works": [
-    51
+    52
    ],
    "level": 1
   },
@@ -11406,7 +11435,7 @@
     }
    ],
    "works": [
-    51
+    52
    ],
    "level": 1
   },
@@ -11496,7 +11525,7 @@
    ],
    "works": [
     7,
-    32
+    33
    ],
    "level": 2
   },
@@ -11556,7 +11585,7 @@
     }
    ],
    "works": [
-    74
+    75
    ],
    "level": 2
   },
@@ -11616,7 +11645,157 @@
     }
    ],
    "works": [
-    74
+    75
+   ],
+   "level": 2
+  },
+  {
+   "code": "STAT-FLEISS",
+   "name": "many coders' agreement beyond chance, one distribution for all",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": [
+    "stat::many_coders",
+    "stat::ManyCoders",
+    "stat::ManyCodersFold",
+    "stat::verify_many_coders"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Artstein & Poesio 2008",
+   "method": "multi-pi, the agreement of more than two coders",
+   "relation": "extended",
+   "departure": "the coefficient alone, exact, with the counts it rests on, folded an item at a time over the count of each category; every item judged by the same number of coders, an item with a gap refused and never filled; no standard error or test; where every judgement is in one category it is 0/0, and refused; the value is checked against the table by a recount written apart",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [
+    "STAT-SCOTT-PI"
+   ],
+   "docs": [
+    {
+     "entry": "stat::many_coders",
+     "doc": "Multi-pi of a table, `table[i][k]` the coders who put item `i` in category `k`, every item\njudged by `coders`: a [`ManyCodersFold`] over its rows, with the first row's length as the\ncategories. Refused for an empty table, then as the fold's `new`, `add` and `result` are.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::stat::{many_coders, verify_many_coders};\n\n// Three coders, two items: unanimous on the first, two against one on the second.\nlet table = [vec![3, 0], vec![2, 1]];\nlet v = many_coders(&table, 3)?;\nassert_eq!((v.counts(), v.agreeing()), (&[5, 1][..], 8));\nassert_eq!(*v.observed(), Rational::new(2, 3)?);\nassert_eq!(*v.expected(), Rational::new(13, 18)?);\nassert_eq!(*v.pi(), Rational::new(-1, 5)?);\nassert!(verify_many_coders(&table, 3, &v)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn many_coders(table: &[Vec<u64>], coders: u64) -> Result<ManyCoders, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::ManyCoders",
+     "doc": "How far many coders agree beyond chance, all having put the same items into one of `k`\ncategories, every item judged by all `c` of them: multi-pi, with the counts it rests on.\n\nWith `n_ik` the coders who put item `i` in category `k`, `T = i·c` the judgements,\n`n_k = Σ_i n_ik`, `S = Σ_i Σ_k n_ik (n_ik − 1)` the ordered pairs of judgements of one item\nthat agree, and `Q = Σ_k n_k²`: the agreement observed is `S / (T (c − 1))`, the share of\nagreeing pairs item by item; the agreement expected by chance is `Q / T²`, one distribution\nfor all coders; and `pi = (S·T − (c − 1)·Q) / ((c − 1)·(T² − Q))`, which is\n`(observed − expected)/(1 − expected)`. Each is exact. With two coders it is Scott's pi.",
+     "sig": "pub struct ManyCoders",
+     "python": true
+    },
+    {
+     "entry": "stat::ManyCodersFold",
+     "doc": "Many coders' judgements, folded an item at a time: it keeps the count of each category and\nfour numbers, never the items, so its memory is in its categories. Items added and merged in\nany order and grouping give the same fold, and a refused call leaves it as it was.",
+     "sig": "pub struct ManyCodersFold",
+     "python": true
+    },
+    {
+     "entry": "stat::verify_many_coders",
+     "doc": "The reasons `value` is not [`many_coders`]'s value of `table` judged by `coders`, empty when\nit is. It reads the table once with its own counts and does the arithmetic again in whole\nnumbers, reducing with its own loop; it calls neither [`many_coders`] nor\n[`ManyCodersFold`]. Refused as [`many_coders`] refuses, by its own code.",
+     "sig": "pub fn verify_many_coders(table: &[Vec<u64>], coders: u64, value: &ManyCoders) -> Result<Vec<String>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    57
+   ],
+   "level": 1
+  },
+  {
+   "code": "STAT-PERMUTATION-BLOCK",
+   "name": "a weighted sum judged against its arrangements within blocks, as a value that replays",
+   "stratum": "measure",
+   "module": "stat",
+   "entry": [
+    "stat::block_test",
+    "stat::BlockTest",
+    "stat::Tail",
+    "stat::verify_block_test"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Phipson & Smyth 2010",
+   "method": "the permutation p-value (b + 1)/(m + 1)",
+   "relation": "extended",
+   "departure": "the statistic is a weighted sum declared as data, each place's weight times the value of the unit put there, computed at every arrangement of the test within blocks, so nothing is handed back; the upper tail, the lower, or both by magnitude about zero, a tie counted in the tail; the answer is a value with its key, the blocks, the tail, the draws, the seed, the stream's name and the digest of the data, in canonical bytes; a checker written apart recounts every arrangement where all are taken and deals them again from the key where they are drawn; refused past 2^16 units or 2^26 steps",
+   "status": "implemented",
+   "extension": true,
+   "cds": 47,
+   "band": "Trial",
+   "g": {
+    "points": 12,
+    "word": "seeded",
+    "letter": "S"
+   },
+   "k": {
+    "points": 10,
+    "word": "statistical"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "SEED-STREAMS",
+    "STAT-PERMUTATION-TEST"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "stat::block_test",
+     "doc": "A weighted sum `T(π) = Σ_i weights[i] · values[π[i]]` judged against its arrangements within\n`blocks`: the permutation test of [`Permutations`], with the statistic declared as data, so\nnothing is handed back and the answer is a [`BlockTest`] that a checker replays.\n\nWhere every arrangement but the identity numbers at most `draws`, each is judged, in any\norder; otherwise `draws` are drawn, arrangement `k` being [`Permutations::arrangement`]'s.\nAn arrangement is in the tail as [`Tail`] says, a tie counted, and `p = (b + 1)/(m + 1)` for\n`b` in the tail of the `m` judged. Under `upper` the counts and `p` are those of\n[`Permutations::p_value`] on the same statistics. A drawn arrangement also reads the stream's\nname twice, to key its own stream, so a drawn test's time grows with the name's length too.\n\nRefused, in this order: `OutsideDomain` for values and weights of different lengths, or\nmore than [`BLOCK_TEST_UNITS`]; for no blocks, a block of no units, or no draws; `Overflow`\nfor units past `usize`; `OutsideDomain` for blocks that do not sum to the number of values,\nthen for arrangements times units past [`BLOCK_TEST_STEPS`]; and `Overflow` where a product,\na sum or, under `both`, `|t|` leaves the exact fractions at any arrangement judged.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::seed::Seed;\nuse fastwsp::measure::stat::{block_test, verify_block_test, Tail};\n\nlet r = Rational::integer;\n// Three pairs, each pair's two units exchangeable: 2·2·2 = 8 arrangements, all taken.\nlet values = [r(5), r(3), r(4), r(1), r(6), r(2)];\nlet weights = [r(1), r(-1), r(1), r(-1), r(1), r(-1)];\nlet test = block_test(&values, &weights, &[2, 2, 2], Tail::Upper, 100, Seed(1), \"example\")?;\nassert!(test.exact());\nassert_eq!((*test.observed(), test.extreme(), test.arrangements()), (r(9), 0, 7));\nassert_eq!(*test.p(), Rational::new(1, 8)?);\nassert!(verify_block_test(&values, &weights, &test)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn block_test(values: &[Rational], weights: &[Rational], blocks: &[usize], tail: Tail, draws: usize, seed: Seed, name: &str) -> Result<BlockTest, Error>",
+     "python": true
+    },
+    {
+     "entry": "stat::BlockTest",
+     "doc": "A block test's answer, and its own certificate: the key it was made under (the blocks, the\ntail, the draws, the seed and the stream's name), the digest of the data it judged, the\nstatistic of the data as they are, the arrangements judged and those in the tail, and the\np-value `(extreme + 1)/(arrangements + 1)`.",
+     "sig": "pub struct BlockTest",
+     "python": true
+    },
+    {
+     "entry": "stat::Tail",
+     "doc": "Which arrangements count as extreme in a block test: those whose statistic is at least the\ndata's (`upper`), at most the data's (`lower`), or at least as far from zero (`both`). A tie\nis counted in the tail.",
+     "sig": "pub enum Tail",
+     "python": false
+    },
+    {
+     "entry": "stat::verify_block_test",
+     "doc": "The reasons `test` is not [`block_test`]'s answer for `values` and `weights` under the\ntest's own key, empty when it is: a replay. It writes the data's bytes and takes their digest\nwith its own lines, sums the statistic of every arrangement in its own enumeration (or deals\neach drawn one from the seed itself), and forms the counts and `p` again; it calls neither\n[`block_test`] nor [`Permutations`]. Refused as [`block_test`] refuses values, weights and\nthe value's blocks and draws, and `Overflow` where the arithmetic does.\n\nA replay proves that the value is what this key and these data give, byte for byte. Whether\nthe units of a block may be exchanged is the caller's design, and nothing here judges it.",
+     "sig": "pub fn verify_block_test(values: &[Rational], weights: &[Rational], test: &BlockTest) -> Result<Vec<String>, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    63
    ],
    "level": 2
   },
@@ -11669,7 +11848,7 @@
     }
    ],
    "works": [
-    57
+    58
    ],
    "level": 1
   },
@@ -11730,9 +11909,9 @@
     }
    ],
    "works": [
-    45,
     46,
-    52
+    47,
+    53
    ],
    "level": 2
   },
@@ -11784,8 +11963,8 @@
     }
    ],
    "works": [
-    42,
-    55
+    43,
+    56
    ],
    "level": 1
   },
@@ -11845,8 +12024,8 @@
     }
    ],
    "works": [
-    42,
-    55
+    43,
+    56
    ],
    "level": 2
   },
@@ -11907,8 +12086,8 @@
     }
    ],
    "works": [
-    49,
-    53
+    50,
+    54
    ],
    "level": 2
   },
@@ -11969,7 +12148,7 @@
     }
    ],
    "works": [
-    53
+    54
    ],
    "level": 2
   },
@@ -12047,7 +12226,7 @@
     }
    ],
    "works": [
-    38
+    39
    ],
    "level": 0
   },
@@ -12134,8 +12313,8 @@
     }
    ],
    "works": [
-    28,
-    89
+    29,
+    90
    ],
    "level": 1
   },
@@ -12206,6 +12385,257 @@
    ],
    "works": [],
    "level": 5
+  },
+  {
+   "code": "LEDGER-CLAIM",
+   "name": "a claim, its certificate and its checker's verdict as one chained record",
+   "stratum": "measure",
+   "module": "ledger",
+   "entry": [
+    "ledger::Claim",
+    "ledger::Verdict",
+    "ledger::verify_claim",
+    "ledger::MAX_REASONS",
+    "ledger::MAX_REASON_BYTES"
+   ],
+   "anchor": "ext 15.2",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "LEDGER-HASH-CHAIN"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "ledger::Claim",
+     "doc": "One check recorded (LEDGER-CLAIM): which claim and which certificate, by their SHA-256 digests\nand lengths, which checker, and what it said. The library runs no checker: whoever ran it\nhands the verdict in.\n\n# Example\n\n```\nuse fastwsp::measure::ledger::{verify_claim, Claim, Verdict, ZERO};\n\nlet c = Claim::new(b\"2 + 2 = 4\", b\"\", \"sum\", Verdict::Holds, vec![])?;\nassert_eq!(c.claim_bytes(), 9);\nassert_eq!(c.bytes().len(), 355);\nassert_eq!(c.digest(), \"712b834b28c3c1f3eadfc220fef14df9c74a878524874b5d98723793364beec9\");\nlet record = c.record().bytes(ZERO);\nassert!(verify_claim(&record, b\"2 + 2 = 4\", b\"\", \"sum\", Verdict::Holds, &[])?.is_empty());\nassert!(!verify_claim(&record, b\"2 + 2 = 5\", b\"\", \"sum\", Verdict::Holds, &[])?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Claim",
+     "python": true
+    },
+    {
+     "entry": "ledger::Verdict",
+     "doc": "What a named checker said of a claim (LEDGER-CLAIM): its four answers, none folded into another.",
+     "sig": "pub enum Verdict",
+     "python": false
+    },
+    {
+     "entry": "ledger::verify_claim",
+     "doc": "The reasons `record` is not the record of this check, empty when it is: the record of\n`Claim::new(claim, certificate, checker, verdict, reasons)` after whatever `prev` it holds,\nwhich is not judged (the chain is [`first_break`]'s). It builds no [`Claim`]. Refused as\n[`Claim::new`] refuses the checker's name and the reasons; the shape of the verdict and a\nrecord that does not read are reasons.",
+     "sig": "pub fn verify_claim(record: &[u8], claim: &[u8], certificate: &[u8], checker: &str, verdict: Verdict, reasons: &[String]) -> Result<Vec<String>, Error>",
+     "python": true
+    },
+    {
+     "entry": "ledger::MAX_REASONS",
+     "doc": "The most reasons one claim record carries.",
+     "sig": "pub const MAX_REASONS: usize = 1 << 12;",
+     "python": false
+    },
+    {
+     "entry": "ledger::MAX_REASON_BYTES",
+     "doc": "The most bytes of a checker's name and all its reasons together.",
+     "sig": "pub const MAX_REASON_BYTES: usize = 1 << 20;",
+     "python": false
+    }
+   ],
+   "works": [],
+   "level": 1
+  },
+  {
+   "code": "LEDGER-SUPERSEDE",
+   "name": "the ruling in force for a key, or that its chain forks",
+   "stratum": "measure",
+   "module": "ledger",
+   "entry": [
+    "ledger::Ruling",
+    "ledger::Succession",
+    "ledger::Standing",
+    "ledger::in_force",
+    "ledger::verify_in_force",
+    "ledger::MAX_RULINGS"
+   ],
+   "anchor": "ext 15.2",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "LEDGER-HASH-CHAIN"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "ledger::Ruling",
+     "doc": "A ruling (LEDGER-SUPERSEDE): for a key, a body, replacing the ruling it names by its id, or\nnone ([`ZERO`]). Its bytes hold the id of the one it replaces as `prev`, so a key's rulings are\nlinked as a ledger's records are; its id is the SHA-256 of its bytes.\n\n# Example\n\n```\nuse fastwsp::measure::ledger::{in_force, Ruling, Standing, ZERO};\n\nlet first = Ruling::new(\"rate\", ZERO, \"1/4\")?;\nlet next = Ruling::new(\"rate\", &first.id(), \"1/5\")?;\nlet s = in_force(&[next.clone(), first.clone()], \"rate\")?;\nassert_eq!(s.standing(), Standing::Chain);\nassert_eq!(s.in_force(), Some(next.id().as_str()));\nassert_eq!(Ruling::read(&next.bytes())?, next);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Ruling",
+     "python": true
+    },
+    {
+     "entry": "ledger::Succession",
+     "doc": "The answer of [`in_force`] for a key (LEDGER-SUPERSEDE): its standing, and its witness. A\nchain lists every ruling of the key first to last, the last in force; a fork names the id two\nor more rulings replace and those rulings, ascending; a missing link names the one ruling and\nthe id it replaces, which is not there.",
+     "sig": "pub struct Succession",
+     "python": true
+    },
+    {
+     "entry": "ledger::Standing",
+     "doc": "How a key stands in a list of rulings (LEDGER-SUPERSEDE).",
+     "sig": "pub enum Standing",
+     "python": false
+    },
+    {
+     "entry": "ledger::in_force",
+     "doc": "How `key` stands in `rulings` (LEDGER-SUPERSEDE), a ruling given twice counted once: the\nfirst of absent (no ruling carries it), a fork (two replace one id: the smallest such id,\n[`ZERO`] first, and every ruling that replaces it, ascending), a missing link (a ruling\nreplaces an id that is not [`ZERO`] and not a ruling of the key: the smallest such ruling and\nwhat it replaces) and a chain (every ruling of the key, first to last). Any order of the list,\nand any ruling given again, gives the same answer. Refused with `OutsideDomain`: an empty key,\nthen more than [`MAX_RULINGS`] rulings carrying it, counted with repeats.",
+     "sig": "pub fn in_force(rulings: &[Ruling], key: &str) -> Result<Succession, Error>",
+     "python": true
+    },
+    {
+     "entry": "ledger::verify_in_force",
+     "doc": "The reasons `succession` is not a true statement of how `key` stands in `rulings`, empty when\nit is: for absent and a chain, every answer but [`in_force`]'s; for a fork, any two or more of\nthe rulings that replace one id; for a missing link, any ruling whose predecessor is not\nthere. It reads a ruling through [`Ruling::id`] and [`Ruling::replaces`] alone. Refused as\n[`in_force`] refuses.",
+     "sig": "pub fn verify_in_force(rulings: &[Ruling], key: &str, succession: &Succession) -> Result<Vec<String>, Error>",
+     "python": true
+    },
+    {
+     "entry": "ledger::MAX_RULINGS",
+     "doc": "The most rulings of one list that carry one key.",
+     "sig": "pub const MAX_RULINGS: usize = 1 << 16;",
+     "python": false
+    }
+   ],
+   "works": [],
+   "level": 1
+  },
+  {
+   "code": "LEDGER-EXPOSURE",
+   "name": "the share of calls that fall where two routes can differ, or that the set is blind there",
+   "stratum": "measure",
+   "module": "ledger",
+   "entry": [
+    "ledger::Exposure",
+    "ledger::Sight",
+    "ledger::exposure",
+    "ledger::verify_exposure",
+    "ledger::MAX_DIFFER",
+    "ledger::MAX_RECOUNT"
+   ],
+   "anchor": "ext 15.2",
+   "credit": "DeMillo, Lipton & Sayward 1978",
+   "method": "test data that distinguishes a program from its mutants",
+   "relation": "extended",
+   "departure": "the two routes and the arguments where they differ are given, not made by mutation, and nothing is run: a call distinguishes them exactly when it falls on such an argument, so the calls are counted against each one, and a set that meets none is blind there",
+   "status": "implemented",
+   "extension": true,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "LEDGER-HASH-CHAIN"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "ledger::Exposure",
+     "doc": "How often a set of calls fell where two routes can differ (LEDGER-EXPOSURE): the number of\ncalls, the digests of the two lists, and one count for each differing argument, in the order\ngiven. The sum, the arguments met, the sight and the share are formed from these.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::ledger::{exposure, verify_exposure, Sight};\n\nlet calls = [b\"a\".to_vec(), b\"b\".to_vec(), b\"a\".to_vec(), b\"c\".to_vec()];\nlet differ = [b\"a\".to_vec(), b\"z\".to_vec()];\nlet e = exposure(&calls, &differ)?;\nassert_eq!((e.counts(), e.exposed(), e.met()), (&[2, 0][..], 2, 1));\nassert_eq!((e.sight(), e.share()), (Sight::Exposed, Some(Rational::new(1, 2)?)));\nassert!(verify_exposure(&calls, &differ, &e)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Exposure",
+     "python": true
+    },
+    {
+     "entry": "ledger::Sight",
+     "doc": "Whether a set of calls met the arguments where two routes differ (LEDGER-EXPOSURE).",
+     "sig": "pub enum Sight",
+     "python": false
+    },
+    {
+     "entry": "ledger::exposure",
+     "doc": "How often `calls` fell on each of `differ`, the arguments where two routes to one result can\ndiffer (LEDGER-EXPOSURE). An argument is its canonical bytes; `calls` holds one a call,\nrepeats included. Refused with `OutsideDomain`, in this order: more than [`MAX_DIFFER`]\ndiffering arguments; calls times differing arguments past [`MAX_RECOUNT`]; a differing\nargument given twice.\n\n# Example\n\n```\nuse fastwsp::measure::ledger::{exposure, verify_exposure, Sight};\n\nlet calls = [b\"a\".to_vec(), b\"b\".to_vec(), b\"a\".to_vec(), b\"c\".to_vec()];\nlet differ = [b\"a\".to_vec(), b\"z\".to_vec()];\nlet e = exposure(&calls, &differ)?;\nassert_eq!((e.counts(), e.exposed(), e.met(), e.sight()), (&[2, 0][..], 2, 1, Sight::Exposed));\nassert_eq!(e.share().map(|s| s.to_string()).as_deref(), Some(\"1/2\"));\nassert!(verify_exposure(&calls, &differ, &e)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn exposure(calls: &[Vec<u8>], differ: &[Vec<u8>]) -> Result<Exposure, Error>",
+     "python": true
+    },
+    {
+     "entry": "ledger::verify_exposure",
+     "doc": "The reasons `exposure` is not what [`exposure`] gives for `calls` and `differ`, empty when it\nis, counted by the plain method: for each differing argument, a pass over the calls. Refused as\n[`exposure`] refuses.",
+     "sig": "pub fn verify_exposure(calls: &[Vec<u8>], differ: &[Vec<u8>], exposure: &Exposure) -> Result<Vec<String>, Error>",
+     "python": true
+    },
+    {
+     "entry": "ledger::MAX_DIFFER",
+     "doc": "The most differing arguments [`exposure`] reads.",
+     "sig": "pub const MAX_DIFFER: usize = 1 << 15;",
+     "python": false
+    },
+    {
+     "entry": "ledger::MAX_RECOUNT",
+     "doc": "The most calls times differing arguments [`exposure`] and [`verify_exposure`] read.",
+     "sig": "pub const MAX_RECOUNT: u64 = 1 << 30;",
+     "python": false
+    }
+   ],
+   "works": [
+    28
+   ],
+   "level": 1
   },
   {
    "code": "RANK-COLLECTION-BYTES",
@@ -12343,7 +12773,7 @@
     }
    ],
    "works": [
-    57
+    58
    ],
    "level": 2
   },
@@ -12411,7 +12841,7 @@
     }
    ],
    "works": [
-    43
+    44
    ],
    "level": 2
   },
@@ -12485,7 +12915,7 @@
     }
    ],
    "works": [
-    50
+    51
    ],
    "level": 1
   },
@@ -13077,7 +13507,7 @@
     }
    ],
    "works": [
-    59
+    60
    ],
    "level": 5
   },
@@ -13141,7 +13571,7 @@
     }
    ],
    "works": [
-    60
+    61
    ],
    "level": 5
   },
@@ -13413,7 +13843,7 @@
     }
    ],
    "works": [
-    98
+    99
    ],
    "level": 6
   },
@@ -13465,7 +13895,7 @@
     }
    ],
    "works": [
-    98
+    99
    ],
    "level": 0
   },
@@ -13567,7 +13997,7 @@
     }
    ],
    "works": [
-    98
+    99
    ],
    "level": 0
   },
@@ -13683,7 +14113,7 @@
    ],
    "works": [
     3,
-    98
+    99
    ],
    "level": 0
   }

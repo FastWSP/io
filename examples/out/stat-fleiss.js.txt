@@ -1,0 +1,13 @@
+the rows: 300 210 030 012 003 120 012 300
+8 jars, 3 judges: counts 9 8 7, 32 agreeing pairs of judgements
+  observed 2/3, by chance 97/288, pi 95/191
+  117 bytes, digest 8b3faaa010f846d1
+folded from the labels: the same: true
+  two halves merged: the same: true
+the first two judges: pi 37/85, Scott's pi 37/85
+every jar 2 gold, 1 silver: pi -1/2
+every jar unanimous: pi 1
+the value: holds
+the value of the last seven jars: fails: the coders, the items or the counts are not the table's
+a jar with a gap: OutsideDomain: the agreement of many coders is not defined here: an item judged 2 times by 3 coders: a gap, or a judgement too many
+all gold: OutsideDomain: the agreement of many coders is not defined here: every judgement is in category 0, so chance agrees on everything and pi is 0/0

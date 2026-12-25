@@ -1,0 +1,15 @@
+the first ruling: saturday, 139 bytes, id 41e95c83
+  the second replaces 41e95c83: friday, 137 bytes, id afbc560e
+market day: chain, 41e95c83 then afbc560e; in force: friday
+  a succession record of 305 bytes, digest 35f2f1b839bac82c
+  in another order and joined with itself: the same: true
+with thursday also replacing saturday: fork at 41e95c83
+  0b7050e3 and afbc560e replace it; in force: none
+friday alone: missing, afbc560e replaces 41e95c83
+fair day: absent
+friday read back: friday, the same id: true
+the chain: holds
+saturday alone in force: fails: the chain lists 1 id for 2 rulings of the key
+no key: OutsideDomain: a ruling is not defined here: a ruling's key is empty
+replacing "saturday": OutsideDomain: a ruling is not defined here: replaces "saturday": an id is 64 lowercase hex digits
+the first 40 bytes of friday: OutsideDomain: a ruling is not defined here: the bytes do not read as fields written in their one form

@@ -1565,6 +1565,21 @@
    "name": "J. A. Brzozowski",
    "slug": "j-a-brzozowski",
    "credited": "J. A. Brzozowski"
+  },
+  "demillo-ra": {
+   "name": "R. A. DeMillo",
+   "slug": "r-a-demillo",
+   "credited": "R. A. DeMillo"
+  },
+  "lipton-rj": {
+   "name": "R. J. Lipton",
+   "slug": "r-j-lipton",
+   "credited": "R. J. Lipton"
+  },
+  "sayward-fg": {
+   "name": "F. G. Sayward",
+   "slug": "f-g-sayward",
+   "credited": "F. G. Sayward"
   }
  },
  "unread": {

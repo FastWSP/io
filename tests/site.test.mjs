@@ -1122,7 +1122,7 @@ test("the bounds run's every box is the square of its radius cut at the inputs' 
 // its owner's, where another type's block between two of them has a method of the same name (at 0.9.3 the context
 // fold's bytes and read were given the plain fold's, word for word). One entry may stand in two capabilities, and is
 // then one doc; two entries never are
-test("each entry of the library is drawn with its own documentation: two entries never carry one doc word for word", () => {
+test("each entry of the library is drawn with its own documentation: two entries never carry one doc word for word, and an entry named with no owner is the module's own, never a method of that name", () => {
   const first = new Map(), shared = [];
   for (const c of L.capabilities) for (const d of c.docs || []) {
     if (!d.doc) continue;
@@ -1132,6 +1132,10 @@ test("each entry of the library is drawn with its own documentation: two entries
   }
   assert.ok(first.size > 0, "no documentation was read");
   assert.deepEqual(shared, [], `entries that carry another's documentation: ${shared.join("; ")}`);
+  // module::name is the module's own item: a method of that name, which takes self, may come first in its file
+  const owned = L.capabilities.flatMap((c) => c.docs || []).filter((d) => d.sig && d.entry.split("::").length === 2);
+  assert.ok(owned.length > 100, `only ${owned.length} entries named with no owner`);
+  assert.deepEqual(owned.filter((d) => /\bself\b/.test(d.sig)).map((d) => d.entry), [], "entries named with no owner drawn with a method's documentation");
 });
 
 // the library's own examples, each one its docs give under "# Example", the capability's own and one for each other entry
@@ -3832,6 +3836,254 @@ test("the two programs of 0.9.9 hold their own claims: each prefix found again f
   }
 });
 
+// the five programs of 0.9.10, each held to its own claims apart from the library: every record and value written
+// again from the fields §6.59 and §6.60 list, the ruling in force found by a walk of §6.59's four cases, the calls
+// counted against each differing argument, multi-pi in exact fractions from the table's own counts and Scott's pi
+// from the pair's, and every arrangement of the beds judged, the 20 drawn ones dealt by a port of the seeded stream
+// held to SplitMix64's published outputs and FNV-1a's. Each writer is first held to the digest the design prints for
+// its own worked example. Then the library is asked the same
+test("the five programs of 0.9.10 hold their own claims: each record written again from the design's fields to its bytes and digest, the ruling in force walked from §6.59's cases, the calls counted, multi-pi in exact fractions, and every arrangement of the beds judged or dealt again", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  const printed = (s) => read(`examples/out/${s}.js.txt`).split("\n").filter((l) => l);
+  const refused = (op, reason) => `OutsideDomain: ${op} is not defined here: ${reason}`;
+  const has = (src, parts) => parts.every((s) => src.includes(s));
+  const B = (x) => (x instanceof Uint8Array ? Buffer.from(x) : Buffer.from(String(x)));
+  const bytesOf = (...xs) => xs.map((x) => Buffer.from(x));
+  // a field is `<name> SP <length> LF <value> LF`; a ledger record its kind, prev and streams, then its own fields
+  const field = (name, value) => { const v = B(value); return Buffer.concat([Buffer.from(`${name} ${v.length}\n`), v, Buffer.from("\n")]); };
+  const fieldsOf = (pairs) => Buffer.concat(pairs.map(([n, v]) => field(n, v)));
+  const ZERO = "0".repeat(64);
+  const record = (kind, prev, pairs) => fieldsOf([["kind", kind], ["prev", prev], ["streams", "-"], ...pairs]);
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const frac = (p, q) => { p = BigInt(p); q = BigInt(q); const g = gcd(p < 0n ? -p : p, q); return q / g === 1n ? `${p / g}` : `${p / g}/${q / g}`; };
+  // §6.59: the record of a check holds the claim and the certificate by their digests and lengths
+  const claimPairs = (claim, cert, checker, verdict, reasons) => [["in.claim", sha(B(claim))], ["in.claim.bytes", B(claim).length], ["in.certificate", sha(B(cert))], ["in.certificate.bytes", B(cert).length], ["in.checker", checker], ["out.verdict", verdict], ["out.reasons", reasons.length], ...reasons.map((r, i) => [`out.reason.${i}`, r])];
+  const claimRecord = (claim, cert, checker, verdict, reasons, prev = ZERO) => record("claim", prev, claimPairs(claim, cert, checker, verdict, reasons));
+  const two = claimRecord("2 + 2 = 4", "", "sum", "holds", []);
+  assert.equal(`${sha("2 + 2 = 4")} ${two.length} ${sha(two)}`, "e93dff0d1076b537cd1bd659d14bb77d5fd47db13204a227cb3cd66e81dd454c 355 712b834b28c3c1f3eadfc220fef14df9c74a878524874b5d98723793364beec9", "§6.59's worked claim is not written as the design writes it");
+  // a ruling is chained after the one it replaces, and its id is the hash of its bytes
+  const ruling = (key, replaces, body) => { const bytes = record("ruling", replaces, [["in.key", key], ["in.body", body]]); return { key, replaces, body, bytes, id: sha(bytes) }; };
+  // how a key stands: the first of absent, a fork (the smallest id two replace, and those that replace it), a missing
+  // link (the smallest ruling whose predecessor is not there) and a chain walked from the 64 zeros; ids as hex texts
+  const stand = (list, key) => {
+    const R = [...new Map(list.filter((r) => r.key === key).map((r) => [r.id, r])).values()];
+    if (!R.length) return ["absent", undefined, []];
+    const by = new Map();
+    for (const r of R) by.set(r.replaces, [...(by.get(r.replaces) ?? []), r.id].sort());
+    const forks = [...by.keys()].filter((x) => by.get(x).length > 1).sort();
+    if (forks.length) return ["fork", forks[0], by.get(forks[0])];
+    const ids = new Set(R.map((r) => r.id)), torn = R.filter((r) => r.replaces !== ZERO && !ids.has(r.replaces)).sort((p, q) => (p.id < q.id ? -1 : 1));
+    if (torn.length) return ["missing", torn[0].replaces, [torn[0].id]];
+    const chain = [];
+    for (let at = ZERO; by.has(at); at = chain.at(-1)) chain.push(by.get(at)[0]);
+    assert.equal(chain.length, R.length, `${key}: the walk from the 64 zeros does not take every ruling`);
+    return ["chain", undefined, chain];
+  };
+  const successionRecord = (key, [standing, replaces, ids]) => record("succession", ZERO, [["in.key", key], ["out.standing", standing], ["out.replaces", replaces ?? "-"], ["out.ids", ids.length ? ids.join(",") : "-"]]);
+  const ra = ruling("rate", ZERO, "1/4"), rb = ruling("rate", ra.id, "1/5"), rc = ruling("rate", ra.id, "1/6");
+  const sab = successionRecord("rate", stand([rb, ra, ra], "rate")), fab = successionRecord("rate", stand([rb, ra, ra, rc], "rate"));
+  assert.equal(`${ra.bytes.length} ${ra.id} ${sab.length} ${sha(sab)} ${sha(fab)}`, "127 270787297be224f1d06403db1c5bd33c79995fdb7ed414ba58f3660b3acd82f1 298 1467da4582620a8bed5c562c6a898e3a80f8d29e38e824b8452001c144427149 893ff7714930bd2f2b9d6d1fa16158fcab994ce3b7cba8869446a37d7ebb6bc0", "§6.59's worked ruling and successions are not written as the design writes them");
+  // an exposure: each differing argument's count of calls, their sum and share, and the sight; a list's digest is the
+  // SHA-256 of each item's `<length> LF <bytes> LF`
+  const listDigest = (xs) => sha(Buffer.concat(xs.flatMap((x) => [Buffer.from(`${x.length}\n`), x, Buffer.from("\n")])));
+  const expose = (calls, differ) => { const counts = differ.map((d) => calls.filter((x) => x.equals(d)).length), exposed = counts.reduce((s, n) => s + n, 0); return { counts, exposed, met: counts.filter((n) => n > 0).length, sight: !differ.length ? "nothing" : exposed ? "exposed" : "blind", share: calls.length ? frac(exposed, calls.length) : undefined }; };
+  const exposureRecord = (calls, differ) => { const e = expose(calls, differ); return record("exposure", ZERO, [["in.calls", calls.length], ["in.calls.digest", listDigest(calls)], ["in.differ", differ.length], ["in.differ.digest", listDigest(differ)], ["out.sight", e.sight], ["out.exposed", e.exposed], ["out.share", e.share ?? "-"], ["out.met", e.met], ["out.counts", e.counts.length ? e.counts.join(",") : "-"]]); };
+  const ex = exposureRecord(bytesOf("a", "b", "a", "c"), bytesOf("a", "z"));
+  assert.equal(`${ex.length} ${sha(ex)}`, "378 69b13d2705eb7ee42ebe10affa95738d14f22edc12225f07cbcdd2876f6afd30", "§6.59's worked exposure is not written as the design writes it");
+  // §6.60: multi-pi over whole numbers, T the judgements, S the agreeing ordered pairs of an item's, Q the counts squared
+  const multiPi = (table, c) => {
+    const T = BigInt(table.length * c), C = BigInt(c - 1), counts = table[0].map((_, k) => table.reduce((s, row) => s + row[k], 0));
+    const S = BigInt(table.flat().reduce((s, n) => s + n * (n - 1), 0)), Q = BigInt(counts.reduce((s, n) => s + n * n, 0));
+    return { counts, S, observed: frac(S, T * C), expected: frac(Q, T * T), pi: frac(S * T - C * Q, C * (T * T - Q)) };
+  };
+  const manyRecord = (table, c) => { const v = multiPi(table, c); return fieldsOf([["record", "many-coders"], ["coders", c], ["items", table.length], ["counts", v.counts.join(" ")], ["agreeing", v.S], ["observed", v.observed], ["expected", v.expected], ["pi", v.pi]]); };
+  const one = manyRecord([[2, 1]], 3), oneV = multiPi([[2, 1]], 3);
+  assert.equal(`${oneV.counts.join(" ")} ${oneV.S} ${oneV.observed} ${oneV.expected} ${oneV.pi} ${one.length} ${sha(one)}`, "2 1 2 1/3 5/9 -1/2 109 aa222e17fb7a5c131ea4cc5d87c68cd2b74a9de8b4e7ed2a8c2fbf8b433c1593", "§6.60's worked table is not written as the design writes it");
+  // the block test: every arrangement within the blocks, the identity first, or `draws` of them dealt from the seed
+  const perms = (xs) => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => perms([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p])));
+  const within = (blocks) => blocks.reduce((acc, n, j) => { const start = blocks.slice(0, j).reduce((s, m) => s + m, 0), ps = perms(Array.from({ length: n }, (_, i) => start + i)); return acc.flatMap((a) => ps.map((p) => [...a, ...p])); }, [[]]);
+  const statOf = (values, weights, order) => order.reduce((s, u, i) => s + weights[i] * values[u], 0);
+  const inTail = (tail, T, t) => (tail === "upper" ? T >= t : tail === "lower" ? T <= t : Math.abs(T) >= Math.abs(t));
+  // the seeded stream, ported: SplitMix64 keyed by the seed and the stream's name hashed by FNV-1a, a draw a counter
+  const M64 = (1n << 64n) - 1n, GAMMA = 0x9e3779b97f4a7c15n;
+  const mix = (z) => { z = ((z ^ (z >> 30n)) * 0xbf58476d1ce4e5b9n) & M64; z = ((z ^ (z >> 27n)) * 0x94d049bb133111ebn) & M64; return z ^ (z >> 31n); };
+  const fnv = (s) => [...Buffer.from(s)].reduce((h, x) => ((h ^ BigInt(x)) * 0x100000001b3n) & M64, 0xcbf29ce484222325n);
+  assert.deepEqual([...[1n, 2n, 3n].map((k) => mix((GAMMA * k) & M64)), fnv(""), fnv("a"), fnv("foobar")].map((x) => x.toString(16).padStart(16, "0")), ["e220a8397b1dcdaf", "6e789e6aa1b965f4", "06c45d188009454f", "cbf29ce484222325", "af63dc4c8601ec8c", "85944171f73967e8"], "the port's mix is not SplitMix64's or its hash not FNV-1a, whose published outputs these are");
+  const stream = (seed, name) => { const key = mix(BigInt(seed) ^ fnv(name)), at = (k) => mix((key + GAMMA * (k + 1n)) & M64); let next = 0n; return { at, draw: () => at(next++) }; };
+  // a uniform draw below n passes over a draw past the last whole multiple of n; each block shuffled from the top
+  const below = (s, n) => { const N = BigInt(n), limit = ((1n << 64n) / N) * N; for (;;) { const x = s.draw(); if (x < limit) return Number(x % N); } };
+  const dealt = (blocks, seed, name, k) => {
+    const s = stream(stream(seed, name).at(BigInt(k)), name), order = Array.from({ length: blocks.reduce((a, n) => a + n, 0) }, (_, i) => i);
+    let start = 0;
+    for (const n of blocks) { for (let top = n - 1; top >= 1; top--) { const j = start + below(s, top + 1); [order[start + top], order[j]] = [order[j], order[start + top]]; } start += n; }
+    return order;
+  };
+  const blockData = (blocks, values, weights) => fieldsOf([["record", "block-data"], ["blocks", blocks.join(" ")], ["values", values.join(" ")], ["weights", weights.join(" ")]]);
+  const blockTestPlain = (values, weights, blocks, tail, draws, seed, name) => {
+    const all = within(blocks), t = statOf(values, weights, all[0]), exact = all.length - 1 <= draws;
+    const judged = exact ? all.slice(1) : Array.from({ length: draws }, (_, k) => dealt(blocks, seed, name, k)), extreme = judged.filter((o) => inTail(tail, statOf(values, weights, o), t)).length;
+    return { blocks, tail, draws, seed, name, data: sha(blockData(blocks, values, weights)), t, extreme, m: judged.length, exact, p: frac(extreme + 1, judged.length + 1) };
+  };
+  const blockRecord = (o) => fieldsOf([["record", "block-test"], ["blocks", o.blocks.join(" ")], ["tail", o.tail], ["draws", o.draws], ["seed", o.seed], ["stream", o.name], ["data", o.data], ["observed", o.t], ["extreme", o.extreme], ["arrangements", o.m], ["exact", o.exact ? "yes" : "no"], ["p", o.p]]);
+  const W6 = [1, -1, 1, -1, 1, -1], worked = (tail) => blockTestPlain([5, 3, 4, 1, 6, 2], W6, [2, 2, 2], tail, 100, 1, "example"), wu = blockRecord(worked("upper"));
+  assert.deepEqual([worked("upper").t, ...["upper", "lower", "both"].map((tail) => `${worked(tail).extreme} ${worked(tail).p}`), `${wu.length} ${sha(wu)}`], [9, "0 1/8", "7 1", "1 1/4", "222 25eda16d29af240f277ebf6687ca5e332024f12b78b3fbc8f651e25dad1ae60c"], "§6.60's worked block test is not judged and written as the design gives it");
+  {
+    const src = read("examples/js/ledger-claim.mjs"), out = printed("ledger-claim"), scale = "the steward's scale";
+    // the program's four entries and the swapped ticket, written here and found in its source
+    const [claim, ticket] = ["marrow, entry 7: 4.2 kg", "scale 2 at 10:40: 4.21 kg"], swapped = "scale 2 at 10:40: 4.12 kg";
+    const entries = [[claim, ticket, "holds", []], ["onion, entry 3: the heaviest of its class", "entries 1 to 5 weighed", "refused", ["entry 5 is heavier: 1.31 kg, not 1.27 kg"]], ["pumpkin, entry 9: 31 kg", "", "unevaluated", ["OutsideDomain: a weight is not defined here: above 30 kg"]], ["leeks: the longest of the class", "", "nothing", []]];
+    assert.ok(has(src, [...entries.flat(2), scale, swapped].map((s) => JSON.stringify(s))), "ledger-claim: the entries are not the ones written here");
+    const marrow = claimRecord(claim, ticket, scale, "holds", []), kept = (x) => `${sha(x).slice(0, 16)}, ${Buffer.byteLength(x)} bytes`;
+    // the ledger chains each record after the one before; the first's prev is the 64 zeros its bytes write
+    let head = ZERO;
+    for (const [c, t, v, r] of entries) head = sha(claimRecord(c, t, scale, v, r, head));
+    // the first field that differs from the marrow's record names what the checker finds
+    const firstOff = (pairs) => pairs.find(([n, v], i) => String(claimPairs(claim, ticket, scale, "holds", [])[i]?.[1]) !== String(v))[0];
+    const offTicket = firstOff(claimPairs(claim, swapped, scale, "holds", [])), offVerdict = firstOff(claimPairs(claim, ticket, scale, "refused", ["too light"]));
+    assert.deepEqual([offTicket, offVerdict], ["in.certificate", "out.verdict"], "ledger-claim: the swapped ticket and the verdict read as refused do not first differ where the checker says");
+    assert.deepEqual(out, [
+      "the marrow: holds, 0 reasons",
+      `  claim ${kept(claim)}`,
+      `  ticket ${kept(ticket)}`,
+      `  record: claim, ${claimPairs(claim, ticket, scale, "holds", []).length} fields, ${marrow.length} bytes, digest ${sha(marrow).slice(0, 16)}`,
+      `  with a ticket of 1000000 bytes: ${claimRecord(claim, Buffer.alloc(1000000), scale, "holds", []).length} bytes`,
+      ...entries.slice(1).map(([c, , v, r]) => `the ${c.split(/[,:]/)[0]}: ${v}${r.length ? `: ${r[0]}` : ""}`),
+      `the show's ledger: ${entries.length} records, head ${head.slice(0, 16)}`,
+      // the first record's prev is the 64 zeros its own bytes write, so alone its hash is the head
+      "  the marrow's alone: head is its digest: true",
+      "the marrow's record: holds",
+      `  against a ticket with two digits swapped: fails: ${offTicket} is not the certificate's digest and length`,
+      `  read as refused: fails: ${offVerdict} is "holds", not refused`,
+      `holds with a reason: ${refused("a claim record", "holds with 1 reason; holds and nothing carry none, refused and unevaluated one or more")}`,
+      `no checker: ${refused("a claim record", "a checker's name is empty")}`,
+      `"maybe": ${refused("a claim record", '"maybe" is no verdict; the verdicts are holds, refused, nothing and unevaluated')}`,
+    ], "ledger-claim: what the program prints is not what its entries give");
+    // the library, asked the same
+    const { Claim, Ledger } = fw.measure.ledger, enc = (s) => new TextEncoder().encode(s), lib = new Claim(enc(claim), enc(ticket), scale, "holds", []), L = new Ledger();
+    assert.ok(Buffer.from(lib.bytes()).equals(marrow), "the library's record of the marrow is not this one");
+    for (const [c, t, v, r] of entries) { const x = new Claim(enc(c), enc(t), scale, v, r); L.append(x.kind, x.fields()); x.free(); }
+    assert.equal(L.head, head, "the library's ledger of the four entries has another head");
+    for (const v of [lib, L]) v.free();
+  }
+  {
+    const src = read("examples/js/ledger-supersede.mjs"), out = printed("ledger-supersede"), K = "market day";
+    const first = ruling(K, ZERO, "saturday"), second = ruling(K, first.id, "friday"), third = ruling(K, first.id, "thursday"), minutes = [second, first, first];
+    assert.ok(has(src, ['new Ruling("market day", ZERO, "saturday")', 'new Ruling("market day", first.id, "friday")', 'new Ruling("market day", first.id, "thursday")', "const minutes = [second, first, first];", "inForce([first, second, second, first]", "inForce([second]", '"fair day"']), "ledger-supersede: the rulings are not the ones written here");
+    const short = (id) => id.slice(0, 8), body = new Map([first, second, third].map((r) => [r.id, r.body]));
+    const now = stand(minutes, K), nowB = successionRecord(K, now), fork = stand([first, second, third], K), torn = stand([second], K);
+    assert.deepEqual(out, [
+      `the first ruling: ${first.body}, ${first.bytes.length} bytes, id ${short(first.id)}`,
+      `  the second replaces ${short(second.replaces)}: ${second.body}, ${second.bytes.length} bytes, id ${short(second.id)}`,
+      `${K}: ${now[0]}, ${now[2].map(short).join(" then ")}; in force: ${body.get(now[2].at(-1))}`,
+      `  a succession record of ${nowB.length} bytes, digest ${sha(nowB).slice(0, 16)}`,
+      `  in another order and joined with itself: the same: ${successionRecord(K, stand([first, second, second, first], K)).equals(nowB)}`,
+      `with thursday also replacing saturday: ${fork[0]} at ${short(fork[1])}`,
+      `  ${fork[2].map(short).join(" and ")} replace it; in force: none`,
+      `friday alone: ${torn[0]}, ${short(torn[2][0])} replaces ${short(torn[1])}`,
+      `fair day: ${stand(minutes, "fair day")[0]}`,
+      "friday read back: friday, the same id: true",
+      "the chain: holds",
+      `saturday alone in force: fails: the chain lists 1 id for ${new Set(minutes.map((r) => r.id)).size} rulings of the key`,
+      `no key: ${refused("a ruling", "a ruling's key is empty")}`,
+      `replacing "saturday": ${refused("a ruling", 'replaces "saturday": an id is 64 lowercase hex digits')}`,
+      `the first 40 bytes of friday: ${refused("a ruling", "the bytes do not read as fields written in their one form")}`,
+    ], "ledger-supersede: what the program prints is not what its rulings give");
+    // the library, asked the same
+    const { Ruling, inForce } = fw.measure.ledger, lib = [first, second, third].map((r) => new Ruling(r.key, r.replaces, r.body));
+    assert.deepEqual(lib.map((r) => r.id), [first.id, second.id, third.id], "the library's rulings have other ids");
+    const s = inForce([lib[1], lib[0], lib[0]], K), f = inForce(lib, K);
+    assert.ok(Buffer.from(s.bytes()).equals(nowB) && Buffer.from(f.bytes()).equals(successionRecord(K, fork)), "the library's chain or fork is not this record");
+    for (const v of [...lib, s, f]) v.free();
+  }
+  {
+    const src = read("examples/js/ledger-exposure.mjs"), out = printed("ledger-exposure");
+    const sold = ["bread", "jam", "bread", "honey", "milk", "honey", "eggs"], morning = ["bread", "jam", "bread"], differs = ["honey", "eggs"];
+    const listed = (xs) => `items(${JSON.stringify(xs).replace(/,/g, ", ")})`;
+    assert.ok(has(src, [listed(sold), listed(morning), listed(differs), "day.slice(0, 4)", "met.differDigest, [2, 0])", "new Exposure(2, met.callsDigest"]), "ledger-exposure: the sales are not the ones written here");
+    const day = bytesOf(...sold), differ = bytesOf(...differs), e = expose(day, differ), rec = exposureRecord(day, differ), back = [...day].reverse();
+    const told = (calls, d) => { const x = expose(calls, d); return `${x.sight}, ${x.exposed} of ${calls.length} calls, share ${x.share ?? "none"}`; };
+    const [am, pm] = [expose(day.slice(0, 4), differ), expose(day.slice(4), differ)];
+    assert.deepEqual(out, [
+      `the day: ${told(day, differ)}`,
+      `  counts ${e.counts.join(",")}: ${e.met} of the ${differ.length} items met`,
+      `  an exposure record of ${rec.length} bytes, digest ${sha(rec).slice(0, 16)}`,
+      `the morning: ${told(bytesOf(...morning), differ)}`,
+      `with nothing differing: ${told(day, [])}`,
+      `no sales: ${told([], differ)}`,
+      `cut after four sales: ${am.counts.join(",")} and ${pm.counts.join(",")}`,
+      `  together ${am.counts.map((n, i) => n + pm.counts[i]).join(",")}, the day's ${e.counts.join(",")}`,
+      `the day backwards: the same counts: ${expose(back, differ).counts.join(",") === e.counts.join(",")}`,
+      `  the same digest of the sales: ${listDigest(back) === listDigest(day)}`,
+      "the day's record: holds",
+      `eggs said unmet: fails: argument 1 is met ${e.counts[1]} time${e.counts[1] === 1 ? "" : "s"}, not 0`,
+      `honey twice: ${refused("an exposure", "a differing argument is given twice")}`,
+      `3 counted of 2 sales: ${refused("an exposure", "the counts sum to 3, above 2 calls")}`,
+    ], "ledger-exposure: what the program prints is not what its sales give");
+    // the library, asked the same
+    const lib = fw.measure.ledger.exposure(day, differ);
+    assert.ok(Buffer.from(lib.bytes()).equals(rec), "the library's exposure of the day is not this record");
+    lib.free();
+  }
+  {
+    const src = read("examples/js/stat-fleiss.mjs"), out = printed("stat-fleiss");
+    const judged = [[0, 0, 0], [0, 1, 0], [1, 1, 1], [2, 1, 2], [2, 2, 2], [1, 0, 1], [2, 2, 1], [0, 0, 0]], rowOf = (labels) => [0, 1, 2].map((g) => labels.filter((x) => x === g).length);
+    assert.ok(has(src, [judged.map((j) => JSON.stringify(j).replace(/,/g, ", ")).join(", "), "manyCoders([[2, 1, 0], [2, 1, 0]], 3)", "manyCoders([[3, 0, 0], [0, 0, 3]], 3)", "table.slice(1)", "fold.addLabels([...labels].reverse())", "(i < 4 ? front : back).add(row)"]), "stat-fleiss: the judgements, the fold or the halves are not the ones written here");
+    const table = judged.map(rowOf), v = multiPi(table, 3), rec = manyRecord(table, 3);
+    // two judges: Scott's pi as §6.31 forms it, from the pair's agreements D and pooled counts, apart from multi-pi
+    const pair = judged.map(([a, b]) => [a, b]), N = BigInt(pair.length), D = BigInt(pair.filter(([a, b]) => a === b).length);
+    const pooled = [0, 1, 2].map((g) => BigInt(pair.flat().filter((x) => x === g).length)), Qp = pooled.reduce((s, n) => s + n * n, 0n), scott = frac(4n * N * D - Qp, 4n * N * N - Qp);
+    assert.equal(multiPi(pair.map(rowOf), 2).pi, scott, "stat-fleiss: with two judges multi-pi is not Scott's pi");
+    const least = multiPi([[2, 1, 0], [2, 1, 0]], 3).pi, most = multiPi([[3, 0, 0], [0, 0, 3]], 3).pi;
+    assert.deepEqual([least, most], [frac(-1, 3 - 1), "1"], "stat-fleiss: pi is not at its bounds where every jar has the same row and where every jar is unanimous");
+    assert.deepEqual(out, [
+      `the rows: ${table.map((r) => r.join("")).join(" ")}`,
+      `${table.length} jars, 3 judges: counts ${v.counts.join(" ")}, ${v.S} agreeing pairs of judgements`,
+      `  observed ${v.observed}, by chance ${v.expected}, pi ${v.pi}`,
+      `  ${rec.length} bytes, digest ${sha(rec).slice(0, 16)}`,
+      "folded from the labels: the same: true",
+      "  two halves merged: the same: true",
+      `the first two judges: pi ${scott}, Scott's pi ${scott}`,
+      `every jar 2 gold, 1 silver: pi ${least}`,
+      `every jar unanimous: pi ${most}`,
+      "the value: holds",
+      "the value of the last seven jars: fails: the coders, the items or the counts are not the table's",
+      `a jar with a gap: ${refused("the agreement of many coders", "an item judged 2 times by 3 coders: a gap, or a judgement too many")}`,
+      `all gold: ${refused("the agreement of many coders", "every judgement is in category 0, so chance agrees on everything and pi is 0/0")}`,
+    ], "stat-fleiss: what the program prints is not what its table gives");
+    // the library, asked the same
+    const lib = fw.measure.stat.manyCoders(table, 3);
+    assert.ok(Buffer.from(lib.bytes()).equals(rec), "the library's value of the jars is not this one");
+    lib.free();
+  }
+  {
+    const src = read("examples/js/stat-permutation-block.mjs"), out = printed("stat-permutation-block");
+    const crops = [14, 11, 9, 8, 12, 12, 15, 10, 7, 8, 13, 9], pairs = [2, 2, 2, 2, 2, 2], weights = crops.map((_, i) => (i % 2 ? -1 : 1));
+    assert.ok(has(src, [`const crops = ${JSON.stringify(crops).replace(/,/g, ", ")};`, `const pairs = ${JSON.stringify(pairs).replace(/,/g, ", ")};`, "(i % 2 ? -1 : 1)", 'seed, "beds")', 'test(crops, "upper", 100, 1n)', 'test(crops, "upper", 100, 9n)', 'test(crops, "upper", 20, 7n)', "(i < 2 ? c + 5 : c)", '"13"']), "stat-permutation-block: the beds are not the ones written here");
+    const run = (values, tail, draws, seed) => blockTestPlain(values, weights, pairs, tail, draws, seed, "beds"), told = (x) => `t ${x.t}, ${x.extreme} of ${x.m} others, p ${x.p}`;
+    const upper = run(crops, "upper", 100, 1), richer = crops.map((c, i) => (i < 2 ? c + 5 : c)), drawn = run(crops, "upper", 20, 7), rec = blockRecord(drawn);
+    assert.notEqual(sha(blockData(pairs, richer, weights)), drawn.data, "stat-permutation-block: the richer crops have the data's digest");
+    assert.deepEqual(out, [
+      `the new feed heavier: ${told(upper)}, exact: ${upper.exact}`,
+      ...["lower", "both"].map((tail) => `${tail}: ${told(run(crops, tail, 100, 1))}`),
+      `the first pair 5 kg richer: ${told(run(richer, "upper", 100, 1))}`,
+      `seed 9: the same p: ${run(crops, "upper", 100, 9).p === upper.p}`,
+      `20 drawn from seed 7: ${told(drawn)}, exact: ${drawn.exact}`,
+      `  key: ${drawn.tail}, ${drawn.draws} draws, seed ${drawn.seed}, stream ${drawn.name}, data ${drawn.data.slice(0, 16)}`,
+      `  ${rec.length} bytes, digest ${sha(rec).slice(0, 16)}`,
+      "replayed: holds",
+      "against the richer crops: fails: the data's digest is another's",
+      `t said to be 13: fails: t is ${drawn.t}, not 13`,
+      `five pairs: ${refused("the block test", `the blocks hold 10 units for ${crops.length} values`)}`,
+      `"higher": ${refused("the block test", '"higher" is no tail; the tails are upper, lower and both')}`,
+    ], "stat-permutation-block: what the program prints is not what its beds give");
+    // the library, asked the same: the exact test and the drawn one, to the byte
+    const { blockTest } = fw.measure.stat, ex = blockTest(crops, weights, pairs, "upper", 100, 1n, "beds"), dr = blockTest(crops, weights, pairs, "upper", 20, 7n, "beds");
+    assert.ok(Buffer.from(ex.bytes()).equals(blockRecord(upper)) && Buffer.from(dr.bytes()).equals(rec), "the library's block tests of the beds are not these records");
+    for (const x of [ex, dr]) x.free();
+  }
+});
+
 // the home page runs every one of them again: a square for each, carrying the digest of what Node printed and how
 // Python's and Rust's outputs compare with it
 test("the home page holds a square for every program a browser can run, with the digest of what Node printed", () => {
@@ -6403,6 +6655,8 @@ test("every person a credited work names has a page, linked from the timeline an
     const q = PEOPLE[personId(p)], u = `/people/${q.slug}/`, h = html[u];
     assert.ok(q, `${p.given} ${p.family} has no entry in src/data/people.json`);
     assert.equal(q.credited, `${p.given} ${p.family}`, `${u} is the page of ${q.credited}, and ${w.title} writes ${p.given} ${p.family}`);
+    // a name no source gives in full is the attributions' own, an initial never expanded
+    if (!q.source) assert.equal(q.name, q.credited, `${u}: ${q.name} is read from no source, so it is named ${q.credited}, as the attributions write it`);
     assert.ok(h, `${q.name} has no page at ${u}`);
     assert.ok(html["/people/"].includes(`<li id="${personId(p)}-${w.year}-${w.people.indexOf(p)}"><a class="pchip" href="${u}">`), `the timeline does not link ${q.name} in ${w.title}`);
     assert.ok(h.includes(`<h1>${esc(q.name)}</h1>`), `${u} is not headed with ${q.name}`);
@@ -6970,8 +7224,9 @@ test("the design is found: its side list finds through every section, its text i
   assert.ok(index.length >= 60, "the design's text index is short");
   for (const e of index) {
     assert.ok(hrefs.includes(e.h), `the index holds ${e.h}, which the side list does not link`);
-    // (the design's own text writes x<i> and Result<Task>, so a tag here is one the site makes, or an attribute)
-    assert.doesNotMatch(e.x, /<\/?(?:a|span|code|em|strong|div|sub|sup|table|tr|td|th|ul|ol|li|math|mrow|mi|mo|mn|annotation|semantics)\b[^<]*>|class="|href="|&(?:amp|lt|gt|quot|#\d+);|\$\$|\\[a-z]+\{|\*\*|\]\(/, `${e.h}: the index holds markup`);
+    // (the design's own text writes x<i>, Result<Task> and Python's 2**64, so a tag here is one the site makes, or an
+    // attribute, and ** between two digits is a power, not a bold left behind)
+    assert.doesNotMatch(e.x, /<\/?(?:a|span|code|em|strong|div|sub|sup|table|tr|td|th|ul|ol|li|math|mrow|mi|mo|mn|annotation|semantics)\b[^<]*>|class="|href="|&(?:amp|lt|gt|quot|#\d+);|\$\$|\\[a-z]+\{|(?<!\d)\*\*|\*\*(?!\d)|\]\(/, `${e.h}: the index holds markup`);
   }
   const textOf = (n) => index.find((e) => e.h === plan.section(n))?.x || "";
   assert.match(textOf("6.32"), /simplex/, "§6.32's indexed text does not say simplex");

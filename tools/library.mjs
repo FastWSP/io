@@ -79,6 +79,9 @@ const itemDoc = (stratum, module, path) => {
     const first = L.findIndex((l) => head.test(l));
     if (first >= 0) from = first;
   }
+  // an item with no owner is the module's own, so a line at the margin is looked for first: a method of the same
+  // name may come before it (`in_force`, since 0.9.10)
+  if (at < 0 && !owner) at = L.findIndex((l) => item.test(l) && !/^\s/.test(l));
   if (at < 0) at = L.findIndex((l, i) => i >= from && item.test(l));
   if (at < 0) at = L.findIndex((l) => item.test(l));
   // a variant of an enum, `socket::Setting::Once` (since 0.4.0): the line that names it in the enum's body

@@ -1,0 +1,16 @@
+the marrow: holds, 0 reasons
+  claim 83ea11908cd2323e, 23 bytes
+  ticket 1daf148f9ad474ff, 25 bytes
+  record: claim, 7 fields, 374 bytes, digest 207127361d901ccc
+  with a ticket of 1000000 bytes: 379 bytes
+the onion: refused: entry 5 is heavier: 1.31 kg, not 1.27 kg
+the pumpkin: unevaluated: OutsideDomain: a weight is not defined here: above 30 kg
+the leeks: nothing
+the show's ledger: 4 records, head f1d4896e8e2fd73d
+  the marrow's alone: head is its digest: true
+the marrow's record: holds
+  against a ticket with two digits swapped: fails: in.certificate is not the certificate's digest and length
+  read as refused: fails: out.verdict is "holds", not refused
+holds with a reason: OutsideDomain: a claim record is not defined here: holds with 1 reason; holds and nothing carry none, refused and unevaluated one or more
+no checker: OutsideDomain: a claim record is not defined here: a checker's name is empty
+"maybe": OutsideDomain: a claim record is not defined here: "maybe" is no verdict; the verdicts are holds, refused, nothing and unevaluated

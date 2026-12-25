@@ -3289,6 +3289,130 @@
         "The ideal is the recall base's gains, every relevant document of the topic with its gain, sorted highest first, then zeros.",
         "the quotient of the two intervals rounded outward, so it holds the real value."
       ]
+    },
+    "LEDGER-CLAIM": {
+      "math": [
+        {
+          "tex": "\\operatorname{in.claim} = \\operatorname{SHA256}(c)",
+          "is": "the claim c held by its digest, its length beside it, and the certificate the same way: their bytes are not in the record, so it stays small, and whoever checks it again brings them; change one byte of either and the record no longer holds"
+        },
+        {
+          "tex": "\\text{holds}, \\text{nothing}: r = 0",
+          "is": "the verdicts that carry no reason, r being the checker's reasons: holds, it gave none; nothing, it found nothing to judge"
+        },
+        {
+          "tex": "\\text{refused}, \\text{unevaluated}: r \\ge 1",
+          "is": "the verdicts that carry reasons: refused, it gave these; unevaluated, it could not judge, and its reasons hold the refusal it met. None of the four is folded into another"
+        },
+        {
+          "tex": "\\operatorname{digest} = \\operatorname{SHA256}(\\operatorname{bytes}), \\quad \\operatorname{prev} = 0\\cdots0",
+          "is": "the record of kind claim, written after 64 zeros, and its digest, which is also the head of a new chain after that record is appended. The library runs no checker and never says a claim is true, only what a named checker said of it"
+        }
+      ],
+      "says": [
+        "One check recorded (LEDGER-CLAIM): which claim and which certificate, by their SHA-256 digests and lengths, which checker, and what it said.",
+        "The library runs no checker: whoever ran it hands the verdict in.",
+        "What a named checker said of a claim (LEDGER-CLAIM): its four answers, none folded into another."
+      ]
+    },
+    "LEDGER-SUPERSEDE": {
+      "math": [
+        {
+          "tex": "\\operatorname{id}(r) = \\operatorname{SHA256}(r), \\quad \\operatorname{prev}(r) = \\operatorname{replaces}(r)",
+          "is": "a ruling's id is the hash of its bytes, and its prev is the id of the ruling it replaces, or 64 zeros for none, so a key's rulings are linked as a ledger's records are"
+        },
+        {
+          "tex": "\\bigl|\\{\\, r \\in R : \\operatorname{replaces}(r) = x \\,\\}\\bigr| \\ge 2",
+          "is": "a fork at x, R being the rulings of the list that carry the key, a ruling given twice counted once: the smallest such x is named, 64 zeros first, with every ruling that replaces it. A fork is a finding, and none of the forked is picked"
+        },
+        {
+          "tex": "\\operatorname{replaces}(r_1) = 0\\cdots0, \\quad \\operatorname{replaces}(r_{j+1}) = \\operatorname{id}(r_j)",
+          "is": "a chain, every ruling of R first to last, the last in force. It is the answer only where R is not empty, forks nowhere, and has no ruling that replaces an id neither 64 zeros nor a ruling of R, a missing link"
+        },
+        {
+          "tex": "A(L) = A(\\sigma(L)) = A(L\\,L)",
+          "is": "A the answer for a key, σ any reordering and L L the list joined with itself: wherever no list is refused, the answer is a function of the set of rulings, so lists from several sources joined in any order answer alike, and nothing is overwritten. A join can be refused where its parts are not: past 2^16 rulings of a key, counted with repeats"
+        }
+      ],
+      "says": [
+        "Its bytes hold the id of the one it replaces as `prev`, so a key's rulings are linked as a ledger's records are; its id is the SHA-256 of its bytes.",
+        "Any order of the list, and any ruling given again, gives the same answer."
+      ]
+    },
+    "LEDGER-EXPOSURE": {
+      "math": [
+        {
+          "tex": "c_i = \\bigl|\\{\\, j : \\operatorname{calls}_j = \\operatorname{differ}_i \\,\\}\\bigr|",
+          "is": "the count of each differing argument, an argument where the two routes can differ: the calls whose bytes equal it, repeats included"
+        },
+        {
+          "tex": "\\operatorname{exposed} = \\sum_i c_i \\le n, \\qquad \\operatorname{share} = \\frac{\\operatorname{exposed}}{n}",
+          "is": "the calls that fell where the routes can differ, of the n calls, and their share exactly, none with no calls. The other calls fell where the routes cannot differ, and agreement there says nothing about the difference"
+        },
+        {
+          "tex": "\\text{nothing}: d = 0, \\quad \\text{blind}: \\operatorname{exposed} = 0",
+          "is": "the sight, the first that applies, d being the differing arguments, and exposed where neither does: nothing where the routes cannot differ; blind where they can and no call fell where they do, with no calls too. Blind is, in DeMillo, Lipton & Sayward's terms, a mutant left live by data not sensitive enough to it; here the routes and where they differ are handed in, and nothing is run"
+        },
+        {
+          "tex": "c_i(A\\,B) = c_i(A) + c_i(B)",
+          "is": "the calls cut in two at any place: each count is the sum of the two parts' counts"
+        }
+      ],
+      "says": [
+        "How often a set of calls fell where two routes can differ (LEDGER-EXPOSURE): the number of calls, the digests of the two lists, and one count for each differing argument, in the order given. The sum, the arguments met, the sight and the share are formed from these.",
+        "An argument is its canonical bytes; `calls` holds one a call, repeats included.",
+        "counted by the plain method: for each differing argument, a pass over the calls."
+      ]
+    },
+    "STAT-FLEISS": {
+      "math": [
+        {
+          "tex": "T = i\\,c, \\quad S = \\sum_i \\sum_k n_{ik}(n_{ik} - 1), \\quad Q = \\sum_k n_k^2",
+          "is": "over whole numbers, n_ik the coders who put item i in category k and every row summing to c: T the judgements, S the ordered pairs of judgements of one item that agree, and n_k the judgements in category k"
+        },
+        {
+          "tex": "A_o = \\frac{S}{T\\,(c - 1)}, \\qquad A_e = \\frac{Q}{T^2}",
+          "is": "the agreement observed, the mean over the items of the share of an item's pairs of judgements that agree, and chance, one distribution of the categories for all coders: multi-pi as Artstein & Poesio set it out"
+        },
+        {
+          "tex": "\\pi = \\frac{A_o - A_e}{1 - A_e} = \\frac{S\\,T - (c - 1)\\,Q}{(c - 1)\\,(T^2 - Q)}",
+          "is": "multiplied through by T²(c − 1), with T cancelled: exact and in lowest terms. With two coders it is Scott's pi; every judgement in one category leaves 0/0, and is refused"
+        },
+        {
+          "tex": "-\\frac{1}{c - 1} \\le \\pi \\le 1",
+          "is": "the bounds, by the library's own derivation: least exactly when every item has the same row, and 1 exactly when every item is unanimous"
+        }
+      ],
+      "says": [
+        "the agreement observed is `S / (T (c − 1))`, the share of agreeing pairs item by item; the agreement expected by chance is `Q / T²`, one distribution for all coders",
+        "With two coders it is Scott's pi.",
+        "it keeps the count of each category and four numbers, never the items, so its memory is in its categories."
+      ]
+    },
+    "STAT-PERMUTATION-BLOCK": {
+      "math": [
+        {
+          "tex": "T(\\sigma) = \\sum_i w_i\\, v_{\\sigma(i)}, \\qquad t = T(\\mathrm{id})",
+          "is": "the statistic, declared as data: each weight times the value an arrangement σ puts in its place, σ moving units only within their blocks, and t the data as they are"
+        },
+        {
+          "tex": "\\text{upper}: T \\ge t,\\;\\; \\text{lower}: T \\le t,\\;\\; \\text{both}: |T| \\ge |t|",
+          "is": "the tail, a tie counted in it; both takes magnitudes about zero, and no other centre"
+        },
+        {
+          "tex": "p = \\frac{b + 1}{m + 1}",
+          "is": "Phipson & Smyth's p-value, never 0, b of the m arrangements judged in the tail: every arrangement but the identity where N − 1 ≤ draws, N = Π blocks[j]!, and the test is exact; otherwise draws arrangements dealt from the seed, each on its own stream, and the value says exact no"
+        },
+        {
+          "tex": "\\operatorname{data} = \\operatorname{SHA256}(\\text{blocks},\\ \\text{values},\\ \\text{weights})",
+          "is": "the key the value carries, beside the blocks, the tail, the draws, the seed and the stream's name, so a checker replays it byte for byte; a replay says nothing of whether a block's units may be exchanged, which is the caller's design"
+        }
+      ],
+      "says": [
+        "the permutation test of [`Permutations`], with the statistic declared as data, so nothing is handed back and the answer is a [`BlockTest`] that a checker replays.",
+        "An arrangement is in the tail as [`Tail`] says, a tie counted, and `p = (b + 1)/(m + 1)` for `b` in the tail of the `m` judged.",
+        "A replay proves that the value is what this key and these data give, byte for byte. Whether the units of a block may be exchanged is the caller's design, and nothing here judges it."
+      ]
     }
   }
 }
