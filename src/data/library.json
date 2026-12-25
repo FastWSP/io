@@ -1,9 +1,9 @@
 {
- "version": "0.9.4",
+ "version": "0.9.5",
  "sources": {
-  "crate": "fastwsp 0.9.4 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.4/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.9.4 (PyPI)"
+  "crate": "fastwsp 0.9.5 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.5/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.9.5 (PyPI)"
  },
  "strata": [
   {
@@ -74,7 +74,8 @@
     "stat",
     "rank",
     "ledger",
-    "score"
+    "score",
+    "sample"
    ]
   },
   {
@@ -243,7 +244,7 @@
   },
   "graph": {
    "stratum": "ground",
-   "doc": "`graph`: weighted rows, held exactly and compactly; a fixed number of propagation steps along\nthem, in integers, every floor counted.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- GRAPH-ROWS weighted rows, held exactly and compactly: [`Rows`], implemented\n- GRAPH-PROPAGATE a fixed number of propagation steps in integers, every floor counted: [`propagate`], [`Propagated`], [`SCALE_BITS`], implemented\n- GRAPH-ROWS-BYTES weighted rows as ledger fields: [`Rows::record`], [`Rows::read`], [`Rows::digest`], [`rows_record`], [`rows_digest`], [`rows_read`], implemented\n\n**Rows.** A graph of `n` nodes is held by its rows: for each node the nodes it points to, each\nwith a whole weight, and the row's total. The share of an edge is its weight over its row's\ntotal, so the rows read as a matrix `P` with `P[u][v] = w / total(u)`, exactly. A row of no\nweight has no shares: what reaches it goes no further, so `P` is substochastic. The rows come\nin as values (whatever counted them, co-occurrence in a window or links between pages, is the\ncaller's); nothing language-specific is here.\n\n**Propagation** is `x₀ = v`, `x_{t+1} = d·x_t·P + (1 − d)·v`, row vectors, for a fixed number of\nsteps: the walk that restarts at `v` with probability `1 − d` at each step, stopped after\n`steps` steps. It is the iteration by which Page, Brin, Motwani & Winograd (1998, §2.6, §6)\ncompute PageRank, with `v` the source of rank, and it is done here in integers at scale `2^62`:\nevery split by `d`, every share and the restart are floored, and what every floor removes is\ncounted. A row's shares sum to its total, so what one row loses to its floors is exactly what\nit spread less what it gave, a whole number; the split by `d` loses a remainder over `d`'s\ndenominator, counted exactly; the restart loses less than a unit a start node a step, counted\nas a unit. Nothing is ever rounded up, and mass that a floor removes would only have added\nto the values, so each true value lies in `[lower, lower + slack]`, one slack for all."
+   "doc": "`graph`: weighted rows, held exactly and compactly; a fixed number of propagation steps along\nthem, in integers, every floor counted.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- GRAPH-ROWS weighted rows, held exactly and compactly: [`Rows`], implemented\n- GRAPH-PROPAGATE a fixed number of propagation steps in integers, every floor counted: [`propagate`], [`Propagated`], [`SCALE_BITS`], implemented\n- GRAPH-ROWS-BYTES weighted rows as ledger fields: [`Rows::record`], [`Rows::read`], [`Rows::digest`], [`rows_record`], [`rows_digest`], [`rows_read`], implemented\n- GRAPH-COMPONENTS connected parts, online, each node with a parent edge and a depth: [`Components`], [`ComponentsFold`], [`components`], [`components_check`], [`PARTS_FOLD_MAX_NODES`], implemented\n\n**Rows.** A graph of `n` nodes is held by its rows: for each node the nodes it points to, each\nwith a whole weight, and the row's total. The share of an edge is its weight over its row's\ntotal, so the rows read as a matrix `P` with `P[u][v] = w / total(u)`, exactly. A row of no\nweight has no shares: what reaches it goes no further, so `P` is substochastic. The rows come\nin as values (whatever counted them, co-occurrence in a window or links between pages, is the\ncaller's); nothing language-specific is here.\n\n**Propagation** is `x₀ = v`, `x_{t+1} = d·x_t·P + (1 − d)·v`, row vectors, for a fixed number of\nsteps: the walk that restarts at `v` with probability `1 − d` at each step, stopped after\n`steps` steps. It is the iteration by which Page, Brin, Motwani & Winograd (1998, §2.6, §6)\ncompute PageRank, with `v` the source of rank, and it is done here in integers at scale `2^62`:\nevery split by `d`, every share and the restart are floored, and what every floor removes is\ncounted. A row's shares sum to its total, so what one row loses to its floors is exactly what\nit spread less what it gave, a whole number; the split by `d` loses a remainder over `d`'s\ndenominator, counted exactly; the restart loses less than a unit a start node a step, counted\nas a unit. Nothing is ever rounded up, and mass that a floor removes would only have added\nto the values, so each true value lies in `[lower, lower + slack]`, one slack for all.\n\n**Connected parts.** Read without direction, the edges of a graph part its nodes: two nodes\nare in one part when a path of edges joins them. [`ComponentsFold`] finds the parts online: it\nkeeps an edge exactly when its two ends are not yet joined by the edges before it, so what it\nkeeps is a forest of edges it was given, and two folds merge by handing over the edges kept.\n[`Components`] names each part by its least node and roots the part's tree there: every node\nhas a parent edge and a depth. That is the witness Alkassar, Böhme, Mehlhorn & Rizkallah\n(2014, §4.1) give for a connected graph, a parent edge and a number for each node, the number\nbeing what shows that the parent edges form a forest; here there is one such tree for each\npart. [`components_check`] reads the rows and the witness and nothing else: every parent edge\nis an edge of the rows, the depths fall by one along the parents, so every node walks to a\nroot of its own label along edges of the graph, and no edge joins two labels."
   },
   "bits": {
    "stratum": "ground",
@@ -344,6 +345,10 @@
   "score": {
    "stratum": "measure",
    "doc": "`score`: the table of true against given classes, and precision, recall and F1 from its counts.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SCORE-CONFUSION the table of true against given classes, and precision, recall and F1 from its counts: [`Confusion`], [`ClassCounts`], [`ClassMean`], [`confusion`], [`check_confusion`], [`MAX_CLASSES`], implemented\n\nEvery number here is a count or an exact fraction of counts; nothing is rounded. A share whose\ndenominator is 0 is given as none, never as 0, and a mean over classes is given both ways:\nover the classes where the share is defined, and over all with none counted as 0."
+  },
+  "sample": {
+   "stratum": "measure",
+   "doc": "`sample`: a sample quantile by a rule named by its number, and exact limits for a share.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SAMPLE-QUANTILE a sample quantile by one of nine rules, the rule named by its number: [`quantile`], [`Quantile`], [`check_quantile`], [`RULES`], implemented\n- SAMPLE-PROPORTION exact limits for a share of an endless pool, each limit enclosed between two fractions: [`proportion`], [`Proportion`], [`proportion_at_least`], [`check_proportion`], [`MAX_BITS`], [`DEFAULT_BITS`], implemented\n\nA quantile of a sample has nine rules in common use, and they differ. [`quantile`] takes the\nrule by its number, 1 to 9, and has no default: with `n` values in order, `h = n·p + m`,\n`j = ⌊h⌋` and `g = h − j`, the value is `(1 − γ)·x_j + γ·x_(j+1)`, where `m` and `γ` are the\nrule's. An index below 1 means the first value and one above `n` the last. The answer is a\n[`Quantile`]: the two order statistics, their places, the weight and the value, all exact.\n\n[`proportion`] gives the limits for the share of an endless pool from `x` successes in `n`\nindependent trials: the shares under which a count as low as `x` and a count as high as `x`\neach keep a chance above `α/2`. The two limits are roots of polynomials, so each is enclosed\nbetween two neighbours of a grid `2^-bits` and never rounded. [`proportion_at_least`] decides\nexactly whether a stated share is at or below the lower limit.\n\nEach answer is checked without the method that made it: [`check_quantile`] counts the sample\nand forms the rule over one denominator; [`check_proportion`] sums the other side of the\ndistribution. No float is formed anywhere."
   },
   "arm": {
    "stratum": "search",
@@ -784,6 +789,29 @@
    "credited": [
     "LP-SIMPLEX",
     "LP-STRICT"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Galler, B. A., & Fisher, M. J.",
+   "people": [
+    {
+     "family": "Galler",
+     "given": "B. A."
+    },
+    {
+     "family": "Fisher",
+     "given": "M. J."
+    }
+   ],
+   "year": 1964,
+   "when": null,
+   "title": "An Improved Equivalence Algorithm",
+   "link": "https://doi.org/10.1145/364099.364331",
+   "note": "Communications of the ACM, 7(5), 301–303. \"Each equivalence class will be represented by a tree\", each node \"linked to the node just above it in the tree\", the table \"constructed in a single pass over the groups\"; two trees combined by linking one root to the other, and a pair whose two roots are already the same recognised as redundant (pp. 302–303). Their example, the statement (2) of p. 301 with its groups of p. 302, gives two classes, which the crate's tests hold. Credited in `GRAPH-COMPONENTS`, extended: the smaller tree hung under the larger, where they link \"the higher-numbered root (i.e. the root appearing later in the table)\" to the lower-numbered; and the pairs that joined two trees kept, so that the witness's trees are made of edges of the graph, where theirs link a root to a root. The second author's name is printed \"Fisher\" on the paper and in its index record.",
+   "credited": [
+    "GRAPH-COMPONENTS"
    ]
   },
   {
@@ -1328,6 +1356,29 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Hyndman, R. J., & Fan, Y.",
+   "people": [
+    {
+     "family": "Hyndman",
+     "given": "R. J."
+    },
+    {
+     "family": "Fan",
+     "given": "Y."
+    }
+   ],
+   "year": 1996,
+   "when": null,
+   "title": "Sample Quantiles in Statistical Packages",
+   "link": null,
+   "note": "The American Statistician, 50(4), 361–365. A sample quantile as (1 − γ)·X_(j) + γ·X_(j+1) where (j − m)/n ≤ p < (j − m + 1)/n, for some m and 0 ≤ γ ≤ 1: \"The value of γ is a function of j = ⌊pn + m⌋ and g = pn + m − j\" (p. 361); Definitions 1 to 3 with their γ (p. 362), and Definitions 4 to 9 with their m (pp. 363–364, Table 3); the six properties of Table 1 (p. 361), among them P6, the sample median at p = 1/2, and the definitions that keep each (Tables 2 and 3). Credited in `SAMPLE-QUANTILE`, extended: exact fractions with no tolerance; an index below 1 taken as the first value and one above n as the last, an end rule that is the library's own, since the paper states the form only where (j − m)/n ≤ p < (j − m + 1)/n; no default rule; and the two order statistics, their places and the weight returned with the value and checked by counting.",
+   "credited": [
+    "SAMPLE-QUANTILE"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Hearst, M. A.",
    "people": [
     {
@@ -1444,6 +1495,34 @@
    "note": "Proceedings of the 23rd Annual International ACM SIGIR Conference, 41–48, read in its reprint in ACM SIGIR Forum 51(2), 2017, which keeps the original pages. Cumulated gain and discounted cumulated gain, with a logarithm of base b, and their worked example. Credited in `RANK-DCG`, whose discount at a base above 2 is their 2002 paper's.",
    "credited": [
     "RANK-DCG"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Brown, L. D., Cai, T. T., & DasGupta, A.",
+   "people": [
+    {
+     "family": "Brown",
+     "given": "L. D."
+    },
+    {
+     "family": "Cai",
+     "given": "T. T."
+    },
+    {
+     "family": "DasGupta",
+     "given": "A.",
+     "also": "2"
+    }
+   ],
+   "year": 2001,
+   "when": null,
+   "title": "Interval Estimation for a Binomial Proportion",
+   "link": null,
+   "note": "Statistical Science, 16(2), 101–133. The Clopper–Pearson interval, \"the inversion of the equal-tail binomial test\": its ends are \"the solutions in p to the equations\" P_p(X ≥ x) = α/2 and P_p(X ≤ x) = α/2, and it \"guarantees that the actual coverage probability is always equal to or above the nominal confidence level\" (§4.2.1, p. 113). Credited in `SAMPLE-PROPORTION` as the earliest record of these limits that has been read, extended: each limit is enclosed between two neighbours of a grid by comparisons of whole numbers and never rounded, a stated share is decided against the lower limit exactly, and an enclosure is checked by the other side of the sum. It is a later account and not the origin: it names Clopper, C. J., & Pearson, E. S. (1934), The use of confidence or fiducial limits illustrated in the case of the binomial, Biometrika, 26, 404–413, as the source, which has not yet been read here.",
+   "credited": [
+    "SAMPLE-PROPORTION"
    ]
   },
   {
@@ -1879,6 +1958,37 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "McConnell, R. M., Mehlhorn, K., Näher, S., & Schweitzer, P.",
+   "people": [
+    {
+     "family": "McConnell",
+     "given": "R. M."
+    },
+    {
+     "family": "Mehlhorn",
+     "given": "K."
+    },
+    {
+     "family": "Näher",
+     "given": "S."
+    },
+    {
+     "family": "Schweitzer",
+     "given": "P."
+    }
+   ],
+   "year": 2011,
+   "when": null,
+   "title": "Certifying algorithms",
+   "link": "https://doi.org/10.1016/j.cosrev.2010.09.009",
+   "note": "Computer Science Review, 5(2), 119–161; read in its preprint of August 30, 2010. A certifying algorithm \"produces, with each output, a certificate or witness (easy-to-verify proof) that the particular output has not been compromised by a bug\" (abstract). The witness of the connected components of an undirected graph: for each vertex the number of its component and a number within it, every vertex of a component but one having a lower-numbered neighbour, checked edge by edge (§2.2, Tutorial Example 2, pp. 9–10 of the preprint), which cites no source for it. Credited in `GRAPH-COMPONENTS`, extended: each component named by its least node, and each vertex given a parent edge and a depth in place of a number within its component.",
+   "credited": [
+    "GRAPH-COMPONENTS"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Stafford, D.",
    "people": [
     {
@@ -1961,6 +2071,37 @@
    "credited": [
     "STAT-MCNEMAR",
     "STAT-MCNEMAR-MID-P"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Alkassar, E., Böhme, S., Mehlhorn, K., & Rizkallah, C.",
+   "people": [
+    {
+     "family": "Alkassar",
+     "given": "E."
+    },
+    {
+     "family": "Böhme",
+     "given": "S."
+    },
+    {
+     "family": "Mehlhorn",
+     "given": "K."
+    },
+    {
+     "family": "Rizkallah",
+     "given": "C."
+    }
+   ],
+   "year": 2014,
+   "when": null,
+   "title": "A Framework for the Verification of Certifying Computations",
+   "link": "https://arxiv.org/abs/1301.7462",
+   "note": "Journal of Automated Reasoning, 52(3), 241–273; read in its arXiv text of 2013. The witness that a graph is connected: a spanning tree held as a parent edge and a number for each node, the number being what shows that the parent edges form a forest (§4.1). Credited in `GRAPH-COMPONENTS` as the earliest record of that witness that has been read, extended: one such tree for each part, rooted at the part's least node. This is not its origin: it cites earlier work on certifying algorithms by reference number, and which works those are has not been read here; the survey of McConnell, Mehlhorn, Näher & Schweitzer (2011), read, gives a witness of the connected components, and not this one.",
+   "credited": [
+    "GRAPH-COMPONENTS"
    ]
   },
   {
@@ -2969,7 +3110,7 @@
    "works": [
     5,
     13,
-    17
+    18
    ],
    "level": 1
   },
@@ -3075,7 +3216,7 @@
     }
    ],
    "works": [
-    21
+    22
    ],
    "level": 0
   },
@@ -3173,9 +3314,9 @@
     }
    ],
    "works": [
-    34,
-    65,
-    68
+    35,
+    69,
+    73
    ],
    "level": 0
   },
@@ -3361,7 +3502,7 @@
    ],
    "works": [
     11,
-    33
+    34
    ],
    "level": 3
   },
@@ -3424,8 +3565,8 @@
     }
    ],
    "works": [
-    69,
-    71
+    74,
+    76
    ],
    "level": 3
   },
@@ -3485,7 +3626,7 @@
     }
    ],
    "works": [
-    91
+    96
    ],
    "level": 2
   },
@@ -3542,8 +3683,8 @@
     }
    ],
    "works": [
-    91,
-    92
+    96,
+    97
    ],
    "level": 3
   },
@@ -3605,7 +3746,7 @@
     }
    ],
    "works": [
-    91
+    96
    ],
    "level": 3
   },
@@ -3719,7 +3860,7 @@
     }
    ],
    "works": [
-    90
+    95
    ],
    "level": 4
   },
@@ -3774,7 +3915,7 @@
    ],
    "works": [
     1,
-    91
+    96
    ],
    "level": 3
   },
@@ -3998,8 +4139,8 @@
     }
    ],
    "works": [
-    18,
-    26
+    19,
+    27
    ],
    "level": 0
   },
@@ -4063,8 +4204,8 @@
     }
    ],
    "works": [
-    34,
-    62
+    35,
+    65
    ],
    "level": 0
   },
@@ -4116,7 +4257,7 @@
     }
    ],
    "works": [
-    41
+    43
    ],
    "level": 1
   },
@@ -4182,7 +4323,7 @@
     }
    ],
    "works": [
-    41
+    43
    ],
    "level": 1
   },
@@ -4265,7 +4406,7 @@
     }
    ],
    "works": [
-    61
+    64
    ],
    "level": 2
   },
@@ -4333,8 +4474,8 @@
     }
    ],
    "works": [
-    39,
-    61
+    40,
+    64
    ],
    "level": 2
   },
@@ -4424,7 +4565,7 @@
     }
    ],
    "works": [
-    61
+    64
    ],
    "level": 3
   },
@@ -4477,7 +4618,7 @@
     }
    ],
    "works": [
-    84
+    89
    ],
    "level": 1
   },
@@ -4538,7 +4679,7 @@
    "works": [
     8,
     16,
-    24
+    25
    ],
    "level": 1
   },
@@ -4715,8 +4856,8 @@
     }
    ],
    "works": [
-    42,
-    47
+    44,
+    50
    ],
    "level": 2
   },
@@ -4858,7 +4999,7 @@
     }
    ],
    "works": [
-    22
+    23
    ],
    "level": 1
   },
@@ -4917,7 +5058,7 @@
     }
    ],
    "works": [
-    22
+    23
    ],
    "level": 2
   },
@@ -4981,8 +5122,8 @@
     }
    ],
    "works": [
-    44,
-    49
+    46,
+    52
    ],
    "level": 0
   },
@@ -5318,7 +5459,7 @@
     }
    ],
    "works": [
-    81
+    86
    ],
    "level": 0
   },
@@ -5405,7 +5546,7 @@
     }
    ],
    "works": [
-    23
+    24
    ],
    "level": 1
   },
@@ -5486,7 +5627,7 @@
    ],
    "works": [
     11,
-    33
+    34
    ],
    "level": 1
   },
@@ -5559,7 +5700,7 @@
     }
    ],
    "works": [
-    83
+    88
    ],
    "level": 1
   },
@@ -5616,7 +5757,7 @@
     }
    ],
    "works": [
-    31
+    32
    ],
    "level": 0
   },
@@ -5673,8 +5814,8 @@
     }
    ],
    "works": [
-    27,
-    66
+    28,
+    70
    ],
    "level": 0
   },
@@ -5752,8 +5893,8 @@
     }
    ],
    "works": [
-    37,
-    64
+    38,
+    67
    ],
    "level": 0
   },
@@ -5813,7 +5954,7 @@
     }
    ],
    "works": [
-    64
+    67
    ],
    "level": 1
   },
@@ -6068,9 +6209,84 @@
     }
    ],
    "works": [
-    85
+    90
    ],
    "level": 1
+  },
+  {
+   "code": "GRAPH-COMPONENTS",
+   "name": "connected parts, online, each node with a parent edge and a depth",
+   "stratum": "ground",
+   "module": "graph",
+   "entry": [
+    "graph::Components",
+    "graph::ComponentsFold",
+    "graph::components",
+    "graph::components_check"
+   ],
+   "anchor": "ext 1.1",
+   "credit": "Galler & Fisher 1964; McConnell, Mehlhorn, Näher & Schweitzer 2011; Alkassar, Böhme, Mehlhorn & Rizkallah 2014",
+   "method": "a tree for each equivalence class, built in one pass over the pairs; a witness of the connected parts, and the witness of connectedness, a parent edge and a number for each node",
+   "relation": "extended",
+   "departure": "the smaller tree hung under the larger, where Galler & Fisher hang the later root under the earlier; the edges that joined two trees kept, so each part's tree in the witness is made of edges of the graph, rooted at the part's least node, which names the part, with a parent edge and a depth for each node where McConnell and others number the nodes within a part; edges are read without direction and may arrive one at a time into a fold that keeps only the edges that joined two parts, so two folds merge and the parts do not depend on the order or the cut; the check tests first that every parent edge is an edge of the graph, then the depths, then that no edge leaves a part",
+   "status": "implemented",
+   "extension": true,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "GRAPH-ROWS"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "graph::Components",
+     "doc": "The connected parts of a graph whose edges are read without direction (GRAPH-COMPONENTS), with\nthe witness that they are so: for each node its part's label, which is the part's least node,\nthe other end of its parent edge and its depth. A part's least node is its root: its own\nparent, at depth 0. Any other node's parent is the next node on its path to the root, and its\ndepth is that path's length.\n\nThe value is its own certificate: [`components_check`] reads it beside the rows and calls\nnothing that made it.\n\n# Example\n\n```\nuse fastwsp::ground::graph::{components, components_check, Rows};\n\n// 0 -> 1 -> 2, and 3 alone: read without direction, two parts.\nlet rows = Rows::from_counts(4, &[(0, 1, 1), (1, 2, 1)])?;\nlet parts = components(&rows);\nassert_eq!((parts.nodes(), parts.count()), (4, 2));\nassert_eq!(parts.labels(), &[0, 0, 0, 3]);\nassert_eq!(parts.parents(), &[0, 0, 1, 3]);\nassert_eq!(parts.depths(), &[0, 1, 2, 0]);\ncomponents_check(&rows, &parts)?;\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Components",
+     "python": true
+    },
+    {
+     "entry": "graph::ComponentsFold",
+     "doc": "Connected parts found online (GRAPH-COMPONENTS): edges arrive one at a time, and the fold\nkeeps exactly the edges that joined two parts, so what it keeps is a forest of edges it was\ngiven. Two folds over the same nodes merge, and the parts do not depend on the order of the\nedges or on where the stream was cut.\n\nIt holds two `u32` a node and 8 bytes an edge kept, at most `16·n` bytes. A push walks up two\ntrees to their tops, at most the logarithm of `n` steps up each: the smaller part is hung under\nthe larger.\n\n# Example\n\n```\nuse fastwsp::ground::graph::ComponentsFold;\n\nlet mut left = ComponentsFold::new(4)?;\nassert!(left.push(0, 1)?); // joined two parts: kept\nassert!(!left.push(1, 0)?); // already joined: not kept\nlet mut right = ComponentsFold::new(4)?;\nassert!(right.push(3, 2)?);\nassert!(right.push(2, 1)?);\nleft.merge(&right)?;\nassert_eq!((left.nodes(), left.count()), (4, 1));\nlet parts = left.finish();\nassert_eq!(parts.labels(), &[0, 0, 0, 0]);\nassert_eq!(parts.parents(), &[0, 0, 1, 2]);\nassert_eq!(parts.depths(), &[0, 1, 2, 3]);\nassert!(left.push(0, 4).is_err()); // no node 4\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct ComponentsFold",
+     "python": true
+    },
+    {
+     "entry": "graph::components",
+     "doc": "The connected parts of the rows, their edges read without direction and their weights not at\nall (GRAPH-COMPONENTS): what a [`ComponentsFold`] gives when it is pushed every edge in row\norder. It cannot fail, and has no limit beyond that of the rows. Beyond the rows, which are\nnot copied, it peaks at `44·n` bytes where a machine word is 4 bytes and `48·n` where it is 8.\n\n# Example\n\n```\nuse fastwsp::ground::graph::{components, components_check, Rows};\n\n// A triangle 0 -> 1 -> 2 -> 0 joined to the pair 3 <-> 4, and 5 pointing at 4.\nlet rows = Rows::from_counts(\n    6,\n    &[(0, 1, 1), (1, 2, 1), (2, 0, 1), (2, 3, 1), (3, 4, 1), (4, 3, 1), (5, 4, 1)],\n)?;\nlet parts = components(&rows);\nassert_eq!(parts.count(), 1);\nassert_eq!(parts.labels(), &[0, 0, 0, 0, 0, 0]);\nassert_eq!(parts.parents(), &[0, 0, 1, 2, 3, 4]);\nassert_eq!(parts.depths(), &[0, 1, 2, 3, 4, 5]);\ncomponents_check(&rows, &parts)?;\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn components(rows: &Rows) -> Components",
+     "python": true
+    },
+    {
+     "entry": "graph::components_check",
+     "doc": "Checks parts against the rows, reading both and nothing else (GRAPH-COMPONENTS): `Ok` only\nwhere the labels are the connected parts of the rows, each named by its least node. In order:\nthe sizes agree and every label and parent is a node; every parent edge is an edge of the\nrows, in one direction or the other; a root has depth 0 and its own label, and any other node\nits parent's depth and one, and its parent's label; no edge of the rows joins two labels; no\nlabel is above its node. The depths are what rule out a loop among the parents in one pass.\nRefused with the first node or edge that fails. It allocates nothing.\n\nIt does not prove that the witness is the one [`components`] gives: another forest of the\nsame parts passes.\n\n# Example\n\n```\nuse fastwsp::ground::graph::{components, components_check, Components, Rows};\n\nlet rows = Rows::from_counts(3, &[(0, 1, 1), (2, 1, 1)])?;\ncomponents_check(&rows, &components(&rows))?;\n// Another true witness of the same parts passes: 2 hung under 1.\nlet other = Components::from_parts(vec![0, 0, 0], vec![0, 0, 1], vec![0, 1, 2])?;\ncomponents_check(&rows, &other)?;\n// A parent edge the rows do not hold is refused: 2 hung under 0.\nlet forged = Components::from_parts(vec![0, 0, 0], vec![0, 0, 0], vec![0, 1, 1])?;\nassert!(components_check(&rows, &forged).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn components_check(rows: &Rows, parts: &Components) -> Result<(), Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    17,
+    68,
+    72
+   ],
+   "level": 2
   },
   {
    "code": "COUNT-PARAMS",
@@ -6383,8 +6599,8 @@
     }
    ],
    "works": [
-    32,
-    38
+    33,
+    39
    ],
    "level": 2
   },
@@ -6439,8 +6655,8 @@
     }
    ],
    "works": [
-    69,
-    70
+    74,
+    75
    ],
    "level": 2
   },
@@ -6495,8 +6711,8 @@
     }
    ],
    "works": [
-    36,
-    38
+    37,
+    39
    ],
    "level": 2
   },
@@ -6553,8 +6769,8 @@
     }
    ],
    "works": [
-    38,
-    58
+    39,
+    61
    ],
    "level": 2
   },
@@ -6937,8 +7153,8 @@
     }
    ],
    "works": [
-    27,
-    66
+    28,
+    70
    ],
    "level": 0
   },
@@ -7070,7 +7286,7 @@
    ],
    "works": [
     6,
-    19
+    20
    ],
    "level": 2
   },
@@ -7125,7 +7341,7 @@
     }
    ],
    "works": [
-    28
+    29
    ],
    "level": 2
   },
@@ -7241,7 +7457,7 @@
     }
    ],
    "works": [
-    30
+    31
    ],
    "level": 3
   },
@@ -7296,8 +7512,8 @@
     }
    ],
    "works": [
-    59,
-    73
+    62,
+    78
    ],
    "level": 2
   },
@@ -7526,7 +7742,7 @@
     }
    ],
    "works": [
-    90
+    95
    ],
    "level": 5
   },
@@ -8339,7 +8555,7 @@
     }
    ],
    "works": [
-    53
+    56
    ],
    "level": 2
   },
@@ -8499,8 +8715,8 @@
     }
    ],
    "works": [
-    17,
-    75
+    18,
+    80
    ],
    "level": 2
   },
@@ -8556,10 +8772,10 @@
     }
    ],
    "works": [
-    76,
-    77,
-    78,
-    79
+    81,
+    82,
+    83,
+    84
    ],
    "level": 2
   },
@@ -8631,7 +8847,7 @@
    ],
    "works": [
     15,
-    74
+    79
    ],
    "level": 3
   },
@@ -8743,8 +8959,8 @@
     }
    ],
    "works": [
-    72,
-    80
+    77,
+    85
    ],
    "level": 3
   },
@@ -8799,7 +9015,7 @@
     }
    ],
    "works": [
-    30
+    31
    ],
    "level": 1
   },
@@ -9378,7 +9594,7 @@
     }
    ],
    "works": [
-    86
+    91
    ],
    "level": 0
   },
@@ -9881,7 +10097,7 @@
     }
    ],
    "works": [
-    60
+    63
    ],
    "level": 2
   },
@@ -10203,8 +10419,8 @@
     }
    ],
    "works": [
-    20,
-    63
+    21,
+    66
    ],
    "level": 1
   },
@@ -10304,9 +10520,9 @@
    ],
    "works": [
     11,
-    20,
-    33,
-    63
+    21,
+    34,
+    66
    ],
    "level": 4
   },
@@ -10372,7 +10588,7 @@
     }
    ],
    "works": [
-    56
+    59
    ],
    "level": 1
   },
@@ -10434,7 +10650,7 @@
     }
    ],
    "works": [
-    57
+    60
    ],
    "level": 1
   },
@@ -10501,7 +10717,7 @@
    ],
    "works": [
     14,
-    51
+    54
    ],
    "level": 1
   },
@@ -10568,7 +10784,7 @@
    ],
    "works": [
     10,
-    51
+    54
    ],
    "level": 1
   },
@@ -10627,7 +10843,7 @@
     }
    ],
    "works": [
-    46
+    49
    ],
    "level": 1
   },
@@ -10686,7 +10902,7 @@
     }
    ],
    "works": [
-    46
+    49
    ],
    "level": 1
   },
@@ -10776,7 +10992,7 @@
    ],
    "works": [
     7,
-    29
+    30
    ],
    "level": 2
   },
@@ -10836,7 +11052,7 @@
     }
    ],
    "works": [
-    67
+    71
    ],
    "level": 2
   },
@@ -10896,7 +11112,7 @@
     }
    ],
    "works": [
-    67
+    71
    ],
    "level": 2
   },
@@ -10949,7 +11165,7 @@
     }
    ],
    "works": [
-    52
+    55
    ],
    "level": 1
   },
@@ -11010,9 +11226,9 @@
     }
    ],
    "works": [
-    42,
-    43,
-    47
+    44,
+    45,
+    50
    ],
    "level": 2
   },
@@ -11064,8 +11280,8 @@
     }
    ],
    "works": [
-    40,
-    50
+    41,
+    53
    ],
    "level": 1
   },
@@ -11125,8 +11341,8 @@
     }
    ],
    "works": [
-    40,
-    50
+    41,
+    53
    ],
    "level": 2
   },
@@ -11187,8 +11403,8 @@
     }
    ],
    "works": [
-    45,
-    48
+    47,
+    51
    ],
    "level": 2
   },
@@ -11249,7 +11465,7 @@
     }
    ],
    "works": [
-    48
+    51
    ],
    "level": 2
   },
@@ -11327,7 +11543,7 @@
     }
    ],
    "works": [
-    35
+    36
    ],
    "level": 0
   },
@@ -11414,8 +11630,8 @@
     }
    ],
    "works": [
-    25,
-    82
+    26,
+    87
    ],
    "level": 1
   },
@@ -11543,6 +11759,148 @@
    ],
    "works": [],
    "level": 0
+  },
+  {
+   "code": "SAMPLE-QUANTILE",
+   "name": "a sample quantile by one of nine rules, the rule named by its number",
+   "stratum": "measure",
+   "module": "sample",
+   "entry": [
+    "sample::quantile",
+    "sample::Quantile",
+    "sample::check_quantile"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Hyndman & Fan 1996",
+   "method": "the nine sample quantile definitions",
+   "relation": "extended",
+   "departure": "exact fractions with no tolerance; an index below 1 is the first value and one above n the last, an end rule that is the library's own; the rule is named by its number and none is a default; the two order statistics, their places and the weight are given with the value and checked by counting; the sample is taken in order and never sorted",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "WIDE-INTEGER",
+    "WIDE-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "sample::quantile",
+     "doc": "The quantile of a sample at `p` by the rule of that number, 1 to 9; no rule is a default.\n\n`sorted` is the sample in non-decreasing order, and no copy of it is made. With `n` its\nlength, `h = n·p + m`, `j = ⌊h⌋` and `g = h − j`, the value is `(1 − γ)·x_j + γ·x_(j+1)`:\n\n| Rule | `m` | `γ` |\n|--:|---|---|\n| 1 | 0 | 0 where `g = 0`, otherwise 1 |\n| 2 | 0 | 1/2 where `g = 0`, otherwise 1 |\n| 3 | −1/2 | 0 where `g = 0` and `j` is even, otherwise 1 |\n| 4 | 0 | `g` |\n| 5 | 1/2 | `g` |\n| 6 | `p` | `g` |\n| 7 | 1 − `p` | `g` |\n| 8 | (`p` + 1)/3 | `g` |\n| 9 | `p`/4 + 3/8 | `g` |\n\nAn index below 1 is taken as 1 and one above `n` as `n`, so every rule answers for every `p`\nfrom 0 to 1 and the value never leaves the sample's range.\n\nRefused, the first that holds: a rule outside 1 to 9, `p` outside 0 to 1, an empty sample and\na sample not in order, each as [`Error::OutsideDomain`]; then a weight or a value that does\nnot fit a [`Rational`], as [`Error::Overflow`]. The arithmetic is wide inside, so nothing\noverflows on the way to a value that fits.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::sample::quantile;\nlet sample = [1, 2, 4, 8, 16].map(Rational::integer);\nlet q = quantile(&sample, &Rational::new(3, 4)?, 8)?;\nassert_eq!((q.lower_index, q.upper_index), (4, 5));\nassert_eq!(q.weight, Rational::new(1, 3)?);\nassert_eq!(q.value, Rational::new(32, 3)?);\nassert_eq!(quantile(&sample, &Rational::new(3, 4)?, 1)?.value, Rational::integer(8));\nassert!(quantile(&sample, &Rational::new(3, 4)?, 0).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn quantile(sorted: &[Rational], p: &Rational, rule: u8) -> Result<Quantile, Error>",
+     "python": true
+    },
+    {
+     "entry": "sample::Quantile",
+     "doc": "A sample quantile, with what it was formed from: the rule, the two order statistics and their\nplaces, and the weight between them. `value = (1 − weight)·lower + weight·upper`.\n\n[`Quantile::new`] only places the fields, so a false claim can be written; [`check_quantile`]\njudges one against a sample.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::sample::{quantile, Quantile};\nlet sample = [1, 2, 3, 4].map(Rational::integer);\nlet median = quantile(&sample, &Rational::new(1, 2)?, 7)?;\nassert_eq!(median.value, Rational::new(5, 2)?);\nassert_eq!(median.bytes().len(), 208);\nassert_eq!(Quantile::read(&median.bytes())?, median);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Quantile",
+     "python": true
+    },
+    {
+     "entry": "sample::check_quantile",
+     "doc": "Whether `claimed` is the quantile of `sample` that it says it is. The sample may be in any\norder: it is counted, never sorted, and [`quantile`] is not called.\n\nTrue exactly when the claim's count is the sample's and at least 1, its rule and `p` are\nwithin their ranges, `lower` and `upper` are the order statistics at the two places (a value\n`v` is the one at place `i` where fewer than `i` values lie below `v` and at least `i` lie at\nor below it), the two places and the weight are the rule's, and the value is\n`(1 − weight)·lower + weight·upper`. A claim outside the domain is `false`, not a refusal.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::sample::{check_quantile, quantile, Quantile};\nlet sample = [1, 2, 4, 8, 16].map(Rational::integer);\nlet q = quantile(&sample, &Rational::new(2, 5)?, 6)?;\nlet shuffled = [8, 1, 16, 4, 2].map(Rational::integer);\nassert!(check_quantile(&shuffled, &q)?);\nlet forged = Quantile::new(\n    q.rule, q.p, q.count, q.lower_index, q.upper_index, q.weight, q.lower, q.upper,\n    Rational::integer(3),\n);\nassert!(!check_quantile(&sample, &forged)?);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_quantile(sample: &[Rational], claimed: &Quantile) -> Result<bool, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    42
+   ],
+   "level": 2
+  },
+  {
+   "code": "SAMPLE-PROPORTION",
+   "name": "exact limits for a share of an endless pool, each limit enclosed between two fractions",
+   "stratum": "measure",
+   "module": "sample",
+   "entry": [
+    "sample::proportion",
+    "sample::Proportion",
+    "sample::proportion_at_least",
+    "sample::check_proportion"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Brown, Cai & DasGupta 2001",
+   "method": "the Clopper–Pearson interval",
+   "relation": "extended",
+   "departure": "each limit, the root of a polynomial, is enclosed between two neighbours of a grid 2^-bits by comparisons of whole numbers under a stated budget of limbs, and never rounded; the grid reached is part of the value, lower than asked where the budget ends first; a stated share is decided against the lower limit exactly; an enclosure is checked by the other side of the sum; half of alpha to each side only",
+   "status": "implemented",
+   "extension": true,
+   "cds": 82,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "WIDE-INTEGER"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "sample::proportion",
+     "doc": "The limits for the share of an endless pool, from `successes` in `trials` independent trials,\neach limit enclosed on the grid `2^-bits`.\n\nThe limits are those of the shares `π` under which a count of at most `successes` and a count\nof at least `successes` each have a chance above `alpha/2`. The lower limit is 0 where there\nis no success and the upper is 1 where every trial is one; otherwise each is the root of a\npolynomial and is enclosed, never rounded: `lower` is the largest grid point at which the\nchance of at least `successes` is at most `alpha/2`, and `upper` the smallest at which the\nchance of at most `successes` is. So `[lower, upper]` holds every share the data leave\nstanding, and it covers the true share with a chance of at least `1 − alpha` whatever that\nshare is.\n\nThe grid is halved level by level, each level decided by one comparison of whole numbers a\nside, under `budget` limbs. Level `j` is done exactly when `⌈j·trials/64⌉ + 3 ≤ budget`; at\nthe first level that is not, the function returns the ends reached, with `bits` below what\nwas asked: a true and coarser enclosure. With no trial nothing is compared.\n\nRefused, the first that holds: successes above trials, `alpha` not strictly between 0 and 1,\n`bits` outside 1 to [`MAX_BITS`], each as [`Error::OutsideDomain`]; a budget outside the wide\nnumbers' range, as they refuse it; and [`Error::BudgetSpent`] where the first level itself\ndoes not fit, so nothing was done.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::sample::proportion;\nlet alpha = Rational::new(1, 20)?;\nlet limits = proportion(15, 30, &alpha, 16, 64)?;\nassert_eq!(limits.bits, 16);\nassert_eq!(limits.lower, Rational::new(10255, 32768)?);\nassert_eq!(limits.upper, Rational::new(22513, 32768)?);\n// Six limbs end after level 6: a coarser pair that holds the finer one.\nlet coarse = proportion(15, 30, &alpha, 16, 6)?;\nassert_eq!(coarse.bits, 6);\nassert_eq!((coarse.lower, coarse.upper), (Rational::new(5, 16)?, Rational::new(11, 16)?));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn proportion(successes: u64, trials: u64, alpha: &Rational, bits: u32, budget: u32) -> Result<Proportion, Error>",
+     "python": true
+    },
+    {
+     "entry": "sample::Proportion",
+     "doc": "The limits for a share of an endless pool, each enclosed on the grid `2^-bits`.\n\nFor `successes` in `trials`, at `alpha`: the true lower limit `L` satisfies\n`lower ≤ L < lower + 2^-bits` (and `lower` is exactly 0 where there is no success), and the\ntrue upper limit `U` satisfies `upper − 2^-bits < U ≤ upper` (exactly 1 where every trial is a\nsuccess). `bits` is the grid reached, which is lower than the grid asked where the budget\nended first.\n\n[`Proportion::new`] only places the fields; [`check_proportion`] judges a claim.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::sample::{proportion, Proportion};\nlet limits = proportion(3, 10, &Rational::new(1, 20)?, 8, 64)?;\nassert_eq!((limits.lower, limits.upper), (Rational::new(17, 256)?, Rational::new(21, 32)?));\nassert_eq!(limits.bytes().len(), 136);\nassert_eq!(Proportion::read(&limits.bytes())?, limits);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Proportion",
+     "python": true
+    },
+    {
+     "entry": "sample::proportion_at_least",
+     "doc": "Whether `share` is at or below the lower limit for `successes` in `trials` at `alpha`: an\nexact decision, with no enclosure.\n\nTrue exactly when `share` is 0, or there is a success and the chance of at least `successes`\nunder `share` is at most `alpha/2`. It is the one way \"at least this share\" is said.\n\nRefused, the first that holds: successes above trials, `alpha` not strictly between 0 and 1, a\nshare outside 0 to 1, each as [`Error::OutsideDomain`]; a budget outside the wide numbers'\nrange; and [`Error::BudgetSpent`] where a sum is needed and `⌈w·trials/64⌉ + 3` limbs pass the\nbudget, `w` the least whole number with `2^w` at or above the share's denominator. So a share\non the grid `2^-j` is decided under the budget that level `j` of [`proportion`] needs.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::sample::proportion_at_least;\nlet alpha = Rational::new(1, 20)?;\nassert!(proportion_at_least(30, 30, &alpha, &Rational::new(7, 8)?, 64)?);\nassert!(!proportion_at_least(30, 30, &alpha, &Rational::new(8, 9)?, 64)?);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn proportion_at_least(successes: u64, trials: u64, alpha: &Rational, share: &Rational, budget: u32) -> Result<bool, Error>",
+     "python": true
+    },
+    {
+     "entry": "sample::check_proportion",
+     "doc": "Whether `claimed` is the enclosure of the limits that it says it is. [`proportion`] is not\ncalled, and no sum of its is formed again: where it sums the terms from the count seen\noutwards, this sums the others and compares with `1 − alpha/2`.\n\nTrue exactly when the fields are in the domain; both ends are multiples of `2^-bits` from 0\nto 1; `lower` is 0 where there is no success, and otherwise the chance of at least\n`successes` is at most `alpha/2` at `lower` and above it one step higher; `upper` is 1 where\nevery trial is a success, and otherwise the chance of at most `successes` is at most\n`alpha/2` at `upper` and above it one step lower. A claim with `bits` 0 is judged on the grid\nof 0 and 1, where only the whole range passes.\n\nA claim outside the domain is `false`. Refused: a budget outside the wide numbers' range,\nfirst; and [`Error::BudgetSpent`] where a sum is needed and `⌈bits·trials/64⌉ + 3` limbs pass\nthe budget. The work is that of the terms the method left out, at most four sums.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::sample::{check_proportion, proportion, Proportion};\nlet alpha = Rational::new(1, 20)?;\nlet limits = proportion(3, 10, &alpha, 8, 64)?;\nassert!(check_proportion(&limits, 64)?);\nlet step = Rational::new(1, 256)?;\nlet moved = Proportion::new(3, 10, alpha, 8, limits.lower.checked_add(&step)?, limits.upper);\nassert!(!check_proportion(&moved, 64)?);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_proportion(claimed: &Proportion, budget: u32) -> Result<bool, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    48
+   ],
+   "level": 1
   },
   {
    "code": "ARM-NO-EDIT",
@@ -12132,7 +12490,7 @@
     }
    ],
    "works": [
-    54
+    57
    ],
    "level": 5
   },
@@ -12196,7 +12554,7 @@
     }
    ],
    "works": [
-    55
+    58
    ],
    "level": 5
   },
@@ -12468,7 +12826,7 @@
     }
    ],
    "works": [
-    90
+    95
    ],
    "level": 6
   },
@@ -12520,7 +12878,7 @@
     }
    ],
    "works": [
-    90
+    95
    ],
    "level": 0
   },
@@ -12622,7 +12980,7 @@
     }
    ],
    "works": [
-    90
+    95
    ],
    "level": 0
   },
@@ -12738,7 +13096,7 @@
    ],
    "works": [
     3,
-    90
+    95
    ],
    "level": 0
   }

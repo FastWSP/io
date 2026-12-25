@@ -1,0 +1,18 @@
+the quarter mark of 9 times:
+  rule 1: 1315 s, from places 2 and 3, weight 1
+  rule 2: 1315 s, from places 2 and 3, weight 1
+  rule 3: 1302 s, from places 1 and 2, weight 1
+  rule 4: 5221/4 s, from places 2 and 3, weight 1/4
+  rule 5: 5247/4 s, from places 2 and 3, weight 3/4
+  rule 6: 2617/2 s, from places 2 and 3, weight 1/2
+  rule 7: 1315 s, from places 3 and 4, weight 0
+  rule 8: 3932/3 s, from places 2 and 3, weight 2/3
+  rule 9: 20975/16 s, from places 2 and 3, weight 11/16
+the middle time by rules 1 to 9: 1366, 1366, 1340, 1353, 1366, 1366, 1366, 1366, 1366
+rule 7 at a quarter, checked against the board: true
+the same claim at 1316 s: false
+208 bytes, "sample quantile 7", digest 5c142840a16345ee
+read back: true
+rule 0: OutsideDomain: sample quantile is not defined here: a rule is a number from 1 to 9, and 0 was given
+the board as it stands: OutsideDomain: sample quantile is not defined here: the sample is not in order: value 1 is above value 2
+five quarters: OutsideDomain: sample quantile is not defined here: p lies from 0 to 1, and 5/4 was given

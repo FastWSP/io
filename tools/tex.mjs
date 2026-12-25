@@ -5,7 +5,7 @@
 // rather than vanishes.
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const GREEK = { alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ε", varepsilon: "ε", eta: "η", kappa: "κ", pi: "π", theta: "θ", lambda: "λ", mu: "μ", rho: "ρ", sigma: "σ", tau: "τ", phi: "φ", chi: "χ", omega: "ω", Delta: "Δ", Gamma: "Γ", Theta: "Θ", Lambda: "Λ", Pi: "Π", Sigma: "Σ", Phi: "Φ", Omega: "Ω", ell: "ℓ" };
-const OPS = { cdot: "·", bullet: "•", in: "∈", notin: "∉", neq: "≠", oplus: "⊕", otimes: "⊗", times: "×", le: "≤", leq: "≤", ge: "≥", geq: "≥", to: "→", mapsto: "↦", pm: "±", infty: "∞", approx: "≈", propto: "∝", ast: "∗", lfloor: "⌊", rfloor: "⌋", lceil: "⌈", rceil: "⌉", Rightarrow: "⇒", subseteq: "⊆", cup: "∪", cap: "∩", forall: "∀", exists: "∃", top: "⊤", bmod: "mod", "#": "#", "{": "{", "}": "}", lvert: "|", rvert: "|", lVert: "‖", rVert: "‖", vert: "|", Vert: "‖", langle: "⟨", rangle: "⟩", cdots: "⋯", leftarrow: "←", leftrightarrow: "↔", wedge: "∧", vee: "∨", neg: "¬", succ: "≻", ne: "≠", div: "÷", setminus: "∖", gg: "≫", ll: "≪" };
+const OPS = { cdot: "·", bullet: "•", in: "∈", notin: "∉", neq: "≠", oplus: "⊕", otimes: "⊗", times: "×", le: "≤", leq: "≤", ge: "≥", geq: "≥", to: "→", mapsto: "↦", pm: "±", infty: "∞", approx: "≈", propto: "∝", ast: "∗", lfloor: "⌊", rfloor: "⌋", lceil: "⌈", rceil: "⌉", Rightarrow: "⇒", Leftrightarrow: "⇔", sim: "∼", subseteq: "⊆", cup: "∪", cap: "∩", forall: "∀", exists: "∃", top: "⊤", bmod: "mod", "#": "#", "{": "{", "}": "}", lvert: "|", rvert: "|", lVert: "‖", rVert: "‖", vert: "|", Vert: "‖", langle: "⟨", rangle: "⟩", cdots: "⋯", leftarrow: "←", leftrightarrow: "↔", wedge: "∧", vee: "∨", neg: "¬", succ: "≻", ne: "≠", div: "÷", setminus: "∖", gg: "≫", ll: "≪" };
 // the dots of a list are a symbol of their own, not an operator, so "1, …, r" is spaced by its commas alone
 const DOTS = { ldots: "…", dots: "…" };
 const BB = { N: "ℕ", Z: "ℤ", Q: "ℚ", R: "ℝ", C: "ℂ" };
@@ -26,7 +26,9 @@ const fence = (w, d) => {
 
 const THIN = '<mspace width="0.1667em"/>';
 // an operand ends a term: anything but an operator (an <mo>, not an accent's <mover>), unless it closes a bracket
-const operand = (x) => !/^<mo[\s>]/.test(x) || /form="postfix"|>[)\]]<\/mo>$/.test(x);
+// what ends an operand: anything but an operator, or a closing bracket, ceiling, floor or angle (so the sign after
+// ⌈x⌉ is a sum's, never a sign of what follows)
+const operand = (x) => !/^<mo[\s>]/.test(x) || /form="postfix"|>[)\]⌉⌋⟩]<\/mo>$/.test(x);
 
 export function tex(src, { display = true } = {}) {
   let i = 0, named = false;   // named: the atom just read was an \operatorname, spaced as a function's name
@@ -71,7 +73,7 @@ export function tex(src, { display = true } = {}) {
       // \lvert and \rvert are fences, which take no operator's space inside them: |h|, not | h |
       if (/^[lr][vV]ert$/.test(w)) return `<mo fence="true" form="${w[0] === "l" ? "prefix" : "postfix"}" stretchy="false">${OPS[w]}</mo>`;
       // an arrow keeps its size, as in TeX: MathML would let it stretch, and a stretched arrow's box stands taller than its line
-      if (w in OPS) return /^[vV]ert$|^[{}]$|^(?:to|mapsto|Rightarrow|leftarrow|leftrightarrow)$/.test(w) ? `<mo stretchy="false">${esc(OPS[w])}</mo>` : `<mo>${esc(OPS[w])}</mo>`;
+      if (w in OPS) return /^[vV]ert$|^[{}]$|^(?:to|mapsto|Rightarrow|Leftrightarrow|leftarrow|leftrightarrow)$/.test(w) ? `<mo stretchy="false">${esc(OPS[w])}</mo>` : `<mo>${esc(OPS[w])}</mo>`;
       return `<mtext>\\${esc(w)}</mtext>`;
     }
     i++;

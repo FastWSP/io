@@ -24,6 +24,11 @@
    "slug": "a-v-aho",
    "credited": "A. V. Aho"
   },
+  "alkassar-e": {
+   "name": "E. Alkassar",
+   "slug": "e-alkassar",
+   "credited": "E. Alkassar"
+  },
   "aminosharieh-najafi-t": {
    "name": "Taraneh Aminosharieh Najafi",
    "slug": "taraneh-aminosharieh-najafi",
@@ -149,6 +154,11 @@
    "credited": "R. G. Bland",
    "source": "https://doi.org/10.1287/moor.2.2.103"
   },
+  "bohme-s": {
+   "name": "S. Böhme",
+   "slug": "s-bohme",
+   "credited": "S. Böhme"
+  },
   "boning-d": {
    "name": "Duane Boning",
    "slug": "duane-boning",
@@ -193,6 +203,11 @@
    "source": "https://doi.org/10.1287/opre.6.2.244",
    "bio": "Author of an early (1958) study of random search methods for finding maxima."
   },
+  "brown-ld": {
+   "name": "L. D. Brown",
+   "slug": "l-d-brown",
+   "credited": "L. D. Brown"
+  },
   "bunel-r": {
    "name": "Rudy Bunel",
    "slug": "rudy-bunel",
@@ -203,6 +218,11 @@
    "name": "S. Burst",
    "slug": "s-burst",
    "credited": "S. Burst"
+  },
+  "cai-tt": {
+   "name": "T. T. Cai",
+   "slug": "t-t-cai",
+   "credited": "T. T. Cai"
   },
   "chen-am": {
    "name": "An Mei Chen",
@@ -287,6 +307,11 @@
    "credited": "A. Dasgupta",
    "source": "https://doi.org/10.1145/1553374.1553516"
   },
+  "dasgupta-a-2": {
+   "name": "A. DasGupta",
+   "slug": "a-dasgupta",
+   "credited": "A. DasGupta"
+  },
   "denker-js": {
    "name": "John S. Denker",
    "slug": "john-s-denker",
@@ -366,6 +391,11 @@
    "credited": "M. W. Fagerland",
    "source": "https://doi.org/10.1186/1471-2288-13-91"
   },
+  "fan-y": {
+   "name": "Y. Fan",
+   "slug": "y-fan",
+   "credited": "Y. Fan"
+  },
   "farnschlader-t": {
    "name": "Tom Farnschläder",
    "slug": "tom-farnschlader",
@@ -376,6 +406,11 @@
    "name": "M. J. Fischer",
    "slug": "m-j-fischer",
    "credited": "M. J. Fischer"
+  },
+  "fisher-mj": {
+   "name": "M. J. Fisher",
+   "slug": "m-j-fisher",
+   "credited": "M. J. Fisher"
   },
   "fisher-ra": {
    "name": "Ronald Fisher",
@@ -394,6 +429,11 @@
    "slug": "glenn-fowler",
    "credited": "G. Fowler",
    "source": "http://www.isthe.com/chongo/tech/comp/fnv/index.html"
+  },
+  "galler-ba": {
+   "name": "B. A. Galler",
+   "slug": "b-a-galler",
+   "credited": "B. A. Galler"
   },
   "gehr-t": {
    "name": "Timon Gehr",
@@ -569,6 +609,11 @@
    "slug": "jana-hutter",
    "credited": "J. Hutter",
    "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "hyndman-rj": {
+   "name": "R. J. Hyndman",
+   "slug": "r-j-hyndman",
+   "credited": "R. J. Hyndman"
   },
   "jackel-ld": {
    "name": "Lawrence D. Jackel",
@@ -809,6 +854,11 @@
    "credited": "A. McCallum",
    "source": "https://en.wikipedia.org/wiki/Andrew_McCallum"
   },
+  "mcconnell-rm": {
+   "name": "R. M. McConnell",
+   "slug": "r-m-mcconnell",
+   "credited": "R. M. McConnell"
+  },
   "mcculloch-ws": {
    "name": "Warren S. McCulloch",
    "slug": "warren-s-mcculloch",
@@ -816,6 +866,11 @@
    "source": "https://doi.org/10.1007/BF02478259",
    "bio": "Neurophysiologist and cybernetician who co-wrote the 1943 neuron-as-logic paper with Walter Pitts.",
    "wikipedia": "https://en.wikipedia.org/wiki/Warren_Sturgis_McCulloch"
+  },
+  "mehlhorn-k": {
+   "name": "K. Mehlhorn",
+   "slug": "k-mehlhorn",
+   "credited": "K. Mehlhorn"
   },
   "mianjy-p": {
    "name": "Poorya Mianjy",
@@ -894,6 +949,11 @@
    "slug": "johanna-p-muller",
    "credited": "J. P. Müller",
    "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "naher-s": {
+   "name": "S. Näher",
+   "slug": "s-naher",
+   "credited": "S. Näher"
   },
   "nawabi-j": {
    "name": "Jawed Nawabi",
@@ -1064,6 +1124,11 @@
     }
    }
   },
+  "rizkallah-c": {
+   "name": "C. Rizkallah",
+   "slug": "c-rizkallah",
+   "credited": "C. Rizkallah"
+  },
   "robertson-s": {
    "name": "Stephen Robertson",
    "slug": "stephen-robertson",
@@ -1127,6 +1192,11 @@
    "slug": "robin-schmidt",
    "credited": "R. Schmidt",
    "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "schweitzer-p": {
+   "name": "P. Schweitzer",
+   "slug": "p-schweitzer",
+   "credited": "P. Schweitzer"
   },
   "scott-wa": {
    "name": "William A. Scott",

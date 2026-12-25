@@ -1,0 +1,18 @@
+3 parts among 8 places:
+  mill: the part of mill, its root
+  chapel: the part of chapel, its root
+  forge: the part of mill, by mill, depth 1
+  inn: the part of chapel, by chapel, depth 1
+  school: the part of mill, by mill, depth 1
+  bakery: the part of bakery, its root
+  dairy: the part of bakery, by bakery, depth 1
+  well: the part of chapel, by inn, depth 2
+the morning: forge-mill true, chapel-inn true, school-forge true, well-inn true
+the afternoon: dairy-bakery true, mill-school true, bakery-dairy false
+merged, 3 parts; either order the day's labels: true, checked: accepted
+120 bytes, "graph-components 8 3", digest b45fa47e65713eb3
+checked: accepted; school by forge: accepted
+named by the dairy: OutsideDomain: graph components check is not defined here: node 5: its label 6 is above it
+the well by the chapel: OutsideDomain: graph components check is not defined here: node 7: no edge joins it to its parent 1
+a path to a ninth place: OutsideDomain: graph components is not defined here: the edge (0, 8) names a node not below the 8 nodes
+  the morning still 4 parts, as before: true

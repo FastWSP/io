@@ -49,6 +49,7 @@
 /algorithms/fault-varam/
 /algorithms/gate-spot-check/
 /algorithms/gate-validity/
+/algorithms/graph-components/
 /algorithms/graph-propagate/
 /algorithms/graph-rows-bytes/
 /algorithms/graph-rows/
@@ -113,6 +114,8 @@
 /algorithms/repair-perceptron/
 /algorithms/repair-visible/
 /algorithms/repair-winnow/
+/algorithms/sample-proportion/
+/algorithms/sample-quantile/
 /algorithms/scan-aho-corasick/
 /algorithms/scan-trie/
 /algorithms/score-confusion/
@@ -274,6 +277,8 @@
 /lld/6-50/
 /lld/6-51/
 /lld/6-52/
+/lld/6-53/
+/lld/6-54/
 /lld/6-6/
 /lld/6-7/
 /lld/6-8/
@@ -292,6 +297,7 @@
 /og/people.png
 /og/wspds.png
 /people/
+/people/a-dasgupta/
 /people/a-v-aho/
 /people/ailsa-land-s.webp
 /people/ailsa-land.webp
@@ -308,6 +314,7 @@
 /people/anirbit-mukherjee/
 /people/annette-milnik/
 /people/arnfried-ossen/
+/people/b-a-galler/
 /people/behnam-neyshabur/
 /people/belinda-phipson/
 /people/benoit-jacob/
@@ -315,6 +322,7 @@
 /people/bo-chen/
 /people/c-j-van-rijsbergen/
 /people/c-k-chow/
+/people/c-rizkallah/
 /people/carolina-dominguez-aleixo/
 /people/charlie-a-hamm/
 /people/cho-jui-hsieh/
@@ -343,6 +351,7 @@
 /people/duane-boning-s.webp
 /people/duane-boning.webp
 /people/duane-boning/
+/people/e-alkassar/
 /people/eric-wong/
 /people/f-yergeau/
 /people/gagandeep-singh/
@@ -393,6 +402,7 @@
 /people/josh-attenberg/
 /people/josh-reini/
 /people/julie-beth-lovins/
+/people/k-mehlhorn/
 /people/k-w-church/
 /people/kai-xiao/
 /people/kalervo-jarvelin/
@@ -401,6 +411,7 @@
 /people/kilian-weinberger/
 /people/krishnamurthy-dvijotham/
 /people/kyle-julian/
+/people/l-d-brown/
 /people/landon-curt-noll-s.webp
 /people/landon-curt-noll.webp
 /people/landon-curt-noll/
@@ -412,6 +423,7 @@
 /people/luke-zettlemoyer/
 /people/m-j-corasick/
 /people/m-j-fischer/
+/people/m-j-fisher/
 /people/m-pawan-kumar/
 /people/markus-puschel/
 /people/marti-a-hearst/
@@ -437,6 +449,7 @@
 /people/p-e-black/
 /people/p-hanks/
 /people/p-hoffman/
+/people/p-schweitzer/
 /people/p-zimmermann/
 /people/pankaj-k-agarwal/
 /people/petter-laake/
@@ -451,7 +464,9 @@
 /people/pushmeet-kohli/
 /people/r-a-wagner/
 /people/r-e-howard/
+/people/r-j-hyndman/
 /people/r-l-anderson/
+/people/r-m-mcconnell/
 /people/r-p-brent/
 /people/rajeev-motwani/
 /people/raman-arora/
@@ -481,7 +496,9 @@
 /people/ruslan-salakhutdinov.webp
 /people/ruslan-salakhutdinov/
 /people/russ-tedrake/
+/people/s-bohme/
 /people/s-burst/
+/people/s-naher/
 /people/samuel-h-brooks/
 /people/samy-bengio-s.webp
 /people/samy-bengio.webp
@@ -499,6 +516,7 @@
 /people/stian-lydersen/
 /people/stuart-haber/
 /people/sven-gowal/
+/people/t-t-cai/
 /people/taher-h-haveliwala/
 /people/taraneh-aminosharieh-najafi/
 /people/ted-dunning/
@@ -519,6 +537,7 @@
 /people/wayne-hubbard/
 /people/william-a-scott/
 /people/xu-sheng-sun/
+/people/y-fan/
 /people/yair-wiener/
 /people/yann-lecun-s.webp
 /people/yann-lecun.webp
@@ -632,6 +651,10 @@
 /run/docs/fault-varam.mjs
 /run/docs/gate-spot-check.mjs
 /run/docs/gate-validity.mjs
+/run/docs/graph-components--components-check.mjs
+/run/docs/graph-components--components.mjs
+/run/docs/graph-components--componentsfold.mjs
+/run/docs/graph-components.mjs
 /run/docs/graph-propagate.mjs
 /run/docs/graph-rows-bytes--read.mjs
 /run/docs/graph-rows-bytes.mjs
@@ -713,6 +736,13 @@
 /run/docs/repair-perceptron.mjs
 /run/docs/repair-visible.mjs
 /run/docs/repair-winnow.mjs
+/run/docs/sample-proportion--check-proportion.mjs
+/run/docs/sample-proportion--proportion-at-least.mjs
+/run/docs/sample-proportion--proportion.mjs
+/run/docs/sample-proportion.mjs
+/run/docs/sample-quantile--check-quantile.mjs
+/run/docs/sample-quantile--quantile.mjs
+/run/docs/sample-quantile.mjs
 /run/docs/scan-aho-corasick--hits-bytes.mjs
 /run/docs/scan-aho-corasick--hits-digest.mjs
 /run/docs/scan-aho-corasick--scanstate.mjs
@@ -807,6 +837,7 @@
 /run/fault-varam.mjs
 /run/gate-spot-check.mjs
 /run/gate-validity.mjs
+/run/graph-components.mjs
 /run/graph-propagate.mjs
 /run/graph-rows-bytes.mjs
 /run/graph-rows.mjs
@@ -863,6 +894,8 @@
 /run/repair-perceptron.mjs
 /run/repair-visible.mjs
 /run/repair-winnow.mjs
+/run/sample-proportion.mjs
+/run/sample-quantile.mjs
 /run/scan-aho-corasick.mjs
 /run/scan-trie.mjs
 /run/score-confusion.mjs
@@ -1002,4 +1035,5 @@
 /wspds/wspds-0.9.2.csv
 /wspds/wspds-0.9.3.csv
 /wspds/wspds-0.9.4.csv
+/wspds/wspds-0.9.5.csv
 /wspds/wspds.json

@@ -1362,6 +1362,140 @@
         "It holds at most 4 clauses a node of the formulas."
       ]
     },
+    "GRAPH-COMPONENTS": {
+      "math": [
+        {
+          "tex": "\\ell(u) = \\ell(v) \\;\\Leftrightarrow\\; u \\sim v",
+          "is": "ℓ the label: two nodes have one label exactly when a path of edges joins them, the edges read without direction and their weights not at all"
+        },
+        {
+          "tex": "\\ell(v) = \\min\\,\\{\\, u : u \\sim v \\,\\} \\le v",
+          "is": "each part is named by its least node, so no label is above its node"
+        },
+        {
+          "tex": "p(r) = r, \\quad d(r) = 0, \\quad \\ell(r) = r",
+          "is": "a root r, the least node of its part, is its own parent, at depth 0, and its own label"
+        },
+        {
+          "tex": "p(v) \\ne v \\;\\Rightarrow\\; d(v) = d(p(v)) + 1",
+          "is": "any other node is one deeper than its parent p(v), the next node on its path to the root: the depths are what rule out a loop among the parents"
+        },
+        {
+          "tex": "p(v) \\ne v \\;\\Rightarrow\\; \\{v, p(v)\\} \\in E, \\quad \\ell(v) = \\ell(p(v))",
+          "is": "its parent edge is an edge of the rows, in one direction or the other, and it has its parent's label, so the parents of a part are a tree of its own edges"
+        },
+        {
+          "tex": "\\{u, v\\} \\in E \\;\\Rightarrow\\; \\ell(u) = \\ell(v)",
+          "is": "no edge of the rows joins two labels: with the three lines above and no label above its node, all the check tests besides the sizes, and enough to prove that the labels are the parts"
+        },
+        {
+          "tex": "\\operatorname{count} = n - k",
+          "is": "the fold keeps an edge exactly when it joins two parts, so the k edges it keeps are a forest, and the parts are n less them"
+        },
+        {
+          "tex": "\\ell(F_s \\oplus F_t) = \\ell(F_t \\oplus F_s) = \\ell(F_{s\\,t})",
+          "is": "the folds of two pieces of a stream, merged in either order, give the labels of the fold of the whole, wherever the stream was cut"
+        },
+        {
+          "tex": "\\operatorname{steps} \\le \\log_2 n",
+          "is": "a push walks to the tops of two trees and hangs the smaller under the larger, a rule whose source the library has not read: a node's top changes only when its tree at least doubles"
+        }
+      ],
+      "says": [
+        "A part's least node is its root: its own parent, at depth 0. Any other node's parent is the next node on its path to the root, and its depth is that path's length.",
+        "Two folds over the same nodes merge, and the parts do not depend on the order of the edges or on where the stream was cut.",
+        "The depths are what rule out a loop among the parents in one pass.",
+        "It does not prove that the witness is the one [`components`] gives: another forest of the same parts passes."
+      ]
+    },
+    "SAMPLE-QUANTILE": {
+      "math": [
+        {
+          "tex": "h = n\\,p + m, \\quad j = \\lfloor h \\rfloor, \\quad g = h - j",
+          "is": "with x₁ ≤ … ≤ xₙ the sample in order, p the share asked for, from 0 to 1, and m the rule's"
+        },
+        {
+          "tex": "Q(p) = (1 - \\gamma)\\,x_j + \\gamma\\,x_{j+1}",
+          "is": "the quantile, γ the rule's weight of the later value: the rule is given by its number, 1 to 9, and none is a default"
+        },
+        {
+          "tex": "\\gamma_1 = [\\,g > 0\\,], \\quad \\gamma_2 = 1 - \\tfrac{1}{2}\\,[\\,g = 0\\,]",
+          "is": "rules 1 and 2, with m = 0: where h is not whole γ is 1, and where it is, 0 by rule 1 and 1/2 by rule 2"
+        },
+        {
+          "tex": "\\gamma_3 = 1 - [\\,g = 0\\,]\\,[\\,j \\text{ even}\\,], \\quad m_3 = -\\tfrac{1}{2}",
+          "is": "rule 3: γ is 0 only where h is whole and j is even"
+        },
+        {
+          "tex": "m_4 = 0, \\quad m_5 = \\tfrac{1}{2}, \\quad m_6 = p, \\quad m_7 = 1 - p",
+          "is": "rules 4 to 7, each with γ = g: the two values weighed by how far h is past j"
+        },
+        {
+          "tex": "m_8 = \\tfrac{p + 1}{3}, \\quad m_9 = \\tfrac{p}{4} + \\tfrac{3}{8}",
+          "is": "rules 8 and 9, with γ = g as well: the nine differ, and the middle of 1, 2, 4, 8 and 16 is 4 by seven of them, 2 by rule 3 and 3 by rule 4"
+        },
+        {
+          "tex": "x_0 = x_1, \\quad x_{n+1} = x_n",
+          "is": "an index past either end means that end, a rule of the library's own, the paper stating the form only inside the sample: so every rule answers for every p, and the value never leaves [x₁, xₙ]"
+        },
+        {
+          "tex": "x_{(i)} = v \\;\\Leftrightarrow\\; \\#\\{x < v\\} < i \\le \\#\\{x \\le v\\}",
+          "is": "how the check knows an order statistic: v is the one at place i where fewer than i values lie below it and at least i at or below it, the sample counted in any order and never sorted"
+        }
+      ],
+      "says": [
+        "The quantile of a sample at `p` by the rule of that number, 1 to 9; no rule is a default.",
+        "An index below 1 is taken as 1 and one above `n` as `n`, so every rule answers for every `p` from 0 to 1 and the value never leaves the sample's range.",
+        "The sample may be in any order: it is counted, never sorted, and [`quantile`] is not called.",
+        "A claim outside the domain is `false`, not a refusal."
+      ]
+    },
+    "SAMPLE-PROPORTION": {
+      "math": [
+        {
+          "tex": "\\operatorname{up}(\\pi) = \\sum_{i \\ge x} \\binom{n}{i}\\, \\pi^i (1 - \\pi)^{n - i}",
+          "is": "with x successes in n independent trials, the chance of at least x under a share π of an endless pool: it never falls as π rises"
+        },
+        {
+          "tex": "\\operatorname{down}(\\pi) = \\sum_{i \\le x} \\binom{n}{i}\\, \\pi^i (1 - \\pi)^{n - i}",
+          "is": "the chance of at most x: it never rises"
+        },
+        {
+          "tex": "\\operatorname{up}(L) = \\tfrac{\\alpha}{2}, \\quad \\operatorname{down}(U) = \\tfrac{\\alpha}{2}",
+          "is": "the two limits, the solutions in π, half of alpha to each side; L is 0 where x is 0, and U is 1 where x is n"
+        },
+        {
+          "tex": "\\operatorname{lower} \\le L < \\operatorname{lower} + 2^{-b}",
+          "is": "each limit is a root of a polynomial of degree n, enclosed on the grid of 2⁻ᵇ and never rounded: lower is the largest grid point where up is at most α/2"
+        },
+        {
+          "tex": "\\operatorname{upper} - 2^{-b} < U \\le \\operatorname{upper}",
+          "is": "and upper the smallest where down is at most α/2, so no narrower pair on the grid holds every share left standing"
+        },
+        {
+          "tex": "P_\\pi(\\pi \\in [\\operatorname{lower}, \\operatorname{upper}]) \\ge 1 - \\alpha",
+          "is": "whatever the true share π is: derived in the design, and tested exactly, not sampled, for every n up to 8"
+        },
+        {
+          "tex": "\\lceil j\\,n / 64 \\rceil + 3 \\le \\operatorname{budget}",
+          "is": "level j of the grid is done exactly when this holds, the budget in limbs; at the first level that is not, the ends of the level before: a true and coarser enclosure"
+        },
+        {
+          "tex": "\\sum_{i < x} \\binom{n}{i}\\, t^i (1 - t)^{n - i} \\ge 1 - \\tfrac{\\alpha}{2}",
+          "is": "how the check decides that up(t) is at most α/2: by the terms the method left out, those below x, and down(t) by those above it"
+        },
+        {
+          "tex": "s \\le L \\;\\Leftrightarrow\\; s = 0 \\;\\vee\\; \\operatorname{up}(s) \\le \\tfrac{\\alpha}{2}",
+          "is": "at least a share s, decided exactly and on no grid; where x is 0, up(s) is 1, and only s = 0 is"
+        }
+      ],
+      "says": [
+        "So `[lower, upper]` holds every share the data leave standing, and it covers the true share with a chance of at least `1 − alpha` whatever that share is.",
+        "Level `j` is done exactly when `⌈j·trials/64⌉ + 3 ≤ budget`; at the first level that is not, the function returns the ends reached, with `bits` below what was asked: a true and coarser enclosure.",
+        "It is the one way \"at least this share\" is said.",
+        "[`proportion`] is not called, and no sum of its is formed again: where it sums the terms from the count seen outwards, this sums the others and compares with `1 − alpha/2`."
+      ]
+    },
     "BOUND-INTERVAL": {
       "math": [
         {

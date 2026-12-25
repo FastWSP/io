@@ -230,6 +230,8 @@ export async function* cells(fw, laws, sha256) {
     ["BUILD-RECIPE", "BUILD-TRUTH-TABLE", "a truth table's recipe holds its rows"],
     ["DATA-TWINS", "DATA-RULE-TABLE", "a twin is made of the table it is given"],
     ["LEDGER-REPLAY", "DATA-RULE-TABLE", "replay rebuilds only the eight catalogue tables"],
+    ["SAMPLE-QUANTILE", "WIDE-INTEGER", "the wide numbers are held to a fixed number of limbs"],
+    ["SAMPLE-QUANTILE", "WIDE-RATIONAL", "the wide numbers are held to a fixed number of limbs"],
     ["ARM-TRAINED", "NUM-FLOAT", "Float's arithmetic only, one operation at a time"],
     ["TASK-PROBLEMS", "TABLE-SAME-FUNCTION", "over the domain the task holds: a pass a point"],
     ["TASK-PROBLEMS", "READ-GRADE", "over the domain the task holds: a pass a point"],

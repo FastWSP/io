@@ -1,0 +1,14 @@
+24 of 30 came up; the limits for the share, alpha 1/20:
+  on a grid of 256ths, from 157/256 to 237/256
+  on a grid of 65536ths, from 10065/16384 to 60481/65536
+at least 1/2 true, at least 3/5 true, at least 5/8 false
+checked: true; a step higher: false; a step lower: false
+6 limbs: 6 bits, 39/64 to 15/16, checked: true
+4 limbs: 2 bits, 1/2 to 1, checked: true
+3 limbs: BudgetSpent: the budget of 3 evaluations is spent
+0 of 30: from 0 to 15/128
+30 of 30: from 113/128 to 1
+136 bytes, "sample proportion 8", digest a089783bd2ebc13b
+31 of 30: OutsideDomain: sample proportion is not defined here: 31 successes are more than the 30 trials
+alpha 0: OutsideDomain: sample proportion is not defined here: alpha lies strictly between 0 and 1, and 0 was given
+65 bits: OutsideDomain: sample proportion is not defined here: a grid has 1 to 64 bits, and 65 were asked

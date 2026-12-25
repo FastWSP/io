@@ -3205,6 +3205,251 @@ test("the eleven programs of 0.9.4 hold their own claims: each decision, seat, c
   }
 });
 
+// the three programs of 0.9.5, each held to its own claims apart from the library: a hamlet's parts found by closure,
+// the edges a fold keeps in row order and the witness rooted at each part's least node, checked by §6.53's five tests;
+// a run's quantiles by §6.54's table of the nine rules and an order statistic found by counting; and a share's limits as
+// the grid points where a binomial tail, summed in BigInt, passes half of alpha. Then the library is asked the same
+test("the three programs of 0.9.5 hold their own claims: each part, parent, quantile, place, weight and limit found again apart from the library, and every digest from bytes written here", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  const printed = (s) => read(`examples/out/${s}.js.txt`).split("\n").filter((l) => l);
+  const refused = (op, reason) => `OutsideDomain: ${op} is not defined here: ${reason}`;
+  const spent = (budget) => `BudgetSpent: the budget of ${budget} evaluations is spent`;
+  const list = (src, name) => JSON.parse((src.match(new RegExp(`const ${name} = (\\[[^\\n]+\\]);`)) || [, "null"])[1]);
+  // a list written over several lines, a comma after its last item
+  const lines = (src, name) => JSON.parse(((src.match(new RegExp(`const ${name} = (\\[[\\s\\S]*?\\n\\]);`)) || [, "null"])[1]).replace(/,\s*\]$/, "]"));
+  // exact fractions as pairs of BigInt in lowest terms, the denominator above 0
+  const gcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
+  const Q = (n, d = 1n) => { n = BigInt(n); d = BigInt(d); if (d < 0n) [n, d] = [-n, -d]; const g = gcd(n, d) || 1n; return [n / g, d / g]; };
+  const add = ([a, b], [c, d]) => Q(a * d + c * b, b * d), sub = ([a, b], [c, d]) => Q(a * d - c * b, b * d);
+  const mul = ([a, b], [c, d]) => Q(a * c, b * d), div = ([a, b], [c, d]) => Q(a * d, b * c);
+  const cmp = ([a, b], [c, d]) => (a * d < c * b ? -1 : a * d > c * b ? 1 : 0);
+  const str = ([n, d]) => (d === 1n ? `${n}` : `${n}/${d}`);
+  const floor = ([n, d]) => (n >= 0n ? n / d : -((-n + d - 1n) / d));
+  // the bytes §6.53 and §6.54 write: a line filled with spaces to a length, then a line feed; whole numbers little-endian
+  const line = (text, fill) => { let t = text; while ((t.length + 1) % fill) t += " "; return Buffer.from(`${t}\n`); };
+  const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
+  const u64 = (n) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); return b; };
+  const i128 = (n) => { let u = BigInt.asUintN(128, n); const b = Buffer.alloc(16); for (let i = 0; i < 16; i++) { b[i] = Number(u & 0xffn); u >>= 8n; } return b; };
+  const frac = ([n, d]) => Buffer.concat([i128(n), i128(d)]);
+
+  // ---- connected parts, each with a witness the check reads: a hamlet after a night of snow
+  {
+    const src = read("examples/js/graph-components.mjs"), out = printed("graph-components");
+    const places = list(src, "places"), cleared = lines(src, "cleared"), n = places.length, at = (p) => places.indexOf(p);
+    assert.ok(n === 8 && cleared?.length === 7 && cleared.every(([u, v]) => at(u) >= 0 && at(v) >= 0), "the program's places and paths are not where this test reads them");
+    const edges = cleared.map(([u, v]) => [at(u), at(v)]);
+    // the parts by closure: each node's label falls to the least it meets, until nothing moves
+    const closure = (es) => { const l = places.map((_, i) => i); for (let moved = true; moved;) { moved = false; for (const [u, v] of es) { const m = Math.min(l[u], l[v]); if (l[u] !== m || l[v] !== m) { l[u] = l[v] = m; moved = true; } } } return l; };
+    // a fold keeps an edge exactly when its ends are not joined by the edges before it, whatever the rule that hangs one
+    // tree under another; the witness roots each part's tree of kept edges at its least node
+    const fold = (es) => { const kept = [], said = []; for (const [u, v] of es) { const joined = closure(kept)[u] === closure(kept)[v]; said.push(!joined); if (!joined) kept.push([u, v]); } return { kept, said }; };
+    const witness = (kept) => {
+      const labels = closure(kept), parents = places.map((_, i) => i), depths = places.map(() => 0);
+      for (const root of new Set(labels)) {
+        const seen = new Set([root]);
+        for (let ring = [root], d = 1; ring.length; d++) ring = ring.flatMap((w) => kept.flatMap(([a, b]) => [[a, b], [b, a]]).filter(([a, b]) => a === w && !seen.has(b)).map(([, b]) => { seen.add(b); parents[b] = w; depths[b] = d; return b; }));
+      }
+      return { labels, parents, depths };
+    };
+    // §6.53's check, its tests in order: sizes, membership, trees, closed, named by the least; the first that fails
+    const check = (es, w) => {
+      const has = (u, v) => es.some(([a, b]) => (a === u && b === v) || (a === v && b === u));
+      if ([w.labels, w.parents, w.depths].some((l) => l.length !== n) || [...w.labels, ...w.parents].some((x) => x >= n)) return "the sizes";
+      for (const v of places.keys()) if (w.parents[v] !== v && !has(v, w.parents[v])) return `node ${v}: no edge joins it to its parent ${w.parents[v]}`;
+      for (const v of places.keys()) { const p = w.parents[v]; if (p === v ? w.depths[v] !== 0 || w.labels[v] !== v : w.depths[v] !== w.depths[p] + 1 || w.labels[v] !== w.labels[p]) return `node ${v}: not a tree`; }
+      for (const [u, v] of es) if (w.labels[u] !== w.labels[v]) return `an edge joins two labels`;
+      for (const v of places.keys()) if (w.labels[v] > v) return `node ${v}: its label ${w.labels[v]} is above it`;
+      return null;
+    };
+    // the rows hold the edges in row order, the source rising and then the target
+    const rowOrder = [...edges].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const parts = witness(fold(rowOrder).kept), labels = closure(edges), count = new Set(labels).size;
+    assert.deepEqual(parts.labels, labels.map((l, v) => Math.min(...[...places.keys()].filter((u) => labels[u] === labels[v]))));
+    assert.equal(check(edges, parts), null, "graph-components: the witness rooted at each least place fails the check");
+    let k = 0;
+    assert.equal(out[k++], `${count} parts among ${n} places:`, "graph-components: the count of parts is not this");
+    for (const [v, name] of places.entries()) {
+      const how = parts.parents[v] === v ? "its root" : `by ${places[parts.parents[v]]}, depth ${parts.depths[v]}`;
+      assert.equal(out[k++], `  ${name}: the part of ${places[parts.labels[v]]}, ${how}`, `graph-components: ${name}'s part, parent or depth is not this`);
+    }
+    // the morning's four paths and the afternoon's three, each fold knowing only its own
+    const morning = fold(edges.slice(0, 4)), afternoon = fold(edges.slice(4));
+    const heard = (es, f) => es.map(([u, v], i) => `${places[u]}-${places[v]} ${f.said[i]}`).join(", ");
+    assert.equal(out[k++], `the morning: ${heard(edges.slice(0, 4), morning)}`, "graph-components: what the morning's pushes say is not this");
+    assert.equal(out[k++], `the afternoon: ${heard(edges.slice(4), afternoon)}`, "graph-components: what the afternoon's pushes say is not this");
+    // a merge pushes the edges the other fold kept: either order, the labels of the whole day
+    const merged = [fold([...morning.kept, ...afternoon.kept]), fold([...afternoon.kept, ...morning.kept])];
+    assert.ok(merged.every((f) => String(closure(f.kept)) === String(labels) && check(edges, witness(f.kept)) === null));
+    assert.equal(out[k++], `merged, ${n - merged[0].kept.length} parts; either order the day's labels: true, checked: accepted`, "graph-components: the merged day is not this");
+    // the bytes: the line filled to a multiple of 8, then the labels, the parents and the depths as u32
+    const bytes = Buffer.concat([line(`graph-components ${n} ${count}`, 8), ...[parts.labels, parts.parents, parts.depths].flatMap((l) => l.map(u32))]);
+    assert.equal(bytes.length, 24 + 12 * n);
+    assert.equal(out[k++], `${bytes.length} bytes, "graph-components ${n} ${count}", digest ${sha(bytes).slice(0, 16)}`, "graph-components: the bytes or digest are not these");
+    // another true witness: the school hung under the forge, at depth 2; two forged ones, each refused by its first test
+    const change = (w, l, p, d) => { const c = { labels: [...w.labels], parents: [...w.parents], depths: [...w.depths] }; for (const [key, ch] of [["labels", l], ["parents", p], ["depths", d]]) for (const [name, x] of ch) c[key][at(name)] = x; return c; };
+    assert.ok(src.includes(`forged([], [["school", at.get("forge")]], [["school", 2]])`) && src.includes(`forged(named, named, [["bakery", 1], ["dairy", 0]])`) && src.includes(`forged([], [["well", at.get("chapel")]], [["well", 1]])`), "the program's forged witnesses are not the ones this test holds");
+    const byForge = change(parts, [], [["school", at("forge")]], [["school", 2]]);
+    const named = [["bakery", at("dairy")], ["dairy", at("dairy")]], byDairy = change(parts, named, named, [["bakery", 1], ["dairy", 0]]);
+    const noPath = change(parts, [], [["well", at("chapel")]], [["well", 1]]);
+    assert.equal(check(edges, byForge), null);
+    assert.equal(out[k++], "checked: accepted; school by forge: accepted", "graph-components: the two true witnesses are not accepted");
+    assert.equal(out[k++], `named by the dairy: ${refused("graph components check", check(edges, byDairy))}`, "graph-components: the part named by the dairy is not refused so");
+    assert.equal(out[k++], `the well by the chapel: ${refused("graph components check", check(edges, noPath))}`, "graph-components: the well under the chapel is not refused so");
+    assert.equal(out[k++], `a path to a ninth place: ${refused("graph components", `the edge (0, ${n}) names a node not below the ${n} nodes`)}`, "graph-components: a ninth place is not refused so");
+    assert.equal(out[k++], `  the morning still ${n - morning.kept.length} parts, as before: true`, "graph-components: the morning's fold is not as it was");
+    assert.equal(out.length, k, "graph-components: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { Rows, components, componentsCheck } = fw.ground.graph;
+    const rows = new Rows(n, edges.map(([u]) => u), edges.map(([, v]) => v), cleared.map((c) => c[2])), lib = components(rows);
+    assert.deepEqual([[...lib.labels()], [...lib.parents()], [...lib.depths()]], [parts.labels, parts.parents, parts.depths], "the library's witness is not this");
+    assert.deepEqual(Buffer.from(lib.bytes()), bytes, "the library's parts are not these bytes");
+    assert.equal(lib.digest(), sha(bytes));
+    componentsCheck(rows, lib);
+    for (const v of [rows, lib]) v.free();
+  }
+
+  // ---- a sample quantile by a numbered rule: a village run's nine finishing times
+  {
+    const src = read("examples/js/sample-quantile.mjs"), out = printed("sample-quantile");
+    const times = list(src, "times"), board = list(src, "board");
+    assert.ok(times?.length === 9 && board?.length === 9 && String([...board].sort((a, b) => a - b)) === String(times), "the program's times and board are not where this test reads them");
+    const asked = src.match(/const q = quantile\(times, "(\d+)\/(\d+)", (\d)\);/), slow = src.match(/q\.lower, q\.upper, "(\d+)"\);/);
+    assert.ok(asked && slow, "the program's claim is not where this test reads it");
+    // §6.54's table: h = n·p + m, j = ⌊h⌋, g = h − j; the places clamped to 1..n; γ the rule's
+    const rule = (n, p, r) => {
+      const m = [null, Q(0), Q(0), Q(-1, 2), Q(0), Q(1, 2), p, sub(Q(1), p), div(add(p, Q(1)), Q(3)), add(div(p, Q(4)), Q(3, 8))][r];
+      const h = add(mul(Q(n), p), m), j = floor(h), g = sub(h, Q(j)), whole = g[0] === 0n;
+      const gamma = r === 1 ? Q(whole ? 0 : 1) : r === 2 ? Q(whole ? 1 : 2, 2) : r === 3 ? Q(whole && j % 2n === 0n ? 0 : 1) : g;
+      const place = (x) => (x < 1n ? 1n : x > BigInt(n) ? BigInt(n) : x);
+      return { lo: place(j), hi: place(j + 1n), gamma };
+    };
+    const xs = times.map((t) => Q(t));
+    const quantile = (p, r) => { const { lo, hi, gamma } = rule(xs.length, p, r), lower = xs[Number(lo) - 1], upper = xs[Number(hi) - 1]; return { r, p, lo, hi, gamma, lower, upper, value: add(mul(sub(Q(1), gamma), lower), mul(gamma, upper)) }; };
+    // a value is the order statistic at place i where fewer than i values lie below it and at least i at or below it
+    const placed = (sample, v, i) => { const below = sample.filter((x) => cmp(x, v) < 0).length, upTo = sample.filter((x) => cmp(x, v) <= 0).length; return below < i && i <= upTo; };
+    const check = (sample, c) => { const want = rule(sample.length, c.p, c.r); return want.lo === c.lo && want.hi === c.hi && cmp(want.gamma, c.gamma) === 0 && placed(sample, c.lower, Number(c.lo)) && placed(sample, c.upper, Number(c.hi)) && cmp(c.value, add(mul(sub(Q(1), c.gamma), c.lower), mul(c.gamma, c.upper))) === 0; };
+    let k = 0;
+    assert.equal(out[k++], `the quarter mark of ${xs.length} times:`);
+    for (let r = 1; r <= 9; r++) {
+      const q = quantile(Q(1, 4), r);
+      assert.ok(cmp(xs[0], q.value) <= 0 && cmp(q.value, xs.at(-1)) <= 0);
+      assert.equal(out[k++], `  rule ${r}: ${str(q.value)} s, from places ${q.lo} and ${q.hi}, weight ${str(q.gamma)}`, `sample-quantile: rule ${r} at a quarter is not this`);
+    }
+    // the middle time: seven rules give the fifth runner's, rules 3 and 4 another
+    const middle = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((r) => quantile(Q(1, 2), r).value);
+    assert.deepEqual(middle.flatMap((v, i) => (cmp(v, xs[4]) ? [i + 1] : [])), [3, 4], "the rules that miss the fifth runner's time are not 3 and 4");
+    assert.equal(out[k++], `the middle time by rules 1 to 9: ${middle.map(str).join(", ")}`, "sample-quantile: the middle times are not these");
+    const claim = quantile(Q(asked[1], asked[2]), Number(asked[3])), slower = { ...claim, value: Q(slow[1]) };
+    assert.ok(check(board.map((t) => Q(t)), claim) && !check(board.map((t) => Q(t)), slower));
+    assert.equal(out[k++], `rule ${claim.r} at a quarter, checked against the board: true`, "sample-quantile: the claim is not checked so against the board");
+    assert.equal(out[k++], `the same claim at ${slow[1]} s: false`, "sample-quantile: the slower claim is not answered false");
+    // the bytes: the line filled to 24, the count and the two places as u64, then p, the weight, the two values and the
+    // quantile, each a numerator and a denominator as i128
+    const bytes = Buffer.concat([line(`sample quantile ${claim.r}`, 24), u64(xs.length), u64(claim.lo), u64(claim.hi), ...[claim.p, claim.gamma, claim.lower, claim.upper, claim.value].map(frac)]);
+    assert.equal(bytes.length, 208);
+    assert.equal(out[k++], `${bytes.length} bytes, "sample quantile ${claim.r}", digest ${sha(bytes).slice(0, 16)}`, "sample-quantile: the bytes or digest are not these");
+    assert.equal(out[k++], "read back: true");
+    // refused, the first that holds: the rule, then p, then a sample that falls, named by its first fall
+    const fall = board.findIndex((t, i) => i + 1 < board.length && t > board[i + 1]);
+    assert.deepEqual(out.slice(k, k + 3), [`rule 0: ${refused("sample quantile", "a rule is a number from 1 to 9, and 0 was given")}`,
+      `the board as it stands: ${refused("sample quantile", `the sample is not in order: value ${fall + 1} is above value ${fall + 2}`)}`,
+      `five quarters: ${refused("sample quantile", "p lies from 0 to 1, and 5/4 was given")}`], "sample-quantile: the refusals are not these");
+    k += 3;
+    assert.equal(out.length, k, "sample-quantile: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { checkQuantile, quantile: libQuantile } = fw.measure.sample;
+    for (let r = 1; r <= 9; r++) {
+      const lib = libQuantile(times, "1/4", r), q = quantile(Q(1, 4), r);
+      assert.deepEqual([lib.value, lib.weight, lib.lowerIndex, lib.upperIndex], [str(q.value), str(q.gamma), q.lo, q.hi], `the library's rule ${r} is not this`);
+      lib.free();
+    }
+    const lib = libQuantile(times, `${asked[1]}/${asked[2]}`, Number(asked[3]));
+    assert.deepEqual(Buffer.from(lib.bytes()), bytes, "the library's quantile is not these bytes");
+    assert.equal(lib.digest(), sha(bytes));
+    assert.ok(checkQuantile(board, lib));
+    lib.free();
+  }
+
+  // ---- exact limits for a share: a gardener's beans
+  {
+    const src = read("examples/js/sample-proportion.mjs"), out = printed("sample-proportion");
+    const given = src.match(/const \[came, sown, alpha\] = \[(\d+), (\d+), "(\d+)\/(\d+)"\];/), steps = src.match(/moved\("(\d+)\/(\d+)"\), moved\("(\d+)\/(\d+)"\)/);
+    const budgets = src.match(/for \(const limbs of \[(\d+), (\d+)\]\)/);
+    assert.ok(given && steps && budgets, "the program's counts, moved ends and budgets are not where this test reads them");
+    const x = BigInt(given[1]), n = BigInt(given[2]), alpha = Q(given[3], given[4]), [an, ad] = alpha;
+    const binom = (m, i) => { let r = 1n; for (let t = 0n; t < i; t++) r = (r * (m - t)) / (t + 1n); return r; };
+    // the chance of at least y successes, or of at most y, at the share a/q, as a whole number over q^n; at most alpha/2
+    // exactly when 2·ad·sum ≤ an·q^n
+    const tail = (a, q, least, y) => { let s = 0n; for (let i = 0n; i <= n; i++) if (least ? i >= y : i <= y) s += binom(n, i) * a ** i * (q - a) ** (n - i); return s; };
+    const within = (a, q, least, y = x) => 2n * ad * tail(a, q, least, y) <= an * q ** n;
+    // the lower end the largest grid point where the chance of at least x is within, the upper the smallest where the
+    // chance of at most x is: one tail rises with the share and the other falls, so each is found by halving
+    const ends = (bits, y = x) => {
+      const q = 2n ** BigInt(bits);
+      let lo = 0n, hi = q;
+      if (y > 0n) { let [a, b] = [0n, q]; while (a < b) { const m = (a + b + 1n) / 2n; if (within(m, q, true, y)) a = m; else b = m - 1n; } lo = a; }
+      if (y < n) { let [a, b] = [0n, q]; while (a < b) { const m = (a + b) / 2n; if (within(m, q, false, y)) b = m; else a = m + 1n; } hi = a; }
+      return { bits, q, lo, hi, lower: Q(lo, q), upper: Q(hi, q) };
+    };
+    // the grid the budget reaches: level j is done exactly when ⌈j·n/64⌉ + 3 ≤ budget
+    const reached = (asked, budget) => { let j = 0; while (j < asked && (BigInt(j + 1) * n + 63n) / 64n + 3n <= BigInt(budget)) j++; return j; };
+    const coarse = ends(8), fine = ends(16);
+    // a finer pair lies inside the coarser, each end within the coarser step
+    const step = Q(1, 256);
+    assert.ok(cmp(coarse.lower, fine.lower) <= 0 && cmp(fine.lower, add(coarse.lower, step)) < 0 && cmp(sub(coarse.upper, step), fine.upper) < 0 && cmp(fine.upper, coarse.upper) <= 0);
+    let k = 0;
+    assert.equal(out[k++], `${x} of ${n} came up; the limits for the share, alpha ${str(alpha)}:`);
+    assert.equal(out[k++], `  on a grid of 256ths, from ${str(coarse.lower)} to ${str(coarse.upper)}`, "sample-proportion: the limits on 256ths are not these");
+    assert.equal(out[k++], `  on a grid of 65536ths, from ${str(fine.lower)} to ${str(fine.upper)}`, "sample-proportion: the limits on 65536ths are not these");
+    const atLeast = ([a, q]) => a === 0n || (x > 0n && within(a, q, true));
+    assert.equal(out[k++], [Q(1, 2), Q(3, 5), Q(5, 8)].map((s) => `at least ${str(s)} ${atLeast(s)}`).join(", "), "sample-proportion: the shares decided are not these");
+    // the claim on 256ths, and its lower end a step either way: the check holds an end on its grid, within at the end,
+    // and not within one step further out
+    const holds = (c) => {
+      const on = ([a, d]) => ((a * c.q) % d === 0n ? (a * c.q) / d : null), lo = on(c.lower), hi = on(c.upper);
+      if (lo === null || hi === null || lo < 0n || hi > c.q) return false;
+      const low = x === 0n ? lo === 0n : within(lo, c.q, true) && (lo === c.q || !within(lo + 1n, c.q, true));
+      const high = x === n ? hi === c.q : within(hi, c.q, false) && (hi === 0n || !within(hi - 1n, c.q, false));
+      return low && high;
+    };
+    const higher = Q(steps[1], steps[2]), lower = Q(steps[3], steps[4]);
+    assert.ok(cmp(higher, add(coarse.lower, step)) === 0 && cmp(lower, sub(coarse.lower, step)) === 0, "the program's ends are not a step either side of the lower end");
+    assert.deepEqual([coarse, { ...coarse, lower: higher }, { ...coarse, lower }].map(holds), [true, false, false]);
+    assert.equal(out[k++], "checked: true; a step higher: false; a step lower: false", "sample-proportion: the checker does not say this");
+    for (const limbs of [budgets[1], budgets[2]]) {
+      const short = ends(reached(16, limbs));
+      assert.ok(holds(short) && cmp(short.lower, fine.lower) <= 0 && cmp(fine.upper, short.upper) <= 0, `${limbs} limbs: the coarser pair does not hold the finer one`);
+      assert.equal(out[k++], `${limbs} limbs: ${short.bits} bits, ${str(short.lower)} to ${str(short.upper)}, checked: true`, `sample-proportion: the grid ${limbs} limbs reach is not this`);
+    }
+    assert.equal(reached(16, 3), 0);
+    assert.equal(out[k++], `3 limbs: ${spent(3)}`, "sample-proportion: three limbs are not refused so");
+    // none of 30, and all 30: the limits of n − x are those of x taken from 1, one end found by each tail
+    const [none, all] = [ends(8, 0n), ends(8, n)];
+    assert.ok(cmp(none.upper, sub(Q(1), all.lower)) === 0 && cmp(none.lower, sub(Q(1), all.upper)) === 0, "the limits of none and of all are not each other's taken from 1");
+    for (const [seen, e] of [[0n, none], [n, all]]) assert.equal(out[k++], `${seen} of ${n}: from ${str(e.lower)} to ${str(e.upper)}`, `sample-proportion: the limits for ${seen} of ${n} are not these`);
+    // the bytes: the line filled to 24, the successes and the trials as u64, then alpha and the two ends as fractions
+    const bytes = Buffer.concat([line("sample proportion 8", 24), u64(x), u64(n), ...[alpha, coarse.lower, coarse.upper].map(frac)]);
+    assert.equal(bytes.length, 136);
+    assert.equal(out[k++], `${bytes.length} bytes, "sample proportion 8", digest ${sha(bytes).slice(0, 16)}`, "sample-proportion: the bytes or digest are not these");
+    assert.deepEqual(out.slice(k, k + 3), [`31 of 30: ${refused("sample proportion", "31 successes are more than the 30 trials")}`,
+      `alpha 0: ${refused("sample proportion", "alpha lies strictly between 0 and 1, and 0 was given")}`,
+      `65 bits: ${refused("sample proportion", "a grid has 1 to 64 bits, and 65 were asked")}`], "sample-proportion: the refusals are not these");
+    k += 3;
+    assert.equal(out.length, k, "sample-proportion: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { checkProportion, proportion, proportionAtLeast } = fw.measure.sample;
+    for (const [bits, want] of [[8, coarse], [16, fine]]) {
+      const lib = proportion(Number(x), Number(n), str(alpha), bits, 64);
+      assert.deepEqual([lib.bits, lib.lower, lib.upper], [bits, str(want.lower), str(want.upper)], `the library's limits on ${bits} bits are not these`);
+      if (bits === 8) assert.deepEqual(Buffer.from(lib.bytes()), bytes, "the library's limits are not these bytes");
+      assert.ok(checkProportion(lib, 64));
+      lib.free();
+    }
+    assert.ok(proportionAtLeast(Number(x), Number(n), str(alpha), "3/5", 64) && !proportionAtLeast(Number(x), Number(n), str(alpha), "5/8", 64));
+  }
+});
+
 // the home page runs every one of them again: a square for each, carrying the digest of what Node printed and how
 // Python's and Rust's outputs compare with it
 test("the home page holds a square for every program a browser can run, with the digest of what Node printed", () => {
@@ -5721,6 +5966,8 @@ test("a formula is spaced as TeX spaces it: signs, the names of functions, a lis
   assert.doesNotMatch(body("a - b"), /form="prefix"/, "a - b: the minus between two terms is set as a sign");
   // an accented letter is an operand: the minus after s̄ is between two terms
   assert.doesNotMatch(body("\\bar{s} - c"), /form="prefix"/, "s̄ − c: the minus after an accented letter is set as a sign");
+  // a closing ceiling, floor or angle ends an operand: ⌈jn/64⌉ + 3 is a sum, and its plus no sign of the 3
+  for (const t of ["\\lceil n/64 \\rceil + 3", "\\lfloor t \\rfloor + 1", "\\langle a \\rangle - b"]) assert.doesNotMatch(body(t), /form="prefix"/, `${t}: the sign after the closing bracket is set as a sign`);
   // a function's name takes a thin space from an operand before it and after it, but none before its own bracket
   assert.match(body("2\\ln k"), /<mn>2<\/mn><mspace width="0.1667em"\/><mi mathvariant="normal">ln<\/mi><mspace width="0.1667em"\/><mi>k<\/mi>/, "2 ln k is set as 2lnk");
   assert.doesNotMatch(body("\\ln(x)"), /mspace/, "ln(x) has a space before its bracket");
@@ -5728,8 +5975,9 @@ test("a formula is spaced as TeX spaces it: signs, the names of functions, a lis
   assert.match(body("c \\operatorname{relu}(z)"), /<mi>c<\/mi><mspace width="0.1667em"\/><mi mathvariant="normal">relu<\/mi><mo/, "c relu(z) is set as crelu(z)");
   // ± after an operator is a sign, as − is: c = ±1, not c = ± 1
   assert.match(body("c = \\pm 1"), /<mo form="prefix">±<\/mo>/, "the ± of c = ±1 is set as an operator between two terms");
-  // an exchange, an assignment, a conjunction and an order are symbols, not a command's name in text; arrows keep their size
-  for (const [t, sym] of [["a \\leftrightarrow b", "↔"], ["a \\leftarrow b", "←"], ["a \\wedge b", "∧"], ["a \\succ b", "≻"]]) {
+  // an exchange, an assignment, a conjunction, an order, a relation and an equivalence are symbols, not a command's name
+  // in text; arrows keep their size
+  for (const [t, sym] of [["a \\leftrightarrow b", "↔"], ["a \\leftarrow b", "←"], ["a \\wedge b", "∧"], ["a \\succ b", "≻"], ["u \\sim v", "∼"], ["a \\Leftrightarrow b", "⇔"]]) {
     assert.match(body(t), new RegExp(`<mo${/arrow/.test(t) ? ' stretchy="false"' : ""}>${sym}</mo>`), `${t} is not set as ${sym}`);
     assert.doesNotMatch(body(t), /<mtext>\\/, `${t} is set as the name of a command`);
   }
@@ -5765,10 +6013,14 @@ test("every person a credited work names has a page, linked from the timeline an
   assert.deepEqual(Object.keys(PEOPLE).filter((id) => !ids.has(id)), [], "src/data/people.json has people no credited work names");
   const slugs = Object.values(PEOPLE).map((q) => q.slug);
   assert.equal(new Set(slugs).size, slugs.length, "two people share a page");
+  // two people written differently, whose ids would be one, are two: the one the site held first keeps the plain id and
+  // the other is numbered (tools/library.mjs), so A. Dasgupta of 2009 and A. DasGupta of 2001 each have a page
+  assert.deepEqual(["dasgupta-a", "dasgupta-a-2"].map((id) => PEOPLE[id]?.credited), ["A. Dasgupta", "A. DasGupta"], "the two Dasguptas are not two people");
   const sitemap = read("dist/sitemap.xml"), llms = read("dist/llms.txt");
   for (const w of credited) for (const p of w.people) {
     const q = PEOPLE[personId(p)], u = `/people/${q.slug}/`, h = html[u];
     assert.ok(q, `${p.given} ${p.family} has no entry in src/data/people.json`);
+    assert.equal(q.credited, `${p.given} ${p.family}`, `${u} is the page of ${q.credited}, and ${w.title} writes ${p.given} ${p.family}`);
     assert.ok(h, `${q.name} has no page at ${u}`);
     assert.ok(html["/people/"].includes(`<li id="${personId(p)}-${w.year}-${w.people.indexOf(p)}"><a class="pchip" href="${u}">`), `the timeline does not link ${q.name} in ${w.title}`);
     assert.ok(h.includes(`<h1>${esc(q.name)}</h1>`), `${u} is not headed with ${q.name}`);

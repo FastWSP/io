@@ -156,6 +156,20 @@ for (const block of md.split(/\n(?=- |#)/)) {
     held.add(base);
   }
 }
+// a person's id is the family name and the initials (tools/site.mjs personId); where people.json already gives that id
+// to a person written otherwise ("A. Dasgupta" and "A. DasGupta"), this one takes the next number after it that is
+// free or written as this one is, so the person already shown keeps the id and its page
+{
+  const known = JSON.parse(readFileSync(join(root, "src/data/people.json"), "utf8")).people;
+  const plain = (p) => `${p.family}-${p.given.replace(/[^A-Za-z]/g, "")}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  for (const w of works) for (const p of w.people) {
+    const base = plain(p), written = `${p.given} ${p.family}`;
+    if (!known[base] || known[base].credited === written) continue;
+    let n = 2;
+    while (known[`${base}-${n}`] && known[`${base}-${n}`].credited !== written) n++;
+    p.also = String(n);
+  }
+}
 // a capability's credit, "Chen, Goodfellow & Shlens 2015; …", names each work by its first author and its year
 for (const c of index.capabilities) {
   for (const part of c.credit ? c.credit.split(/;\s*/) : []) {
