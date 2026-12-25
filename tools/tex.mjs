@@ -16,12 +16,13 @@ const BIG = new Set(["sum", "prod"]);
 // upright names of functions; max and min take their limits under them, as a sum does, in a display
 const FUNCS = new Set(["ln", "log", "exp", "lcm", "gcd", "det", "sin", "cos", "tanh", "max", "min"]);
 const LIMITS = new Set(["max", "min"]);
-// a delimiter with a size: \big and \Big at least TeX's sizes, \left and \right as tall as what they hold; an l or a
-// \left opens (a fence before what it holds), an r or a \right closes, and both grow alike about the axis
+// a delimiter with a size: \big and \Big at TeX's sizes, fixed as TeX's are (a sum beside them with its limits under
+// it would otherwise stretch them to its height), \left and \right as tall as what they hold; an l or a \left opens (a
+// fence before what it holds), an r or a \right closes, and both grow alike about the axis
 const SIZES = { bigl: "1.2em", bigr: "1.2em", big: "1.2em", Bigl: "1.8em", Bigr: "1.8em", Big: "1.8em", left: null, right: null };
 const fence = (w, d) => {
   const form = /l$|^left$/.test(w) ? ' form="prefix"' : /r$|^right$/.test(w) ? ' form="postfix"' : "";
-  return d === "." ? "" : `<mo fence="true"${form} stretchy="true" symmetric="true"${SIZES[w] ? ` minsize="${SIZES[w]}"` : ""}>${esc(OPS[d] ?? d)}</mo>`;
+  return d === "." ? "" : `<mo fence="true"${form} stretchy="true" symmetric="true"${SIZES[w] ? ` minsize="${SIZES[w]}" maxsize="${SIZES[w]}"` : ""}>${esc(OPS[d] ?? d)}</mo>`;
 };
 
 const THIN = '<mspace width="0.1667em"/>';
@@ -87,6 +88,13 @@ export function tex(src, { display = true } = {}) {
   // a run of atoms, each with any ^ and _ it carries
   function list(end) {
     const out = [];
+    // where a function's name left its thin space, it goes if an operator other than a sum or a product comes next, or
+    // nothing: TeX puts none between a name and a relation, a comma or a bracket, nor any at the end of a group; a sign
+    // after a name is spaced as one between two terms, as after a letter (TeX would make it the sign of what follows)
+    let pending = -1;
+    // where each sized fence still open in this run stands: a power or an index on the fence that closes it is the
+    // whole group's, as on {\Bigl(…\Bigr)}^2 (a browser leaves a fence that is a script's base at its smallest size)
+    const opened = [];
     while (i < src.length) {
       skip();
       if (src[i] === end) break;
@@ -105,13 +113,21 @@ export function tex(src, { display = true } = {}) {
       if (fn && (FUNCS.has(fn[1]) || wasNamed)) { if (out.length && operand(out[out.length - 1])) out.push(THIN); if (!opens()) after = THIN; }
       // +, − or ± after an operator, an opening bracket or at the start is a sign: −z, not − z
       if ((base === "<mo>−</mo>" || base === "<mo>+</mo>" || base === "<mo>±</mo>") && !(out.length && operand(out[out.length - 1]))) base = base.replace("<mo>", '<mo form="prefix">');
+      if (pending >= 0) { if (/^<mo[\s>]/.test(base) && !/largeop/.test(base)) out.splice(pending, 1); pending = -1; }
       const big = /largeop|movablelimits/.test(base) && display;
+      const opener = /^<mo fence="true" form="prefix" stretchy="true"/.test(base);
+      if (/^<mo fence="true" form="postfix" stretchy="true"/.test(base) && opened.length) {
+        const at = opened.pop();
+        if (sub !== null || sup !== null) base = `<mrow>${out.splice(at).join("")}${base}</mrow>`;
+      }
       if (sub !== null && sup !== null) base = big ? `<munderover>${base}${sub}${sup}</munderover>` : `<msubsup>${base}${sub}${sup}</msubsup>`;
       else if (sub !== null) base = big ? `<munder>${base}${sub}</munder>` : `<msub>${base}${sub}</msub>`;
       else if (sup !== null) base = `<msup>${base}${sup}</msup>`;
       out.push(base);
-      if (after) out.push(after);
+      if (opener) opened.push(out.length - 1);
+      if (after) { out.push(after); pending = out.length - 1; }
     }
+    if (pending >= 0) out.splice(pending, 1);
     return row(out);
   }
   const body = list(undefined);

@@ -7936,7 +7936,7 @@ test("no formula's TeX holds a tab or a line's end", () => {
 });
 
 // each a fault a page once showed: a browser sets MathML by its own rules, which are not TeX's
-test("a formula is spaced as TeX spaces it: signs, the names of functions, a list's dots, max before its bracket", () => {
+test("a formula is spaced as TeX spaces it: signs, the names of functions, a list's dots, max before its bracket, \\big's sizes", () => {
   const body = (t) => tex(t).replace(/<annotation[\s\S]*$/, "");
   // a minus after an operator or an opening bracket is a sign, set close: −z, not − z
   for (const t of ["\\tanh(-z)", "y = -x", "b = [-g]"]) assert.match(body(t), /<mo form="prefix">−<\/mo>/, `${t}: its minus is set as an operator between two terms`);
@@ -7950,6 +7950,16 @@ test("a formula is spaced as TeX spaces it: signs, the names of functions, a lis
   assert.doesNotMatch(body("\\ln(x)"), /mspace/, "ln(x) has a space before its bracket");
   // a name of one's own, \operatorname{relu}, is spaced as a function's name is: c relu(z), not crelu(z)
   assert.match(body("c \\operatorname{relu}(z)"), /<mi>c<\/mi><mspace width="0.1667em"\/><mi mathvariant="normal">relu<\/mi><mo/, "c relu(z) is set as crelu(z)");
+  // and none after it where TeX puts none: before a relation, a comma or a closing bracket, nor at the end of a group
+  // (\operatorname{memory} \le 13 and a fraction's \operatorname{avdl} had a space TeX does not give them); a sign after
+  // it is one between two terms, and a sum or a letter after it keeps the space
+  const past = (t) => body(t).split('<mi mathvariant="normal">cost</mi>')[1];
+  for (const t of ["\\operatorname{cost} \\le b", "\\operatorname{cost} = b", "f(\\operatorname{cost}, b)", "(a + \\operatorname{cost})", "\\frac{\\operatorname{cost}}{n}", "x_{\\operatorname{cost}}", "a = \\operatorname{cost}"]) {
+    assert.doesNotMatch(past(t), /^<mspace/, `${t}: a thin space after the name, where TeX puts none`);
+  }
+  assert.match(past("\\operatorname{cost} + n"), /^<mo>\+<\/mo><mi>n<\/mi>/, "cost + n: the plus after the name is not set as one between two terms");
+  assert.match(past("\\operatorname{cost} \\sum_i x_i"), /^<mspace width="0.1667em"\/><munder><mo largeop/, "cost ∑ x: the thin space between the name and the sum is gone");
+  assert.match(past("2\\operatorname{cost} k"), /^<mspace width="0.1667em"\/><mi>k<\/mi>/, "2 cost k: the thin space between the name and a letter is gone");
   // ± after an operator is a sign, as − is: c = ±1, not c = ± 1
   assert.match(body("c = \\pm 1"), /<mo form="prefix">±<\/mo>/, "the ± of c = ±1 is set as an operator between two terms");
   // an exchange, an assignment, a conjunction, an order, a relation and an equivalence are symbols, not a command's name
@@ -7968,6 +7978,20 @@ test("a formula is spaced as TeX spaces it: signs, the names of functions, a lis
   // max takes no space before its own bracket, and a thin one, not a browser's thick one, otherwise
   assert.match(body("\\max\\bigl(a\\bigr)"), /lspace="0.1667em" rspace="0">max</, "max is spaced before its bracket");
   assert.match(body("\\max_j x_j"), /lspace="0.1667em" rspace="0.1667em">max</, "max has a browser's space for a name it does not know");
+  // \big and \Big are TeX's fixed sizes, never stretched to a sum or a fraction beside them; \left and \right grow
+  for (const [t, size] of [["\\bigl( a \\bigr)", "1.2em"], ["\\Bigl\\lfloor \\frac{a}{b} \\Bigr\\rfloor", "1.8em"], ["\\Bigl[ \\sum_i x_i \\Bigr]", "1.8em"]]) {
+    const fences = body(t).match(/<mo fence="true"[^>]*>/g);
+    assert.equal(fences.length, 2, `${t}: not two fences`);
+    for (const m of fences) assert.ok(m.includes(` minsize="${size}" maxsize="${size}"`), `${t}: a fence not held at ${size}: ${m}`);
+  }
+  assert.doesNotMatch(body("\\left( \\frac{a}{b} \\right)"), /minsize|maxsize/, "\\left( and \\right) do not grow with what they hold");
+  // a power or an index on a closing fence is the whole group's, from the fence that opened it, as {\Bigl(…\Bigr)}^2 is:
+  // a browser leaves a fence that is a script's base at its smallest size (ARM-TRAINED's ‖f(xᵢ) − yᵢ‖², seen in Chrome)
+  const NORM = String.raw`\bigl\lVert f(x_i) - y_i \bigr\rVert^2`;
+  assert.match(body(NORM), /<msup><mrow><mo fence="true" form="prefix"[^>]*>‖<\/mo>[\s\S]*<mo fence="true" form="postfix"[^>]*>‖<\/mo><\/mrow><mn>2<\/mn><\/msup>/, `${NORM}: the power is not the whole group's`);
+  const nested = body(String.raw`a \bigl( b \Bigl( c \Bigr)^2 \bigr)_k + 1`);
+  assert.match(nested, /<mi>a<\/mi><msub><mrow><mo fence[^>]*>\(<\/mo><mi>b<\/mi><msup><mrow><mo fence[^>]*>\(<\/mo><mi>c<\/mi><mo fence[^>]*>\)<\/mo><\/mrow><mn>2<\/mn><\/msup><mo fence[^>]*>\)<\/mo><\/mrow><mi>k<\/mi><\/msub><mo>\+<\/mo>/, "a(b(c)²)ₖ + 1: a script on a fence inside another does not take its own group, or the sum after it is no sum");
+  assert.match(body(String.raw`\Bigl( \sum_i x_i \Bigr)^2`), /<msup><mrow><mo fence[^>]*>\(<\/mo><munder><mo largeop/, "(∑ᵢ xᵢ)²: the sum inside the group lost its limits under it, or the power went under the group");
   // a space at either end of a text is kept, and a wrapped term's + is spaced as an operator
   assert.match(body("\\text{for } c"), /<mtext>for\u00a0<\/mtext>/, "the space after \\text{for } is dropped");
   assert.match(texTerms("e = a + b"), /<mo form="infix" lspace="0">\+<\/mo>/, "a wrapped term's + is set as a sign");
