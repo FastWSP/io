@@ -967,11 +967,14 @@
 /run/docs/vec-space--verify-meeting.mjs
 /run/docs/vec-space.mjs
 /run/docs/wide-integer--check-division.mjs
+/run/docs/wide-integer--check-root.mjs
 /run/docs/wide-integer--digitdivision.mjs
 /run/docs/wide-integer--divide-digits.mjs
 /run/docs/wide-integer--division.mjs
+/run/docs/wide-integer--root.mjs
 /run/docs/wide-integer.mjs
 /run/docs/wide-rational--check-fraction.mjs
+/run/docs/wide-rational--check-nearest.mjs
 /run/docs/wide-rational.mjs
 /run/edit-diff.mjs
 /run/edit-program.mjs
@@ -1201,6 +1204,7 @@
 /wspds/wspds-0.9.16.csv
 /wspds/wspds-0.9.17.csv
 /wspds/wspds-0.9.18.csv
+/wspds/wspds-0.9.19.csv
 /wspds/wspds-0.9.2.csv
 /wspds/wspds-0.9.3.csv
 /wspds/wspds-0.9.4.csv
