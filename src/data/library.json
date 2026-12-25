@@ -1,9 +1,9 @@
 {
- "version": "0.9.11",
+ "version": "0.9.12",
  "sources": {
-  "crate": "fastwsp 0.9.11 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.11/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.9.11 (PyPI)"
+  "crate": "fastwsp 0.9.12 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.12/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.9.12 (PyPI)"
  },
  "strata": [
   {
@@ -238,7 +238,7 @@
   },
   "vec": {
    "stratum": "ground",
-   "doc": "`vec`: vectors as int8 codes, each vector with one dyadic scale.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- VEC-INT8 int8 codes of vectors, with an exact similarity and a certified bound: [`Int8Vectors`], [`SCALE_MIN`], implemented\n\n**Vectors arrive as data.** fastwsp computes no vector of its own and calls no model: a\ncaller hands in numbers (an encoder's output, counts from the hashing trick), and they are\nread exactly, a finite `f64` as the dyadic number it is and an `i64` as itself.\n\n**One scale a vector, the least that holds its peak.** A vector's scale is `s = m·2^e`, with\n`m` a 24-bit whole number (`2^23 ≤ m < 2^24`), the least such number with `127·s ≥ peak`, the\nlargest magnitude in the vector. A value `x` is coded as `x / s` rounded to the nearest whole\nnumber, ties to even, so every code lies in `[−127, 127]` and one of them is `±127`. A vector of\nzeros has the codes 0 and the scale `m = 0`, `e = 0`. This is the absmax scheme of Dettmers et\nal. (2022), with the scale a dyadic number rather than a float, so the codes are exact and the\nsame on every platform.\n\n**What the codes keep.** Every value is within `s/2` of its code's value `q·s`. So for two\nvectors `x`, `y` of dimension `d`, read with scales `s_x`, `s_y` and codes `q_x`, `q_y`, the\ndot product of the codes' values, `s_x·s_y·(q_x · q_y)`, is within\n`s_x·s_y·(2‖q_x‖₁ + 2‖q_y‖₁ + d)/4` of `x · y`: each product `x_i·y_i` differs from its codes'\nby at most `|q_xi|·s_x·s_y/2 + |q_yi|·s_x·s_y/2 + s_x·s_y/4`. [`Int8Vectors::similarity`] and\n[`Int8Vectors::bound`] give both exactly. And the cosine of two code vectors is a cosine of\nwhole numbers, in which the scales cancel: [`Int8Vectors::cosine`] gives it exactly, in fixed\npoint, by [`crate::ground::num::cos_fixed`]."
+   "doc": "`vec`: vectors as int8 or int16 codes, each vector with one dyadic scale, and the space a vector was made in.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- VEC-INT8 int8 codes of vectors, with an exact similarity and a certified bound: [`Int8Vectors`], [`SCALE_MIN`], implemented\n- VEC-INT16 int16 codes of vectors, with an exact similarity and a certified bound: [`Int16Vectors`], implemented\n- VEC-SPACE a space as a value: vectors of different spaces refuse to meet, and no shared slot is told from a scored zero: [`Space`], [`Family`], [`Coding`], [`Meeting`], [`meet`], [`verify_meeting`], implemented\n\n**Vectors arrive as data.** fastwsp computes no vector of its own and calls no model: a\ncaller hands in numbers (an encoder's output, counts from the hashing trick), and they are\nread exactly, a finite `f64` as the dyadic number it is and an `i64` as itself.\n\n**One scale a vector, the least that holds its peak.** A vector's scale is `s = m·2^e`, with\n`m` a 24-bit whole number (`2^23 ≤ m < 2^24`), the least such number with `127·s ≥ peak`, the\nlargest magnitude in the vector. A value `x` is coded as `x / s` rounded to the nearest whole\nnumber, ties to even, so every code lies in `[−127, 127]` and one of them is `±127`. A vector of\nzeros has the codes 0 and the scale `m = 0`, `e = 0`. This is the absmax scheme of Dettmers et\nal. (2022), with the scale a dyadic number rather than a float, so the codes are exact and the\nsame on every platform.\n\n**What the codes keep.** Every value is within `s/2` of its code's value `q·s`. So for two\nvectors `x`, `y` of dimension `d`, read with scales `s_x`, `s_y` and codes `q_x`, `q_y`, the\ndot product of the codes' values, `s_x·s_y·(q_x · q_y)`, is within\n`s_x·s_y·(2‖q_x‖₁ + 2‖q_y‖₁ + d)/4` of `x · y`: each product `x_i·y_i` differs from its codes'\nby at most `|q_xi|·s_x·s_y/2 + |q_yi|·s_x·s_y/2 + s_x·s_y/4`. [`Int8Vectors::similarity`] and\n[`Int8Vectors::bound`] give both exactly. And the cosine of two code vectors is a cosine of\nwhole numbers, in which the scales cancel: [`Int8Vectors::cosine`] gives it exactly, in fixed\npoint, by [`crate::ground::num::cos_fixed`]."
   },
   "lp": {
    "stratum": "ground",
@@ -2726,9 +2726,10 @@
    "when": null,
    "title": "LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale",
    "link": "https://arxiv.org/abs/2208.07339",
-   "note": "NeurIPS 2022. Absmax quantization into [−127, 127], with a scale for each vector. Credited in `VEC-INT8`, extended: the scale is the least 24-bit dyadic number that holds the vector's peak, so the codes, the similarity of two vectors and its bound are exact numbers.",
+   "note": "NeurIPS 2022. Absmax quantization into [−127, 127], with a scale for each vector. Credited in `VEC-INT8` and `VEC-INT16`, extended: the scale is the least 24-bit dyadic number that holds the vector's peak, so the codes, the similarity of two vectors and its bound are exact numbers; in `VEC-INT16` the codes are 16 bits wide, in [−32767, 32767].",
    "credited": [
-    "VEC-INT8"
+    "VEC-INT8",
+    "VEC-INT16"
    ]
   },
   {
@@ -4765,6 +4766,147 @@
     92
    ],
    "level": 1
+  },
+  {
+   "code": "VEC-INT16",
+   "name": "int16 codes of vectors, with an exact similarity and a certified bound",
+   "stratum": "ground",
+   "module": "vec",
+   "entry": [
+    "vec::Int16Vectors"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Dettmers et al. 2022",
+   "method": "absmax quantization into [-127, 127], a scale a vector",
+   "relation": "extended",
+   "departure": "the codes are 16 bits wide, in [-32767, 32767], where the paper's are 8 bits wide; the scale is the least 24-bit dyadic number that holds the peak, as in VEC-INT8, so the codes, the similarity and its bound are exact numbers, the same on every platform",
+   "status": "implemented",
+   "extension": true,
+   "cds": 87,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-COS-FIXED",
+    "VEC-INT8"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "vec::Int16Vectors",
+     "doc": "Vectors of one dimension as int16 codes, each with one dyadic scale (VEC-INT16). Always in\nits canonical form: equal vectors give equal codes, scales and bytes.\n\nThe laws of [`Int8Vectors`] hold with 32767 in place of 127. A vector's scale is `s = m·2^e`,\n`2^23 ≤ m < 2^24`, the least such number with `32767·s ≥ peak`, the largest magnitude in the\nvector; a value `x` is coded as `x / s` rounded to the nearest whole number, ties to even, so\nevery code lies in `[−32767, 32767]`, one of them is `±32767` and `−32768` never appears. A\nvector of zeros has the codes 0 and the scale `(0, 0)`. Every value is within `s/2` of its\ncode's value, so [`Int16Vectors::similarity`] lies within [`Int16Vectors::bound`] of the dot\nproduct of the vectors read, and for the same values that bound is never above\n[`Int8Vectors::bound`]'s. The dot products of codes are taken in `i128`: only\n[`Int16Vectors::code_dot`], which returns an `i64`, can be refused for its size.\n\n# Example\n\n```\nuse fastwsp::ground::vec::Int16Vectors;\n\n// Two vectors of dimension 2: (3, 4) and (6, 8), which point the same way.\nlet v = Int16Vectors::from_i64(2, &[3, 4, 6, 8])?;\nassert_eq!(v.row(0)?, &[24575, 32767]);\nassert_eq!(v.scale(0)?, (8388865, -36));\nassert_eq!(v.cosine(0, &v, 1, 8)?, 256);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Int16Vectors",
+     "python": true
+    }
+   ],
+   "works": [
+    92
+   ],
+   "level": 2
+  },
+  {
+   "code": "VEC-SPACE",
+   "name": "a space as a value: vectors of different spaces refuse to meet, and no shared slot is told from a scored zero",
+   "stratum": "ground",
+   "module": "vec",
+   "entry": [
+    "vec::Space",
+    "vec::Family",
+    "vec::Coding",
+    "vec::Meeting",
+    "vec::meet",
+    "vec::verify_meeting"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "LEX-HASHING",
+    "VEC-INT8",
+    "VEC-INT16"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "vec::Space",
+     "doc": "A space as a value (VEC-SPACE): the declaration of how texts became vectors. `splitter` is\nthe digest of the splitter whose pieces were the tokens, `rules` the digest of whatever else\ndecided the tokens or the vectors (a stop list, suffix rules, or what made vectors outside\nthe library), each or both absent; `family` how a token found its slot; `width` the number of\nslots, which is the dimension; `coding` what a coordinate is. The library reads no language\ndata: the two digests are values handed in. A space is a declaration and not a proof: two\nrows of one space carry equal declarations, never a proof that a row was made as declared;\n[`Space::counts`] is the one path on which the library itself makes a row as declared.\n\nThe bytes are the text, six lines: `vec-space`, then `splitter`, `rules`, `family`, `width`\nand `coding`, each with its value after one space (a digest, a word, a decimal number, or\n`none` for an absent digest), each line ending in a line feed. Two spaces have one digest\nexactly when their five fields are equal.\n\n# Example\n\n```\nuse fastwsp::ground::vec::{Coding, Family, Space};\n\nlet hashed = Space::new(None, None, Family::Fnv1a64, 1024, Coding::Counts)?;\nassert_eq!(hashed.counts(&[\"to\", \"be\", \"or\", \"not\", \"to\", \"be\"])?, [(164, 3), (320, 2), (842, 1)]);\nlet signed = Space::new(None, None, Family::Fnv1a64Signed, 1024, Coding::Counts)?;\nassert!(hashed.same(&signed).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Space",
+     "python": true
+    },
+    {
+     "entry": "vec::Family",
+     "doc": "How a token found its slot in a [`Space`] (VEC-SPACE): not by hashing, or by\n[`crate::ground::lex::hashed_counts`] unsigned or signed.\n\n# Example\n\n```\nuse fastwsp::ground::vec::Family;\n\nassert_eq!(Family::read(\"fnv1a64-signed\")?, Family::Fnv1a64Signed);\nassert_eq!(Family::Unhashed.as_str(), \"none\");\nassert!(Family::read(\"murmur\").is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub enum Family",
+     "python": false
+    },
+    {
+     "entry": "vec::Coding",
+     "doc": "What a coordinate of a [`Space`] is (VEC-SPACE): a whole number in `i64`, an int8 code of\n[`Int8Vectors`] or an int16 code of [`Int16Vectors`].\n\n# Example\n\n```\nuse fastwsp::ground::vec::Coding;\n\nassert_eq!(Coding::read(\"int16\")?.top(), Some(32767));\nassert_eq!(Coding::Counts.top(), None);\nassert!(Coding::read(\"Int8\").is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub enum Coding",
+     "python": false
+    },
+    {
+     "entry": "vec::Meeting",
+     "doc": "What two rows of one space share (VEC-SPACE): the digest of their space, the number of slots\nwhere neither row is 0, the least of them and the dot product over them. With no shared\nslot the meeting is disjoint and there is no dot product: nothing was scored, which a dot\nproduct of 0 over shared slots, a scored zero, is told from.\n\nThe bytes are the text, six lines: `vec-meeting`, then `space`, `verdict` (`disjoint` or\n`scored`), `shared`, `first` and `dot`, each with its value after one space (`none` where\nthere is none), each line ending in a line feed.\n\n# Example\n\n```\nuse fastwsp::ground::vec::{meet, Coding, Family, Space};\n\nlet s = Space::new(None, None, Family::Fnv1a64, 1024, Coding::Counts)?;\nlet zero = meet(&s, &[(3, 1), (5, 1)], &s, &[(3, 1), (5, -1)])?;\nassert_eq!((zero.shared(), zero.first(), zero.dot()), (2, Some(3), Some(0)));\nassert!(!zero.is_disjoint());\nlet apart = meet(&s, &[(3, 1)], &s, &[(5, 1)])?;\nassert!(apart.is_disjoint() && apart.dot().is_none());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Meeting",
+     "python": true
+    },
+    {
+     "entry": "vec::meet",
+     "doc": "What row `a` of `space_a` and row `b` of `space_b` share: the slots where neither is 0, the\nleast of them and the exact dot product over them, or a disjoint meeting with no dot product\nwhere there is none (VEC-SPACE). A row is `(slot, value)` pairs, the slots increasing, every\nslot not listed 0, as [`crate::ground::lex::hashed_counts`] gives it; a listed 0 is in no\nsupport. Refused with `OutsideDomain`, before a row is read, for two spaces whose digests\ndiffer, naming both; then, row `a` and then row `b`, entry by entry, a slot at or past the\nwidth, a slot not past the one before it, and a value past the coding's top; and with\n`Overflow` when the dot product, taken exactly, lies outside `i128`.\n\n# Example\n\n```\nuse fastwsp::ground::vec::{meet, verify_meeting, Coding, Family, Space};\n\nlet s = Space::new(None, None, Family::Fnv1a64, 1024, Coding::Counts)?;\nlet a = s.counts(&[\"to\", \"be\", \"or\", \"not\", \"to\", \"be\"])?;\nlet b = s.counts(&[\"to\", \"be\"])?;\nlet m = meet(&s, &a, &s, &b)?;\nassert_eq!((m.shared(), m.first(), m.dot()), (2, Some(164), Some(5)));\nassert!(verify_meeting(&s, &a, &s, &b, &m)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn meet(space_a: &Space, a: &[(u64, i64)], space_b: &Space, b: &[(u64, i64)]) -> Result<Meeting, Error>",
+     "python": true
+    },
+    {
+     "entry": "vec::verify_meeting",
+     "doc": "The reasons `meeting` is not what row `a` of `space_a` and row `b` of `space_b` share, empty\nwhen it holds (VEC-SPACE), checked without [`meet`]: each space's digest is written afresh\nfrom its five fields, each entry of `a` is looked up in `b`, and the products are summed in\ntwo parts. Refused as `meet` refuses.\n\n# Example\n\n```\nuse fastwsp::ground::vec::{meet, verify_meeting, Coding, Family, Meeting, Space};\n\nlet s = Space::new(None, None, Family::Fnv1a64, 1024, Coding::Counts)?;\nlet (a, b) = ([(3, 1), (5, 1)], [(3, 1), (5, -1)]);\nassert!(verify_meeting(&s, &a, &s, &b, &meet(&s, &a, &s, &b)?)?.is_empty());\nlet disjoint = Meeting::new(&s.digest(), 0, None, None)?;\nassert!(!verify_meeting(&s, &a, &s, &b, &disjoint)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn verify_meeting(space_a: &Space, a: &[(u64, i64)], space_b: &Space, b: &[(u64, i64)], meeting: &Meeting) -> Result<Vec<String>, Error>",
+     "python": true
+    }
+   ],
+   "works": [],
+   "level": 3
   },
   {
    "code": "LP-SIMPLEX",

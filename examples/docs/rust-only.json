@@ -82,5 +82,13 @@
   "pattern-derivative--max-cells": {
     "python": "In Python fastwsp.ground.pattern has no MAX_CELLS constant: its ceiling of 4,194,304 cells shows only as the OutsideDomain refusal that simulate and check_spans give a larger table.",
     "javascript": "In JavaScript ground.pattern has no MAX_CELLS constant: its ceiling of 4,194,304 cells shows only as the OutsideDomain refusal that simulate and checkSpans give a larger table."
+  },
+  "vec-space--family": {
+    "python": "In Python a family is its word, none, fnv1a64 or fnv1a64-signed, given to a Space and read back as its family; there is no Family to read a word or to write one, and a Space given another word is refused.",
+    "javascript": "In JavaScript a family is its word, none, fnv1a64 or fnv1a64-signed, given to a Space and read back as its family; there is no Family to read a word or to write one, and a Space given another word is refused."
+  },
+  "vec-space--coding": {
+    "python": "In Python a coding is its word, counts, int8 or int16, given to a Space and read back as its coding; there is no Coding and so no top to ask of it: the top shows where a meeting refuses a value past it, 127 under int8 and 32767 under int16.",
+    "javascript": "In JavaScript a coding is its word, counts, int8 or int16, given to a Space and read back as its coding; there is no Coding and so no top to ask of it: the top shows where a meeting refuses a value past it, 127 under int8 and 32767 under int16."
   }
 }

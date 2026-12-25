@@ -1,0 +1,12 @@
+the space: splitter none, rules none, family fnv1a64, width 1024, coding counts
+  75 bytes, digest 4bb1a545fe93de2c
+the sale and the hall: scored, 4 slots shared, the first 158, dot 7
+the sale and the choir: disjoint, nothing scored
+  the sale and the hall checked: holds
+  a dot of 8: fails: the dot product is 7, not 8
+  the meeting: 123 bytes, digest 4969d5c4869ac5bb
+the baker and the shop: scored, 2 slots shared, the first 2, dot 0
+the baker and the inn: disjoint, nothing scored
+512 slots: OutsideDomain: a meeting of two vectors is not defined here: two spaces: 4bb1a545fe93de2c03409f2340a03a74f3224bfaa336b41648a7647e11f7431c and eb4d044b435c7eda1c1791ec9ce69a37f6cfb8c65e86d324ed4548af628aace5; vectors of different spaces do not meet
+counted by the week: OutsideDomain: a vector space is not defined here: the family none: the space does not say how a token finds its slot
+days out of order: OutsideDomain: a meeting of two vectors is not defined here: row a, entry 1: slot 2 does not come after 4

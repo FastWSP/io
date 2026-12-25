@@ -181,7 +181,9 @@
 /algorithms/text-length/
 /algorithms/token-names/
 /algorithms/token-span/
+/algorithms/vec-int16/
 /algorithms/vec-int8/
+/algorithms/vec-space/
 /algorithms/wide-integer/
 /algorithms/wide-rational/
 /favicon.svg
@@ -298,6 +300,7 @@
 /lld/6-6/
 /lld/6-60/
 /lld/6-61/
+/lld/6-62/
 /lld/6-7/
 /lld/6-8/
 /lld/6-9/
@@ -877,7 +880,12 @@
 /run/docs/token-span--sentences.mjs
 /run/docs/token-span--words.mjs
 /run/docs/token-span.mjs
+/run/docs/vec-int16.mjs
 /run/docs/vec-int8.mjs
+/run/docs/vec-space--meet.mjs
+/run/docs/vec-space--meeting.mjs
+/run/docs/vec-space--verify-meeting.mjs
+/run/docs/vec-space.mjs
 /run/docs/wide-integer--check-division.mjs
 /run/docs/wide-integer--digitdivision.mjs
 /run/docs/wide-integer--divide-digits.mjs
@@ -1013,7 +1021,9 @@
 /run/text-length.mjs
 /run/token-names.mjs
 /run/token-span.mjs
+/run/vec-int16.mjs
 /run/vec-int8.mjs
+/run/vec-space.mjs
 /run/wide-integer.mjs
 /run/wide-rational.mjs
 /sitemap.xml
@@ -1099,6 +1109,7 @@
 /wspds/wspds-0.9.1.csv
 /wspds/wspds-0.9.10.csv
 /wspds/wspds-0.9.11.csv
+/wspds/wspds-0.9.12.csv
 /wspds/wspds-0.9.2.csv
 /wspds/wspds-0.9.3.csv
 /wspds/wspds-0.9.4.csv

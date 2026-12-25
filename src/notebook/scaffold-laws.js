@@ -230,6 +230,8 @@ export async function* cells(fw, laws, sha256) {
     ["DATA-BAYES-PREFIX", "NUM-LOG2-FIXED", "its stated error is in the width, and a prefix is read only where the lead clears the bar and the width"],
     ["DATA-BAYES-PREFIX", "DATA-NAIVE-BAYES", "each score's distance below the real one is in the width, and a prefix is read only where the lead clears the bar and the width"],
     ["TALLY-ASSOCIATION", "NUM-LOG2-FIXED", "its stated error is enclosed: each end is widened past it, and the order and the threshold are exact"],
+    ["VEC-SPACE", "VEC-INT8", "a guard reads only the coding and the dimension of a set, never a code"],
+    ["VEC-SPACE", "VEC-INT16", "a guard reads only the coding and the dimension of a set, never a code"],
   ];
   const COST = [
     ["BUILD-RECIPE", "BUILD-TRUTH-TABLE", "a truth table's recipe holds its rows"],

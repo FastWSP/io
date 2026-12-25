@@ -4226,6 +4226,173 @@ test("the program of 0.9.11 holds its own claims: the notices counted again, the
   assert.ok(checkAssociation(marks, "jumble", "sale", libSale) && checkEnclosure(libSale, false, ...libSale.information()), "the library's checkers do not confirm its own association");
   for (const v of [libSale, libHome, fold, l, m]) v.free();
 });
+// the two programs of 0.9.12, held to their own claims apart from the library: each scale found as the least m·2^e,
+// 2^23 ≤ m < 2^24, whose top code holds the peak, each code the value over the scale rounded to the nearest with ties
+// to even, the cosines as cos_fixed defines them, the similarity and its bound in exact fractions, and the codes' bytes
+// written from §6.62's layout; each space's six lines and each meeting's written again, the rows counted by FNV-1a 64
+// modulo the width, and every meeting found by a merge of the test's own. Each writer is first held to what §6.62
+// works: the codes and scales of (3, 4) and (6, 8) and their 40 bytes' digest, the two spaces' digests, the counts of
+// "to be or not to be" and its disjoint meeting's 129 bytes and digest. Then the library is asked the same, its
+// checker's two verdicts and every refusal among them
+test("the two programs of 0.9.12 hold their own claims: each scale, code, cosine, similarity and bound worked again, the codes' bytes from §6.62's layout, each space and meeting written again, and every meeting found by a merge of the test's own", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  const printed = (s) => read(`examples/out/${s}.js.txt`).split("\n").filter((l) => l);
+  const refused = (op, reason) => `OutsideDomain: ${op} is not defined here: ${reason}`;
+  const has = (src, parts) => parts.every((s) => src.includes(s));
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const abs = (x) => (x < 0n ? -x : x);
+  const frac = ([p, q]) => { const g = gcd(abs(p), q); return q / g === 1n ? `${p / g}` : `${p / g}/${q / g}`; };
+  // p/q to four places, rounded down, or up where asked
+  const four = ([p, q], up = false) => { const n = (p * 10000n + (up ? q - 1n : 0n)) / q; return `${n / 10000n}.${String(n % 10000n).padStart(4, "0")}`; };
+  // the scale: the least m·2^e, 2^23 ≤ m < 2^24, with top·m·2^e at least the peak, m(e) = ⌈peak / (top·2^e)⌉ falling as
+  // e rises; the least e whose m is below 2^24 gives the least scale; a vector of zeros has the scale (0, 0)
+  const scaleOf = (xs, top) => {
+    const peak = xs.reduce((a, x) => (abs(x) > a ? abs(x) : a), 0n);
+    if (peak === 0n) return [0n, 0n];
+    const m = (e) => (e >= 0n ? (peak + (top << e) - 1n) / (top << e) : ((peak << -e) + top - 1n) / top);
+    let e = 0n;
+    while (m(e) >= 1n << 24n) e++;
+    while (m(e - 1n) < 1n << 24n) e--;
+    return [m(e), e];
+  };
+  // p/q to the nearest whole number, ties to even
+  const nearest = (p, q) => {
+    const fl = p >= 0n ? p / q : -((-p + q - 1n) / q), twice = 2n * (p - fl * q);
+    return twice < q ? fl : twice > q ? fl + 1n : fl % 2n === 0n ? fl : fl + 1n;
+  };
+  const code = (xs, top) => { const [m, e] = scaleOf(xs, top); return { m, e, q: xs.map((x) => (m === 0n ? 0n : e >= 0n ? nearest(x, m << e) : nearest(x << -e, m))) }; };
+  const dot = (a, b) => a.reduce((s, x, k) => s + x * b[k], 0n);
+  const isqrt = (n) => { if (n < 2n) return n; let x = n, y = (x + 1n) / 2n; while (y < x) { x = y; y = (x + n / x) / 2n; } return x; };
+  // cos_fixed: the integer square root of ⌊dot² · 2^(2f) / (na · nb)⌋, with the dot's sign
+  const cosine = (a, b, f) => { const d = dot(a, b), r = isqrt((d * d << (2n * f)) / (dot(a, a) * dot(b, b))); return d < 0n ? -r : r; };
+  // s_x·s_y as a fraction, and the similarity and the bound over it
+  const scales = (x, y) => { const E = x.e + y.e; return E >= 0n ? [(x.m * y.m) << E, 1n] : [x.m * y.m, 1n << -E]; };
+  const similarity = (x, y) => { const [p, q] = scales(x, y); return [p * dot(x.q, y.q), q]; };
+  const l1 = (q) => q.reduce((s, c) => s + abs(c), 0n);
+  const bound = (x, y) => { const [p, q] = scales(x, y); return [p * (2n * l1(x.q) + 2n * l1(y.q) + BigInt(x.q.length)), 4n * q]; };
+  // §6.62's bytes: a line `int16 <len> <dim>` padded with spaces to a multiple of 8 with its line feed, each scale's m
+  // as a u32 and e as an i32, then the codes as i16, all little-endian
+  const bytesOf = (vs, dim) => {
+    const line = `int16 ${vs.length} ${dim}`, head = Buffer.from(line.padEnd(Math.ceil((line.length + 1) / 8) * 8 - 1, " ") + "\n");
+    const body = Buffer.alloc(8 * vs.length + 2 * vs.length * dim);
+    vs.forEach((v, i) => { body.writeUInt32LE(Number(v.m), 8 * i); body.writeInt32LE(Number(v.e), 8 * i + 4); v.q.forEach((c, k) => body.writeInt16LE(Number(c), 8 * vs.length + 2 * (i * dim + k))); });
+    return Buffer.concat([head, body]);
+  };
+  const T16 = 32767n, T8 = 127n;
+  const worked = [[3n, 4n], [6n, 8n]].map((v) => code(v, T16));
+  assert.deepEqual(worked.map((v) => [v.q.map(Number), Number(v.m), Number(v.e)]), [[[24575, 32767], 8388865, -36], [[24575, 32767], 8388865, -35]], "(3, 4) and (6, 8) are not coded as §6.62 codes them");
+  const workedBytes = bytesOf(worked, 2);
+  assert.equal(`${workedBytes.length} ${sha(workedBytes)}`, "40 452806e6a126d105104a10c4b20c4e5338b799691ccabbf961d797b4bdbcc920", "the bytes of (3, 4) and (6, 8) are not §6.62's");
+  assert.equal(cosine([3n, 4n], [6n, 8n], 8n), 256n, "(3, 4) and (6, 8) do not point the same way at 8 places");
+  // FNV-1a's 64 bits of a token's UTF-8 bytes, its slot that modulo the width; a space's text and a meeting's
+  const fnv = (s) => { let h = 0xcbf29ce484222325n; for (const b of Buffer.from(s)) h = ((h ^ BigInt(b)) * 0x100000001b3n) & 0xffffffffffffffffn; return h; };
+  const counted = (tokens, width) => { const m = new Map(); for (const t of tokens) { const k = Number(fnv(t) % BigInt(width)); m.set(k, (m.get(k) ?? 0) + 1); } return [...m].sort((a, b) => a[0] - b[0]); };
+  const spaceText = (family, width, coding = "counts") => `vec-space\nsplitter none\nrules none\nfamily ${family}\nwidth ${width}\ncoding ${coding}\n`;
+  const meetingText = (space, m) => `vec-meeting\nspace ${space}\nverdict ${m.shared ? "scored" : "disjoint"}\nshared ${m.shared}\nfirst ${m.first ?? "none"}\ndot ${m.dot ?? "none"}\n`;
+  // two rows meet on the slots where neither is 0: their number, the least of them and the products' sum
+  const meetOf = (a, b) => { const B = new Map(b.filter(([, v]) => v)); const K = a.filter(([k, v]) => v && B.has(k)); return K.length ? { shared: K.length, first: K[0][0], dot: K.reduce((s, [k, v]) => s + BigInt(v) * BigInt(B.get(k)), 0n) } : { shared: 0 }; };
+  assert.equal(`${spaceText("none", 1).length} ${sha(spaceText("none", 1))}`, "69 d2b2f9c8fa15a44f2b1d7bbbad333cf14b1cdf2d318a4c6f3d78be58b9b8b0bd", "the space of one unhashed slot is not §6.62's");
+  const D1024 = sha(spaceText("fnv1a64", 1024));
+  assert.equal(D1024, "4bb1a545fe93de2c03409f2340a03a74f3224bfaa336b41648a7647e11f7431c", "the space of 1,024 hashed slots is not §6.62's");
+  const toBe = counted("to be or not to be".split(" "), 1024), question = counted("that is the question".split(" "), 1024);
+  assert.deepEqual([toBe, question], [[[164, 3], [320, 2], [842, 1]], [[380, 1], [469, 1], [709, 1], [780, 1]]], "the two sentences are not counted as §6.62 counts them");
+  const apart = meetingText(D1024, meetOf(toBe, question));
+  assert.equal(`${apart.length} ${sha(apart)}`, "129 39138856352fddb8bd7c4ca84ded865fabd491a89edaa3c3366239e7f9194f6e", "the disjoint meeting is not §6.62's");
+  assert.deepEqual(meetOf(toBe, counted(["to", "be"], 1024)), { shared: 2, first: 164, dot: 5n }, "to be or not to be and to be do not meet as §6.62 says");
+
+  {
+    const src = read("examples/js/vec-int16.mjs"), out = printed("vec-int16");
+    assert.ok(has(src, ["const loaves = [1000, 4, 1000, 5, 1000, 2];", "[4, 5, 2].map((salt) => [[0, 1000], [1, salt]])", "Int16Vectors.fromI64(3, [1000, 4, 2])", "Int16Vectors.fromI64(2, [0, 0, 1000, 4])", "const five = [1000, 4, 1000, 5, 1000];", "fromF64(2, [1000, Infinity])"]), "vec-int16: the loaves are not the ones written here");
+    const loaves = [[1000n, 4n], [1000n, 5n], [1000n, 2n]], names = ["the baker's", "the school's", "the tea room's"];
+    const wide = loaves.map((v) => code(v, T16)), narrow = loaves.map((v) => code(v, T8));
+    // truly the school's is the nearer: its cosine squared with the baker's is the larger, by exact cross-products
+    const cos2 = (a, b) => [dot(a, b) ** 2n, dot(a, a) * dot(b, b)], [s2, t2] = [cos2(loaves[0], loaves[1]), cos2(loaves[0], loaves[2])];
+    assert.ok(s2[0] * t2[1] > t2[0] * s2[1], "the school's loaf is not truly the nearer");
+    const told = (vs) => names.map((n, i) => `${n} ${cosine(vs[0].q, vs[i].q, 30n)}`).join(", ");
+    assert.ok(cosine(wide[0].q, wide[1].q, 30n) > cosine(wide[0].q, wide[2].q, 30n) && cosine(narrow[0].q, narrow[1].q, 30n) === 1n << 30n, "vec-int16: 16 bits do not find the school's nearer, or 8 bits do not make it the baker's");
+    const truth = 1000n * 1000n + 4n * 5n, within = (sim, b) => { const [p, q] = sim, [u, v] = b; return abs(truth * q - p) * v <= u * q; };
+    const [sim16, b16, sim8, b8] = [similarity(wide[0], wide[1]), bound(wide[0], wide[1]), similarity(narrow[0], narrow[1]), bound(narrow[0], narrow[1])];
+    assert.ok(within(sim16, b16) && within(sim8, b8) && b16[0] * b8[1] <= b8[0] * b16[1], "vec-int16: the true 1000020 is not within the bounds, or the 16-bit bound is above the 8-bit one");
+    // the pairs, each written out by its places, coded as the loaves are; and the four refusals, a loaf of nothing
+    // coded 0 0 beside the baker's
+    const rec = bytesOf(wide, 2), zero = code([0n, 0n], T16), held = code([1000n, 4n], T16);
+    const pairRows = [4n, 5n, 2n].map((salt) => [[0, 1000n], [1, salt]]);
+    const fromPairs = pairRows.map((r) => { const v = [0n, 0n]; for (const [k, x] of r) v[k] = x; return code(v, T16); });
+    const refusals = [refused("int16 vectors", "5 values cannot be cut into vectors of dimension 2"), refused("int16 vectors", "value 1 is inf, not finite"), refused("int16 vectors", "a vector of dimension 2 and one of dimension 3"), refused("the fixed-point cosine", `the squared norms are ${dot(zero.q, zero.q)} and ${dot(held.q, held.q)}; each is positive`)];
+    assert.deepEqual(out, [
+      ...names.map((n, i) => `${n}: int16 codes ${wide[i].q.join(" ")}, scale ${wide[i].m}·2^${wide[i].e}; int8 codes ${narrow[i].q.join(" ")}`),
+      "cosines with the baker's at 30 places",
+      `  in 16 bits: ${told(wide)}`,
+      `  in 8 bits: ${told(narrow)}`,
+      `similarity ${four(sim16)}, within ${four(b16, true)}`,
+      `  in 8 bits: ${four(sim8)}, within ${four(b8, true)}`,
+      // canonical bytes read back give the same bytes, which the library is asked below
+      `the loaves: ${rec.length} bytes, digest ${sha(rec).slice(0, 16)}; read back the same: true`,
+      `  given as pairs, the same digest: ${sha(bytesOf(fromPairs, 2)) === sha(rec)}`,
+      `five numbers: ${refusals[0]}`,
+      `endless salt: ${refusals[1]}`,
+      `three numbers: ${refusals[2]}`,
+      `nothing: ${refusals[3]}`,
+    ], "vec-int16: what the program prints is not what its loaves give");
+    // the library, asked the same
+    const { Int16Vectors, Int8Vectors } = fw.ground.vec, flat = loaves.flat().map(Number);
+    const lw = Int16Vectors.fromI64(2, flat), ln = Int8Vectors.fromI64(2, flat);
+    assert.deepEqual([...lw.codes()], wide.flatMap((v) => v.q.map(Number)), "the library's int16 codes are not these");
+    assert.deepEqual([...ln.codes()], narrow.flatMap((v) => v.q.map(Number)), "the library's int8 codes are not these");
+    assert.ok(Buffer.from(lw.bytes()).equals(rec) && Int16Vectors.read(lw.bytes()).digest() === sha(rec), "the library's bytes are not these, or are not read back");
+    assert.deepEqual([lw.similarity(0, lw, 1), lw.bound(0, lw, 1)], [frac(sim16), frac(b16)], "the library's similarity or bound is not this");
+    assert.deepEqual(lw.cosines(0, lw, 30), wide.map((v) => String(cosine(wide[0].q, v.q, 30n))), "the library's cosines are not these");
+    assert.deepEqual([ln.similarity(0, ln, 1), ln.bound(0, ln, 1)], [frac(sim8), frac(b8)], "the library's int8 similarity or bound is not this");
+    assert.deepEqual(ln.cosines(0, ln, 30), narrow.map((v) => String(cosine(narrow[0].q, v.q, 30n))), "the library's int8 cosines are not these");
+    const pairs = Int16Vectors.fromSparse(2, pairRows.map((r) => r.map(([k, x]) => [k, Number(x)])));
+    assert.equal(pairs.digest(), sha(rec), "the library's loaves given as pairs are not these");
+    const refusal = (run) => { try { run(); return "accepted"; } catch (e) { return `${e.name}: ${e.message}`; } };
+    const three = Int16Vectors.fromI64(3, [1000, 4, 2]), empty = Int16Vectors.fromI64(2, [0, 0, 1000, 4]);
+    assert.deepEqual([refusal(() => Int16Vectors.fromI64(2, [1000, 4, 1000, 5, 1000])), refusal(() => Int16Vectors.fromF64(2, [1000, Infinity])), refusal(() => lw.codeDot(0, three, 0)), refusal(() => empty.cosine(0, empty, 1, 30))], refusals, "the library refuses the four otherwise");
+    for (const v of [lw, ln, pairs, three, empty]) v.free();
+  }
+  {
+    const src = read("examples/js/vec-space.mjs"), out = printed("vec-space");
+    const notices = ["the jumble sale opens at ten in the village hall", "bring your jumble to the hall before the sale on saturday", "choir practice tonight"];
+    assert.ok(has(src, [...notices.map((n) => `\n  "${n}",\n`), 'half.counts("choir practice tonight".split(" "))', 'new Space(1024, "counts", "fnv1a64")', 'new Space(7, "counts", "none")', "[[[2, 1], [4, 1]], [[2, 1], [4, -1]], [[0, 3]]]", 'new Space(512, "counts", "fnv1a64")', "new Meeting(space.digest(), 4, met.first, 8)", "meet(week, [[4, 1], [2, 1]], week, shop)"]), "vec-space: the notices, the spaces or the rows are not the ones written here");
+    const [sale, hall, choir] = notices.map((n) => counted(n.split(" "), 1024));
+    const told = (m) => (m.shared ? `scored, ${m.shared} slots shared, the first ${m.first}, dot ${m.dot}` : "disjoint, nothing scored");
+    const met = meetOf(sale, hall), text = spaceText("fnv1a64", 1024), mtext = meetingText(D1024, met);
+    const [baker, shop, inn] = [[[2, 1], [4, 1]], [[2, 1], [4, -1]], [[0, 3]]];
+    assert.ok(met.dot !== 8n && meetOf(baker, shop).shared === 2 && meetOf(baker, shop).dot === 0n && meetOf(baker, inn).shared === 0, "vec-space: the dot is 8, or the week's rows do not cancel and stand apart");
+    assert.deepEqual(out, [
+      `the space: ${text.trimEnd().split("\n").slice(1).join(", ")}`,
+      `  ${text.length} bytes, digest ${D1024.slice(0, 16)}`,
+      `the sale and the hall: ${told(met)}`,
+      `the sale and the choir: ${told(meetOf(sale, choir))}`,
+      // the true meeting holds; the library's is the merge's and its checker is asked both, below
+      "  the sale and the hall checked: holds",
+      `  a dot of 8: fails: the dot product is ${met.dot}, not 8`,
+      `  the meeting: ${mtext.length} bytes, digest ${sha(mtext).slice(0, 16)}`,
+      `the baker and the shop: ${told(meetOf(baker, shop))}`,
+      `the baker and the inn: ${told(meetOf(baker, inn))}`,
+      `512 slots: ${refused("a meeting of two vectors", `two spaces: ${D1024} and ${sha(spaceText("fnv1a64", 512))}; vectors of different spaces do not meet`)}`,
+      `counted by the week: ${refused("a vector space", "the family none: the space does not say how a token finds its slot")}`,
+      `days out of order: ${refused("a meeting of two vectors", "row a, entry 1: slot 2 does not come after 4")}`,
+    ], "vec-space: what the program prints is not what its notices and rows give");
+    // the library, asked the same
+    const { Space, Meeting, meet, verifyMeeting } = fw.ground.vec, space = new Space(1024, "counts", "fnv1a64");
+    assert.equal(space.text(), text, "the library's space is not these six lines");
+    assert.deepEqual(notices.map((n) => space.counts(n.split(" "))), [sale, hall, choir], "the library counts the notices otherwise");
+    const lm = meet(space, sale, space, hall);
+    assert.equal(lm.text(), mtext, "the library's meeting is not these six lines");
+    const forged = new Meeting(D1024, 4, met.first, 8);
+    assert.deepEqual([[...verifyMeeting(space, sale, space, hall, lm)], [...verifyMeeting(space, sale, space, hall, forged)]], [[], [`the dot product is ${met.dot}, not 8`]], "the library's checker does not hold the meeting and find the dot of 8");
+    const week = new Space(7, "counts", "none"), half = new Space(512, "counts", "fnv1a64"), Dweek = sha(spaceText("none", 7));
+    const others = [meet(space, sale, space, choir), meet(week, baker, week, shop), meet(week, baker, week, inn)];
+    assert.deepEqual(others.map((m) => m.text()), [meetingText(D1024, meetOf(sale, choir)), meetingText(Dweek, meetOf(baker, shop)), meetingText(Dweek, meetOf(baker, inn))], "the library's other meetings are not these");
+    const refusal = (run) => { try { run(); return "accepted"; } catch (e) { return `${e.name}: ${e.message}`; } };
+    const choir512 = half.counts(notices[2].split(" "));
+    assert.deepEqual([refusal(() => meet(space, sale, half, choir512)), refusal(() => week.counts(["bread"])), refusal(() => meet(week, [[4, 1], [2, 1]], week, shop))], out.slice(-3).map((l) => l.slice(l.indexOf(": ") + 2)), "the library refuses the three otherwise");
+    for (const v of [space, lm, forged, week, half, ...others]) v.free();
+  }
+});
 
 // the home page runs every one of them again: a square for each, carrying the digest of what Node printed and how
 // Python's and Rust's outputs compare with it

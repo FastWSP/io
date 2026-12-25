@@ -3451,6 +3451,64 @@
         "Each mark is read at most three times, whatever the reach.",
         "True is a proof that the ends hold the value; false means not confirmed, and the method's own ends are always confirmed."
       ]
+    },
+    "VEC-INT16": {
+      "math": [
+        {
+          "tex": "s = m\\, 2^e, \\quad 2^{23} \\le m < 2^{24}, \\quad 32767\\, s \\ge \\max_i \\lvert x_i \\rvert",
+          "is": "one scale a vector, the least that holds its peak, as the int8 codes take it"
+        },
+        {
+          "tex": "q_i = \\operatorname{round}\\bigl(x_i / s\\bigr) \\in [-32767, 32767]",
+          "is": "to the nearest, ties to even: each value within half a scale of its code's, and −32768 never a code"
+        },
+        {
+          "tex": "\\bigl\\lvert\\, x \\cdot y - s_x s_y\\, (q_x \\cdot q_y) \\bigr\\rvert \\le \\varepsilon",
+          "is": "the similarity of the codes, within its bound of the true one"
+        },
+        {
+          "tex": "\\varepsilon = s_x s_y\\, \\frac{2 \\lVert q_x \\rVert_1 + 2 \\lVert q_y \\rVert_1 + d}{4}",
+          "is": "the bound, from the codes alone, for vectors of dimension d: the int8 codes' own, since its derivation never uses the width"
+        },
+        {
+          "tex": "\\varepsilon_{16} \\le \\varepsilon_{8}",
+          "is": "for the same values read both ways, the int16 bound is never above the int8 one"
+        }
+      ],
+      "says": [
+        "every code lies in `[−32767, 32767]`, one of them is `±32767` and `−32768` never appears.",
+        "A vector's scale is `s = m·2^e`, `2^23 ≤ m < 2^24`, the least such number with `32767·s ≥ peak`, the largest magnitude in the vector"
+      ]
+    },
+    "VEC-SPACE": {
+      "math": [
+        {
+          "tex": "\\operatorname{digest}(S) = \\operatorname{SHA256}\\bigl(\\operatorname{text}(S)\\bigr)",
+          "is": "a space named by the SHA-256 of its six lines, vec-space and then the splitter's digest, the rules', the family, the width and the coding"
+        },
+        {
+          "tex": "\\operatorname{digest}(S_a) \\ne \\operatorname{digest}(S_b) \\;\\Rightarrow\\; \\text{refused}",
+          "is": "two rows of different spaces are refused before either is read"
+        },
+        {
+          "tex": "K = \\{\\, k : a_k \\ne 0,\\; b_k \\ne 0 \\,\\}",
+          "is": "the slots both rows hold: a listed 0 is in no support"
+        },
+        {
+          "tex": "\\lvert K \\rvert = 0: \\quad \\text{disjoint, no dot product}",
+          "is": "nothing was scored, which is told from a scored zero"
+        },
+        {
+          "tex": "\\operatorname{first} = \\min K, \\quad \\operatorname{dot} = \\sum_{k \\in K} a_k\\, b_k",
+          "is": "scored: the least shared slot, a witness, and the dot product over the shared slots, exact, which may be 0"
+        }
+      ],
+      "says": [
+        "A space is a declaration and not a proof: two rows of one space carry equal declarations, never a proof that a row was made as declared",
+        "Two spaces have one digest exactly when their five fields are equal.",
+        "With no shared slot the meeting is disjoint and there is no dot product: nothing was scored, which a dot product of 0 over shared slots, a scored zero, is told from.",
+        "Refused with `OutsideDomain`, before a row is read, for two spaces whose digests differ, naming both"
+      ]
     }
   }
 }

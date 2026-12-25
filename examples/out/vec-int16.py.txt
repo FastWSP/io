@@ -1,0 +1,14 @@
+the baker's: int16 codes 32767 131, scale 16384501·2^-29; int8 codes 127 1
+the school's: int16 codes 32767 164, scale 16384501·2^-29; int8 codes 127 1
+the tea room's: int16 codes 32767 66, scale 16384501·2^-29; int8 codes 127 0
+cosines with the baker's at 30 places
+  in 16 bits: the baker's 1073741824, the school's 1073741279, the tea room's 1073739711
+  in 8 bits: the baker's 1073741824, the school's 1073741824, the tea room's 1073708539
+similarity 1000020.1299, within 30.6564
+  in 8 bits: 1000062.0153, within 7967.0161
+the loaves: 52 bytes, digest f26d181060cc0072; read back the same: true
+  given as pairs, the same digest: true
+five numbers: OutsideDomain: int16 vectors is not defined here: 5 values cannot be cut into vectors of dimension 2
+endless salt: OutsideDomain: int16 vectors is not defined here: value 1 is inf, not finite
+three numbers: OutsideDomain: int16 vectors is not defined here: a vector of dimension 2 and one of dimension 3
+nothing: OutsideDomain: the fixed-point cosine is not defined here: the squared norms are 0 and 1073693450; each is positive
