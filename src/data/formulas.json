@@ -3704,6 +3704,68 @@
         "Every rule of the table follows from the base, and no list of fewer rules has both properties.",
         "Never refused: what does not fit is a reason."
       ]
+    },
+    "ALIGN-COMMON-RUN": {
+      "math": [
+        {
+          "tex": "a_{i+k} = b_{j+k} \\quad \\text{for every } k < l",
+          "is": "a shared run (i, j, l), l ≥ 1, of a first sequence a and a second b: the l tokens from i in a equal, one by one, the l from j in b"
+        },
+        {
+          "tex": "i = 0 \\;\\vee\\; j = 0 \\;\\vee\\; a_{i-1} \\neq b_{j-1}",
+          "is": "maximal on the left: it starts one of the two sequences, or the tokens just before it differ"
+        },
+        {
+          "tex": "i + l = m \\;\\vee\\; j + l = n \\;\\vee\\; a_{i+l} \\neq b_{j+l}",
+          "is": "and on the right: it ends one of them, m and n their lengths, or the tokens just after it differ"
+        },
+        {
+          "tex": "\\text{pairs}_w = \\sum_{l \\ge w} (l - w + 1)",
+          "is": "the position pairs that hold equal windows of w tokens, summed over the maximal runs of l ≥ w tokens, each pair in exactly one; w at least the least length asked"
+        },
+        {
+          "tex": "(m + 1)(n + 1) \\le \\text{cells}",
+          "is": "the table the caller states, ends included, more refused before any work: two walks along the diagonals, m·n comparisons each, and no table held"
+        }
+      ],
+      "says": [
+        "Two passes along the diagonals: the first counts the runs, the second lists them, so nothing is reserved before their number is known, then they are put in order in place.",
+        "the definition applied along each diagonal, with no index",
+        "Tokens are compared whole, by their own equality, and never hashed."
+      ]
+    },
+    "ALIGN-RESEMBLANCE": {
+      "math": [
+        {
+          "tex": "S_w(a) = \\{\\, (a_i, \\ldots, a_{i+w-1}) : 0 \\le i \\le m - w \\,\\}",
+          "is": "the different windows of w ≥ 1 tokens of a sequence a of m tokens, none where m < w: the account's w-shingling"
+        },
+        {
+          "tex": "r = \\frac{\\lvert S_w(a) \\cap S_w(b) \\rvert}{\\lvert S_w(a) \\cup S_w(b) \\rvert}",
+          "is": "the resemblance: the different windows found in both over the different windows of either"
+        },
+        {
+          "tex": "c_a = \\frac{\\lvert S_w(a) \\cap S_w(b) \\rvert}{\\lvert S_w(a) \\rvert}",
+          "is": "the containment of a in b, the shared windows over a's own; the containment of b in a is over b's"
+        },
+        {
+          "tex": "\\lvert S_w(a) \\cup S_w(b) \\rvert = d_a + d_b - s",
+          "is": "the windows of either, by inclusion and exclusion: d_a and d_b the different windows of each, s those in both"
+        },
+        {
+          "tex": "\\text{pairs} = \\sum_{x \\in S_w(a) \\cap S_w(b)} \\#_a(x) \\cdot \\#_b(x)",
+          "is": "the position pairs that hold equal windows: for each shared window, its places in a times its places in b"
+        },
+        {
+          "tex": "\\lvert S_w(a) \\cup S_w(b) \\rvert = 0 \\;\\Rightarrow\\; r \\text{ refused}",
+          "is": "over no window a ratio is nothing over nothing, which has no value: refused, never given 0 or 1, as a containment is over a sequence with no window"
+        }
+      ],
+      "says": [
+        "Nothing is sampled, hashed or estimated: the counts are exact.",
+        "the order on tokens only groups equal windows, so the answer does not depend on it",
+        "a ratio over no window is refused"
+      ]
     }
   }
 }

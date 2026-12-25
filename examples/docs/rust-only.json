@@ -11,6 +11,14 @@
     "python": "In Python fastwsp.ground.align has no MAX_CELLS constant: its ceiling of 67,108,864 cells shows only as the OutsideDomain refusal that edit_script and diff_script give a larger table.",
     "javascript": "In JavaScript ground.align has no MAX_CELLS constant: its ceiling of 67,108,864 cells shows only as the OutsideDomain refusal that editScript and diffScript give a larger table."
   },
+  "align-common-run--max-runs": {
+    "python": "In Python fastwsp.ground.align has no MAX_RUNS constant: its ceiling of 1,048,576 runs shows only as the OutsideDomain refusal that common_runs gives two sequences that share more runs, and that SharedRuns gives a longer list.",
+    "javascript": "In JavaScript ground.align has no MAX_RUNS constant: its ceiling of 1,048,576 runs shows only as the OutsideDomain refusal that commonRuns gives two sequences that share more runs, and that SharedRuns gives a longer list."
+  },
+  "align-resemblance--max-windows": {
+    "python": "In Python fastwsp.ground.align has no MAX_WINDOWS constant: its ceiling of 4,194,304 windows shows only as the OutsideDomain refusal that overlap gives two sequences of more windows.",
+    "javascript": "In JavaScript ground.align has no MAX_WINDOWS constant: its ceiling of 4,194,304 windows shows only as the OutsideDomain refusal that overlap gives two sequences of more windows."
+  },
   "span-units": {
     "python": "In Python a unit is its name, byte, scalar or utf16, given as a str to a UnitIndex's length, convert and neighbours, and fastwsp.ground.span has no Unit: neither Unit::ALL nor Unit::named has a counterpart, and a name that is none of the three shows only as the OutsideDomain refusal those methods give it, its reason naming the three.",
     "javascript": "In JavaScript a unit is its name, byte, scalar or utf16, given as a string to a UnitIndex's length, convert and neighbours, and ground.span has no Unit: neither Unit::ALL nor Unit::named has a counterpart, and a name that is none of the three shows only as the OutsideDomain refusal those methods give it, its reason naming the three."

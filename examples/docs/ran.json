@@ -1,6 +1,9 @@
 {
-  "version": "0.9.15",
+  "version": "0.9.16",
   "rs": [
+    "align-common-run",
+    "align-common-run--max-runs",
+    "align-common-run--sharedruns",
     "align-diff",
     "align-diff--diff-script",
     "align-edit",
@@ -10,6 +13,9 @@
     "align-edit--max-cells",
     "align-edit--script",
     "align-edit--step",
+    "align-resemblance",
+    "align-resemblance--max-windows",
+    "align-resemblance--overlap",
     "arm-majority",
     "arm-no-edit",
     "arm-placebo",
@@ -320,6 +326,8 @@
     "wide-rational--check-fraction"
   ],
   "py": [
+    "align-common-run",
+    "align-common-run--sharedruns",
     "align-diff",
     "align-diff--diff-script",
     "align-edit",
@@ -327,6 +335,8 @@
     "align-edit--error-rate",
     "align-edit--kind",
     "align-edit--script",
+    "align-resemblance",
+    "align-resemblance--overlap",
     "arm-majority",
     "arm-no-edit",
     "arm-placebo",
@@ -612,6 +622,8 @@
     "wide-rational--check-fraction"
   ],
   "js": [
+    "align-common-run",
+    "align-common-run--sharedruns",
     "align-diff",
     "align-diff--diff-script",
     "align-edit",
@@ -619,6 +631,8 @@
     "align-edit--error-rate",
     "align-edit--kind",
     "align-edit--script",
+    "align-resemblance",
+    "align-resemblance--overlap",
     "arm-majority",
     "arm-no-edit",
     "arm-placebo",
@@ -904,6 +918,8 @@
     "wide-rational--check-fraction"
   ],
   "asserts": {
+    "align-common-run": 3,
+    "align-common-run--sharedruns": 3,
     "align-diff": 2,
     "align-diff--diff-script": 3,
     "align-edit": 3,
@@ -911,6 +927,8 @@
     "align-edit--error-rate": 3,
     "align-edit--kind": 2,
     "align-edit--script": 3,
+    "align-resemblance": 3,
+    "align-resemblance--overlap": 3,
     "arm-majority": 2,
     "arm-no-edit": 2,
     "arm-placebo": 2,

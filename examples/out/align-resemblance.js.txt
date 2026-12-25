@@ -1,0 +1,11 @@
+windows of three words: 12 and 12, 7 in both, 7 places alike
+  alike: 7/17; the first in the second 7/12
+  89 bytes, digest e22c5c367ef9ba66
+windows of one word: 11 and 11, 11 in both, alike: 1
+sun in the afternoon, in the first: 1, the first in it 1/6
+  the counts recounted: holds
+  one shared too many: OutsideDomain: an overlap is not defined here: the overlap's shared is 8, and a direct count gives 7
+  tied to the 5 shared runs: holds
+  a place too many: OutsideDomain: an overlap is not defined here: the overlap's count of window pairs is 8, and the runs give 7
+windows of five words: 0 and 0, 0 in both, alike: OutsideDomain: an overlap is not defined here: neither sequence has a window, so the resemblance has no denominator
+a window of no word: OutsideDomain: an overlap is not defined here: a window has at least 1 token, and the width is 0

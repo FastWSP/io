@@ -201,6 +201,11 @@
    "credited": "S. Brin",
    "source": "https://doi.org/10.1016/S0169-7552(98)00110-X"
   },
+  "broder-az": {
+   "name": "A. Z. Broder",
+   "slug": "a-z-broder",
+   "credited": "A. Z. Broder"
+  },
   "brooks-sh": {
    "name": "Samuel H. Brooks",
    "slug": "samuel-h-brooks",
@@ -470,6 +475,11 @@
    "slug": "timon-gehr",
    "credited": "T. Gehr",
    "source": "https://doi.org/10.1145/3290354"
+  },
+  "glassman-sc": {
+   "name": "S. C. Glassman",
+   "slug": "s-c-glassman",
+   "credited": "S. C. Glassman"
   },
   "goodfellow-i": {
    "name": "Ian Goodfellow",
@@ -901,6 +911,11 @@
    "slug": "j-c-majithia",
    "credited": "J. C. Majithia",
    "source": "https://doi.org/10.1109/PROC.1973.9318"
+  },
+  "manasse-ms": {
+   "name": "M. S. Manasse",
+   "slug": "m-s-manasse",
+   "credited": "M. S. Manasse"
   },
   "mann-t": {
    "name": "Timothy Mann",
@@ -1665,6 +1680,11 @@
    "name": "F. G. Sayward",
    "slug": "f-g-sayward",
    "credited": "F. G. Sayward"
+  },
+  "zweig-g": {
+   "name": "G. Zweig",
+   "slug": "g-zweig",
+   "credited": "G. Zweig"
   }
  },
  "unread": {
