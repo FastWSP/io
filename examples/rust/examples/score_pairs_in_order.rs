@@ -59,7 +59,7 @@ fn main() -> Result<(), fastwsp::Error> {
     let moved = pairs_in_order(&lifted(&high), &lifted(&low))?;
     println!("  every point doubled and 1 added: {}", counts(&moved));
 
-    // the checker counts every pair itself, within a budget, and reads nothing of the fold
+    // the checker counts every pair itself, within a budget, and calls nothing of the fold
     let (hq, lq) = (q(&high), q(&low));
     let pairs = (high.len() * low.len()) as u32;
     let checked = verdict(check_pairs(&hq, &lq, &week, pairs));

@@ -5261,10 +5261,10 @@ test("the program of 0.9.18 holds its own claims: every pair of a high score and
   }
   // Table I's figure at n = m = 8, U = 3, printed .001, is 7 of 12,870 arrangements; the example's P(U ≤ 1), .002
   const atMost = (n, u) => words(n, n).filter((w) => precedes(w) <= u).length;
-  assert.deepEqual([atMost(8, 3), words(8, 8).length, (7 / 12870).toFixed(3), atMost(6, 1), (atMost(6, 1) / words(6, 6).length).toFixed(3)], [7, 12870, "0.001", 2, "0.002"], "Table I's P(U ≤ 3) at 8 and 8, or the example's P(U ≤ 1), is not as printed");
+  assert.deepEqual([atMost(8, 3), words(8, 8).length, (atMost(8, 3) / words(8, 8).length).toFixed(3), atMost(6, 1), (atMost(6, 1) / words(6, 6).length).toFixed(3)], [7, 12870, "0.001", 2, "0.002"], "Table I's P(U ≤ 3) at 8 and 8, or the example's P(U ≤ 1), is not as printed");
 
-  // every pair of lists of up to four scores over three values, 14,641 of them: the library's counts, share, bytes
-  // and check are those counted here, and the sides swapped give shares that sum to 1
+  // every pair of lists of up to four scores over three values, 14,641 of them: the library's counts, share and
+  // bytes are those counted here, its check passes them, and the sides swapped give shares that sum to 1
   const { PairsFold, PairsInOrder, checkPairs, pairsInOrder } = fw.measure.score;
   const lists = [[]];
   for (let k = 0; k < lists.length && lists[k].length < 4; k++) for (const v of [1, 2, 3]) lists.push([...lists[k], v]);
@@ -5276,9 +5276,9 @@ test("the program of 0.9.18 holds its own claims: every pair of a high score and
     p.free();
     q.free();
     swept++;
-    if (!ok) assert.fail(`the library counts ${JSON.stringify(high)} against ${JSON.stringify(low)} otherwise`);
+    if (!ok) assert.fail(`the library counts, writes, checks or swaps ${JSON.stringify(high)} against ${JSON.stringify(low)} otherwise`);
   }
-  assert.equal(swept, 14641, "the lists of up to four scores over three values are not 121");
+  assert.equal(swept, 14641, "the pairs of the lists of up to four scores over three values are not 121 times 121");
 
   {
     const src = read("examples/js/score-pairs-in-order.mjs"), out = printed("score-pairs-in-order");
@@ -5292,7 +5292,7 @@ test("the program of 0.9.18 holds its own claims: every pair of a high score and
     const claim = (c) => (["high", "low", "greater", "tied", "less"].every((k) => c[k] === week[k]) ? "holds" : "does not hold");
     const mw = pairsOf(x, y), swapped = pairsOf(low, high), moved = pairsOf(high.map((s) => 2 * s + 1), low.map((s) => 2 * s + 1));
     const refusals = [`BudgetSpent: the budget of ${pairs - 1} evaluations is spent`, refused("OutsideDomain", "pairs in order", `greater, tied and less do not sum to high times low, ${6 * 8}`)];
-    assert.ok(30 + 5 + 12 !== 6 * 8 && forged.greater + forged.tied + forged.less === pairs, "the counts refused add up, or the forged ones do not");
+    assert.ok(30 + 5 + 12 !== 6 * 8 && week.tied >= 1, "the counts refused add up, or the week has no level pair to claim as above");
     assert.deepEqual(out, [
       `${week.high} spam and ${week.low} other: ${pairs} pairs, ${countsText(week)}`,
       `  share in order ${shareOf(week)}, a level pair counted a half`,

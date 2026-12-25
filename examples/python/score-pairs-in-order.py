@@ -53,7 +53,7 @@ print(f"  the sides swapped: share {swapped.share}, {counts(swapped)}")
 moved = pairs_in_order([2 * s + 1 for s in high], [2 * s + 1 for s in low])
 print(f"  every point doubled and 1 added: {counts(moved)}")
 
-# the checker counts every pair itself, within a budget, and reads nothing of the fold
+# the checker counts every pair itself, within a budget, and calls nothing of the fold
 pairs = len(high) * len(low)
 checked = verdict(lambda: check_pairs(high, low, week, pairs))
 print(f"  the counts checked pair by pair: {checked}")

@@ -44,7 +44,7 @@ console.log(`  the sides swapped: share ${swapped.share}, ${counts(swapped)}`);
 const moved = pairsInOrder(high.map((s) => 2 * s + 1), low.map((s) => 2 * s + 1));
 console.log(`  every point doubled and 1 added: ${counts(moved)}`);
 
-// the checker counts every pair itself, within a budget, and reads nothing of the fold
+// the checker counts every pair itself, within a budget, and calls nothing of the fold
 const pairs = high.length * low.length;
 const checked = verdict(() => checkPairs(high, low, week, pairs));
 console.log(`  the counts checked pair by pair: ${checked}`);

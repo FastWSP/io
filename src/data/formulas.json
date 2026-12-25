@@ -3869,7 +3869,7 @@
         },
         {
           "tex": "d \\le 2^{16}, \\quad h\\,l < 2^{126}",
-          "is": "d the distinct scores of both sides together: a score past 65,536 of them is refused, and h·l at 2^126 or more, so that twice and 2·h·l stay below 2^127 and every share fits an exact fraction"
+          "is": "d the distinct scores of both sides together: a score past 65,536 of them is refused, as is an item past 2^64 − 1 on a side, and h·l at 2^126 or more, so that twice and 2·h·l stay below 2^127 and every share fits an exact fraction"
         }
       ],
       "says": [
