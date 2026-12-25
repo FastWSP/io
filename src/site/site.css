@@ -451,6 +451,7 @@ body.wide-page .page-head, .sa-list { max-width: 1100px; }
 .scaf:has(.n-GRAPH-COMPONENTS:hover, .n-GRAPH-COMPONENTS:focus-visible) .c-GRAPH-COMPONENTS { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-FACT-STORE:hover, .n-FACT-STORE:focus-visible) .c-FACT-STORE { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-FACT-MERGE:hover, .n-FACT-MERGE:focus-visible) .c-FACT-MERGE { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-PATTERN-DERIVATIVE:hover, .n-PATTERN-DERIVATIVE:focus-visible) .c-PATTERN-DERIVATIVE { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-COUNT-PARAMS:hover, .n-COUNT-PARAMS:focus-visible) .c-COUNT-PARAMS { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-COUNT-EDIT:hover, .n-COUNT-EDIT:focus-visible) .c-COUNT-EDIT { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-COUNT-COMPILED:hover, .n-COUNT-COMPILED:focus-visible) .c-COUNT-COMPILED { opacity: 1; --on: var(--accent); --on-w: 2; }
@@ -489,6 +490,7 @@ body.wide-page .page-head, .sa-list { max-width: 1100px; }
 .scaf:has(.n-DATA-SPLIT:hover, .n-DATA-SPLIT:focus-visible) .c-DATA-SPLIT { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-DATA-TABLE-BYTES:hover, .n-DATA-TABLE-BYTES:focus-visible) .c-DATA-TABLE-BYTES { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-DATA-NAIVE-BAYES:hover, .n-DATA-NAIVE-BAYES:focus-visible) .c-DATA-NAIVE-BAYES { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-DATA-BAYES-PREFIX:hover, .n-DATA-BAYES-PREFIX:focus-visible) .c-DATA-BAYES-PREFIX { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-FAULT-VARAM:hover, .n-FAULT-VARAM:focus-visible) .c-FAULT-VARAM { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-FAULT-INVISIBLE:hover, .n-FAULT-INVISIBLE:focus-visible) .c-FAULT-INVISIBLE { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-BOUND-INTERVAL:hover, .n-BOUND-INTERVAL:focus-visible) .c-BOUND-INTERVAL { opacity: 1; --on: var(--accent); --on-w: 2; }
@@ -885,6 +887,7 @@ html:root[data-theme="dark"] .work-fig img { filter: brightness(0.86); }
 .credit-people { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 /* a work whose author is a body, not people: its name where the people would stand, without a page of its own */
 .credit-org { margin: 0 0 8px; font-weight: 600; font-size: 14.5px; color: var(--fg); }
+.credit-unread { margin: 0 0 8px; font-size: 14px; color: var(--body); }
 /* a chip's own box, so one that begins with a photo sits on no text baseline and its row is no taller than the rest */
 .credit-people > li, .az > li { display: flex; }
 .credit-people > li { scroll-margin-top: 80px; }

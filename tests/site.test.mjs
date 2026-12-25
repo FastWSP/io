@@ -36,6 +36,8 @@ const json = (p) => JSON.parse(read(p));
 const L = json("src/data/library.json");
 const W = json("src/data/wspds.json");
 const PEOPLE = json("src/data/people.json").people;
+// the works the attributions say are not yet read here, whose people have no page (people.json's unread)
+const UNREAD = json("src/data/people.json").unread || {};
 const DRAWN = json("src/data/portraits.json");
 const pin = json("package.json").dependencies["@fastwsp/fastwsp"];
 const caps = L.capabilities;
@@ -390,7 +392,7 @@ test("every work's link is whole as the attributions wrote it, and each page tha
     // the user, 2026-12-20: a work is named here, its people, year and venue, and not linked out; its address stays
     // whole in the data and the pages' structured data (JSON-LD), for machines, but no page sends a reader to it
     const href = `href="${esc(w.link)}"`, title = `<p class="credit-title">${esc(w.title)}</p>`;
-    const shown = [...(w.credited.length ? [] : ["/people/"]), ...(w.credited.length ? w.people.map((p) => `/people/${PEOPLE[personId(p)].slug}/`) : []), ...w.credited.map((code) => `/algorithms/${slug(byCode[code])}/`)];
+    const shown = [...(w.credited.length ? [] : ["/people/"]), ...(w.credited.length && !UNREAD[workId(w)] ? w.people.map((p) => `/people/${PEOPLE[personId(p)].slug}/`) : []), ...w.credited.map((code) => `/algorithms/${slug(byCode[code])}/`)];
     for (const u of shown) {
       assert.ok(html[u] && html[u].includes(title), `${u} does not name ${w.title}`);
       assert.ok(!html[u].includes(href), `${u} links ${w.title} out, at ${w.link}`);
@@ -3653,6 +3655,183 @@ test("the three programs of 0.9.7 hold their own claims: each store's order, byt
   }
 });
 
+// the two programs of 0.9.9, each held to its own claims apart from the library: each answer found again from §6.57's
+// scores, formed with log2_fixed, the number type the design's checker and its reference take, and nothing of the
+// method; proved in exact fractions where it is given, its scores against the real posterior in doubles within the
+// width, and its text written again; a rule over a log, each log kept or broken by reading it, its automaton's letters
+// cut from the rule's classes, its table read by its own lines, numbered breadth first and walked on every log of up to
+// six symbols over a symbol of each letter, its derivative written by §6.58's rules and its runs found by a scan, and
+// every pattern's text written from §6.58's lines. Each writer is first held to the digest the design prints for its
+// own worked example. Then the library is asked the same
+test("the two programs of 0.9.9 hold their own claims: each prefix found again from §6.57's scores and proved in exact fractions, its scores within the width, each log kept or broken and each run found by reading it, the automaton walked on every log over its five letters and numbered breadth first, and every text and digest written here", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  const printed = (s) => read(`examples/out/${s}.js.txt`).split("\n").filter((l) => l);
+  const refused = (op, reason) => `OutsideDomain: ${op} is not defined here: ${reason}`;
+  // §6.57: a prefix's text, a line a field in this order, and the design's worked one to its bytes and digest
+  const prefixText = (f) => `${["bayes-prefix", `odds ${f.odds}`, `places ${f.places}`, `bar ${f.bar}`, `total ${f.total}`, `words ${f.words ?? "none"}`, `known ${f.known}`, `leader ${f.leader}`, `runner-up ${f.runnerUp}`, `leader-score ${f.leaderScore}`, `runner-up-score ${f.runnerUpScore}`].join("\n")}\n`;
+  const worked = prefixText({ odds: 8, places: 16, bar: 196608, total: 4, words: 2, known: 2, leader: 0, runnerUp: 1, leaderScore: -196608, runnerUpScore: -458752 });
+  assert.equal(`${Buffer.byteLength(worked)} ${sha(worked)}`, "131 8e656b67a401f2394106c874eb21ff29ed8460051254df493442bc79bcddf2ed", "§6.57's worked prefix is not written as the design writes it");
+  // §6.58: a pattern's text, its nodes in order, the parts before the node that joins them; the alt and both of the
+  // normal form hold their parts in the order of their bodies, compared line by line as bytes
+  const linesOf = (t) => (t[0] === "none" || t[0] === "empty" ? [t[0]] : t[0] === "class" ? [`class ${t[1].map(([lo, hi]) => `${lo}-${hi}`).join(" ")}`] : t[0] === "not" || t[0] === "star" ? [...linesOf(t[1]), t[0]] : [...t[1].flatMap(linesOf), `${t[0]} ${t[1].length}`]);
+  const patternText = (t) => `${["pattern", ...linesOf(t)].join("\n")}\n`;
+  const nodesOf = (t) => (t[0] === "not" || t[0] === "star" ? 1 + nodesOf(t[1]) : t[0] === "seq" || t[0] === "alt" || t[0] === "both" ? 1 + t[1].reduce((s, p) => s + nodesOf(p), 0) : 1);
+  const byBody = (p, q) => { const a = linesOf(p), b = linesOf(q); for (let i = 0; i < Math.min(a.length, b.length); i++) { const c = Buffer.compare(Buffer.from(a[i]), Buffer.from(b[i])); if (c) return c; } return a.length - b.length; };
+  const cls = (s) => ["class", [[s, s]]];
+  const ab = patternText(["star", ["seq", [cls(97), cls(98)]]]);
+  assert.equal(`${Buffer.byteLength(ab)} ${sha(ab)}`, "43 f6aa237de023bb6f013250fe2ff5123db1ca6ac3e57a6570ac721549225f3bd3", "§6.58's worked pattern is not written as the design writes it");
+  {
+    const src = read("examples/js/data-bayes-prefix.mjs"), out = printed("data-bayes-prefix");
+    // the program's fold and letter, written here and found in its source; a word from 6 on is outside the vocabulary
+    const words = ["seed", "soil", "rose", "flour", "oven", "jam", "dear"], V = 6, docs = [[[0, 1, 2], [0, 0, 1], [2, 1, 2], [0, 2]], [[3, 4], [3, 5, 5], [4, 5, 3], [5, 4]]], letter = [0, 2, 5, 1, 2, 0];
+    assert.ok([`const words = ${JSON.stringify(words).replace(/,/g, ", ")};`, "const garden = [[0, 1, 2], [0, 0, 1], [2, 1, 2], [0, 2]];", "const kitchen = [[3, 4], [3, 5, 5], [4, 5, 3], [5, 4]];", "const letter = [0, 2, 5, 1, 2, 0];", "new NaiveBayesFold(6, classes.length)"].every((s) => src.includes(s)), "data-bayes-prefix: the fold or the letter is not the one written here");
+    // each class's P after j words as an exact fraction: its share of the documents, times (1 + N_ct)/(V + N_c) for
+    // each word of the vocabulary; the odds of garden over kitchen; and the real score 2^f log2 P, in doubles
+    const D = docs.map((d) => d.length), N = docs.map((d) => d.flat().length), n = (c, t) => docs[c].flat().filter((x) => x === t).length;
+    const P = (c, doc, j) => doc.slice(0, j).filter((t) => t < V).reduce(([a, b], t) => [a * BigInt(1 + n(c, t)), b * BigInt(V + N[c])], [BigInt(D[c]), BigInt(D[0] + D[1])]);
+    const odds = (doc, j) => { const [a, b] = P(0, doc, j), [c, d] = P(1, doc, j); return [a * d, b * c]; };
+    const real = (c, doc, j, f) => { const [a, b] = P(c, doc, j); return 2 ** f * (Math.log2(Number(a)) - Math.log2(Number(b))); };
+    const known = (doc, j) => doc.slice(0, j).filter((t) => t < V).length;
+    const above = ([a, b], o) => a > BigInt(o) * b;
+    // a prefix given at odds o is proved: the odds there pass o, and the leader's share passes o/(o + 1); returned, the
+    // least position whose exact odds pass o, which a prefix is never before, a lead less the width lying below the real
+    const proved = (doc, j, o, what) => {
+      assert.ok(above(odds(doc, j), o), `data-bayes-prefix: ${what}: the odds after ${j} words do not pass ${o}`);
+      const [a, b] = P(0, doc, j), [c, d] = P(1, doc, j), whole = a * d + c * b;
+      assert.ok(a * d * BigInt(o + 1) > BigInt(o) * whole, `data-bayes-prefix: ${what}: garden's share does not pass ${o}/${o + 1}`);
+      const least = [...Array(doc.length + 1).keys()].find((i) => above(odds(doc, i), o));
+      assert.ok(least <= j, `data-bayes-prefix: ${what}: the prefix ends before the exact odds pass ${o}`);
+      return least;
+    };
+    // §6.57's scores: the prior and one weight for each word of the vocabulary, each log2_fixed at f places; the bar,
+    // exact at a power of two and 2 units more elsewhere; and the least position where the leader, the lowest class of
+    // the largest score, less the other, less the width 2 (1 + the words of the vocabulary), reaches the bar
+    const lf = (x, f) => BigInt(fw.ground.num.log2Fixed(x, f));
+    const S = (c, doc, j, f) => doc.slice(0, j).filter((t) => t < V).reduce((sum, t) => sum + lf(`${1 + n(c, t)}/${V + N[c]}`, f), lf(`${D[c]}/${D[0] + D[1]}`, f));
+    const bar = (o, f) => lf(`${o}`, f) + ((o & (o - 1)) === 0 ? 0n : 2n);
+    const width = (doc, j) => 2n * BigInt(1 + known(doc, j));
+    const clears = (doc, o, f) => { for (let j = 0; j <= doc.length; j++) { const sc = [S(0, doc, j, f), S(1, doc, j, f)], a = sc[1] > sc[0] ? 1 : 0; if (sc[a] - sc[1 - a] - width(doc, j) >= bar(o, f)) return [j, a]; } return undefined; };
+    assert.equal(bar(8, 16), 196608n, "data-bayes-prefix: odds of 8 at 16 places do not set §6.57's bar of 196,608");
+    const said = (doc, j) => doc.slice(0, j).map((t) => words[t]).join(" ");
+    const after = (doc, j) => `after ${j} of ${doc.length}, "${said(doc, j)}": garden ahead`;
+    let k = 0;
+    assert.equal(out[k++], `the letter: ${said(letter, 6)}`, "data-bayes-prefix: the letter is not this");
+    // each answer printed is where §6.57's scores first clear, with garden leading, and is proved there exactly
+    const answer = (doc, o, f, label) => {
+      const c = clears(doc, o, f);
+      assert.equal(out[k++], `${label}: ${c ? after(doc, c[0]) : `no prefix of the ${doc.length} words`}`, `data-bayes-prefix: ${label} does not end where §6.57's scores clear`);
+      if (!c) return {};
+      assert.equal(c[1], 0, `data-bayes-prefix: ${label}: kitchen leads where the scores clear`);
+      return { j: c[0], least: proved(doc, c[0], o, label) };
+    };
+    const a8 = answer(letter, 8, 16, "odds 8 at 16 places");
+    // at 16 places every width here is far below the lead, and the prefix ends where the exact odds first pass
+    assert.equal(a8.least, a8.j, "data-bayes-prefix: odds of 8 could be proved sooner");
+    // the scores printed, each the lower end of an enclosure of the real one
+    const [lead0, run0, w0] = [S(0, letter, a8.j, 16), S(1, letter, a8.j, 16), width(letter, a8.j)];
+    for (const [c, sc] of [[0, lead0], [1, run0]]) assert.ok(Number(sc) <= real(c, letter, a8.j, 16) && real(c, letter, a8.j, 16) < Number(sc + w0), `data-bayes-prefix: ${sc} does not hold class ${c}'s real score after ${a8.j} words`);
+    assert.equal(out[k++], `  scores ${lead0} and ${run0}, width ${w0}; lead ${lead0 - run0 - w0}, bar ${bar(8, 16)}`, "data-bayes-prefix: the scores, the width, the lead or the bar are not these");
+    // the real odds after each word, to a tenth, rounded from the exact fraction
+    const tenth = ([a, b]) => { const t = (20n * a + b) / (2n * b); return `${t / 10n}.${t % 10n}`; };
+    assert.equal(out[k++], `  the real odds word by word: ${letter.map((_, j) => tenth(odds(letter, j + 1))).join(", ")}`, "data-bayes-prefix: the real odds are not these");
+    for (const o of [32, 128]) { const a = answer(letter, o, 16, `odds ${o}`); assert.equal(a.least, a.j, `data-bayes-prefix: odds of ${o} could be proved sooner`); }
+    // past what the whole letter holds there is none: no position's exact odds pass 512, so none can clear
+    assert.ok([...Array(letter.length + 1).keys()].every((j) => !above(odds(letter, j), 512)), "data-bayes-prefix: some position's odds pass 512");
+    answer(letter, 512, 16, "odds 512");
+    // on this letter fewer places prove later: at 16 the word the exact odds first pass 64, at 4 a word after it, at 0
+    // none; the design gives no law of it
+    const [a16, a4, a0] = [16, 4, 0].map((f) => answer(letter, 64, f, `odds 64 at ${f} places`));
+    assert.ok(a16.least === a16.j && a4.least === a16.j && a4.j === a16.j + 1 && a0.j === undefined, "data-bayes-prefix: fewer places do not prove odds of 64 later on this letter");
+    // a word outside the vocabulary: with dear first the prefix is a word longer; the library is asked its scores below
+    const dear = [6, ...letter], d8 = clears(dear, 8, 16);
+    assert.equal(out[k++], `with "dear" first: ${after(dear, d8[0])}; the same scores: true`, "data-bayes-prefix: dear does not move the prefix by one word alone");
+    // the answer's text, written from §6.57's scores
+    const text = prefixText({ odds: 8, places: 16, bar: bar(8, 16), total: letter.length, words: a8.j, known: known(letter, a8.j), leader: 0, runnerUp: 1, leaderScore: lead0, runnerUpScore: run0 }), lines = text.trimEnd().split("\n");
+    assert.equal(out[k++], `its text: ${lines.slice(0, 3).join("; ")}; ... ${lines.at(-1)}`, "data-bayes-prefix: the text is not this");
+    assert.equal(out[k++], `${Buffer.byteLength(text)} bytes, digest ${sha(text).slice(0, 16)}`, "data-bayes-prefix: the bytes or the digest are not these");
+    // a word sooner, the checker finds garden's §6.57 score after one word, which holds the real one
+    const sooner = S(0, letter, a8.j - 1, 16);
+    assert.ok(Number(sooner) <= real(0, letter, a8.j - 1, 16) && real(0, letter, a8.j - 1, 16) < Number(sooner + width(letter, a8.j - 1)), `data-bayes-prefix: ${sooner} does not hold garden's real score a word sooner`);
+    assert.deepEqual(out.slice(k), [
+      "the answer: holds",
+      `a word sooner: fails: leader-score is ${sooner} at ${a8.j - 1} words, not ${lead0}`,
+      `odds 1/2: ${refused("a naive Bayes prefix", "odds of 1/2; at least 1")}`,
+      `49 places: ${refused("a naive Bayes prefix", "49 binary places; at most 48")}`,
+      `one class: ${refused("a naive Bayes prefix", "a fold of one class: nothing to lead")}`,
+    ], "data-bayes-prefix: what the checker and the refusals say is not this");
+    // the library, asked the same, and with dear first the same scores and words of the vocabulary
+    const { NaiveBayesFold, bayesPrefix } = fw.make.data, fold = new NaiveBayesFold(V, 2);
+    docs.forEach((ds, c) => ds.forEach((d) => fold.add(d, c)));
+    const p = bayesPrefix(fold, letter, 8, 16), q = bayesPrefix(fold, dear, 8, 16);
+    assert.deepEqual([q.leaderScore, q.runnerUpScore, q.known, q.words], [`${lead0}`, `${run0}`, p.known, p.words + 1], "the library's scores move with dear first");
+    q.free();
+    assert.equal(p.text(), text, "the library's prefix is not this text");
+    for (const v of [p, fold]) v.free();
+  }
+  {
+    const src = read("examples/js/pattern-derivative.mjs"), out = printed("pattern-derivative");
+    const [B, X] = [98, 120], any = ["not", ["none"]];
+    // the rule, not (anything, x, anything, b, anything), and the run of b, as the program builds them
+    const rule = ["not", ["seq", [any, cls(X), any, cls(B), any]]], run = ["seq", [cls(B), ["star", cls(B)]]];
+    assert.ok(['Pattern.seq([any, one("x"), any, one("b"), any]).complement()', 'Pattern.seq([one("b"), one("b").star()])', 'const week = bytes("lbbx lbx lbbbx");'].every((s) => src.includes(s)), "pattern-derivative: the rule, the run or the week is not the one written here");
+    // a log is kept where no b comes after an x; once one has, no longer log is kept, one past that b
+    const kept = (log) => !/x.*b/.test(log);
+    const dead = (log) => { const b = log.indexOf("b", log.indexOf("x") + 1); return log.includes("x") && b > 0 ? b + 1 : undefined; };
+    // the letters: cut at 0 and at each lo and hi + 1 of the rule's classes
+    const cuts = [...new Set([0, X, X + 1, B, B + 1])].sort((a, b) => a - b);
+    let k = 2;
+    const rows = [];
+    while ((out[k] || "").startsWith("  state ")) rows.push(out[k++].trim());
+    const table = rows.map((l) => { const [, q, acc, alive, ...next] = l.split(" "); return { q: +q, acc: acc === "accept", alive: alive === "alive", next: next.map(Number) }; });
+    assert.equal(out[0], `the rule: ${nodesOf(rule)} nodes, ${table.length} states, ${cuts.length} letters`, "pattern-derivative: the rule's nodes, states or letters are not these");
+    assert.equal(out[1], `  cuts ${cuts.join(" ")}`, "pattern-derivative: the letters are not cut at the rule's classes");
+    // the states numbered as found: breadth first from 0, letters increasing, every state reached
+    const order = [0];
+    for (let i = 0; i < order.length; i++) for (const q of table[order[i]].next) if (!order.includes(q)) order.push(q);
+    assert.deepEqual(order, table.map((r) => r.q), "pattern-derivative: the states are not numbered as found breadth first, or one is never reached");
+    // the table walked on every log of up to six symbols over a, b, l, x and z, a symbol of each letter: a state accepts
+    // where the log is kept, and is alive where some longer log is kept, which for this rule is where it is kept
+    const letter = (sym) => cuts.filter((c) => c <= sym).length - 1;
+    assert.deepEqual([..."ablxz"].map((ch) => letter(ch.charCodeAt(0))), cuts.map((_, l) => l), "pattern-derivative: a, b, l, x and z are not one symbol of each letter");
+    const walk = (log) => [...log].reduce((q, ch) => table[q].next[letter(ch.charCodeAt(0))], 0);
+    const logs = [""];
+    for (let i = 0; i < logs.length && logs[i].length < 6; i++) for (const e of "ablxz") logs.push(logs[i] + e);
+    for (const log of logs) { const q = walk(log); assert.ok(table[q].acc === kept(log) && table[q].alive === kept(log), `pattern-derivative: the table walked on ${log || "the empty log"} does not say whether it is kept`); }
+    assert.deepEqual(out.slice(k, k += 3), ["lbbbx", "lbbxlb", "lbxx"].map((log) => `  ${log}: ${kept(log) ? "kept" : "broken"}, ${dead(log) === undefined ? "never dead" : `dead after ${dead(log)}`}`), "pattern-derivative: the logs are not kept or broken as read");
+    // the derivative by x, by §6.58's rules: of a not, the not of the derivative; of the seq, its first part's
+    // derivative before the rest, then, the first part matching the empty sequence, x's derivative, empty and dropped,
+    // before the rest; the two in the order of their bodies
+    const afterX = ["not", ["alt", [["seq", [any, cls(X), any, cls(B), any]], ["seq", [any, cls(B), any]]].sort(byBody)]];
+    assert.equal(out[k++], `after x: not, ${nodesOf(afterX)} nodes; then b: ${kept("xb")}, then l: ${kept("xl")}`, "pattern-derivative: what follows an x is not this");
+    assert.deepEqual(out.slice(k, k += 2), ["lb", "ll"].map((r) => `  x${r}: ${kept(`x${r}`)}, ${r} after x: ${kept(`x${r}`)}`), "pattern-derivative: the second matcher does not agree with the derivative");
+    // the rule with itself is kept once, and not of not is its operand: the rule
+    assert.equal(out[k++], "it and its double negation: the rule itself: true", "pattern-derivative: the normal form does not give the rule");
+    const week = "lbbx lbx lbbbx", runs = [...week.matchAll(/b+/g)].map((m) => [m.index, m.index + m[0].length]);
+    assert.equal(out[k++], `runs of b: ${runs.map(([a, e]) => `${a}..${e}`).join(", ")}`, "pattern-derivative: the runs are not the longest, from the left");
+    assert.deepEqual(out.slice(k, k += 2), ["  the runs: holds", `  a run cut short: fails: span 0 (${runs[0][0]}, 2) is not the longest: (${runs[0][0]}, ${runs[0][1]}) is a match`], "pattern-derivative: the checker does not say this");
+    const runText = patternText(run);
+    assert.equal(out[k++], `b b*: ${runText.trimEnd().split("\n").join("; ")}`, "pattern-derivative: the text of b b* is not this");
+    assert.equal(out[k++], `  ${Buffer.byteLength(runText)} bytes, read back the same: true`, "pattern-derivative: b b* is not read back");
+    // an alt with its parts out of the order of their bodies is not a pattern's own text
+    assert.ok(byBody(cls(98), cls(120)) > 0, "class 98-98 does not come after class 120-120");
+    assert.equal(out[k++], "  unsorted: GrammarError: line 2 does not read: the text is not a pattern's canonical text", "pattern-derivative: the unsorted text is not refused");
+    // the automaton's text, written from the table walked above and the rule's own digest
+    const automaton = `${["pattern-automaton", `pattern ${sha(patternText(rule))}`, `states ${table.length}`, `cuts ${cuts.join(" ")}`, ...rows].join("\n")}\n`;
+    assert.equal(out[k++], `the rule's automaton: ${Buffer.byteLength(automaton)} bytes, digest ${sha(automaton).slice(0, 16)}`, "pattern-derivative: the automaton's bytes or digest are not these");
+    assert.deepEqual(out.slice(k), [`${table.length - 1} states: BudgetSpent: the budget of ${table.length - 1} evaluations is spent`, `z to a: ${refused("a pattern", "the range 122-97 begins above its end")}`], "pattern-derivative: the refusals are not these");
+    // the library, asked the same
+    const { Pattern, Automaton } = fw.ground.pattern;
+    const one = (s) => Pattern.symbols([[s, s]]), anyP = Pattern.nothing().complement();
+    const ruleP = Pattern.seq([anyP, one(X), anyP, one(B), anyP]).complement(), day = Automaton.compile(ruleP, 16), d = ruleP.derivative(X);
+    assert.equal(ruleP.text(), patternText(rule), "the library's rule is not this text");
+    assert.equal(d.text(), patternText(afterX), "the library's derivative by x is not this text");
+    assert.equal(day.text(), automaton, "the library's automaton is not this text");
+    assert.ok(day.matches(new TextEncoder().encode("lbbbx")) && !day.matches(new TextEncoder().encode("lbbxlb")), "the library's automaton does not keep lbbbx and break lbbxlb");
+    for (const v of [anyP, ruleP, day, d]) v.free();
+  }
+});
+
 // the home page runs every one of them again: a square for each, carrying the digest of what Node printed and how
 // Python's and Rust's outputs compare with it
 test("the home page holds a square for every program a browser can run, with the digest of what Node printed", () => {
@@ -6220,7 +6399,7 @@ test("every person a credited work names has a page, linked from the timeline an
   // the other is numbered (tools/library.mjs), so A. Dasgupta of 2009 and A. DasGupta of 2001 each have a page
   assert.deepEqual(["dasgupta-a", "dasgupta-a-2"].map((id) => PEOPLE[id]?.credited), ["A. Dasgupta", "A. DasGupta"], "the two Dasguptas are not two people");
   const sitemap = read("dist/sitemap.xml"), llms = read("dist/llms.txt");
-  for (const w of credited) for (const p of w.people) {
+  for (const w of credited.filter((x) => !UNREAD[workId(x)])) for (const p of w.people) {
     const q = PEOPLE[personId(p)], u = `/people/${q.slug}/`, h = html[u];
     assert.ok(q, `${p.given} ${p.family} has no entry in src/data/people.json`);
     assert.equal(q.credited, `${p.given} ${p.family}`, `${u} is the page of ${q.credited}, and ${w.title} writes ${p.given} ${p.family}`);
@@ -6238,6 +6417,39 @@ test("every person a credited work names has a page, linked from the timeline an
     // the article is kept as data, the person's sameAs for machines, and not linked out (the user, 2026-12-20)
     if (q.wikipedia) { assert.match(q.wikipedia, /^https:\/\/en\.wikipedia\.org\/wiki\/[^\s]+$/, `${q.name}: not a Wikipedia article`); assert.ok(!h.includes(`href="${esc(q.wikipedia)}"`), `${u} links ${q.name}'s Wikipedia article out`); assert.deepEqual(ld.mainEntity.sameAs, [q.wikipedia], `${u}: its structured data does not name the article`); }
   }
+});
+
+// a work the attributions say is not yet read here gives its people no page: Knuth (1998), credited in WIDE-INTEGER at
+// 0.9.9, whose book "has not yet been read here", and Owens, Reppy & Turon (2009), credited in PATTERN-DERIVATIVE, of
+// which only the abstract was read. Each is named as the attributions write it, on /people/ under its own anchor with a
+// line that says why, and on its algorithm's page with no link to a person; the cases are written here from the tag
+test("a work the attributions call not yet read names its people with no page, on /people/ and on its algorithm's page", () => {
+  const cases = [
+    { id: "knuth-de-1998", names: "D. E. Knuth", code: "WIDE-INTEGER", words: "The book has not yet been read here", ids: ["knuth-de"], line: "The book has not yet been read here, so its author has no page." },
+    { id: "owens-s-2009", names: "S. Owens, J. Reppy &amp; A. Turon", code: "PATTERN-DERIVATIVE", words: "the paper itself has not been read here", ids: ["owens-s", "reppy-j", "turon-a"], line: "The paper itself has not been read here, so its people have no page." },
+  ];
+  const people = html["/people/"], sitemap = read("dist/sitemap.xml"), llms = read("dist/llms.txt");
+  for (const k of cases) {
+    const w = L.works.find((x) => workId(x) === k.id);
+    assert.ok(w && w.credited.includes(k.code), `${k.id} is not credited in ${k.code}`);
+    assert.ok(w.note.replace(/\s+/g, " ").includes(k.words), `${k.id}: its note does not say "${k.words}"`);
+    assert.equal(UNREAD[k.id], k.words, `src/data/people.json does not call ${k.id} not yet read in the attributions' words`);
+    const at = people.indexOf(`<li class="credit" id="${k.id}">`), next = people.indexOf('<li class="credit"', at + 1);
+    assert.ok(at >= 0, `/people/ has no anchor ${k.id}`);
+    const item = people.slice(at, next < 0 ? undefined : next);
+    assert.ok(item.includes(`<p class="credit-org">${k.names}</p>`) && item.includes(`<p class="credit-unread">${k.line}</p>`), `/people/ does not name ${k.names} as not yet read`);
+    assert.ok(!item.includes('class="pchip"'), `/people/ links a person of ${k.id}`);
+    for (const id of k.ids) {
+      assert.ok(!PEOPLE[id], `src/data/people.json has ${id}, whose work is not yet read`);
+      const page = `/people/${w.people[k.ids.indexOf(id)].given.replace(/[^A-Za-z]+/g, "-").toLowerCase()}${w.people[k.ids.indexOf(id)].family.toLowerCase()}/`;
+      assert.ok(!html[page] && !sitemap.includes(`${SITE.url}${page}<`) && !llms.includes(`(${SITE.url}${page})`), `${page} is built or listed`);
+    }
+    const a = html[`/algorithms/${k.code.toLowerCase()}/`];
+    assert.ok(a.includes(`<p class="credit-who">${k.names} <span class="yr">${w.year}</span></p>`), `/algorithms/${k.code.toLowerCase()}/ does not name ${k.names} without a link`);
+  }
+  // a work read by page beside them keeps its person: Brzozowski (1964), credited in PATTERN-DERIVATIVE
+  const b = html["/people/j-a-brzozowski/"];
+  assert.ok(b && b.includes("<h1>J. A. Brzozowski</h1>") && html["/algorithms/pattern-derivative/"].includes('href="/people/j-a-brzozowski/"'), "J. A. Brzozowski, whose paper was read by page, has no page, or PATTERN-DERIVATIVE does not link it");
 });
 
 // a work an earlier release credited and the pin does not keeps its anchors, under its own heading, and its people keep

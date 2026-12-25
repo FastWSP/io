@@ -1,0 +1,18 @@
+the letter: seed rose jam soil rose seed
+odds 8 at 16 places: after 2 of 6, "seed rose": garden ahead
+  scores -296950 and -589824, width 6; lead 292868, bar 196608
+  the real odds word by word: 4.7, 22.1, 4.2, 15.7, 73.9, 347.5
+odds 32: after 5 of 6, "seed rose jam soil rose": garden ahead
+odds 128: after 6 of 6, "seed rose jam soil rose seed": garden ahead
+odds 512: no prefix of the 6 words
+odds 64 at 16 places: after 5 of 6, "seed rose jam soil rose": garden ahead
+odds 64 at 4 places: after 6 of 6, "seed rose jam soil rose seed": garden ahead
+odds 64 at 0 places: no prefix of the 6 words
+with "dear" first: after 3 of 7, "dear seed rose": garden ahead; the same scores: true
+its text: bayes-prefix; odds 8; places 16; ... runner-up-score -589824
+131 bytes, digest 82ae5b817f4e4014
+the answer: holds
+a word sooner: fails: leader-score is -181243 at 1 words, not -296950
+odds 1/2: OutsideDomain: a naive Bayes prefix is not defined here: odds of 1/2; at least 1
+49 places: OutsideDomain: a naive Bayes prefix is not defined here: 49 binary places; at most 48
+one class: OutsideDomain: a naive Bayes prefix is not defined here: a fold of one class: nothing to lead

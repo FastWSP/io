@@ -58,5 +58,29 @@
   "fact-merge--found": {
     "python": "In Python a kind of finding is its word, agrees, denied or two_values, given as a str to a store's count and findings and to verify, and fastwsp.ground.fact has no Found: a word that is none of the three shows only as the OutsideDomain refusal those give it, its reason naming the three.",
     "javascript": "In JavaScript a kind of finding is its word, agrees, denied or two_values, given as a string to a store's count and findings and to verify, and ground.fact has no Found: a word that is none of the three shows only as the OutsideDomain refusal those give it, its reason naming the three."
+  },
+  "pattern-derivative--kind": {
+    "python": "In Python a pattern's kind is its word, none, empty, class, seq, alt, both, not or star, as its kind gives it, and fastwsp.ground.pattern has no Kind: Kind::ALL and Kind::as_str have no counterpart, since the word is the value.",
+    "javascript": "In JavaScript a pattern's kind is its word, none, empty, class, seq, alt, both, not or star, as its kind gives it, and ground.pattern has no Kind: Kind::ALL and Kind::as_str have no counterpart, since the word is the value."
+  },
+  "pattern-derivative--max-nodes": {
+    "python": "In Python fastwsp.ground.pattern has no MAX_NODES constant: its ceiling of 256 nodes shows only as the OutsideDomain refusals that Pattern.seq, Pattern.alt, Pattern.both, complement, star and derivative give a larger pattern, that Pattern.read gives a text of more node lines, and that Automaton.compile gives a state whose pattern is larger.",
+    "javascript": "In JavaScript ground.pattern has no MAX_NODES constant: its ceiling of 256 nodes shows only as the OutsideDomain refusals that Pattern.seq, Pattern.alt, Pattern.both, complement, star and derivative give a larger pattern, that Pattern.read gives a text of more node lines, and that Automaton.compile gives a state whose pattern is larger."
+  },
+  "pattern-derivative--max-ranges": {
+    "python": "In Python fastwsp.ground.pattern has no MAX_RANGES constant: its ceiling of 512 ranges shows only as the OutsideDomain refusal that Pattern.symbols and Pattern.read give a class of more ranges.",
+    "javascript": "In JavaScript ground.pattern has no MAX_RANGES constant: its ceiling of 512 ranges shows only as the OutsideDomain refusal that Pattern.symbols and Pattern.read give a class of more ranges."
+  },
+  "pattern-derivative--max-letters": {
+    "python": "In Python fastwsp.ground.pattern has no MAX_LETTERS constant: its ceiling of 1,024 letters shows only as the OutsideDomain refusal that Automaton.compile gives a pattern whose classes make more letters.",
+    "javascript": "In JavaScript ground.pattern has no MAX_LETTERS constant: its ceiling of 1,024 letters shows only as the OutsideDomain refusal that Automaton.compile gives a pattern whose classes make more letters."
+  },
+  "pattern-derivative--max-states": {
+    "python": "In Python fastwsp.ground.pattern has no MAX_STATES constant: its ceiling of 4,096 states shows only as the OutsideDomain refusal that Automaton.compile gives a larger budget.",
+    "javascript": "In JavaScript ground.pattern has no MAX_STATES constant: its ceiling of 4,096 states shows only as the OutsideDomain refusal that Automaton.compile gives a larger budget."
+  },
+  "pattern-derivative--max-cells": {
+    "python": "In Python fastwsp.ground.pattern has no MAX_CELLS constant: its ceiling of 4,194,304 cells shows only as the OutsideDomain refusal that simulate and check_spans give a larger table.",
+    "javascript": "In JavaScript ground.pattern has no MAX_CELLS constant: its ceiling of 4,194,304 cells shows only as the OutsideDomain refusal that simulate and checkSpans give a larger table."
   }
 }

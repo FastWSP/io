@@ -585,7 +585,7 @@ ${switcher(c)}
     ${relationLine(c) ? `<p class="relation">${relationLine(c)}</p>` : ""}
     ${works.length ? works.map((w) => `<div class="credit${figureByWork.has(w) ? " has-fig" : ""}">
       ${figureImg(w)}
-      <p class="credit-who">${w.people.length ? namedLinks(w.people) : esc(w.org)} <span class="yr">${w.year}</span></p>
+      <p class="credit-who">${w.people.length ? (unread(w) ? esc(named(w.people)) : namedLinks(w.people)) : esc(w.org)} <span class="yr">${w.year}</span></p>
       ${workTitle(w)}
       ${workNote(w)}
       ${figureCap(w)}
@@ -741,9 +741,19 @@ ${t.modules.map((m) => { const mine = list.filter((c) => c.module === m); return
 // every entry is named by a credited work, or nothing is built.
 const PEOPLE = JSON.parse(readFileSync(join(root, "src/data/people.json"), "utf8")).people;
 const DRAWN = JSON.parse(readFileSync(join(root, "src/data/portraits.json"), "utf8")).people;
+// the works the attributions say are not yet read here (people.json's unread, by the work's anchor, each with the
+// attributions' own words that say so): their people have no page and are named as the attributions write them. The
+// work's note must still hold those words, so a release that reads it stops the build until the entry is taken out
+const UNREAD = JSON.parse(readFileSync(join(root, "src/data/people.json"), "utf8")).unread || {};
+const unread = (w) => Object.hasOwn(UNREAD, workId(w));
+for (const [id, words] of Object.entries(UNREAD)) {
+  const w = [...L.works, ...(L.earlier || [])].find((x) => workId(x) === id);
+  if (!w || !w.people.length) throw new Error(`src/data/people.json calls ${id} not yet read, and no work of people has that anchor`);
+  if (!(w.note || "").replace(/\s+/g, " ").includes(words)) throw new Error(`${id}: its note no longer says "${words}"`);
+}
 const CREDITED = L.works.filter((w) => w.credited.length).sort((a, b) => a.year - b.year || firstName(a).localeCompare(firstName(b)));
 const who = new Map();   // personId -> the entry, with the credited works in the order of the timeline
-for (const w of CREDITED) for (const p of w.people) {
+for (const w of CREDITED) if (!unread(w)) for (const p of w.people) {
   const id = personId(p), e = PEOPLE[id];
   if (!e) throw new Error(`${p.given} ${p.family} (${w.title}) has no entry in src/data/people.json`);
   if (!who.has(id)) who.set(id, { ...e, id, family: e.name.includes(p.family) ? p.family : null, works: [] });
@@ -753,7 +763,7 @@ for (const w of CREDITED) for (const p of w.people) {
 // person credited by none now keeps a page, which says so, and is not counted among the people credited
 const EARLIER = (L.earlier || []).slice().sort((a, b) => a.year - b.year || firstName(a).localeCompare(firstName(b)));
 const gone = new Map();   // personId -> the entry of a person whom only such works name
-for (const w of EARLIER) for (const p of w.people) {
+for (const w of EARLIER) if (!unread(w)) for (const p of w.people) {
   const id = personId(p), e = PEOPLE[id];
   if (!e) throw new Error(`${p.given} ${p.family} (${w.title}, credited up to ${w.until}) has no entry in src/data/people.json`);
   if (!who.has(id) && !gone.has(id)) gone.set(id, { ...e, id, family: e.name.includes(p.family) ? p.family : null, works: [] });
@@ -777,6 +787,12 @@ const face = (q, big = false) => q.photo
   ? `<img class="face${big ? " big" : ""}" src="${portraitOf(q.slug, !big)}" width="${big ? 160 : 28}" height="${big ? 160 : 28}" alt="${big ? esc(q.name) : ""}"${big ? "" : ' loading="lazy"'} decoding="async">`
   : `<span class="face mono${big ? " big" : ""}" aria-hidden="true">${esc(initials(q))}</span>`;
 const chip = (q) => `<a class="pchip" href="/people/${q.slug}/">${face(q)}<span>${esc(q.name)}</span></a>`;
+// a work's people on /people/: a chip each, linked to their page; for a work not yet read here, their names as the
+// attributions write them, and the attributions' own words that it is not read, which say why they have no page; or
+// the body's name
+const whoOf = (w) => (!w.people.length ? `<p class="credit-org">${esc(w.org)}</p>`
+  : unread(w) ? `<p class="credit-org">${esc(named(w.people))}</p>\n    <p class="credit-unread">${esc(cap(UNREAD[workId(w)]))}, so ${w.people.length > 1 ? "its people have" : "its author has"} no page.</p>`
+  : `<ul class="credit-people">${w.people.map((p, i) => `<li id="${personId(p)}-${w.year}-${i}">${chip(personOf(p))}</li>`).join("")}</ul>`);
 const algos = (w) => `<ul class="credit-algos">${w.credited.map((code) => `<li><a href="/algorithms/${slug(code)}/">${esc(name(byCode[code]))}</a><span class="sr">, WSPDS ${byCode[code].cds}</span>${pie(byCode[code].cds)}</li>`).join("")}</ul>`;
 const plainAnd = (s) => s.replace(/ & /g, " and ");
 const listed = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
@@ -802,16 +818,16 @@ function peoplePage() {
   const sections = [...new Set(more.map((w) => w.section))];
   const faces = ORDER.filter((q) => q.photo).length;
   const body = `<header class="page-head">
-  <p class="kicker">${who.size} people · ${credited.length} works · ${first} to ${last}</p>
+  <p class="kicker">${new Set(credited.flatMap((w) => w.people.map(personId))).size} people · ${credited.length} works · ${first} to ${last}</p>
   <h1>The people</h1>
-  <p class="lede">Weight-space programming rests on other people's work. Each algorithm of fastwsp names the credit it rests on; here is each of those works, from ${first} to ${last}, with what fastwsp takes from it and where you can play with it. Each person has a page of their own, with the work itself.</p>
+  <p class="lede">Weight-space programming rests on other people's work. Each algorithm of fastwsp names the credit it rests on; here is each of those works, from ${first} to ${last}, with what fastwsp takes from it and where you can play with it. Each person has a page of their own, with the work itself${Object.keys(UNREAD).length ? ", but for the people of a work not yet read here" : ""}.</p>
   <p class="note"><a href="#everyone">Everyone, A to Z</a> · ${faces} with a photo from Wikimedia Commons, credited on their page</p>
 </header>
 <ol class="timeline">
 ${credited.map((w) => `<li class="credit" id="${workId(w)}">
   <p class="yr">${w.year}</p>
   <div>
-    ${w.people.length ? `<ul class="credit-people">${w.people.map((p, i) => `<li id="${personId(p)}-${w.year}-${i}">${chip(personOf(p))}</li>`).join("")}</ul>` : `<p class="credit-org">${esc(w.org)}</p>`}
+    ${whoOf(w)}
     <p class="credit-title">${esc(w.title)}</p>
     ${workNote(w)}
     ${algos(w)}
@@ -829,7 +845,7 @@ ${EARLIER.length ? `<section class="sec" id="credited-before" aria-labelledby="c
 ${EARLIER.map((w) => `<li class="credit" id="${workId(w)}">
   <p class="yr">${w.year}</p>
   <div>
-    ${w.people.length ? `<ul class="credit-people">${w.people.map((p, i) => `<li id="${personId(p)}-${w.year}-${i}">${chip(personOf(p))}</li>`).join("")}</ul>` : `<p class="credit-org">${esc(w.org)}</p>`}
+    ${whoOf(w)}
     <p class="credit-title">${esc(w.title)}</p>
     ${saidBy(w)}
     ${workNote(w)}
@@ -842,7 +858,7 @@ ${EARLIER.map((w) => `<li class="credit" id="${workId(w)}">
 ${sections.map((s) => `<section class="sec" aria-labelledby="${slug(s).replace(/[^a-z0-9]+/g, "-")}"><h2 id="${slug(s).replace(/[^a-z0-9]+/g, "-")}">${esc(s)}</h2>${more.filter((w) => w.section === s).map((w) => `<div class="credit"><p class="credit-who">${esc(named(w.people))} <span class="yr">${w.year}</span></p>${workTitle(w)}${workNote(w)}</div>`).join("")}</section>`).join("\n")}
 <p class="note">Every name here is credited in full in fastwsp's <a href="${SITE.repo}/blob/v${V}/ATTRIBUTIONS.md" rel="noopener">attributions</a>${EARLIER.length ? ", except under Credited before, where each work is quoted from the attributions of the last release that credited it" : ""}. If something of yours is used and not credited, or credited wrongly, <a href="${SITE.repo}/issues" rel="noopener">open an issue</a>.</p>`;
   write(path, page({ path, title: `The people behind weight-space programming, ${first} to ${last} | ${SITE.name}`, description: `The researchers whose credit fastwsp's algorithms rest on: McCulloch and Pitts, Land and Doig, Moore, Haber and Stornetta, Chen, Goodfellow and Shlens, and the weight-space programming papers of 2026.`, trail, section: "people", body,
-    ld: [{ "@context": "https://schema.org", "@type": "ItemList", name: "Works fastwsp rests on", itemListElement: credited.map((w, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "ScholarlyArticle", name: w.title, datePublished: String(w.year), ...(w.link ? { url: w.link } : {}), author: w.people.map((p) => ({ "@type": "Person", name: personOf(p).name, url: `${SITE.url}/people/${personOf(p).slug}/` })) } })) }] }));
+    ld: [{ "@context": "https://schema.org", "@type": "ItemList", name: "Works fastwsp rests on", itemListElement: credited.map((w, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "ScholarlyArticle", name: w.title, datePublished: String(w.year), ...(w.link ? { url: w.link } : {}), author: w.people.map((p) => (unread(w) ? { "@type": "Person", name: `${p.given} ${p.family}` } : { "@type": "Person", name: personOf(p).name, url: `${SITE.url}/people/${personOf(p).slug}/` })) } })) }] }));
 }
 
 function personPage(q, i) {
@@ -929,6 +945,7 @@ const RELEASE_NOTES = {
   "0.9.5": "GRAPH-COMPONENTS: the connected parts of weighted rows, each node with its part's least node, a parent edge and a depth, a witness the check reads beside the rows, and a fold that finds them online and merges; and SAMPLE-QUANTILE and SAMPLE-PROPORTION, the module measure::sample: a sample quantile by one of nine rules named by its number, none a default, and exact limits for a share of an endless pool, each enclosed between two points of a grid and never rounded",
   "0.9.6": "LP-STRICT's check sums exactly, in the wide whole numbers of WIDE-INTEGER, and passes every answer its method gives, the method taking the rows in one order of its own; the two scripts of ALIGN-EDIT and ALIGN-DIFF run their rows along the shorter sequence; ALIGN-EDIT and ALIGN-DIFF are credited again from Wagner & Fischer (1974), read by page, SCAN-TRIE to Fredkin (1960) in place of a dictionary entry, and SCAN-AHO-CORASICK to Aho & Corasick (1975), read by page",
   "0.9.7": "FACT-STORE and FACT-MERGE, the module ground::fact: statements over a table of names held as a set in one order, the same bytes for every order of arrival, and two sets joined with nothing overwritten, every agreement and clash named with both witnesses and each list checked apart; and RANK-MATCH: the best match for a query as one tie group or nothing, BM25's score with each term's part floored at 0 and the margin widened by how far a computed score may lie below the real one",
+  "0.9.9": "DATA-BAYES-PREFIX: the fewest words of a document that prove naive Bayes's leading class ahead of every other by given odds, or that none do, each score held as an enclosure so that the odds are proved for the real posterior; and PATTERN-DERIVATIVE, the module ground::pattern: regular patterns with and and not beside or, in one normal form, taken by Brzozowski's derivatives into an automaton under a budget of states, with a second matcher that takes no derivative and checks every list of spans; WIDE-INTEGER's lowered estimate credited to Knuth (1998), not yet read, in place of a source file read only to find where the step comes from; and the refusals of the naive Bayes fold and of the two coders' fold say 2 classes and 2 categories, not classs and categorys",
 };
 function wspdsPage() {
   const path = "/wspds/";
@@ -2247,7 +2264,7 @@ Every algorithm has a page: what it does (from the library's own documentation),
 - [Home](${SITE.url}/): what fastwsp is good for; every algorithm's JavaScript example run again in the reader's browser in one Web Worker, each checked byte for byte against what Node printed, and marked by how Python and Rust compare, then the library's own ${DOC_HERE.size} examples from its documentation, each to hold every assert as it held in Node; and a tool that runs your own text through it in a Web Worker (split, stemmed by Porter's rules, hashed, held as int8 vectors, ranked by BM25), its vectors kept in the browser's private file system, with the same program in Python, JavaScript and Rust; and a second that reads a text file of any size a megabyte at a time, in flat memory, and ranks every sentence; and a third that counts two people's labels for the same items and gives their agreement beyond chance, Cohen's kappa and Scott's pi, as exact fractions, with its program in the three languages; and a fourth that cuts a text where its subject changes, by TextTiling, live in a Web Worker, every score and cut counted again on the page; and a fifth that compiles a rule list of the reader's own into a network two ways, both held to the list at every point; and a sixth that breaks a network one of five ways and mends it nine ways, three that read its rule and six of the host's arms, every result scored by the host on situations it held back and counted again on the page; and the ${SC.laws.length} laws that hold the algorithms' stack together, from the library's second notebook, which the reader's browser can run again (${SITE.url}/notebook/scaffold/)
 - [All algorithms](${SITE.url}/algorithms/): the ${caps.length}, by stratum, by the ${LEVELS} levels they stack in (${SITE.url}/algorithms/?order=level), or by the release each arrived in, the newest first (${SITE.url}/algorithms/?order=release), and all of them on one map of how they stack, each over those it rests on directly, with the same as a list level by level (${SITE.url}${STACK_ALL}); on each algorithm's page a map of how it stacks, to move through from one algorithm to the next, and where a notebook run is about it, that run, live in a Web Worker; and its JavaScript example, which the reader can run in the browser at a button, its output compared byte for byte with what Node, Python and Rust printed
 - [WSPDS](${SITE.url}/wspds/): the Weight-Space Programming Determinism Score of every algorithm, its method (WSPDS = G + K + C + S) and its record by release; data as [CSV](${SITE.url}/wspds/wspds-${V}.csv) and [JSON](${SITE.url}/wspds/wspds.json)
-- [The people](${SITE.url}/people/): the works the algorithms rest on, ${Math.min(...L.works.filter((w) => w.credited.length).map((w) => w.year))} to ${Math.max(...L.works.filter((w) => w.credited.length).map((w) => w.year))}, and a page for each of the ${who.size} people they credit
+- [The people](${SITE.url}/people/): the works the algorithms rest on, ${Math.min(...L.works.filter((w) => w.credited.length).map((w) => w.year))} to ${Math.max(...L.works.filter((w) => w.credited.length).map((w) => w.year))}, and a page for each of the ${who.size} people of the works read here
 - [The notebook](${SITE.url}/notebook/): fastwsp measured live in Web Workers (forward passes exact, in floats and scaled; a fold of a million points through the private file system; observed tables growing; int8 vectors, every similarity within its bound; a linear program turned once round its polygon, every answer certified; a permutation test, every arrangement dealt; a text cut where its subject changes, by TextTiling, the cuts scored against where its passages really join by Pk and WindowDiff, or a text of the reader's own; a network bounded on a growing box three ways, by intervals, linear relaxation and branch and bound, the three ranges nested and every certificate checked; a network grown three ways and shrunk back, the same function at every step and the same network at the end; a network moved by its symmetries, by hand and at random, the same function at every step and one canonical form at the end; a rule list of the reader's own compiled two ways, both networks held to the list at every point; a network broken five ways and mended nine ways each, by three repairs that read its rule and six of the host's arms that never do, every held-out score and recovery counted again), each law set as maths with a map of how its algorithms stack, then the notebook's checks and repair puzzles, run in the browser
 - [${SC_TITLE}](${SITE.url}/notebook/scaffold/): fastwsp's second notebook, as stored at ${V}: ${SC.laws.length} laws of how its algorithms rest on one another, each naming the test that holds it in the library's gate; shown with its stored output, and run again in the reader's browser at a button, through fastwsp's WebAssembly build, each cell checked character for character against what Python printed
 - [Play in word space](${SITE.url}${PLAY}): a playground for words, run in the reader's browser in a Web Worker: a text (four passages built in, or a text, Markdown or HTML file of the reader's own, kept in the browser's private file system) is split and stemmed by rules served as plain files, its terms joined where they stand near each other, and from a word the reader picks, personalised PageRank's top k is proved in order or given as tie groups, the walk's first steps drawn as they spread; counted again on the page in plain numbers

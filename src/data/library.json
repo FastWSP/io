@@ -1,9 +1,9 @@
 {
- "version": "0.9.7",
+ "version": "0.9.9",
  "sources": {
-  "crate": "fastwsp 0.9.7 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.7/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.9.7 (PyPI)"
+  "crate": "fastwsp 0.9.9 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.9/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.9.9 (PyPI)"
  },
  "strata": [
   {
@@ -31,7 +31,8 @@
     "wide",
     "token",
     "logic",
-    "fact"
+    "fact",
+    "pattern"
    ]
   },
   {
@@ -287,6 +288,10 @@
    "stratum": "ground",
    "doc": "`fact`: a set of typed statements over numbers, and two such sets joined.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- FACT-STORE a set of typed statements over numbers, each with its source and sureness: one order, one digest: [`Store`], [`Fact`], [`Value`], [`MAX_FACTS`], implemented\n- FACT-MERGE two sets of statements joined, nothing overwritten: agreements and clashes with both witnesses: [`merge`], [`Store::count`], [`Store::findings`], [`Finding`], [`Found`], [`MAX_PAGE`], [`findings_bytes`], [`findings_digest`], [`verify`], [`verify_merge`], implemented\n\n**A statement is six parts**, each a number: a subject, a relation, a value, whether it is\ndenied, a source and a sureness. The subject, the relation and the source are numbers of names\nin a [`Names`] table handed in; the value is such a number or a whole number; the sureness is\nan exact fraction from 0 to 1. Two statements that differ in any part, the sureness included,\nare two statements. Nothing here knows a word or a language: the store holds numbers.\n\n**A [`Store`] is a set.** It keeps its statements in one order, the canonical order, so the\nsame statements give the same bytes and the same digest in whatever order they arrived. A\nstore only grows: nothing is removed and nothing is replaced.\n\n**[`merge`] is the union**, of the statements and of the relations allowed one value a\nsubject. It is commutative, associative and idempotent, and it overwrites nothing: where two\nholders disagree, both statements stand, and the disagreement is a [`Finding`] that names both\nwitnesses. There are three kinds ([`Found`]): two sources that say the same, a statement\nbeside its denial, and two values where the relation allows one. [`verify_merge`] and\n[`verify`] check a merged store and a list of findings from the stores alone: neither calls\nwhat made them."
   },
+  "pattern": {
+   "stratum": "ground",
+   "doc": "`pattern`: regular patterns over numbered symbols, with intersection and complement, matched by\nderivatives.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- PATTERN-DERIVATIVE regular patterns with intersection and complement, matched by derivatives under a budget of states: [`Pattern`], [`Automaton::compile`], [`Automaton`], [`simulate`], [`check_spans`], implemented\n\n**A symbol is a number**, a `u32`, and a text is a slice of symbols: bytes, UTF-16 units,\ncharacters or the numbers of tokens, as the caller hands them in. Nothing here knows a\ncharacter or a language: a class is a set of ranges of numbers, and every offset counts symbols.\n\n**A pattern** is built from `none`, which matches no sequence, `empty`, which matches the empty\none, a class, which matches one symbol that lies in one of its ranges, and five operators: `seq`\n(each part in turn), `alt` (at least one part), `both` (every part), `not` (every sequence of\nsymbols the operand does not match) and `star` (zero or more times). A [`Pattern`] is always in\none normal form, so that equal patterns have equal bytes: a class's ranges sorted and merged; a\n`seq` within a `seq` taken apart, `empty` parts dropped and a `none` part making the whole\n`none`; the members of `alt` and `both` taken apart likewise, sorted by their bodies (their\nlines, below) and kept once, `none` and `not none` (every sequence) absorbing or dropped as each\noperator has it; `not` of a `not` its operand; and `star` of a `star`, of `empty` or of `none`\nsimplified. Nothing else is rewritten: a class is never merged with a class inside `alt` or\n`both`. Each value has at most [`MAX_NODES`] nodes, and every constructor refuses past it.\n\n**The derivative** of a pattern by a symbol `a` matches `w` exactly when the pattern matches `a`\nfollowed by `w`. The rules are Brzozowski's (1964): his Theorem 3.1 (p. 483) gives the derivative\nby one symbol of a symbol, of λ and of φ, of a star, of a product and of any Boolean function of\ntwo expressions, and his Definition 3.2 with (3.1) to (3.3) (pp. 482–483) whether an expression\ncontains the empty sequence. Here a product, a union and an intersection take any number of\nparts, each rule written for a list, and a class takes the place of his symbol. By his Theorem\n4.2 (p. 483), a sequence is matched exactly when its derivative matches the empty sequence.\n\n**The automaton.** [`Automaton::compile`] takes the derivatives of the pattern breadth first, one state for\neach normal form found, numbered in the order found, state by state and letters increasing:\nhis state diagram of one state for each characteristic derivative, the sequences taken in order\nof increasing length (§4, p. 484; §5, p. 486). Where his symbols are the `k` values of one input\n(p. 481), a symbol here is any `u32`, so the table has a column for each **letter**, a stretch of\nsymbols that no class of the pattern tells apart: every class holds the whole of a letter or none\nof it, so the derivative by any symbol of a letter is the same pattern. The build is held to a\nbudget of states, at most [`MAX_STATES`], and is refused past it: it ends by that budget, not by\nhis Theorem 5.2 (p. 488), that the dissimilar derivatives are finitely many. The normal form holds\nhis similarity, `R + R = R`, `P + Q = Q + P` and `(P + Q) + R = P + (Q + R)` (Definition 5.2,\npp. 487–488), with his (5.1) to (5.3) (p. 488) and more, but it is not minimal: two states may\nmatch the same sequences, as `q_λ` and `q_01` do in his example of p. 489.\n\n**Spans.** [`Automaton::spans`] gives the leftmost-longest non-empty matches of a text, in\norder and not overlapping, under a budget of the symbols its walks read: at most `n (n + 1) / 2`\nfor a text of `n` symbols, so the caller states what it will spend.\n\n**The second matcher.** [`simulate`] and [`check_spans`] take no derivative and build no\nautomaton: for each node they fill a table of which pieces of the text it matches, from the\noperators' meaning alone, reading the pattern through [`Pattern::kind`], [`Pattern::parts`] and\n[`Pattern::ranges`]. The answers of [`Automaton::matches`] must agree with [`simulate`], and a\nlist of spans is checked whole by [`check_spans`]."
+  },
   "count": {
    "stratum": "law",
    "doc": "`count`: parameter-count law; edit size and share; compiled-size law; written-network signature; rounding law.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- COUNT-PARAMS parameter-count law: [`params`], implemented\n- COUNT-EDIT edit size and share: [`edit_size`], [`edit_share`], implemented\n- COUNT-COMPILED compiled-size law: [`compiled_size`], [`Layout`], implemented\n- COUNT-SIGNATURE written-network signature: [`signature`], implemented\n- COUNT-ROUNDING rounding law: [`rounding_shift`], implemented"
@@ -309,7 +314,7 @@
   },
   "data": {
    "stratum": "make",
-   "doc": "`data`: rule tables with reference networks; observed tables with their ceiling and conflicts; teaching by counting, then compiling; every allowed parameter checked; relabelled and feature twins; aim, select, report split.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- DATA-RULE-TABLE rule tables with reference networks: [`from_rule`], [`from_rules`], [`Table`], [`Points`], [`NAMES`], implemented\n- DATA-OBSERVED-TABLE observed tables with their ceiling and conflicts: [`from_points`], [`Observed`], [`split_given`], [`SplitGiven`], implemented\n- DATA-COUNT-THEN-COMPILE teaching by counting, then compiling: [`ObservedFold`], [`Lookup`], implemented\n- DATA-EVERY-DRAW every allowed parameter checked: [`check_every_draw`], [`Draws`], implemented\n- DATA-TWINS relabelled and feature twins: [`relabel_twin`], [`feature_twin`], implemented\n- DATA-SPLIT aim, select, report split: [`split`], [`Split`], [`MINIMUM`], implemented\n- DATA-TABLE-BYTES a table and its parts as ledger fields: [`Table::bytes`], [`Table::read`], [`Split::bytes`], [`Split::read`], [`Observed::bytes`], [`Observed::read`], [`SplitGiven::bytes`], [`SplitGiven::read`], [`Table::digest`], [`Split::digest`], [`Observed::digest`], [`SplitGiven::digest`], implemented\n- DATA-NAIVE-BAYES multinomial naive Bayes, counted, then compiled to a network: [`NaiveBayesFold`], implemented\n\nA table is the whole table of a rule (NB §4.1): every point of its domain, first input\nslowest, with the answer the **rule** gives there, computed from the rule and never from a\nnetwork. Beside it stands a reference network built by the compilers, so the ceiling is 100%\nby construction, and a test of the table is a test of the compiler.\n\n| | features | classes | rule | drawn |\n| --- | --- | --- | --- | --- |\n| D1 | x in 0..15 | no, yes | `x >= c` | `c = 4 + below(9)` |\n| D2 | x in 0..31 | no, yes | `x >= lo` and `x < hi + 1` | `lo = 4 + below(9)`, then `hi = lo + 3 + below(8)` |\n| D3 | a, b in 0..1 | no, yes | `a + b >= 1` and `a + b < 2` | nothing |\n| D4 | b0 … b5 in 0..1 | even, odd | the sum is odd | nothing |\n| D5 | fuel, load, dist in 0..7 | wait, refuel, deliver | `fuel < 2`: refuel; `load >= 1` and `fuel − dist >= 1`: deliver; `load >= 1`: refuel; else wait | nothing |\n| D6 | x1, x2 in 0..15 | no, yes | `x1 >= p` and `x2 >= q` and `x1 + 2 x2 < t` | `p = 1 + below(5)`, `q = 1 + below(5)`, `t = 24 + below(13)` |\n| D7 | ball, paddle in 0..9 | stay, left, right | `ball − paddle >= 1`: right; `ball − paddle < 0`: left; else stay | nothing |\n| D8 | x = i/64, i in 0..64 | (a curve) | piecewise linear through `(i/4, y_i)` | `y_i = (below(9) − 4)/2`, `i = 0 … 4` |\n\nThe rules use only the two basic comparisons, `>=` and `<`, the form a reading stores\n(NB §13.2), so `x ≤ hi` is written `x < hi + 1` and `a + b = 1` as `a + b ≥ 1` and `a + b < 2`.\nThe compiled networks are the same either way.\n\nEach drawn table reads its own stream, `data.D1`, `data.D2`, `data.D6` or `data.D8`, and draws\nits parameters in the order the table names them. The references are the weighted compiled\nrule list for D1 to D3 and D5 to D7; for D4 the parity network's hidden layer with the outputs\n`1 − parity` and `parity`; for D8 the curve through the five knots."
+   "doc": "`data`: rule tables with reference networks; observed tables with their ceiling and conflicts; teaching by counting, then compiling; every allowed parameter checked; relabelled and feature twins; aim, select, report split.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- DATA-RULE-TABLE rule tables with reference networks: [`from_rule`], [`from_rules`], [`Table`], [`Points`], [`NAMES`], implemented\n- DATA-OBSERVED-TABLE observed tables with their ceiling and conflicts: [`from_points`], [`Observed`], [`split_given`], [`SplitGiven`], implemented\n- DATA-COUNT-THEN-COMPILE teaching by counting, then compiling: [`ObservedFold`], [`Lookup`], implemented\n- DATA-EVERY-DRAW every allowed parameter checked: [`check_every_draw`], [`Draws`], implemented\n- DATA-TWINS relabelled and feature twins: [`relabel_twin`], [`feature_twin`], implemented\n- DATA-SPLIT aim, select, report split: [`split`], [`Split`], [`MINIMUM`], implemented\n- DATA-TABLE-BYTES a table and its parts as ledger fields: [`Table::bytes`], [`Table::read`], [`Split::bytes`], [`Split::read`], [`Observed::bytes`], [`Observed::read`], [`SplitGiven::bytes`], [`SplitGiven::read`], [`Table::digest`], [`Split::digest`], [`Observed::digest`], [`SplitGiven::digest`], implemented\n- DATA-NAIVE-BAYES multinomial naive Bayes, counted, then compiled to a network: [`NaiveBayesFold`], implemented\n- DATA-BAYES-PREFIX the fewest words that prove naive Bayes's leading class past given odds, or that none do: [`BayesPrefix`], [`bayes_prefix`], [`verify_bayes_prefix`], [`BAYES_PREFIX_MAX_CLASSES`], [`BAYES_PREFIX_MAX_WORK`], implemented\n\nA table is the whole table of a rule (NB §4.1): every point of its domain, first input\nslowest, with the answer the **rule** gives there, computed from the rule and never from a\nnetwork. Beside it stands a reference network built by the compilers, so the ceiling is 100%\nby construction, and a test of the table is a test of the compiler.\n\n| | features | classes | rule | drawn |\n| --- | --- | --- | --- | --- |\n| D1 | x in 0..15 | no, yes | `x >= c` | `c = 4 + below(9)` |\n| D2 | x in 0..31 | no, yes | `x >= lo` and `x < hi + 1` | `lo = 4 + below(9)`, then `hi = lo + 3 + below(8)` |\n| D3 | a, b in 0..1 | no, yes | `a + b >= 1` and `a + b < 2` | nothing |\n| D4 | b0 … b5 in 0..1 | even, odd | the sum is odd | nothing |\n| D5 | fuel, load, dist in 0..7 | wait, refuel, deliver | `fuel < 2`: refuel; `load >= 1` and `fuel − dist >= 1`: deliver; `load >= 1`: refuel; else wait | nothing |\n| D6 | x1, x2 in 0..15 | no, yes | `x1 >= p` and `x2 >= q` and `x1 + 2 x2 < t` | `p = 1 + below(5)`, `q = 1 + below(5)`, `t = 24 + below(13)` |\n| D7 | ball, paddle in 0..9 | stay, left, right | `ball − paddle >= 1`: right; `ball − paddle < 0`: left; else stay | nothing |\n| D8 | x = i/64, i in 0..64 | (a curve) | piecewise linear through `(i/4, y_i)` | `y_i = (below(9) − 4)/2`, `i = 0 … 4` |\n\nThe rules use only the two basic comparisons, `>=` and `<`, the form a reading stores\n(NB §13.2), so `x ≤ hi` is written `x < hi + 1` and `a + b = 1` as `a + b ≥ 1` and `a + b < 2`.\nThe compiled networks are the same either way.\n\nEach drawn table reads its own stream, `data.D1`, `data.D2`, `data.D6` or `data.D8`, and draws\nits parameters in the order the table names them. The references are the weighted compiled\nrule list for D1 to D3 and D5 to D7; for D4 the parity network's hidden layer with the outputs\n`1 − parity` and `parity`; for D8 the curve through the five knots."
   },
   "fault": {
    "stratum": "make",
@@ -841,6 +846,25 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Brzozowski, J. A.",
+   "people": [
+    {
+     "family": "Brzozowski",
+     "given": "J. A."
+    }
+   ],
+   "year": 1964,
+   "when": null,
+   "title": "Derivatives of Regular Expressions",
+   "link": "https://doi.org/10.1145/321239.321249",
+   "note": "Journal of the ACM, 11(4), 481–494. Regular expressions \"which can have any number of logical connectives\" (p. 481), `f(P, Q)` being one \"where f is any Boolean function of P and Q\" (Definition 2.1, p. 482); the derivative of a set of sequences `R` by a sequence `s`, `D_s R = {t | st ∈ R}` (Definition 3.1, p. 482); `δ(R)`, which is λ where `R` contains the empty sequence λ and φ where it does not (Definition 3.2, p. 482), with (3.1) to (3.3) for union, intersection and complement (p. 483); the derivative by one symbol, `D_a a = λ`, `D_a b = φ` for any other `b`, `D_a(P*) = (D_a P)P*`, `D_a(PQ) = (D_a P)Q + δ(P)D_a Q` and `D_a(f(P, Q)) = f(D_a P, D_a Q)` (Theorem 3.1, p. 483); a sequence `s` in `R` exactly when λ is in `D_s R` (Theorem 4.2, p. 483); and the state diagram, one internal state for each characteristic derivative, the derivatives found with the sequences in order of increasing length (§4, p. 484; §5, p. 486), two derivatives taken as one where they are similar, by `R + R = R`, `P + Q = Q + P` and `(P + Q) + R = P + (Q + R)` (Definition 5.2, pp. 487–488), of which there are finitely many (Theorem 5.2, p. 488), with the identities (5.1) to (5.3) (p. 488). Its worked examples are held by the crate's tests, its alphabet {0, 1} with every symbol from 2 a third letter and `I` every sequence: the two states of `(0 + 1)*1`, beside a third for the symbols from 2 (p. 486, Fig. 1(a)); `D_1 R = R` for `R = (0 + 1)*(01)` (p. 488); the six states of `(I00I) & (I01)′`, in the order the paper introduces them, the output 1 only for `q_00` and `q_0011`, and `q_λ` and `q_01`, which it finds indistinguishable, kept apart as its similarity keeps them (pp. 488–489, Fig. 3); `R = (I111I)&(I01+11*)′`, \"the set of all sequences having three consecutives 1's but not those ending in 01 or consisting of 1's only\" (p. 482), against that description on every sequence of up to ten symbols; and `d_φ = 1, d_λ = 2 and d_a = 3` (p. 493). Credited in `PATTERN-DERIVATIVE`, extended: a symbol is any 32-bit number and a class a set of ranges, where the paper's symbols are the k values of one input (p. 481); a product, a union and an intersection take any number of parts, and with the complement they give every Boolean function, as \"the connectives + and ′ form a complete set of connectives\" (p. 483); a pattern is kept in one normal form with canonical bytes, which holds its similarity, its identities (5.1) to (5.3) and its `I + X = I` and `I & X = X` (p. 488), and, as it shows of similarity on p. 489, does not give the fewest states; the table has a column for each letter, a stretch of symbols that no class of the pattern tells apart; and the automaton is built under a stated budget of states and refused past it, so that it ends by that budget, not by Theorem 5.2. The crate adds whether each state can still accept, where a text can no longer be completed, the longest match at a position, leftmost-longest spans under a budget of steps, and a second matcher that fills tables from the operators' definitions, takes no derivative, must agree and checks every span. The paper says that the notion of a derivative of a set \"(under different names) was introduced previously [10, 14, 15], but was not applied to regular expressions\" (p. 482), its references being Rabin and Scott (1959), Raney (1958) and Elgot and Rutledge (1961) (p. 494); none of them has been read here.",
+   "credited": [
+    "PATTERN-DERIVATIVE"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Moore, R. E.",
    "people": [
     {
@@ -1297,21 +1321,6 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
-   "authors": "The Regents of the University of California",
-   "people": [],
-   "org": "The Regents of the University of California",
-   "year": 1992,
-   "when": null,
-   "title": "qdivrem.c: Multiprecision divide",
-   "link": "https://cgit.freebsd.org/src/tree/sys/libkern/qdivrem.c?h=stable/13",
-   "note": "A source file in FreeBSD's source tree, under a notice dated 1992, 1993, which says it was \"developed by the Computer Systems Engineering group at Lawrence Berkeley Laboratory\". The division of one number of several digits by another in steps D1 to D7, of which step D3 lowers each estimated digit of the quotient against the divisor's second digit before the product is subtracted. Credited in `WIDE-INTEGER` as the earliest record of that step that has been read: Brent & Zimmermann (2010) give the division without it and leave the closer estimate as their Exercise 1.20. Extended: each lowering is counted, and the digit size is a parameter, so the step is run on every dividend and divisor of a few digits in a small base. It is not the origin: it says its algorithm \"is from Knuth vol. 2 (2nd ed), section 4.3.1, pp. 257--259\", which has not yet been read here.",
-   "credited": [
-    "WIDE-INTEGER"
-   ]
-  },
-  {
-   "section": "The methods the capabilities rest on",
-   "label": null,
    "authors": "Chen, A. M., Lu, H., & Hecht-Nielsen, R.",
    "people": [
     {
@@ -1473,6 +1482,25 @@
    "note": "Computer Networks and ISDN Systems, 30(1–7), 107–117. PageRank with the damping factor d (\"We usually set d to 0.85\", §2.1.1), and the variation that adds it to a single page or a group of pages, for personalisation (§2.1.2). Credited in `RANK-PAGERANK`.",
    "credited": [
     "RANK-PAGERANK"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Knuth, D. E.",
+   "people": [
+    {
+     "family": "Knuth",
+     "given": "D. E."
+    }
+   ],
+   "year": 1998,
+   "when": null,
+   "title": "The Art of Computer Programming, Volume 2: Seminumerical Algorithms, third edition",
+   "link": null,
+   "note": "Addison-Wesley. Algorithm D of §4.3.1, the division of one number of several digits by another, whose step D3 lowers each estimated digit of the quotient against the divisor's second digit before the product is subtracted. Credited in `WIDE-INTEGER` for that step, which Brent & Zimmermann (2010), the book read for the rest of the division, leave as their Exercise 1.20; they cite this volume for the bound on the add-back. Extended: each lowering is counted, and the digit size is a parameter, so the step is run on every dividend and divisor of a few digits in a small base. The book has not yet been read here, so this credit is not yet checked against it.",
+   "credited": [
+    "WIDE-INTEGER"
    ]
   },
   {
@@ -1935,6 +1963,33 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Owens, S., Reppy, J., & Turon, A.",
+   "people": [
+    {
+     "family": "Owens",
+     "given": "S."
+    },
+    {
+     "family": "Reppy",
+     "given": "J."
+    },
+    {
+     "family": "Turon",
+     "given": "A."
+    }
+   ],
+   "year": 2009,
+   "when": null,
+   "title": "Regular-expression derivatives re-examined",
+   "link": "https://doi.org/10.1017/S0956796808007090",
+   "note": "Journal of Functional Programming, 19(2), 173–190. Derivatives as \"an old, but elegant, technique for compiling regular expressions to deterministic finite-state machines\", which \"easily supports extending the regular-expression operators with boolean operations, such as intersection and complement\"; the authors say \"we show how to extend it to handle large character sets (e.g., Unicode)\", and that \"the derivatives approach leads to smaller state machines than the traditional algorithm given by McNaughton and Yamada\". That much is its abstract, read on the publisher's page, which offers the paper as a PDF only; the paper itself has not been read here, so its construction for large character sets is not claimed to be the one built, and none of its measurements is a test. Credited in `PATTERN-DERIVATIVE` as a record, extended: the letters, the stretches of symbols that no class of the pattern tells apart, are derived in the design and checked by the tests.",
+   "credited": [
+    "PATTERN-DERIVATIVE"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "El-Yaniv, R., & Wiener, Y.",
    "people": [
     {
@@ -1974,7 +2029,7 @@
    "when": null,
    "title": "Modern Computer Arithmetic",
    "link": null,
-   "note": "Version 0.5.9 of 7 October 2010, the electronic version, cited by its printed pages. Chapter 1, whole numbers of several words in a fixed base, the sign held apart: the sum with a carry from word to word and the difference with a borrow (Algorithm 1.1, IntegerAddition, pp. 2–3); the product one word of the multiplier at a time (Algorithm 1.2, BasecaseMultiply, p. 4), which they call \"schoolbook multiplication\" (p. 5); the division with remainder by a normalised divisor, each word of the quotient estimated from the dividend's top two words and the divisor's top one, the product subtracted and the divisor added back while the result is negative (Algorithm 1.6, BasecaseDivRem, p. 15); Euclid's algorithm for the greatest common divisor (Algorithm 1.16, EuclidGcd, p. 30); and text read and written in another base (Algorithms 1.23 and 1.24, IntegerInput and IntegerOutput, p. 38). Credited in `WIDE-INTEGER` and `WIDE-RATIONAL`, extended: the digit size is a parameter of the one division kernel, so its rare steps are run on every dividend and divisor of a few digits in a small base; the divisor is scaled by a multiplier where the book multiplies by a power of two; each estimate is first lowered against the divisor's second digit, the closer estimate the book leaves as its Exercise 1.20 (p. 42), whose steps are credited under The Regents of the University of California (1992); that lowering and the add-back are each counted; every value carries a budget of limbs and a result past it is refused; division is Euclidean; a fraction, which the chapter does not treat, is divided once by the greatest common divisor of its two parts after every operation, so it is always in lowest terms; and a quotient and a fraction are each checked by multiplication alone. Its worked numbers are among the tests: the division of 766 970 544 842 443 844 by 862 664 913 (p. 16), two products (pp. 3 and 4) and the first steps of Euclid's algorithm on 427 419 669 081 and 321 110 693 270 (p. 30). It is the record read, not the origin: it sets the product, the division and Euclid's algorithm under the headings \"Naive multiplication\", \"Naive division\" and \"Naive GCD\", and calls the division of its §1.4.1 \"a classical division algorithm\" (p. 23); for the bound on the add-back it cites Theorem 4.3.1.B of Knuth, D. E. (1998), The Art of Computer Programming, third edition, volume 2, Seminumerical Algorithms, Addison-Wesley, and it calls the same book \"a good reference\" for the Euclidean algorithm (p. 45). Knuth's book has not yet been read here.",
+   "note": "Version 0.5.9 of 7 October 2010, the electronic version, cited by its printed pages. Chapter 1, whole numbers of several words in a fixed base, the sign held apart: the sum with a carry from word to word and the difference with a borrow (Algorithm 1.1, IntegerAddition, pp. 2–3); the product one word of the multiplier at a time (Algorithm 1.2, BasecaseMultiply, p. 4), which they call \"schoolbook multiplication\" (p. 5); the division with remainder by a normalised divisor, each word of the quotient estimated from the dividend's top two words and the divisor's top one, the product subtracted and the divisor added back while the result is negative (Algorithm 1.6, BasecaseDivRem, p. 15); Euclid's algorithm for the greatest common divisor (Algorithm 1.16, EuclidGcd, p. 30); and text read and written in another base (Algorithms 1.23 and 1.24, IntegerInput and IntegerOutput, p. 38). Credited in `WIDE-INTEGER` and `WIDE-RATIONAL`, extended: the digit size is a parameter of the one division kernel, so its rare steps are run on every dividend and divisor of a few digits in a small base; the divisor is scaled by a multiplier where the book multiplies by a power of two; each estimate is first lowered against the divisor's second digit, the closer estimate the book leaves as its Exercise 1.20 (p. 42), credited under Knuth (1998); that lowering and the add-back are each counted; every value carries a budget of limbs and a result past it is refused; division is Euclidean; a fraction, which the chapter does not treat, is divided once by the greatest common divisor of its two parts after every operation, so it is always in lowest terms; and a quotient and a fraction are each checked by multiplication alone. Its worked numbers are among the tests: the division of 766 970 544 842 443 844 by 862 664 913 (p. 16), two products (pp. 3 and 4) and the first steps of Euclid's algorithm on 427 419 669 081 and 321 110 693 270 (p. 30). It is the record read, not the origin: it sets the product, the division and Euclid's algorithm under the headings \"Naive multiplication\", \"Naive division\" and \"Naive GCD\", and calls the division of its §1.4.1 \"a classical division algorithm\" (p. 23); for the bound on the add-back it cites Theorem 4.3.1.B of Knuth, D. E. (1998), The Art of Computer Programming, third edition, volume 2, Seminumerical Algorithms, Addison-Wesley, and it calls the same book \"a good reference\" for the Euclidean algorithm (p. 45). Knuth's book has not yet been read here.",
    "credited": [
     "WIDE-INTEGER",
     "WIDE-RATIONAL"
@@ -2678,6 +2733,21 @@
    "also": "horn-satisfiability"
   },
   {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Encyclopedia of Mathematics",
+   "people": [],
+   "org": "Encyclopedia of Mathematics",
+   "year": 2026,
+   "when": null,
+   "title": "Sequential probability ratio test",
+   "link": "https://encyclopediaofmath.org/wiki/Sequential_probability_ratio_test",
+   "note": "The page as last modified on 23 December 2026; it names no author. In place of a sample size fixed ahead, \"one chooses two positive constants A < B and sequentially computes the likelihood ratio after each observation\", and stops at the first observation after which the ratio is at most A or at least B. Credited in `DATA-BAYES-PREFIX` as the earliest record of the sequential probability ratio test that has been read, and not its origin, extended: the stopping rule alone, on the posterior odds of multinomial naive Bayes, the leading class against every other, each score an enclosure, with a checker; no error probability is claimed. The page says the test was \"introduced by A. Wald\" and cites Wald, A. (1947), Sequential Analysis, Wiley; that book has not yet been read here.",
+   "credited": [
+    "DATA-BAYES-PREFIX"
+   ]
+  },
+  {
    "section": "The methods the index's structure rests on",
    "label": null,
    "authors": "Aho, A. V., Garey, M. R., & Ullman, J. D.",
@@ -3037,6 +3107,22 @@
     "SCAN-TRIE"
    ],
    "until": "0.9.5"
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "The Regents of the University of California",
+   "people": [],
+   "org": "The Regents of the University of California",
+   "year": 1992,
+   "when": null,
+   "title": "qdivrem.c: Multiprecision divide",
+   "link": "https://cgit.freebsd.org/src/tree/sys/libkern/qdivrem.c?h=stable/13",
+   "note": "A source file in FreeBSD's source tree, under a notice dated 1992, 1993, which says it was \"developed by the Computer Systems Engineering group at Lawrence Berkeley Laboratory\". The division of one number of several digits by another in steps D1 to D7, of which step D3 lowers each estimated digit of the quotient against the divisor's second digit before the product is subtracted. Credited in `WIDE-INTEGER` as the earliest record of that step that has been read: Brent & Zimmermann (2010) give the division without it and leave the closer estimate as their Exercise 1.20. Extended: each lowering is counted, and the digit size is a parameter, so the step is run on every dividend and divisor of a few digits in a small base. It is not the origin: it says its algorithm \"is from Knuth vol. 2 (2nd ed), section 4.3.1, pp. 257--259\", which has not yet been read here.",
+   "credited": [
+    "WIDE-INTEGER"
+   ],
+   "until": "0.9.7"
   }
  ],
  "capabilities": [
@@ -3138,7 +3224,7 @@
    "works": [
     5,
     13,
-    19
+    20
    ],
    "level": 1
   },
@@ -3244,7 +3330,7 @@
     }
    ],
    "works": [
-    23
+    24
    ],
    "level": 0
   },
@@ -3342,9 +3428,9 @@
     }
    ],
    "works": [
-    36,
-    70,
-    74
+    37,
+    72,
+    76
    ],
    "level": 0
   },
@@ -3530,7 +3616,7 @@
    ],
    "works": [
     11,
-    35
+    36
    ],
    "level": 3
   },
@@ -3593,8 +3679,8 @@
     }
    ],
    "works": [
-    75,
-    77
+    77,
+    79
    ],
    "level": 3
   },
@@ -3654,7 +3740,7 @@
     }
    ],
    "works": [
-    96
+    99
    ],
    "level": 2
   },
@@ -3711,8 +3797,8 @@
     }
    ],
    "works": [
-    96,
-    97
+    99,
+    100
    ],
    "level": 3
   },
@@ -3774,7 +3860,7 @@
     }
    ],
    "works": [
-    96
+    99
    ],
    "level": 3
   },
@@ -3888,7 +3974,7 @@
     }
    ],
    "works": [
-    95
+    98
    ],
    "level": 4
   },
@@ -3943,7 +4029,7 @@
    ],
    "works": [
     1,
-    96
+    99
    ],
    "level": 3
   },
@@ -4167,8 +4253,8 @@
     }
    ],
    "works": [
-    20,
-    28
+    21,
+    29
    ],
    "level": 0
   },
@@ -4232,8 +4318,8 @@
     }
    ],
    "works": [
-    36,
-    66
+    37,
+    67
    ],
    "level": 0
   },
@@ -4434,7 +4520,7 @@
     }
    ],
    "works": [
-    65
+    66
    ],
    "level": 2
   },
@@ -4503,7 +4589,7 @@
    ],
    "works": [
     41,
-    65
+    66
    ],
    "level": 2
   },
@@ -4593,7 +4679,7 @@
     }
    ],
    "works": [
-    65
+    66
    ],
    "level": 3
   },
@@ -4646,7 +4732,7 @@
     }
    ],
    "works": [
-    89
+    91
    ],
    "level": 1
   },
@@ -4707,7 +4793,7 @@
    "works": [
     8,
     17,
-    26
+    27
    ],
    "level": 1
   },
@@ -4887,7 +4973,7 @@
    ],
    "works": [
     45,
-    51
+    52
    ],
    "level": 2
   },
@@ -5029,7 +5115,7 @@
     }
    ],
    "works": [
-    24
+    25
    ],
    "level": 1
   },
@@ -5088,7 +5174,7 @@
     }
    ],
    "works": [
-    24
+    25
    ],
    "level": 2
   },
@@ -5152,8 +5238,8 @@
     }
    ],
    "works": [
-    47,
-    53
+    48,
+    54
    ],
    "level": 0
   },
@@ -5576,7 +5662,7 @@
     }
    ],
    "works": [
-    25
+    26
    ],
    "level": 1
   },
@@ -5657,7 +5743,7 @@
    ],
    "works": [
     11,
-    35
+    36
    ],
    "level": 1
   },
@@ -5730,7 +5816,7 @@
     }
    ],
    "works": [
-    88
+    90
    ],
    "level": 1
   },
@@ -5787,7 +5873,7 @@
     }
    ],
    "works": [
-    33
+    34
    ],
    "level": 0
   },
@@ -5844,8 +5930,8 @@
     }
    ],
    "works": [
-    29,
-    71
+    30,
+    73
    ],
    "level": 0
   },
@@ -5862,10 +5948,10 @@
     "wide::divide_digits"
    ],
    "anchor": "ext 11.3",
-   "credit": "Regents of the University of California 1992; Brent & Zimmermann 2010",
-   "method": "addition, schoolbook multiplication, division with remainder and Euclid's algorithm on whole numbers of several words, and decimal text read and written (Brent & Zimmermann's Algorithms 1.1, 1.2, 1.6, 1.16, 1.23 and 1.24), with the estimated digit lowered against the divisor's second digit (step D3 of qdivrem.c)",
+   "credit": "Brent & Zimmermann 2010; Knuth 1998",
+   "method": "addition, schoolbook multiplication, division with remainder and Euclid's algorithm on whole numbers of several words, and decimal text read and written (Brent & Zimmermann's Algorithms 1.1, 1.2, 1.6, 1.16, 1.23 and 1.24), with the estimated digit lowered against the divisor's second digit (step D3 of Knuth's Algorithm D, not yet read here)",
    "relation": "extended",
-   "departure": "the digit size is a parameter of the one division kernel, from 1 bit to 64, so the lowering of the estimate and the rare add-back are run on every dividend and divisor of a few digits in a small base, by the code that divides 64-bit limbs; the divisor is scaled by the whole part of b/(v + 1), for its top digit v in the base b, where the book and the file multiply by a power of two; the quotient's top digit comes from the same loop on a dividend given one digit more, where the book's step 1 compares; the add-back is the book's loop, and both rare steps are counted; a divisor of one digit is divided apart, without scaling; each of Euclid's steps takes its remainder by that division, and the greatest common divisor of zero and zero is given as zero; every value carries a budget of limbs, and a result past it is refused, never cut short; division is Euclidean, the remainder never negative; decimal text goes 19 digits at a time; and a quotient with its remainder is checked by multiplication alone",
+   "departure": "the digit size is a parameter of the one division kernel, from 1 bit to 64, so the lowering of the estimate and the rare add-back are run on every dividend and divisor of a few digits in a small base, by the code that divides 64-bit limbs; the divisor is scaled by the whole part of b/(v + 1), for its top digit v in the base b, where the book multiplies by a power of two; the quotient's top digit comes from the same loop on a dividend given one digit more, where the book's step 1 compares; the add-back is the book's loop, and both rare steps are counted; a divisor of one digit is divided apart, without scaling; each of Euclid's steps takes its remainder by that division, and the greatest common divisor of zero and zero is given as zero; every value carries a budget of limbs, and a result past it is refused, never cut short; division is Euclidean, the remainder never negative; decimal text goes 19 digits at a time; and a quotient with its remainder is checked by multiplication alone",
    "status": "implemented",
    "extension": true,
    "cds": 90,
@@ -5923,8 +6009,8 @@
     }
    ],
    "works": [
-    39,
-    68
+    47,
+    70
    ],
    "level": 0
   },
@@ -5984,7 +6070,7 @@
     }
    ],
    "works": [
-    68
+    70
    ],
    "level": 1
   },
@@ -6239,7 +6325,7 @@
     }
    ],
    "works": [
-    90
+    92
    ],
    "level": 1
   },
@@ -6313,8 +6399,8 @@
    ],
    "works": [
     18,
-    69,
-    73
+    71,
+    75
    ],
    "level": 2
   },
@@ -6502,6 +6588,127 @@
    ],
    "works": [],
    "level": 2
+  },
+  {
+   "code": "PATTERN-DERIVATIVE",
+   "name": "regular patterns with intersection and complement, matched by derivatives under a budget of states",
+   "stratum": "ground",
+   "module": "pattern",
+   "entry": [
+    "pattern::Pattern",
+    "pattern::Kind",
+    "pattern::Automaton",
+    "pattern::Automaton::compile",
+    "pattern::simulate",
+    "pattern::check_spans",
+    "pattern::MAX_NODES",
+    "pattern::MAX_RANGES",
+    "pattern::MAX_LETTERS",
+    "pattern::MAX_STATES",
+    "pattern::MAX_CELLS"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Brzozowski 1964; Owens, Reppy & Turon 2009",
+   "method": "the derivative of a regular expression with any Boolean operators by Theorem 3.1 (p. 483), whether it contains the empty sequence by Definition 3.2 and (3.1) to (3.3) (pp. 482–483), and the state diagram of one state for each characteristic derivative, the sequences taken in order of increasing length (§4, p. 484; §5, p. 486)",
+   "relation": "extended",
+   "departure": "a symbol is any 32-bit number and a class a set of ranges, where the paper's symbols are the k values of one input (p. 481); a product, a union and an intersection take any number of parts; a pattern is kept in one normal form with canonical bytes, which holds the paper's similarity (Definition 5.2, pp. 487–488), its identities (5.1) to (5.3) and I + X = I and I & X = X (p. 488), and, as its diagram of p. 489 shows of similarity, does not give the fewest states; the table has a column for each letter, a stretch of symbols that no class of the pattern tells apart, which answers what Owens, Reppy and Turon's abstract says they did for large character sets, their paper not read here; the automaton is built under a stated budget of states and refused past it, and ends by that budget, not by Theorem 5.2 (p. 488); added here: whether each state can still accept, the longest match at a position, leftmost-longest spans under a budget of steps, and a second matcher that fills tables from the operators' definitions, takes no derivative, must agree, and checks every span",
+   "status": "implemented",
+   "extension": true,
+   "cds": 76,
+   "band": "Bound",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 18,
+    "word": "exhaustive"
+   },
+   "c": {
+    "points": 8,
+    "word": "exponential"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "pattern::Pattern",
+     "doc": "A regular pattern over symbols, with intersection and complement, always in its one normal\nform.\n\nA pattern holds at most [`MAX_NODES`] nodes, at most 64 bytes a node, and a class's ranges\nonce: a clone of a pattern, a part of a derivative and a state of an automaton share the ranges\nof the class they came from and never copy them.\n\nIts **text** is the line `pattern`, then one line a node, the parts before the node that joins\nthem, so the last line is the whole pattern: `none`, `empty`, `class <lo>-<hi> ...` (its ranges\nincreasing, each `lo` at least 2 above the `hi` before it), `seq <n>`, `alt <n>` and `both <n>`\n(each taking the last `n` nodes still open, `n` at least 2), `not` and `star` (each taking the\nlast node still open). Every line ends with a line feed, a number is decimal with no sign and\nno leading zero, and there is no other white space but the single spaces shown. The **body**\nof a node is its own lines without the line `pattern`: the members of `alt` and `both` stand in\nthe order of their bodies as strings of bytes. Its bytes are its text, and its digest the\nSHA-256 of them.\n\n# Example\n\n```\nuse fastwsp::ground::pattern::{Automaton, Pattern};\nlet (a, b) = (Pattern::symbols(&[(97, 97)])?, Pattern::symbols(&[(98, 98)])?);\nlet p = Pattern::seq(&[a, b])?.star()?;\nassert_eq!(p.text(), \"pattern\\nclass 97-97\\nclass 98-98\\nseq 2\\nstar\\n\");\nassert_eq!(p.digest(), \"f6aa237de023bb6f013250fe2ff5123db1ca6ac3e57a6570ac721549225f3bd3\");\nlet machine = Automaton::compile(&p, 3)?;\nassert!(machine.matches(b\"abab\") && !machine.matches(b\"aba\"));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Pattern",
+     "python": true
+    },
+    {
+     "entry": "pattern::Kind",
+     "doc": "The kind of a pattern's top node.\n\n# Example\n\n```\nuse fastwsp::ground::pattern::{Kind, Pattern};\nassert_eq!(Pattern::nothing().kind(), Kind::Nothing);\nassert_eq!(Kind::ALL.map(Kind::as_str), [\"none\", \"empty\", \"class\", \"seq\", \"alt\", \"both\", \"not\", \"star\"]);\n```",
+     "sig": "pub enum Kind",
+     "python": false
+    },
+    {
+     "entry": "pattern::Automaton",
+     "doc": "The derivatives of one pattern, as a table: a state for each, a column for each letter.\n\nState 0 is the pattern. The letters are the stretches of symbols that no class of the pattern\ntells apart, each named by its least symbol, its cut. It holds `4·S·L + 2·S + 4·L` bytes beside\nthe pattern, for `S` states and `L` letters; the states' patterns are let go once the table is\nmade.\n\nIts **text** is the lines `pattern-automaton`, `pattern <the pattern's digest>`, `states <S>`,\n`cuts <c0> <c1> ...`, then for each state `q` from 0 the line `state <q> <accept or reject>\n<alive or dead> <the next state by letter 0> <by letter 1> ...`. Its bytes are its text, and its\ndigest the SHA-256 of them. There is no reader of an automaton's bytes.\n\n# Example\n\n```\nuse fastwsp::ground::pattern::{Automaton, Pattern};\nlet a = Pattern::symbols(&[(97, 97)])?;\nlet p = Pattern::seq(&[a.star()?, Pattern::symbols(&[(98, 98)])?])?;\nlet machine = Automaton::compile(&p, 3)?;\nassert_eq!((machine.states(), machine.cuts()), (3, &[0, 97, 98, 99][..]));\nassert_eq!(machine.spans(b\"xaab ab\", 100)?, vec![(1, 4), (5, 7)]);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Automaton",
+     "python": true
+    },
+    {
+     "entry": "pattern::Automaton::compile",
+     "doc": "The automaton of `pattern`: its derivatives taken breadth first, one state for each normal\nform found, under a budget of `budget` states.\n\nIt takes at most `64 (T + D) + 4·S·L + 2·S + 4·L + 4096` bytes for `S` states, `L` letters,\n`T` the nodes of the states' patterns together and `D` the nodes of the one derivative in\nflight (at most `N²` for a state of `N` nodes); the ranges are shared, not copied. Refused, in\nthis order: with `OutsideDomain`, a `budget` above [`MAX_STATES`], then more than\n[`MAX_LETTERS`] letters; then with `BudgetSpent` a `budget` of 0; then, for each new state as\nit is found, with `OutsideDomain` where its pattern has more than [`MAX_NODES`] nodes, or with\n`BudgetSpent` where `budget` states exist already.\n\n# Example\n\n```\nuse fastwsp::ground::pattern::{Automaton, Pattern};\nuse fastwsp::Error;\nlet (a, b) = (Pattern::symbols(&[(97, 97)])?, Pattern::symbols(&[(98, 98)])?);\nlet p = Pattern::seq(&[a, b])?.star()?;\nassert_eq!(Automaton::compile(&p, 3)?.states(), 3);\nassert_eq!(Automaton::compile(&p, 2), Err(Error::BudgetSpent { budget: 2 }));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn compile(pattern: &Pattern, budget: u32) -> Result<Self, Error>",
+     "python": true
+    },
+    {
+     "entry": "pattern::simulate",
+     "doc": "Whether `pattern` matches the whole `text`, by the second matcher: a table for each node of\nwhich pieces of the text it matches, filled from the operators' meaning, with no derivative and\nno automaton. It takes at most `nodes · (n + 1)² / 8 + 4096` bytes and `nodes · (n + 1)³` steps\nof a bit. Refused with `OutsideDomain` where `nodes · (n + 1)²` passes [`MAX_CELLS`].\n\n# Example\n\n```\nuse fastwsp::ground::pattern::{simulate, Pattern};\nlet (a, b) = (Pattern::symbols(&[(97, 97)])?, Pattern::symbols(&[(98, 98)])?);\nlet p = Pattern::seq(&[a, b])?.star()?;\nassert_eq!((simulate(&p, b\"abab\")?, simulate(&p, b\"aba\")?), (true, false));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn simulate<T: Copy + Into<u32>>(pattern: &Pattern, text: &[T]) -> Result<bool, Error>",
+     "python": true
+    },
+    {
+     "entry": "pattern::check_spans",
+     "doc": "The reasons `spans` is not the list of leftmost-longest non-empty matches of `pattern` in\n`text`, empty when it is. It trusts no automaton: membership first, each span inside the text,\nnon-empty and at or after the one before, a list that fails here answered with that reason\nalone; then, from the second matcher's table, each span a match with no longer match at its\nstart, and no non-empty match starting at a position that lies in no span. Refused with\n`OutsideDomain` as [`simulate`] is.\n\n# Example\n\n```\nuse fastwsp::ground::pattern::{check_spans, Pattern};\nlet digits = Pattern::seq(&[Pattern::symbols(&[(48, 57)])?, Pattern::symbols(&[(48, 57)])?.star()?])?;\nassert!(check_spans(&digits, b\"a12b3\", &[(1, 3), (4, 5)])?.is_empty());\nassert_eq!(check_spans(&digits, b\"a12b3\", &[(1, 2), (4, 5)])?.len(), 2);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_spans<T: Copy + Into<u32>>(pattern: &Pattern, text: &[T], spans: &[(usize, usize)]) -> Result<Vec<String>, Error>",
+     "python": true
+    },
+    {
+     "entry": "pattern::MAX_NODES",
+     "doc": "The most nodes a pattern may have, 256: a value built, read or derived, and the pattern of each\nstate of an automaton. A value of more is refused.\n\n# Example\n\n```\nuse fastwsp::ground::pattern::{Pattern, MAX_NODES};\nlet a = Pattern::symbols(&[(97, 97)])?;\nassert!(Pattern::seq(&vec![a.clone(); MAX_NODES - 1]).is_ok());\nassert!(Pattern::seq(&vec![a; MAX_NODES]).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub const MAX_NODES: usize = 256;",
+     "python": false
+    },
+    {
+     "entry": "pattern::MAX_RANGES",
+     "doc": "The most ranges one class may be handed, 512.\n\n# Example\n\n```\nuse fastwsp::ground::pattern::{Pattern, MAX_RANGES};\nlet ranges: Vec<(u32, u32)> = (0..MAX_RANGES as u32 + 1).map(|i| (2 * i, 2 * i)).collect();\nassert!(Pattern::symbols(&ranges[..MAX_RANGES]).is_ok());\nassert!(Pattern::symbols(&ranges).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub const MAX_RANGES: usize = 512;",
+     "python": false
+    },
+    {
+     "entry": "pattern::MAX_LETTERS",
+     "doc": "The most letters one automaton may have, 1,024.\n\n# Example\n\n```\nuse fastwsp::ground::pattern::{Automaton, Pattern, MAX_LETTERS};\nlet ranges: Vec<(u32, u32)> = (0..512).map(|i| (2 * i, 2 * i)).collect();\nlet class = Pattern::symbols(&ranges)?;\nassert_eq!(Automaton::compile(&class, 3)?.cuts().len(), MAX_LETTERS);\nlet more = Pattern::alt(&[class, Pattern::symbols(&[(1023, 1023)])?])?;\nassert!(Automaton::compile(&more, 3).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub const MAX_LETTERS: usize = 1024;",
+     "python": false
+    },
+    {
+     "entry": "pattern::MAX_STATES",
+     "doc": "The largest budget of states, 4,096. A budget above it is refused.\n\n# Example\n\n```\nuse fastwsp::ground::pattern::{Automaton, Pattern, MAX_STATES};\nassert_eq!(Automaton::compile(&Pattern::empty(), MAX_STATES)?.states(), 2);\nassert!(Automaton::compile(&Pattern::empty(), MAX_STATES + 1).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub const MAX_STATES: u32 = 4096;",
+     "python": false
+    },
+    {
+     "entry": "pattern::MAX_CELLS",
+     "doc": "The most cells the second matcher may fill, 4,194,304 (2^22): `nodes · (n + 1)²` for a pattern\nof `nodes` nodes and a text of `n` symbols, one bit a cell.\n\n# Example\n\n```\nuse fastwsp::ground::pattern::{simulate, Pattern, MAX_CELLS};\nassert_eq!(MAX_CELLS, 4_194_304);\nlet a = Pattern::symbols(&[(97, 97)])?;\nassert!(simulate(&a, &[97u8; 2047]).is_ok());\nassert!(simulate(&a, &[97u8; 2048]).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub const MAX_CELLS: u64 = 1 << 22;",
+     "python": false
+    }
+   ],
+   "works": [
+    19,
+    68
+   ],
+   "level": 0
   },
   {
    "code": "COUNT-PARAMS",
@@ -6814,7 +7021,7 @@
     }
    ],
    "works": [
-    34,
+    35,
     40
    ],
    "level": 2
@@ -6870,8 +7077,8 @@
     }
    ],
    "works": [
-    75,
-    76
+    77,
+    78
    ],
    "level": 2
   },
@@ -6926,7 +7133,7 @@
     }
    ],
    "works": [
-    38,
+    39,
     40
    ],
    "level": 2
@@ -6985,7 +7192,7 @@
    ],
    "works": [
     40,
-    62
+    63
    ],
    "level": 2
   },
@@ -7368,8 +7575,8 @@
     }
    ],
    "works": [
-    29,
-    71
+    30,
+    73
    ],
    "level": 0
   },
@@ -7501,7 +7708,7 @@
    ],
    "works": [
     6,
-    21
+    22
    ],
    "level": 2
   },
@@ -7556,7 +7763,7 @@
     }
    ],
    "works": [
-    30
+    31
    ],
    "level": 2
   },
@@ -7672,7 +7879,7 @@
     }
    ],
    "works": [
-    32
+    33
    ],
    "level": 3
   },
@@ -7727,8 +7934,8 @@
     }
    ],
    "works": [
-    63,
-    79
+    64,
+    81
    ],
    "level": 2
   },
@@ -7957,7 +8164,7 @@
     }
    ],
    "works": [
-    95
+    98
    ],
    "level": 5
   },
@@ -8770,9 +8977,91 @@
     }
    ],
    "works": [
-    57
+    58
    ],
    "level": 2
+  },
+  {
+   "code": "DATA-BAYES-PREFIX",
+   "name": "the fewest words that prove naive Bayes's leading class past given odds, or that none do",
+   "stratum": "make",
+   "module": "data",
+   "entry": [
+    "data::BayesPrefix",
+    "data::bayes_prefix",
+    "data::verify_bayes_prefix",
+    "data::BAYES_PREFIX_MAX_CLASSES",
+    "data::BAYES_PREFIX_MAX_WORK"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Encyclopedia of Mathematics 2026",
+   "method": "the sequential probability ratio test",
+   "relation": "extended",
+   "departure": "the stopping rule alone, on the posterior odds of multinomial naive Bayes with the class priors in them: after each word the leading class against every other class, where the record read tests one hypothesis against one other, and one bar in place of two constants; each score is an enclosure by log2_fixed at 2^f, and a prefix counts only where the leader's lower end, less the runner-up's upper end, reaches the bar, which proves odds above the given ones; the least such prefix, or that no prefix of the document is one; a token outside the vocabulary counts as a word and moves no score; no error probability is claimed; a checker reads the fold, the document and the value alone",
+   "status": "implemented",
+   "extension": true,
+   "cds": 87,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-LOG2-FIXED",
+    "DATA-NAIVE-BAYES"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "data::BayesPrefix",
+     "doc": "The least prefix of a document that proves naive Bayes's leading class past given odds, or\nthat no prefix does (DATA-BAYES-PREFIX): what [`bayes_prefix`] returns and\n[`verify_bayes_prefix`] checks.\n\nAt position `at()` (the prefix where there is one, else the whole document) it names the\nleading class and the best of the others, with the lower end of each one's score; each\nenclosure is `[score, score + width())`, so `proved_lead() >= bar()` shows the clearing by one\nsubtraction. Fields are read by their readers; [`BayesPrefix::new`] builds one from its fields.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::make::data::{bayes_prefix, verify_bayes_prefix, NaiveBayesFold};\n\n// 4 terms, 2 classes: class 0 holds term 0 three times, class 1 term 2.\nlet mut fold = NaiveBayesFold::new(4, 2)?;\nfold.add(&[0, 0, 0, 1], 0)?;\nfold.add(&[2, 2, 2, 3], 1)?;\nlet odds = Rational::integer(8);\nlet p = bayes_prefix(&fold, &[0, 0, 0, 0], &odds, 16)?;\nassert_eq!(p.words(), Some(2)); // two words prove class 0 past odds of 8\nassert_eq!((p.leader(), p.runner_up()), (0, 1));\nassert!(p.proved_lead() >= p.bar());\nassert!(verify_bayes_prefix(&fold, &[0, 0, 0, 0], &p)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct BayesPrefix",
+     "python": true
+    },
+    {
+     "entry": "data::bayes_prefix",
+     "doc": "The least prefix of `document` that proves naive Bayes's leading class past `odds`, or that\nnone does (DATA-BAYES-PREFIX).\n\nAfter each word `j`, from 0, the scores `S_c(j)` of [`NaiveBayesFold::scores`] on the first\n`j` words are held: the leader is the lowest class of the largest, the runner-up the lowest of\nthe largest of the rest, and with `m` the tokens of the vocabulary among them the position\nclears where `S_leader - S_runner_up - 2(1 + m) >= bar`, `bar` being `log2_fixed(odds, f)`, plus\n2 where the odds are not a whole power of two. Clearing proves the leader's real posterior above\n`odds` times every other class's, so above `odds / (odds + K - 1)` for `K` classes. The value\ngives the least position that clears, or none and the scores after the whole document. A token\noutside the vocabulary counts as a word and moves no score. No error probability is claimed:\nthe odds are a bar on the model's own posterior.\n\nRefused with [`Error::OutsideDomain`] where `frac_bits` passes [`LOG2_FRAC_BITS`], the odds\nare below 1, the fold has one class or more than [`BAYES_PREFIX_MAX_CLASSES`], the words times\nthe classes pass [`BAYES_PREFIX_MAX_WORK`], or the fold holds no documents or a class holds\nnone; checked in that order.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::make::data::{bayes_prefix, NaiveBayesFold};\n\nlet mut fold = NaiveBayesFold::new(3, 2)?;\nfold.add(&[0, 0, 1], 0)?;\nfold.add(&[2, 2, 1], 1)?;\nlet p = bayes_prefix(&fold, &[0, 0, 0, 0], &Rational::integer(19), 16)?;\nassert_eq!(p.words(), Some(3));\n// No prefix of a document of term 1 alone leads, at any odds.\nlet none = bayes_prefix(&fold, &[1, 1, 1, 1], &Rational::ONE, 16)?;\nassert_eq!(none.words(), None);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn bayes_prefix(fold: &NaiveBayesFold, document: &[usize], odds: &Rational, frac_bits: u32) -> Result<BayesPrefix, Error>",
+     "python": true
+    },
+    {
+     "entry": "data::verify_bayes_prefix",
+     "doc": "The reasons `prefix` is not exactly [`bayes_prefix`]'s answer on `fold` and `document` at its\nown odds and places; empty where it is (DATA-BAYES-PREFIX).\n\nIt reads the fold through its counts alone and forms every score again from the first word,\nwith exact fractions and [`log2_fixed`]: no position below `at()` clears; at `at()` the tokens\nof the vocabulary, the leader, the runner-up and both scores are the value's, and the position\nclears exactly where `words()` is given. It calls neither [`bayes_prefix`] nor\n[`NaiveBayesFold::scores`]. A caller who asked for given odds and places also compares\n`odds()` and `frac_bits()` with them.\n\nRefused as [`bayes_prefix`] is on the fold and the document (one class or too many, too many\nwords, no documents or a class of none); anything else it finds is a reason.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::make::data::{bayes_prefix, verify_bayes_prefix, BayesPrefix, NaiveBayesFold};\n\nlet mut fold = NaiveBayesFold::new(3, 2)?;\nfold.add(&[0, 0, 1], 0)?;\nfold.add(&[2, 2, 1], 1)?;\nlet p = bayes_prefix(&fold, &[0, 0, 0, 0], &Rational::integer(19), 16)?;\nassert!(verify_bayes_prefix(&fold, &[0, 0, 0, 0], &p)?.is_empty());\n// The same value claiming one word fewer is refused with a reason.\nlet forged = BayesPrefix::new(*p.odds(), 16, p.bar(), 4, Some(2), 2, 0, 1,\n    p.leader_score(), p.runner_up_score())?;\nassert!(!verify_bayes_prefix(&fold, &[0, 0, 0, 0], &forged)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn verify_bayes_prefix(fold: &NaiveBayesFold, document: &[usize], prefix: &BayesPrefix) -> Result<Vec<String>, Error>",
+     "python": true
+    },
+    {
+     "entry": "data::BAYES_PREFIX_MAX_CLASSES",
+     "doc": "The most classes a fold may have for [`bayes_prefix`] and [`verify_bayes_prefix`].",
+     "sig": "pub const BAYES_PREFIX_MAX_CLASSES: usize = 1 << 16;",
+     "python": false
+    },
+    {
+     "entry": "data::BAYES_PREFIX_MAX_WORK",
+     "doc": "The most words of a document times classes of the fold that [`bayes_prefix`] and\n[`verify_bayes_prefix`] read.",
+     "sig": "pub const BAYES_PREFIX_MAX_WORK: u64 = 1 << 24;",
+     "python": false
+    }
+   ],
+   "works": [
+    94
+   ],
+   "level": 3
   },
   {
    "code": "FAULT-VARAM",
@@ -8930,8 +9219,8 @@
     }
    ],
    "works": [
-    19,
-    81
+    20,
+    83
    ],
    "level": 2
   },
@@ -8987,10 +9276,10 @@
     }
    ],
    "works": [
-    82,
-    83,
     84,
-    85
+    85,
+    86,
+    87
    ],
    "level": 2
   },
@@ -9062,7 +9351,7 @@
    ],
    "works": [
     15,
-    80
+    82
    ],
    "level": 3
   },
@@ -9174,8 +9463,8 @@
     }
    ],
    "works": [
-    78,
-    86
+    80,
+    88
    ],
    "level": 3
   },
@@ -9230,7 +9519,7 @@
     }
    ],
    "works": [
-    32
+    33
    ],
    "level": 1
   },
@@ -9809,7 +10098,7 @@
     }
    ],
    "works": [
-    91
+    93
    ],
    "level": 0
   },
@@ -10312,7 +10601,7 @@
     }
    ],
    "works": [
-    64
+    65
    ],
    "level": 2
   },
@@ -10634,8 +10923,8 @@
     }
    ],
    "works": [
-    22,
-    67
+    23,
+    69
    ],
    "level": 1
   },
@@ -10735,9 +11024,9 @@
    ],
    "works": [
     11,
-    22,
-    35,
-    67
+    23,
+    36,
+    69
    ],
    "level": 4
   },
@@ -10803,7 +11092,7 @@
     }
    ],
    "works": [
-    60
+    61
    ],
    "level": 1
   },
@@ -10865,7 +11154,7 @@
     }
    ],
    "works": [
-    61
+    62
    ],
    "level": 1
   },
@@ -10932,7 +11221,7 @@
    ],
    "works": [
     14,
-    55
+    56
    ],
    "level": 1
   },
@@ -10999,7 +11288,7 @@
    ],
    "works": [
     10,
-    55
+    56
    ],
    "level": 1
   },
@@ -11058,7 +11347,7 @@
     }
    ],
    "works": [
-    50
+    51
    ],
    "level": 1
   },
@@ -11117,7 +11406,7 @@
     }
    ],
    "works": [
-    50
+    51
    ],
    "level": 1
   },
@@ -11207,7 +11496,7 @@
    ],
    "works": [
     7,
-    31
+    32
    ],
    "level": 2
   },
@@ -11267,7 +11556,7 @@
     }
    ],
    "works": [
-    72
+    74
    ],
    "level": 2
   },
@@ -11327,7 +11616,7 @@
     }
    ],
    "works": [
-    72
+    74
    ],
    "level": 2
   },
@@ -11380,7 +11669,7 @@
     }
    ],
    "works": [
-    56
+    57
    ],
    "level": 1
   },
@@ -11443,7 +11732,7 @@
    "works": [
     45,
     46,
-    51
+    52
    ],
    "level": 2
   },
@@ -11496,7 +11785,7 @@
    ],
    "works": [
     42,
-    54
+    55
    ],
    "level": 1
   },
@@ -11557,7 +11846,7 @@
    ],
    "works": [
     42,
-    54
+    55
    ],
    "level": 2
   },
@@ -11618,8 +11907,8 @@
     }
    ],
    "works": [
-    48,
-    52
+    49,
+    53
    ],
    "level": 2
   },
@@ -11680,7 +11969,7 @@
     }
    ],
    "works": [
-    52
+    53
    ],
    "level": 2
   },
@@ -11758,7 +12047,7 @@
     }
    ],
    "works": [
-    37
+    38
    ],
    "level": 0
   },
@@ -11845,8 +12134,8 @@
     }
    ],
    "works": [
-    27,
-    87
+    28,
+    89
    ],
    "level": 1
   },
@@ -12054,7 +12343,7 @@
     }
    ],
    "works": [
-    56
+    57
    ],
    "level": 2
   },
@@ -12196,7 +12485,7 @@
     }
    ],
    "works": [
-    49
+    50
    ],
    "level": 1
   },
@@ -12788,7 +13077,7 @@
     }
    ],
    "works": [
-    58
+    59
    ],
    "level": 5
   },
@@ -12852,7 +13141,7 @@
     }
    ],
    "works": [
-    59
+    60
    ],
    "level": 5
   },
@@ -13124,7 +13413,7 @@
     }
    ],
    "works": [
-    95
+    98
    ],
    "level": 6
   },
@@ -13176,7 +13465,7 @@
     }
    ],
    "works": [
-    95
+    98
    ],
    "level": 0
   },
@@ -13278,7 +13567,7 @@
     }
    ],
    "works": [
-    95
+    98
    ],
    "level": 0
   },
@@ -13394,7 +13683,7 @@
    ],
    "works": [
     3,
-    95
+    98
    ],
    "level": 0
   }

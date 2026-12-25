@@ -1597,6 +1597,73 @@
         "It never picks among the tied."
       ]
     },
+    "DATA-BAYES-PREFIX": {
+      "math": [
+        {
+          "tex": "S_c(j) = \\ell\\Bigl(\\frac{D_c}{D}\\Bigr) + \\sum_{i < j,\\; w_i < V} \\ell\\Bigl(\\frac{1 + N_{c\\,w_i}}{V + N_c}\\Bigr)",
+          "is": "class c's score after the first j words w: the fold's prior and one weight for each word of the vocabulary, ℓ the logarithm to base 2 at f binary places, never above the real one and less than 2 units below; a word outside the vocabulary moves no score"
+        },
+        {
+          "tex": "\\operatorname{bar} = \\ell(o) + 2\\,[\\, o \\ne 2^k \\,]",
+          "is": "the bar the odds o set, o at least 1: the logarithm of o, exact where o is a whole power of 2, and 2 units more where it is not, [·] being 1 where what it holds is true and 0 where it is not; so the bar is never below 2^f · log₂ o"
+        },
+        {
+          "tex": "S_a(j) - S_r(j) - 2\\,(1 + m_j) \\ge \\operatorname{bar}",
+          "is": "position j clears: a the leader, the lowest class of the largest score, r the runner-up, the lowest of the largest among the rest, and m_j the words of the vocabulary among the first j. The answer is the least j that clears, or none"
+        },
+        {
+          "tex": "S_c(j) \\le R_c(j) < S_c(j) + 2\\,(1 + m_j)",
+          "is": "each score as an enclosure of the real one, R_c being 2^f · log₂ P_c and P_c the class's prior times each word's estimate, the numerator of the posterior of McCallum & Nigam's equation 7"
+        },
+        {
+          "tex": "P_a > o \\cdot P_c \\quad (c \\ne a), \\qquad \\frac{P_a}{\\sum_c P_c} > \\frac{o}{o + K - 1}",
+          "is": "what a position that clears proves, strictly: the leader's real posterior above o times every other class's, so above o/(o + K − 1) of the whole for K classes"
+        }
+      ],
+      "says": [
+        "Clearing proves the leader's real posterior above `odds` times every other class's, so above `odds / (odds + K - 1)` for `K` classes.",
+        "A token outside the vocabulary counts as a word and moves no score.",
+        "No error probability is claimed: the odds are a bar on the model's own posterior."
+      ]
+    },
+    "PATTERN-DERIVATIVE": {
+      "math": [
+        {
+          "tex": "D_a R = \\{\\, w : a\\,w \\in R \\,\\}",
+          "is": "the derivative of a pattern R by a symbol a: every sequence w that R matches after a, itself a pattern, by Brzozowski's Definition 3.1"
+        },
+        {
+          "tex": "D_a(P\\,Q) = (D_a P)\\,Q + \\delta(P)\\,D_a Q",
+          "is": "of a sequence: the first part takes the symbol, or it matches the empty sequence and the rest take it, δ(P) being λ, the empty sequence, where P matches it and φ, nothing, where it does not; his Theorem 3.1, written here for a list of parts"
+        },
+        {
+          "tex": "D_a(P^{*}) = (D_a P)\\,P^{*}",
+          "is": "of a star: one turn of P takes the symbol, and any number of turns follow"
+        },
+        {
+          "tex": "D_a(P \\wedge Q) = D_a P \\wedge D_a Q, \\qquad D_a(\\neg P) = \\neg D_a P",
+          "is": "of both and of not, part by part as of or, by his rule that the derivative of any Boolean function of P and Q is that function of their derivatives: a complement because a w is outside P exactly where w is outside D_a P"
+        },
+        {
+          "tex": "s \\in R \\;\\Leftrightarrow\\; \\lambda \\in D_s R",
+          "is": "his Theorem 4.2: a sequence s is matched exactly where the derivative by s, taken one symbol after another, matches the empty sequence. The automaton's states are the derivatives in their normal form, numbered as found breadth first, each accepting where its pattern matches the empty sequence"
+        },
+        {
+          "tex": "\\operatorname{steps} \\le \\tfrac{n\\,(n + 1)}{2}",
+          "is": "the steps of the leftmost-longest spans, the symbols their walks read, at most this for a text of n symbols; the spans are given exactly when the steps are at most the budget the caller states"
+        },
+        {
+          "tex": "\\operatorname{cells} = \\operatorname{nodes} \\cdot (n + 1)^2 \\le 2^{22}",
+          "is": "the second matcher: one bit for each node and each pair of the n + 1 positions of the text, whether the node matches that piece, filled from the operators' meaning with no derivative; past 2^22 cells it is refused"
+        }
+      ],
+      "says": [
+        "**The derivative** of a pattern by a symbol `a` matches `w` exactly when the pattern matches `a` followed by `w`.",
+        "By his Theorem 4.2 (p. 483), a sequence is matched exactly when its derivative matches the empty sequence.",
+        "it is not minimal: two states may match the same sequences, as `q_λ` and `q_01` do in his example of p. 489.",
+        "The answers of [`Automaton::matches`] must agree with [`simulate`], and a list of spans is checked whole by [`check_spans`]."
+      ]
+    },
     "BOUND-INTERVAL": {
       "math": [
         {

@@ -34,6 +34,7 @@
 /algorithms/count-params/
 /algorithms/count-rounding/
 /algorithms/count-signature/
+/algorithms/data-bayes-prefix/
 /algorithms/data-count-then-compile/
 /algorithms/data-every-draw/
 /algorithms/data-naive-bayes/
@@ -96,6 +97,7 @@
 /algorithms/oracle-host/
 /algorithms/oracle-rescore/
 /algorithms/oracle-run-bytes/
+/algorithms/pattern-derivative/
 /algorithms/pick-apportion/
 /algorithms/pick-decide/
 /algorithms/protocol-run/
@@ -284,6 +286,8 @@
 /lld/6-54/
 /lld/6-55/
 /lld/6-56/
+/lld/6-57/
+/lld/6-58/
 /lld/6-6/
 /lld/6-7/
 /lld/6-8/
@@ -383,6 +387,7 @@
 /people/ian-goodfellow/
 /people/ilker-turkaslan/
 /people/inderjit-s-dhillon/
+/people/j-a-brzozowski/
 /people/j-c-majithia/
 /people/j-opitz/
 /people/j-zico-kolter-s.webp
@@ -596,6 +601,7 @@
 /run/count-params.mjs
 /run/count-rounding.mjs
 /run/count-signature.mjs
+/run/data-bayes-prefix.mjs
 /run/data-count-then-compile.mjs
 /run/data-every-draw.mjs
 /run/data-naive-bayes.mjs
@@ -641,6 +647,9 @@
 /run/docs/count-params.mjs
 /run/docs/count-rounding.mjs
 /run/docs/count-signature.mjs
+/run/docs/data-bayes-prefix--bayes-prefix.mjs
+/run/docs/data-bayes-prefix--verify-bayes-prefix.mjs
+/run/docs/data-bayes-prefix.mjs
 /run/docs/data-count-then-compile.mjs
 /run/docs/data-every-draw.mjs
 /run/docs/data-naive-bayes.mjs
@@ -722,6 +731,11 @@
 /run/docs/oracle-host.mjs
 /run/docs/oracle-rescore.mjs
 /run/docs/oracle-run-bytes.mjs
+/run/docs/pattern-derivative--automaton.mjs
+/run/docs/pattern-derivative--check-spans.mjs
+/run/docs/pattern-derivative--compile.mjs
+/run/docs/pattern-derivative--simulate.mjs
+/run/docs/pattern-derivative.mjs
 /run/docs/pick-apportion--apportion.mjs
 /run/docs/pick-apportion--shares.mjs
 /run/docs/pick-apportion--verify-shares.mjs
@@ -895,6 +909,7 @@
 /run/oracle-host.mjs
 /run/oracle-rescore.mjs
 /run/oracle-run-bytes.mjs
+/run/pattern-derivative.mjs
 /run/pick-apportion.mjs
 /run/pick-decide.mjs
 /run/protocol-run.mjs
@@ -1060,4 +1075,5 @@
 /wspds/wspds-0.9.5.csv
 /wspds/wspds-0.9.6.csv
 /wspds/wspds-0.9.7.csv
+/wspds/wspds-0.9.9.csv
 /wspds/wspds.json

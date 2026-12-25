@@ -1,5 +1,5 @@
 {
- "about": "Who each person the attributions credit is, beyond the initials they give: the name a page shows and where it was read (the work's own metadata or page, or the person's Wikipedia article), and for some a bio in this site's words, their Wikipedia article and a photo from Wikimedia Commons with its credit. Edited by hand; tools/pages.mjs makes a page of each, and tools/portraits.mjs crops each photo to its focus.",
+ "about": "Who each person the attributions credit is, beyond the initials they give: the name a page shows and where it was read (the work's own metadata or page, or the person's Wikipedia article), and for some a bio in this site's words, their Wikipedia article and a photo from Wikimedia Commons with its credit. Edited by hand; tools/pages.mjs makes a page of each, and tools/portraits.mjs crops each photo to its focus. Its unread lists the works the attributions say are not yet read here, by their anchor on /people/, each with the attributions' own words that say so: their people have no entry and no page.",
  "people": {
   "adam-h": {
    "name": "Hartwig Adam",
@@ -1560,6 +1560,15 @@
    "name": "E. Fredkin",
    "slug": "e-fredkin",
    "credited": "E. Fredkin"
+  },
+  "brzozowski-ja": {
+   "name": "J. A. Brzozowski",
+   "slug": "j-a-brzozowski",
+   "credited": "J. A. Brzozowski"
   }
+ },
+ "unread": {
+  "knuth-de-1998": "The book has not yet been read here",
+  "owens-s-2009": "the paper itself has not been read here"
  }
 }
