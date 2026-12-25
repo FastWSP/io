@@ -135,6 +135,7 @@
 /algorithms/scan-aho-corasick/
 /algorithms/scan-trie/
 /algorithms/score-confusion/
+/algorithms/score-pairs-in-order/
 /algorithms/search/
 /algorithms/seed-choice/
 /algorithms/seed-round/
@@ -316,6 +317,7 @@
 /lld/6-65/
 /lld/6-66/
 /lld/6-67/
+/lld/6-68/
 /lld/6-7/
 /lld/6-8/
 /lld/6-9/
@@ -370,6 +372,7 @@
 /people/claude-shannon/
 /people/d-borchmann/
 /people/d-levan/
+/people/d-r-whitney/
 /people/dara-varam/
 /people/david-atienza-s.webp
 /people/david-atienza.webp
@@ -409,6 +412,7 @@
 /people/guy-l-steele-jr-s.webp
 /people/guy-l-steele-jr.webp
 /people/guy-l-steele-jr/
+/people/h-b-mann/
 /people/h-w-kuhn/
 /people/hartwig-adam/
 /people/haw-minn-lu/
@@ -872,6 +876,10 @@
 /run/docs/score-confusion--classmean.mjs
 /run/docs/score-confusion--confusion.mjs
 /run/docs/score-confusion.mjs
+/run/docs/score-pairs-in-order--check-pairs.mjs
+/run/docs/score-pairs-in-order--pairs-in-order.mjs
+/run/docs/score-pairs-in-order--pairsinorder.mjs
+/run/docs/score-pairs-in-order.mjs
 /run/docs/seed-choice--choice.mjs
 /run/docs/seed-choice--verify-choice.mjs
 /run/docs/seed-choice.mjs
@@ -1043,6 +1051,7 @@
 /run/scan-aho-corasick.mjs
 /run/scan-trie.mjs
 /run/score-confusion.mjs
+/run/score-pairs-in-order.mjs
 /run/seed-choice.mjs
 /run/seed-round.mjs
 /run/seed-streams.mjs
@@ -1191,6 +1200,7 @@
 /wspds/wspds-0.9.15.csv
 /wspds/wspds-0.9.16.csv
 /wspds/wspds-0.9.17.csv
+/wspds/wspds-0.9.18.csv
 /wspds/wspds-0.9.2.csv
 /wspds/wspds-0.9.3.csv
 /wspds/wspds-0.9.4.csv

@@ -158,7 +158,9 @@ for (const block of md.split(/\n(?=- |#)/)) {
 // stays with its work: the works the library.json this run replaces showed with an anchor (those credited, and those
 // credited before) keep theirs, and a new work takes its title where any of them holds the pair. A work is the same in
 // two releases where its first author or body, its year and its title are; or, where one such work of that author and
-// year stands in each release, where its author and year are (a title corrected between two releases)
+// year stands in each release, where its author and year are (a title corrected between two releases). A work shown
+// before is the same as one work only, the first: the attributions may list one paper twice, once credited and once
+// not (Tarjan's of 1972), and the second takes its title as it did when it came
 const libFile = join(root, "src", "data", "library.json");
 const was = existsSync(libFile) ? JSON.parse(readFileSync(libFile, "utf8")) : null;
 const baseOf = (w) => `${w.people[0] ? `${w.people[0].family}, ${w.people[0].given}` : w.org} ${w.year}`;
@@ -166,10 +168,10 @@ const titleOf = (w) => w.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").
 const shownBefore = was ? [...(was.earlier || []), ...was.works.filter((x) => x.credited.length).map((x) => ({ ...x, until: was.version }))] : [];
 const sameWork = (a, b) => baseOf(a) === baseOf(b) && (titleOf(a) === titleOf(b) || (shownBefore.filter((x) => baseOf(x) === baseOf(a)).length === 1 && works.filter((x) => baseOf(x) === baseOf(a)).length === 1));
 {
-  const held = new Set(shownBefore.map((x) => baseOf(x) + (x.also ? ` ${x.also}` : "")));
+  const held = new Set(shownBefore.map((x) => baseOf(x) + (x.also ? ` ${x.also}` : ""))), matched = new Set();
   for (const w of works) {
-    const p = shownBefore.find((x) => sameWork(x, w));
-    if (p) { if (p.also) w.also = p.also; continue; }
+    const p = shownBefore.find((x) => !matched.has(x) && sameWork(x, w));
+    if (p) { matched.add(p); if (p.also) w.also = p.also; continue; }
     if (held.has(baseOf(w))) w.also = titleOf(w);
     held.add(baseOf(w) + (w.also ? ` ${w.also}` : ""));
   }

@@ -3130,7 +3130,8 @@
    "title": "Depth-First Search and Linear Graph Algorithms",
    "link": "https://doi.org/10.1137/0201010",
    "note": "SIAM Journal on Computing, 1(2), 146–160. The strongly connected components in linear time (§4). `tools/deps.py` finds with it any capabilities that reach, or rest on, one another.",
-   "credited": []
+   "credited": [],
+   "also": "depth-first-search-and-linear-graph-algorithms"
   },
   {
    "section": "The methods the index's structure rests on",
