@@ -5211,6 +5211,111 @@ test("the program of 0.9.17 holds its own claims: the strong parts found again b
   }
 });
 
+test("the program of 0.9.18 holds its own claims: every pair of a high score and a low one compared one by one, the share an exact fraction and the bytes as §6.68 writes them, held first to §6.68's worked numbers and to Mann and Whitney's example, relation, moments and Table I; then the library asked the same", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  const printed = (s) => read(`examples/out/${s}.js.txt`).split("\n").filter((l) => l);
+  const has = (src, parts) => parts.every((s) => src.includes(s));
+  const refused = (kind, op, reason) => `${kind}: ${op} is not defined here: ${reason}`;
+  const verdict = (run) => { try { return run() ? "holds" : "does not hold"; } catch (e) { return `${e.name}: ${e.message}`; } };
+  // a score is a whole number or a fraction [n, d], d above 0, compared by cross-multiplying whole numbers
+  const exact = (s) => (Array.isArray(s) ? [BigInt(s[0]), BigInt(s[1])] : [BigInt(s), 1n]);
+  const cmp = (a, b) => { const [[p, q], [r, t]] = [exact(a), exact(b)], x = p * t, y = r * q; return x > y ? 1 : x < y ? -1 : 0; };
+  // the pairs of two lists counted one by one, as §6.68 defines them: every high item against every low item
+  const pairsOf = (high, low) => {
+    const c = { high: high.length, low: low.length, greater: 0, tied: 0, less: 0 };
+    for (const a of high) for (const b of low) { const o = cmp(a, b); if (o > 0) c.greater++; else if (o === 0) c.tied++; else c.less++; }
+    return c;
+  };
+  const gcd = (p, q) => (q ? gcd(q, p % q) : p);
+  const frac = (p, q) => { const g = gcd(p, q); return q / g === 1 ? `${p / g}` : `${p / g}/${q / g}`; };
+  const shareOf = (c) => (c.high * c.low ? frac(2 * c.greater + c.tied, 2 * c.high * c.low) : null);
+  const parts = (r) => { const [p, q = 1] = r.split("/").map(Number); return [p, q]; };
+  const sumsToOne = (a, b) => { const [[p, q], [r, t]] = [parts(a), parts(b)]; return p * t + r * q === q * t; };
+  // the bytes as §6.68 writes them, ledger fields: the record's name, then the sides and the three counts in decimal
+  const field = (name, value) => `${name} ${Buffer.byteLength(value)}\n${value}\n`;
+  const bytesOf = (c) => Buffer.from(field("record", "score-pairs-in-order") + ["high", "low", "greater", "tied", "less"].map((k) => field(k, `${c[k]}`)).join(""));
+  const countsText = (c) => `above in ${c.greater}, level in ${c.tied}, below in ${c.less}`;
+
+  // §6.68's worked numbers first
+  const worked = pairsOf([3, 5, 5, 9], [1, 5, 7]), six = bytesOf({ high: 4, low: 3, greater: 6, tied: 2, less: 4 });
+  assert.deepEqual([worked, shareOf(worked), six.length, sha(six)], [{ high: 4, low: 3, greater: 6, tied: 2, less: 4 }, "7/12", 78, "28dabb998986d3577a03733f5544503b688add22a78e7eb8bfd243a23ed27b97"], "[3, 5, 5, 9] against [1, 5, 7] is not §6.68's 6, 2 and 4, share 7/12, in its 78 bytes");
+  const thirds = pairsOf([[1, 2]], [[1, 3], [1, 2], [2, 3]]);
+  assert.deepEqual([thirds.greater, thirds.tied, thirds.less, shareOf(thirds), shareOf(pairsOf([], [1]))], [1, 1, 1, "1/2", null], "a half against the thirds is not the documentation's, or no pair has a share");
+  // Mann and Whitney: an arrangement of x's and y's in order, each item read as its place, and U the times a y
+  // precedes an x; their example of p. 60, and their U = mn + m(m + 1)/2 - T, T the y's ranks summed, on every
+  // arrangement of nine places
+  const places = (word, letter) => [...word].flatMap((c, i) => (c === letter ? [i + 1] : []));
+  const precedes = (word) => { let ys = 0, u = 0; for (const c of word) if (c === "y") ys++; else u += ys; return u; };
+  const example = "x1x2x3x4x5y1x6y2y3y4y5y6".replace(/\d/g, "");
+  assert.deepEqual([precedes(example), pairsOf(places(example, "x"), places(example, "y")).greater], [1, 1], "Mann and Whitney's example is not U = 1, or not one pair in order");
+  const words = (n, m) => { const out = []; for (let mask = 0; mask < 2 ** (n + m); mask++) { const w = [...Array(n + m)].map((_, i) => ((mask >> i) & 1 ? "x" : "y")).join(""); if (places(w, "x").length === n) out.push(w); } return out; };
+  for (let n = 0; n <= 9; n++) for (const w of words(n, 9 - n)) {
+    const m = 9 - n, c = pairsOf(places(w, "x"), places(w, "y")), T = places(w, "y").reduce((s, r) => s + r, 0);
+    if (c.greater !== precedes(w) || c.greater !== m * n + (m * (m + 1)) / 2 - T || c.tied) assert.fail(`${w}: the pairs in order are not U, or not mn + m(m + 1)/2 - T`);
+  }
+  // their mean nm/2 and variance nm(n + m + 1)/12 over the arrangements, all alike, for samples of up to five each
+  for (let n = 1; n <= 5; n++) for (let m = 1; m <= 5; m++) {
+    const us = words(n, m).map(precedes), k = us.length, square = us.reduce((s, u) => s + (2 * u - n * m) ** 2, 0);
+    if (2 * us.reduce((s, u) => s + u, 0) !== n * m * k || 12 * square !== 4 * n * m * (n + m + 1) * k) assert.fail(`the U of ${n} x's and ${m} y's have not Mann and Whitney's mean and variance`);
+  }
+  // Table I's figure at n = m = 8, U = 3, printed .001, is 7 of 12,870 arrangements; the example's P(U ≤ 1), .002
+  const atMost = (n, u) => words(n, n).filter((w) => precedes(w) <= u).length;
+  assert.deepEqual([atMost(8, 3), words(8, 8).length, (7 / 12870).toFixed(3), atMost(6, 1), (atMost(6, 1) / words(6, 6).length).toFixed(3)], [7, 12870, "0.001", 2, "0.002"], "Table I's P(U ≤ 3) at 8 and 8, or the example's P(U ≤ 1), is not as printed");
+
+  // every pair of lists of up to four scores over three values, 14,641 of them: the library's counts, share, bytes
+  // and check are those counted here, and the sides swapped give shares that sum to 1
+  const { PairsFold, PairsInOrder, checkPairs, pairsInOrder } = fw.measure.score;
+  const lists = [[]];
+  for (let k = 0; k < lists.length && lists[k].length < 4; k++) for (const v of [1, 2, 3]) lists.push([...lists[k], v]);
+  let swept = 0;
+  for (const high of lists) for (const low of lists) {
+    const c = pairsOf(high, low), p = pairsInOrder(high, low), q = pairsInOrder(low, high), s = shareOf(c);
+    const ok = [p.greater, p.tied, p.less].join() === [c.greater, c.tied, c.less].join() && p.high === c.high && p.low === c.low && (p.share ?? null) === s
+      && Buffer.from(p.bytes()).equals(bytesOf(c)) && checkPairs(high, low, p, 16) && (!s || sumsToOne(q.share, s));
+    p.free();
+    q.free();
+    swept++;
+    if (!ok) assert.fail(`the library counts ${JSON.stringify(high)} against ${JSON.stringify(low)} otherwise`);
+  }
+  assert.equal(swept, 14641, "the lists of up to four scores over three values are not 121");
+
+  {
+    const src = read("examples/js/score-pairs-in-order.mjs"), out = printed("score-pairs-in-order");
+    const spam = [[7, 9, 4, 9], [6, 3]], rest = [[2, 4, 1, 3, 5], [4, 2, 6]], x = [1, 2, 3, 4, 5, 7], y = [6, 8, 9, 10, 11, 12];
+    assert.ok(has(src, [`const spam = ${JSON.stringify(spam).replace(/,/g, ", ")};`, `const rest = ${JSON.stringify(rest).replace(/,/g, ", ")};`, `const x = ${JSON.stringify(x).replace(/,/g, ", ")};`, `const y = ${JSON.stringify(y).replace(/,/g, ", ")};`, "const [high, low] = [spam.flat(), rest.flat()];", "const [early, late] = [0, 1].map((k) => foldOf(spam[k], rest[k]));", "const [lateFirst, earlyAgain] = [1, 0].map((k) => foldOf(spam[k], rest[k]));", "const swapped = pairsInOrder(low, high);", "pairsInOrder(high.map((s) => 2 * s + 1), low.map((s) => 2 * s + 1))", "const pairs = high.length * low.length;", "[BigInt(week.greater) + 1n, BigInt(week.tied) - 1n]", "checkPairs(high, low, week, pairs - 1)", "new PairsInOrder(30, 5, 12, 6, 8)", "pairsInOrder([], [])"]), "score-pairs-in-order: the week's points, the arrangement, the forged counts or the refused are not the ones written here");
+    const [high, low] = [spam.flat(), rest.flat()], week = pairsOf(high, low), text = bytesOf(week), pairs = high.length * low.length;
+    // what the comments say: Mann and Whitney's arrangement read as places, none shared; doubling and adding 1 rises
+    assert.deepEqual([x, y], [places(example, "x"), places(example, "y")], "the arrangement's places are not Mann and Whitney's");
+    assert.ok(high.concat(low).every((a) => high.concat(low).every((b) => (a < b) === (2 * a + 1 < 2 * b + 1))), "doubling and adding 1 does not keep the order of the points");
+    const forged = { ...week, greater: week.greater + 1, tied: week.tied - 1 };
+    const claim = (c) => (["high", "low", "greater", "tied", "less"].every((k) => c[k] === week[k]) ? "holds" : "does not hold");
+    const mw = pairsOf(x, y), swapped = pairsOf(low, high), moved = pairsOf(high.map((s) => 2 * s + 1), low.map((s) => 2 * s + 1));
+    const refusals = [`BudgetSpent: the budget of ${pairs - 1} evaluations is spent`, refused("OutsideDomain", "pairs in order", `greater, tied and less do not sum to high times low, ${6 * 8}`)];
+    assert.ok(30 + 5 + 12 !== 6 * 8 && forged.greater + forged.tied + forged.less === pairs, "the counts refused add up, or the forged ones do not");
+    assert.deepEqual(out, [
+      `${week.high} spam and ${week.low} other: ${pairs} pairs, ${countsText(week)}`,
+      `  share in order ${shareOf(week)}, a level pair counted a half`,
+      `  ${text.length} bytes, digest ${sha(text).slice(0, 16)}`,
+      `the two parts merged, either way: digest ${sha(bytesOf(pairsOf([...spam[0], ...spam[1]], [...rest[0], ...rest[1]]))).slice(0, 16)} and ${sha(bytesOf(pairsOf([...spam[1], ...spam[0]], [...rest[1], ...rest[0]]))).slice(0, 16)}`,
+      `  the sides swapped: share ${shareOf(swapped)}, ${countsText(swapped)}`,
+      `  every point doubled and 1 added: ${countsText(moved)}`,
+      `  the counts checked pair by pair: ${claim(week)}`, `  a level pair claimed as above: ${claim(forged)}`, `  a pair past the budget: ${refusals[0]}`,
+      `Mann and Whitney's example: U = ${precedes(example)} of ${mw.high * mw.low}, ${mw.tied} level`,
+      `counts that do not add up: ${refusals[1]}`, `no mail at all: ${shareOf(pairsOf([], [])) ?? "no share"}`,
+    ], "score-pairs-in-order: what the program prints is not what its week of mail gives");
+    // the library, asked the same: the fold of the week, its two parts merged either way, and the checker
+    const foldOf = (h, l) => { const f = new PairsFold(); for (const s of h) f.addHigh(s); for (const s of l) f.addLow(s); return f; };
+    const whole = foldOf(high, low), result = whole.result(), early = foldOf(spam[0], rest[0]), late = foldOf(spam[1], rest[1]), late2 = foldOf(spam[1], rest[1]), early2 = foldOf(spam[0], rest[0]);
+    early.merge(late);
+    late2.merge(early2);
+    const merged = [early.result(), late2.result()], made = new PairsInOrder(forged.greater, forged.tied, forged.less, forged.high, forged.low);
+    assert.deepEqual([[result.greater, result.tied, result.less].map(Number), result.share, Buffer.from(result.bytes()), result.digest(), merged.map((r) => r.digest())], [[week.greater, week.tied, week.less], shareOf(week), text, sha(text), [sha(text), sha(text)]], "the library folds the week otherwise");
+    assert.deepEqual([verdict(() => checkPairs(high, low, result, pairs)), verdict(() => checkPairs(high, low, made, pairs)), verdict(() => checkPairs(high, low, result, pairs - 1)), verdict(() => new PairsInOrder(30, 5, 12, 6, 8))], [claim(week), claim(forged), ...refusals], "the library's checker or its refusals answer otherwise");
+    for (const v of [whole, result, early, late, late2, early2, ...merged, made]) v.free();
+  }
+});
+
 // the home page runs every one of them again: a square for each, carrying the digest of what Node printed and how
 // Python's and Rust's outputs compare with it
 test("the home page holds a square for every program a browser can run, with the digest of what Node printed", () => {
