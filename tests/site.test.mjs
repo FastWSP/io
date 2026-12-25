@@ -4714,7 +4714,7 @@ test("the two programs of 0.9.14 hold their own claims: each pairing and cover f
       `  as cheap: ${told(sunday.second)}`,
       `the town road closed: short, ${closed.size} served: ${served}`,
       `  ${closed.cr.map((r) => rounds[r]).join(" and ")} hold every open cell; ${shortB.length} bytes, digest ${sha(shortB).slice(0, 16)}`,
-      // the true rounds hold; a total of 6 is not the chosen minutes', and the new van at 0 passes a cell's minutes
+      // the true rounds hold; a total of 6 is not the chosen minutes', and the new van at 0 and the village's price sum past a cell's minutes
       "  the rounds checked: holds",
       `  said to take 6 minutes: fails: the chosen costs sum to ${best.total}, not 6`,
       `  the new van priced 0: fails: the cell (${past.join(", ")}): the prices sum past the cost`,

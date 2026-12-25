@@ -64,7 +64,7 @@ print(f"  {by} hold every open cell; {many} bytes, digest {name}")
 
 
 # the checker reads the minutes and the answer alone, and finds a total said to be 6 and
-# a price that passes a cell's minutes
+# prices that sum past a cell's minutes
 def check(a):
     return verdict(verify_cheapest(3, minutes, ("found", a)))
 

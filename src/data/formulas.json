@@ -3635,7 +3635,7 @@
         }
       ],
       "says": [
-        "whose two sum to at most the cost of every allowed cell and to exactly the cost of every chosen cell: then every assignment costs at least the sum of all prices, which the chosen one costs.",
+        "prices, one a row and one a column, whose two sum to at most the cost of every allowed cell and to exactly the cost of every chosen cell: then every assignment costs at least the sum of all prices, which the chosen one costs.",
         "Within those bounds no sum leaves 128 bits."
       ]
     }

@@ -49,7 +49,7 @@ const [many, name] = [cheapestBytes(closed).length, cheapestDigest(closed).slice
 console.log(`  ${by} hold every open cell; ${many} bytes, digest ${name}`);
 
 // the checker reads the minutes and the answer alone, and finds a total said to be 6 and
-// a price that passes a cell's minutes
+// prices that sum past a cell's minutes
 const check = (a) => verdict(verifyCheapest(3, minutes, ["found", a]));
 const { columns, rowPrices, columnPrices, order } = best;
 console.log(`  the rounds checked: ${check(best)}`);
