@@ -8565,10 +8565,12 @@ test("the site links the design where it is drawn here, on GitHub only for where
 
 test("each chapter of the design, and each of §6's parts, opens with this site's guide to it, set apart from the design's words, and the contents ask each chapter's question", () => {
   const chapters = LLD.headings.filter((h) => h.level === 2);
+  // a guide's words as set: a part of §6 it names links to that part's page, another work's section stays words
+  const said = (g) => esc(g.why).replace(/(?<!(?:'s|\b[Tt]heir|\b[Ii]ts|\b[Hh]is|\b[Hh]er|\bNB) )§(6\.\d+)\b/g, (m, n) => `<a class="lld-ref" href="/lld/${n.replace(".", "-")}/">${m}</a>`);
   assert.deepEqual(Object.keys(GUIDE).filter((k) => !k.includes(".")).sort((a, b) => a - b), chapters.map((h, k) => String(k)), "the guide is not to the design's chapters");
   for (const [k] of chapters.entries()) {
     const h = html[`/lld/${k}/`], g = GUIDE[k], box = (h.match(/<aside class="lld-guide"[\s\S]*?<\/aside>/) || [""])[0];
-    assert.ok(box.includes(`<p class="lld-asks">${esc(g.asks)}</p>`) && box.includes(esc(g.why)), `/lld/${k}/ does not open with its guide`);
+    assert.ok(box.includes(`<p class="lld-asks">${esc(g.asks)}</p>`) && box.includes(`<p>${said(g)}</p>`), `/lld/${k}/ does not open with its guide`);
     assert.ok(box.includes("This guide is this site's own; the design's words follow, unchanged."), `/lld/${k}/: the guide is not set apart from the design's words`);
     assert.ok(h.indexOf('class="lld-guide"') < h.indexOf('<div class="lld-doc">'), `/lld/${k}/: the guide does not come first`);
     for (const [to] of g.see) assert.ok(box.includes(`href="${esc(to)}"`), `/lld/${k}/: the guide does not link ${to}`);
@@ -8581,11 +8583,16 @@ test("each chapter of the design, and each of §6's parts, opens with this site'
   assert.deepEqual(Object.keys(GUIDE).filter((k) => k.startsWith("6.")), parts, "the guide is not to §6's parts, in order");
   for (const n of parts) {
     const u = `/lld/${n.replace(".", "-")}/`, h = html[u], g = GUIDE[n], box = (h.match(/<aside class="lld-guide"[\s\S]*?<\/aside>/) || [""])[0];
-    assert.ok(box.includes(`<p class="lld-asks">${esc(g.asks)}</p>`) && box.includes(esc(g.why)), `${u} does not open with its guide`);
+    assert.ok(box.includes(`<p class="lld-asks">${esc(g.asks)}</p>`) && box.includes(`<p>${said(g)}</p>`), `${u} does not open with its guide`);
     assert.ok(h.indexOf('class="lld-guide"') < h.indexOf('<div class="lld-doc">'), `${u}: the guide does not come before the design's words`);
     assert.ok(g.see.length, `${u}: the guide shows nowhere to see it at work`);
     for (const [to] of g.see) assert.ok(box.includes(`href="${esc(to)}"`), `${u}: the guide does not link ${to}`);
   }
+  // 6.43's guide names the simplex method of §6.32 and the wide whole numbers of §6.48, each a link to its part, and
+  // Dantzig's §6-4, a section of his book, as words
+  const lp = (html["/lld/6-43/"].match(/<aside class="lld-guide"[\s\S]*?<\/aside>/) || [""])[0];
+  for (const n of ["6.32", "6.48"]) assert.ok(lp.includes(`<a class="lld-ref" href="/lld/${n.replace(".", "-")}/">§${n}</a>`), `/lld/6-43/: the guide does not link §${n}`);
+  assert.ok(lp.includes("Dantzig's §6-4 states") && !/lld-ref[^>]*>§6-4/.test(lp), "/lld/6-43/: the guide links Dantzig's §6-4 as the design's");
 });
 
 test("the design is found: its side list finds through every section, its text indexed, and each page tells search engines, link previews and agents what it answers", () => {

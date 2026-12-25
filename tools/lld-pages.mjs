@@ -70,10 +70,12 @@ export function lldPages({ root, L, V, page, write, stackMap, plan = lldPlan({ r
   const outside = OUTSIDE.map(([words]) => words);
   for (const [words, whose] of OUTSIDE) if (!D.text.includes(words) || !words.includes("§") || !whose) throw new Error(`tools/lld-outside.mjs: the design at ${V} does not say "${words}", or it names no section, or no work`);
   // a chapter, and each part of §6, opens with this site's guide to it: the question it answers, why it is built so,
-  // and where to see it at work
+  // and where to see it at work; a part of §6 it names links to that part's page, as the design's own text does, and
+  // another work's section stays words (Dantzig's §6-4, their §5, its §7)
+  const parts = (t) => t.replace(/(?<!(?:'s|\b[Tt]heir|\b[Ii]ts|\b[Hh]is|\b[Hh]er|\bNB) )§(6\.\d+)\b/g, (m, n) => { const to = section(n); return to ? `<a class="lld-ref" href="${esc(to)}">${m}</a>` : m; });
   const guide = (ch) => { const g = GUIDE[ch.num]; return `<aside class="lld-guide" aria-label="A guide to §${esc(ch.num)}">
     <p class="lld-asks">${esc(g.asks)}</p>
-    <p>${esc(g.why)}</p>
+    <p>${parts(esc(g.why))}</p>
     ${g.see.length ? `<p class="lld-see">See it at work: ${g.see.map(([h, t]) => `<a href="${esc(h)}">${esc(t)}</a>`).join("; ")}.</p>` : ""}
     <p class="lld-mark">This guide is this site's own; the design's words follow, unchanged.</p>
   </aside>`; };
