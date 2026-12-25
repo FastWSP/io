@@ -1,9 +1,9 @@
 {
- "version": "0.9.16",
+ "version": "0.9.17",
  "sources": {
-  "crate": "fastwsp 0.9.16 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.16/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.9.16 (PyPI)"
+  "crate": "fastwsp 0.9.17 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.17/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.9.17 (PyPI)"
  },
  "strata": [
   {
@@ -248,7 +248,7 @@
   },
   "graph": {
    "stratum": "ground",
-   "doc": "`graph`: weighted rows, held exactly and compactly; a fixed number of propagation steps along\nthem, in integers, every floor counted.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- GRAPH-ROWS weighted rows, held exactly and compactly: [`Rows`], implemented\n- GRAPH-PROPAGATE a fixed number of propagation steps in integers, every floor counted: [`propagate`], [`Propagated`], [`SCALE_BITS`], implemented\n- GRAPH-ROWS-BYTES weighted rows as ledger fields: [`Rows::record`], [`Rows::read`], [`Rows::digest`], [`rows_record`], [`rows_digest`], [`rows_read`], implemented\n- GRAPH-COMPONENTS connected parts, online, each node with a parent edge and a depth: [`Components`], [`ComponentsFold`], [`components`], [`components_check`], [`PARTS_FOLD_MAX_NODES`], implemented\n\n**Rows.** A graph of `n` nodes is held by its rows: for each node the nodes it points to, each\nwith a whole weight, and the row's total. The share of an edge is its weight over its row's\ntotal, so the rows read as a matrix `P` with `P[u][v] = w / total(u)`, exactly. A row of no\nweight has no shares: what reaches it goes no further, so `P` is substochastic. The rows come\nin as values (whatever counted them, co-occurrence in a window or links between pages, is the\ncaller's); nothing language-specific is here.\n\n**Propagation** is `x₀ = v`, `x_{t+1} = d·x_t·P + (1 − d)·v`, row vectors, for a fixed number of\nsteps: the walk that restarts at `v` with probability `1 − d` at each step, stopped after\n`steps` steps. It is the iteration by which Page, Brin, Motwani & Winograd (1998, §2.6, §6)\ncompute PageRank, with `v` the source of rank, and it is done here in integers at scale `2^62`:\nevery split by `d`, every share and the restart are floored, and what every floor removes is\ncounted. A row's shares sum to its total, so what one row loses to its floors is exactly what\nit spread less what it gave, a whole number; the split by `d` loses a remainder over `d`'s\ndenominator, counted exactly; the restart loses less than a unit a start node a step, counted\nas a unit. Nothing is ever rounded up, and mass that a floor removes would only have added\nto the values, so each true value lies in `[lower, lower + slack]`, one slack for all.\n\n**Connected parts.** Read without direction, the edges of a graph part its nodes: two nodes\nare in one part when a path of edges joins them. [`ComponentsFold`] finds the parts online: it\nkeeps an edge exactly when its two ends are not yet joined by the edges before it, so what it\nkeeps is a forest of edges it was given, and two folds merge by handing over the edges kept.\n[`Components`] names each part by its least node and roots the part's tree there: every node\nhas a parent edge and a depth. That is the witness Alkassar, Böhme, Mehlhorn & Rizkallah\n(2014, §4.1) give for a connected graph, a parent edge and a number for each node, the number\nbeing what shows that the parent edges form a forest; here there is one such tree for each\npart. [`components_check`] reads the rows and the witness and nothing else: every parent edge\nis an edge of the rows, the depths fall by one along the parents, so every node walks to a\nroot of its own label along edges of the graph, and no edge joins two labels."
+   "doc": "`graph`: weighted rows, held exactly and compactly; a fixed number of propagation steps along\nthem, in integers, every floor counted.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- GRAPH-ROWS weighted rows, held exactly and compactly: [`Rows`], implemented\n- GRAPH-PROPAGATE a fixed number of propagation steps in integers, every floor counted: [`propagate`], [`Propagated`], [`SCALE_BITS`], implemented\n- GRAPH-ROWS-BYTES weighted rows as ledger fields: [`Rows::record`], [`Rows::read`], [`Rows::digest`], [`rows_record`], [`rows_digest`], [`rows_read`], implemented\n- GRAPH-COMPONENTS connected parts, online, each node with a parent edge and a depth: [`Components`], [`ComponentsFold`], [`components`], [`components_check`], [`PARTS_FOLD_MAX_NODES`], implemented\n- GRAPH-STRONG strongly connected parts in an order where every other edge goes forward, and a named cycle where there is one: [`StrongComponents`], [`strong_components`], [`strong_check`], implemented\n\n**Rows.** A graph of `n` nodes is held by its rows: for each node the nodes it points to, each\nwith a whole weight, and the row's total. The share of an edge is its weight over its row's\ntotal, so the rows read as a matrix `P` with `P[u][v] = w / total(u)`, exactly. A row of no\nweight has no shares: what reaches it goes no further, so `P` is substochastic. The rows come\nin as values (whatever counted them, co-occurrence in a window or links between pages, is the\ncaller's); nothing language-specific is here.\n\n**Propagation** is `x₀ = v`, `x_{t+1} = d·x_t·P + (1 − d)·v`, row vectors, for a fixed number of\nsteps: the walk that restarts at `v` with probability `1 − d` at each step, stopped after\n`steps` steps. It is the iteration by which Page, Brin, Motwani & Winograd (1998, §2.6, §6)\ncompute PageRank, with `v` the source of rank, and it is done here in integers at scale `2^62`:\nevery split by `d`, every share and the restart are floored, and what every floor removes is\ncounted. A row's shares sum to its total, so what one row loses to its floors is exactly what\nit spread less what it gave, a whole number; the split by `d` loses a remainder over `d`'s\ndenominator, counted exactly; the restart loses less than a unit a start node a step, counted\nas a unit. Nothing is ever rounded up, and mass that a floor removes would only have added\nto the values, so each true value lies in `[lower, lower + slack]`, one slack for all.\n\n**Connected parts.** Read without direction, the edges of a graph part its nodes: two nodes\nare in one part when a path of edges joins them. [`ComponentsFold`] finds the parts online: it\nkeeps an edge exactly when its two ends are not yet joined by the edges before it, so what it\nkeeps is a forest of edges it was given, and two folds merge by handing over the edges kept.\n[`Components`] names each part by its least node and roots the part's tree there: every node\nhas a parent edge and a depth. That is the witness Alkassar, Böhme, Mehlhorn & Rizkallah\n(2014, §4.1) give for a connected graph, a parent edge and a number for each node, the number\nbeing what shows that the parent edges form a forest; here there is one such tree for each\npart. [`components_check`] reads the rows and the witness and nothing else: every parent edge\nis an edge of the rows, the depths fall by one along the parents, so every node walks to a\nroot of its own label along edges of the graph, and no edge joins two labels.\n\n**Strongly connected parts.** Read with direction, two nodes are in one strong part when each\nreaches the other along edges. [`strong_components`] finds the parts by the depth-first search\nof Tarjan (1972, §4), its LOWLINK and its stack of points, run with a stack of its own in place\nof recursion, and numbers them in the reverse of the order the search completes them, so that\nevery edge between two parts goes from a lower number to a higher. [`StrongComponents`] gives\neach part a tree out of its least node and a tree into it, by shortest paths inside the part,\nand names a cycle where the graph has one. [`strong_check`] reads the rows and the value and\nnothing else: the trees are made of edges of the rows and reach every node of their part from\nthe root and back, so each part is strongly connected; no edge goes back to a lower number, so\nno two parts are; and with no cycle named, every edge goes forward, which is the order\nMcConnell, Mehlhorn, Näher & Schweitzer (2011) name as the certificate that a graph has none."
   },
   "bits": {
    "stratum": "ground",
@@ -1051,6 +1051,25 @@
    "note": "Journal of the ACM, 19(2), 248–264. Known here by its abstract: an algorithm for the minimum-cost flow problem \"in which all shortest-path computations are performed on networks with all weights nonnegative\". The paper itself has not yet been read here. Credited in `ASSIGN-COST`, as the entry above.",
    "credited": [
     "ASSIGN-COST"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Tarjan, R.",
+   "people": [
+    {
+     "family": "Tarjan",
+     "given": "R."
+    }
+   ],
+   "year": 1972,
+   "when": null,
+   "title": "Depth-First Search and Linear Graph Algorithms",
+   "link": "https://doi.org/10.1137/0201010",
+   "note": "SIAM Journal on Computing, 1(2), 146–160. The strongly connected components of a directed graph found by one depth-first search (§4, pp. 155–158): \"LOWLINK (v) is the smallest vertex which is in the same component as v and is reachable by traversing zero or more tree arcs followed by at most one frond or cross-link\" (p. 156), a vertex is the root of a component if and only if its LOWLINK is itself (Lemma 12, p. 156), and \"the points which have been reached during the search but which have not yet been placed in a component are stored on a stack\" (p. 157), from which the procedure STRONGCONNECT takes each component whole at its root (p. 157), in \"O(V, E) space and time\" (Theorem 13, p. 157), correctly \"on any directed graph\" (Theorem 14, p. 158). Its Figure 3 (p. 158), a graph of eight vertices and twelve edges with its LOWLINK values, the roots of its components and its three components, is a test. Credited in `GRAPH-STRONG`, extended: the search runs with a stack of its own in place of recursion, nodes and edges taken in increasing order; the components are numbered in the reverse of the order the search completes them, so that every edge between two goes from a lower number to a higher; each is given with a tree out of its least node and a tree into it, by shortest paths inside it, and a cycle is named where the graph has one; and a checker reads the rows and the result alone. For earlier methods for the same problem it names Purdom and Munro by reference number, and sets its own apart from theirs (p. 155); neither has yet been read here. The same paper is cited below for the structure of the index.",
+   "credited": [
+    "GRAPH-STRONG"
    ]
   },
   {
@@ -2277,9 +2296,10 @@
    "when": null,
    "title": "Certifying algorithms",
    "link": "https://doi.org/10.1016/j.cosrev.2010.09.009",
-   "note": "Computer Science Review, 5(2), 119–161; read in its preprint of August 30, 2010. A certifying algorithm \"produces, with each output, a certificate or witness (easy-to-verify proof) that the particular output has not been compromised by a bug\" (abstract). The witness of the connected components of an undirected graph: for each vertex the number of its component and a number within it, every vertex of a component but one having a lower-numbered neighbour, checked edge by edge (§2.2, Tutorial Example 2, pp. 9–10 of the preprint), which cites no source for it. Credited in `GRAPH-COMPONENTS`, extended: each component named by its least node, and each vertex given a parent edge and a depth in place of a number within its component. Its Lemma 6 (§8.1.1, p. 37 of the preprint): for a bipartite graph, a matching M and a node cover C, \"Then |M| ≤ |C|. If |M| = |C|, M is a maximum cardinality matching in G.\" It gives the lemma as \"a special case of the discussion in Section 2.5\", where it credits Edmonds with \"the first efficient algorithm for maximum cardinality matchings\" and bounds a matching in any graph by an odd-set cover after his paper of 1965 (Theorem 1, pp. 12–13), which has been read for what it states (above). Credited also in `ASSIGN-MATCHING`, extended: the cover returned is the one that holds every left node a smallest cover can hold, and a checker reads the relation and the answer alone. Its one example of a pairing with a cover is a drawing (Figure 9, p. 38), not read as a test.",
+   "note": "Computer Science Review, 5(2), 119–161; read in its preprint of August 30, 2010. A certifying algorithm \"produces, with each output, a certificate or witness (easy-to-verify proof) that the particular output has not been compromised by a bug\" (abstract). The witness of the connected components of an undirected graph: for each vertex the number of its component and a number within it, every vertex of a component but one having a lower-numbered neighbour, checked edge by edge (§2.2, Tutorial Example 2, pp. 9–10 of the preprint), which cites no source for it. Credited in `GRAPH-COMPONENTS`, extended: each component named by its least node, and each vertex given a parent edge and a depth in place of a number within its component. Its Lemma 6 (§8.1.1, p. 37 of the preprint): for a bipartite graph, a matching M and a node cover C, \"Then |M| ≤ |C|. If |M| = |C|, M is a maximum cardinality matching in G.\" It gives the lemma as \"a special case of the discussion in Section 2.5\", where it credits Edmonds with \"the first efficient algorithm for maximum cardinality matchings\" and bounds a matching in any graph by an odd-set cover after his paper of 1965 (Theorem 1, pp. 12–13), which has been read for what it states (above). Credited also in `ASSIGN-MATCHING`, extended: the cover returned is the one that holds every left node a smallest cover can hold, and a checker reads the relation and the answer alone. Its one example of a pairing with a cover is a drawing (Figure 9, p. 38), not read as a test. It holds that \"there are certifying algorithms for the problems that are usually treated in an introductory algorithms course, such as connected and strong connectedness\" (§1, p. 6 of the preprint), and names in passing \"the topological sort as a certificate that a graph is a directed acyclic graph\" (§9.6, p. 60 of the preprint), setting out neither on the pages read. It is the earliest record read here that names that certificate, and not its origin: it names it as known and gives no source for it there. Credited also in `GRAPH-STRONG`, whose order of the parts is that certificate for the graph of its parts, extended: each part given with a tree out of its least node and a tree into it, and a cycle named where the graph has one.",
    "credited": [
     "GRAPH-COMPONENTS",
+    "GRAPH-STRONG",
     "ASSIGN-MATCHING"
    ]
   },
@@ -3087,7 +3107,8 @@
    "title": "Depth-First Search and Linear Graph Algorithms",
    "link": "https://doi.org/10.1137/0201010",
    "note": "SIAM Journal on Computing, 1(2), 146–160. The strongly connected components in linear time (§4). `tools/deps.py` finds with it any capabilities that reach, or rest on, one another.",
-   "credited": []
+   "credited": [],
+   "also": "depth-first-search-and-linear-graph-algorithms"
   },
   {
    "section": "The methods the index's structure rests on",
@@ -3630,7 +3651,7 @@
     }
    ],
    "works": [
-    29
+    30
    ],
    "level": 0
   },
@@ -3799,9 +3820,9 @@
     }
    ],
    "works": [
-    45,
-    81,
-    86
+    46,
+    82,
+    87
    ],
    "level": 0
   },
@@ -3868,7 +3889,7 @@
     }
    ],
    "works": [
-    102
+    103
    ],
    "level": 1
   },
@@ -3949,7 +3970,7 @@
     }
    ],
    "works": [
-    100
+    101
    ],
    "level": 1
   },
@@ -4135,7 +4156,7 @@
    ],
    "works": [
     12,
-    44
+    45
    ],
    "level": 3
   },
@@ -4198,8 +4219,8 @@
     }
    ],
    "works": [
-    87,
-    89
+    88,
+    90
    ],
    "level": 3
   },
@@ -4259,7 +4280,7 @@
     }
    ],
    "works": [
-    111
+    112
    ],
    "level": 2
   },
@@ -4316,8 +4337,8 @@
     }
    ],
    "works": [
-    111,
-    112
+    112,
+    113
    ],
    "level": 3
   },
@@ -4379,7 +4400,7 @@
     }
    ],
    "works": [
-    111
+    112
    ],
    "level": 3
   },
@@ -4493,7 +4514,7 @@
     }
    ],
    "works": [
-    110
+    111
    ],
    "level": 4
   },
@@ -4548,7 +4569,7 @@
    ],
    "works": [
     1,
-    111
+    112
    ],
    "level": 3
   },
@@ -4773,7 +4794,7 @@
    ],
    "works": [
     24,
-    36
+    37
    ],
    "level": 0
   },
@@ -4837,8 +4858,8 @@
     }
    ],
    "works": [
-    45,
-    76
+    46,
+    77
    ],
    "level": 0
   },
@@ -4890,7 +4911,7 @@
     }
    ],
    "works": [
-    53
+    54
    ],
    "level": 1
   },
@@ -4956,7 +4977,7 @@
     }
    ],
    "works": [
-    53
+    54
    ],
    "level": 1
   },
@@ -5039,7 +5060,7 @@
     }
    ],
    "works": [
-    75
+    76
    ],
    "level": 2
   },
@@ -5107,8 +5128,8 @@
     }
    ],
    "works": [
-    49,
-    75
+    50,
+    76
    ],
    "level": 2
   },
@@ -5198,7 +5219,7 @@
     }
    ],
    "works": [
-    75
+    76
    ],
    "level": 3
   },
@@ -5251,7 +5272,7 @@
     }
    ],
    "works": [
-    103
+    104
    ],
    "level": 1
   },
@@ -5305,7 +5326,7 @@
     }
    ],
    "works": [
-    103
+    104
    ],
    "level": 2
   },
@@ -5453,7 +5474,7 @@
    "works": [
     8,
     19,
-    33
+    34
    ],
    "level": 1
   },
@@ -5632,8 +5653,8 @@
     }
    ],
    "works": [
-    54,
-    61
+    55,
+    62
    ],
    "level": 2
   },
@@ -5775,7 +5796,7 @@
     }
    ],
    "works": [
-    31
+    32
    ],
    "level": 1
   },
@@ -5834,7 +5855,7 @@
     }
    ],
    "works": [
-    31
+    32
    ],
    "level": 2
   },
@@ -5963,7 +5984,7 @@
     }
    ],
    "works": [
-    52
+    53
    ],
    "level": 1
   },
@@ -6027,8 +6048,8 @@
     }
    ],
    "works": [
-    57,
-    63
+    58,
+    64
    ],
    "level": 0
   },
@@ -6451,7 +6472,7 @@
     }
    ],
    "works": [
-    32
+    33
    ],
    "level": 1
   },
@@ -6532,7 +6553,7 @@
    ],
    "works": [
     12,
-    44
+    45
    ],
    "level": 1
   },
@@ -6605,7 +6626,7 @@
     }
    ],
    "works": [
-    101
+    102
    ],
    "level": 1
   },
@@ -6662,7 +6683,7 @@
     }
    ],
    "works": [
-    42
+    43
    ],
    "level": 0
   },
@@ -6719,8 +6740,8 @@
     }
    ],
    "works": [
-    37,
-    82
+    38,
+    83
    ],
    "level": 0
   },
@@ -6796,7 +6817,7 @@
     }
    ],
    "works": [
-    42
+    43
    ],
    "level": 3
   },
@@ -6874,8 +6895,8 @@
     }
    ],
    "works": [
-    56,
-    79
+    57,
+    80
    ],
    "level": 0
   },
@@ -6935,7 +6956,7 @@
     }
    ],
    "works": [
-    79
+    80
    ],
    "level": 1
   },
@@ -7190,7 +7211,7 @@
     }
    ],
    "works": [
-    104
+    105
    ],
    "level": 1
   },
@@ -7264,8 +7285,75 @@
    ],
    "works": [
     20,
-    80,
-    85
+    81,
+    86
+   ],
+   "level": 2
+  },
+  {
+   "code": "GRAPH-STRONG",
+   "name": "strongly connected parts in an order where every other edge goes forward, and a named cycle where there is one",
+   "stratum": "ground",
+   "module": "graph",
+   "entry": [
+    "graph::StrongComponents",
+    "graph::strong_components",
+    "graph::strong_check"
+   ],
+   "anchor": "ext 1.1",
+   "credit": "Tarjan 1972; McConnell, Mehlhorn, Näher & Schweitzer 2011",
+   "method": "the depth-first search for strongly connected components, its LOWLINK and its stack of points; an order of the nodes in which every edge goes forward, the certificate that a directed graph has no cycle",
+   "relation": "extended",
+   "departure": "run with a stack of its own in place of recursion, nodes and edges taken in increasing order; the parts numbered in the reverse of the order the search completes them, so every edge between two parts goes from a lower number to a higher, which is that order for the parts of any graph; each part given with a tree out of its least node and a tree into it, by shortest paths inside the part; a cycle named where the graph has one; the check reads the rows and the result only",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "GRAPH-ROWS"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "graph::StrongComponents",
+     "doc": "The strongly connected parts of a graph (GRAPH-STRONG), numbered so that every edge between two\nparts goes from a lower number to a higher, with the witness that they are so. For each node:\n`part`, its part's number; `out_parent` and `out_depth`, its place in a tree out of the part's\nleast node, by shortest paths inside the part, the parent being the least node of the part one\nstep nearer the root with an edge to it; `in_parent` and `in_depth`, the same in a tree into\nthe least node, the parent being the least node one step nearer with an edge from it. A part's\nleast node is its root, its own parent at depth 0 in both trees. And `cycle`: empty where the\ngraph has no cycle; else, in the part of least number that holds one, the root alone where it\nhas an edge to itself, or else the path of the tree out of the root to the least node with an\nedge back to it; the edge from the last node to the first closes it.\n\nThe value is its own certificate: [`strong_check`] reads it beside the rows and calls nothing\nthat made it.\n\n# Example\n\n```\nuse fastwsp::ground::graph::{strong_check, strong_components, Rows};\n\n// A triangle 0 -> 1 -> 2 -> 0 pointing at the pair 3 <-> 4, and 5 pointing at 4.\nlet rows = Rows::from_counts(\n    6,\n    &[(0, 1, 1), (1, 2, 1), (2, 0, 1), (2, 3, 1), (3, 4, 1), (4, 3, 1), (5, 4, 1)],\n)?;\nlet parts = strong_components(&rows);\nassert_eq!((parts.nodes(), parts.count()), (6, 3));\nassert_eq!(parts.part(), &[1, 1, 1, 2, 2, 0]);\nassert_eq!(parts.out_parent(), &[0, 0, 1, 3, 3, 5]);\nassert_eq!(parts.out_depth(), &[0, 1, 2, 0, 1, 0]);\nassert_eq!(parts.in_parent(), &[0, 2, 0, 3, 3, 5]);\nassert_eq!(parts.in_depth(), &[0, 2, 1, 0, 1, 0]);\nassert_eq!(parts.cycle(), &[0, 1, 2]);\nassert_eq!(parts.order(), vec![5, 0, 1, 2, 3, 4]);\nstrong_check(&rows, &parts)?;\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct StrongComponents",
+     "python": true
+    },
+    {
+     "entry": "graph::strong_components",
+     "doc": "The strongly connected parts of the rows, their weights not read (GRAPH-STRONG): Tarjan's\ndepth-first search, the nodes taken in increasing order and each node's edges by increasing\ntarget, with a stack of its own in place of recursion, so that no input is too deep for it. The\npart the search completes `i`-th of `k` is numbered `k - 1 - i`: when the search completes a\npart, every node its root reaches has been reached, and those outside the part were completed\nbefore it, so every edge between two parts goes from a lower number to a higher. Then the two\ntrees of each part by breadth-first search inside it, and the cycle.\n\nIt cannot fail, and has no limit beyond that of the rows. It is linear in the nodes and the\nedges. Beyond the rows, which are not copied, it works in `24·n` bytes while it searches, then\nin `4·m + 24·n + 8` while it makes the trees, `m` the edges, and returns `20·n + 4·c`.\n\n# Example\n\n```\nuse fastwsp::ground::graph::{strong_check, strong_components, Rows};\n\n// 0 <-> 1 -> 2, and 2 -> 2: two parts, the pair first, and the loop at 2 is not the cycle\n// named, the pair's part having the lower number.\nlet rows = Rows::from_counts(3, &[(0, 1, 1), (1, 0, 1), (1, 2, 1), (2, 2, 1)])?;\nlet parts = strong_components(&rows);\nassert_eq!(parts.part(), &[0, 0, 1]);\nassert_eq!(parts.cycle(), &[0, 1]);\nstrong_check(&rows, &parts)?;\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn strong_components(rows: &Rows) -> StrongComponents",
+     "python": true
+    },
+    {
+     "entry": "graph::strong_check",
+     "doc": "Checks strong parts against the rows, reading both and nothing else (GRAPH-STRONG): `Ok` only\nwhere the parts are the strongly connected parts of the rows, every edge between two goes to a\nhigher number, and the cycle, where one is named, is a cycle of the rows, or else the rows have\nnone. In order: the sizes agree and every parent and every node of the cycle is a node; every\nparent edge and every step of the cycle, the closing step too, is an edge of the rows; in both\ntrees a node at depth 0 is its own parent and any other node's parent is of its part, at one\nless depth; every part has exactly one root, the same in both trees; no edge goes from a part\nto a lower number; with no cycle named, every edge goes to a higher number, and else no node is\ntwice in the cycle; no node is below its part's root. Refused with the first node or edge that\nfails. It holds `4·count + 8·⌈n/64⌉` bytes: a root for each part and a mark for each node, the\nmarks in words of 64.\n\nIt does not prove that the depths are the shortest, the parents the least, the numbering the\nsearch's or the cycle the one [`strong_components`] names: another witness of the same parts\npasses.\n\n# Example\n\n```\nuse fastwsp::ground::graph::{strong_check, strong_components, Rows, StrongComponents};\n\nlet rows = Rows::from_counts(3, &[(0, 1, 1), (1, 2, 1), (2, 0, 1)])?;\nstrong_check(&rows, &strong_components(&rows))?;\n// Another true witness passes: the tree out of 0 is 0 -> 1 -> 2 either way, and the cycle\n// may be named from any of its nodes.\nlet other = StrongComponents::from_parts(vec![0; 3], vec![0, 0, 1], vec![0, 1, 2], vec![0, 2, 0], vec![0, 2, 1], vec![1, 2, 0])?;\nstrong_check(&rows, &other)?;\n// A cycle with a step the rows do not hold is refused.\nlet forged = StrongComponents::from_parts(vec![0; 3], vec![0, 0, 1], vec![0, 1, 2], vec![0, 2, 0], vec![0, 2, 1], vec![0, 2, 1])?;\nassert!(strong_check(&rows, &forged).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn strong_check(rows: &Rows, parts: &StrongComponents) -> Result<(), Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    29,
+    81
    ],
    "level": 2
   },
@@ -7571,7 +7659,7 @@
    ],
    "works": [
     21,
-    77
+    78
    ],
    "level": 0
   },
@@ -7650,8 +7738,8 @@
    ],
    "works": [
     22,
-    30,
-    80
+    31,
+    81
    ],
    "level": 0
   },
@@ -8070,8 +8158,8 @@
     }
    ],
    "works": [
-    43,
-    48
+    44,
+    49
    ],
    "level": 2
   },
@@ -8126,8 +8214,8 @@
     }
    ],
    "works": [
-    87,
-    88
+    88,
+    89
    ],
    "level": 2
   },
@@ -8182,8 +8270,8 @@
     }
    ],
    "works": [
-    47,
-    48
+    48,
+    49
    ],
    "level": 2
   },
@@ -8240,8 +8328,8 @@
     }
    ],
    "works": [
-    48,
-    72
+    49,
+    73
    ],
    "level": 2
   },
@@ -8624,8 +8712,8 @@
     }
    ],
    "works": [
-    37,
-    82
+    38,
+    83
    ],
    "level": 0
   },
@@ -8812,7 +8900,7 @@
     }
    ],
    "works": [
-    38
+    39
    ],
    "level": 2
   },
@@ -8928,7 +9016,7 @@
     }
    ],
    "works": [
-    41
+    42
    ],
    "level": 3
   },
@@ -8983,8 +9071,8 @@
     }
    ],
    "works": [
-    73,
-    91
+    74,
+    92
    ],
    "level": 2
   },
@@ -9213,7 +9301,7 @@
     }
    ],
    "works": [
-    110
+    111
    ],
    "level": 5
   },
@@ -10026,7 +10114,7 @@
     }
    ],
    "works": [
-    67
+    68
    ],
    "level": 2
   },
@@ -10108,7 +10196,7 @@
     }
    ],
    "works": [
-    106
+    107
    ],
    "level": 3
   },
@@ -10322,7 +10410,7 @@
     }
    ],
    "works": [
-    83
+    84
    ],
    "level": 1
   },
@@ -10396,8 +10484,8 @@
     }
    ],
    "works": [
-    40,
-    83
+    41,
+    84
    ],
    "level": 2
   },
@@ -10452,7 +10540,7 @@
    ],
    "works": [
     23,
-    93
+    94
    ],
    "level": 2
   },
@@ -10508,10 +10596,10 @@
     }
    ],
    "works": [
-    94,
     95,
     96,
-    97
+    97,
+    98
    ],
    "level": 2
   },
@@ -10583,7 +10671,7 @@
    ],
    "works": [
     17,
-    92
+    93
    ],
    "level": 3
   },
@@ -10695,8 +10783,8 @@
     }
    ],
    "works": [
-    90,
-    98
+    91,
+    99
    ],
    "level": 3
   },
@@ -10751,7 +10839,7 @@
     }
    ],
    "works": [
-    41
+    42
    ],
    "level": 1
   },
@@ -11330,7 +11418,7 @@
     }
    ],
    "works": [
-    105
+    106
    ],
    "level": 0
   },
@@ -11833,7 +11921,7 @@
     }
    ],
    "works": [
-    74
+    75
    ],
    "level": 2
   },
@@ -12156,7 +12244,7 @@
    ],
    "works": [
     26,
-    78
+    79
    ],
    "level": 1
   },
@@ -12257,8 +12345,8 @@
    "works": [
     12,
     26,
-    44,
-    78
+    45,
+    79
    ],
    "level": 4
   },
@@ -12324,7 +12412,7 @@
     }
    ],
    "works": [
-    70
+    71
    ],
    "level": 1
   },
@@ -12386,7 +12474,7 @@
     }
    ],
    "works": [
-    71
+    72
    ],
    "level": 1
   },
@@ -12453,7 +12541,7 @@
    ],
    "works": [
     16,
-    65
+    66
    ],
    "level": 1
   },
@@ -12520,7 +12608,7 @@
    ],
    "works": [
     10,
-    65
+    66
    ],
    "level": 1
   },
@@ -12579,7 +12667,7 @@
     }
    ],
    "works": [
-    60
+    61
    ],
    "level": 1
   },
@@ -12638,7 +12726,7 @@
     }
    ],
    "works": [
-    60
+    61
    ],
    "level": 1
   },
@@ -12728,7 +12816,7 @@
    ],
    "works": [
     7,
-    39
+    40
    ],
    "level": 2
   },
@@ -12788,7 +12876,7 @@
     }
    ],
    "works": [
-    84
+    85
    ],
    "level": 2
   },
@@ -12848,7 +12936,7 @@
     }
    ],
    "works": [
-    84
+    85
    ],
    "level": 2
   },
@@ -12923,7 +13011,7 @@
     }
    ],
    "works": [
-    65
+    66
    ],
    "level": 1
   },
@@ -12998,7 +13086,7 @@
     }
    ],
    "works": [
-    71
+    72
    ],
    "level": 2
   },
@@ -13051,7 +13139,7 @@
     }
    ],
    "works": [
-    66
+    67
    ],
    "level": 1
   },
@@ -13112,9 +13200,9 @@
     }
    ],
    "works": [
-    54,
     55,
-    61
+    56,
+    62
    ],
    "level": 2
   },
@@ -13166,8 +13254,8 @@
     }
    ],
    "works": [
-    50,
-    64
+    51,
+    65
    ],
    "level": 1
   },
@@ -13227,8 +13315,8 @@
     }
    ],
    "works": [
-    50,
-    64
+    51,
+    65
    ],
    "level": 2
   },
@@ -13289,8 +13377,8 @@
     }
    ],
    "works": [
-    58,
-    62
+    59,
+    63
    ],
    "level": 2
   },
@@ -13351,7 +13439,7 @@
     }
    ],
    "works": [
-    62
+    63
    ],
    "level": 2
   },
@@ -13429,7 +13517,7 @@
     }
    ],
    "works": [
-    46
+    47
    ],
    "level": 0
   },
@@ -13516,8 +13604,8 @@
     }
    ],
    "works": [
-    35,
-    99
+    36,
+    100
    ],
    "level": 1
   },
@@ -13836,7 +13924,7 @@
     }
    ],
    "works": [
-    34
+    35
    ],
    "level": 1
   },
@@ -13976,7 +14064,7 @@
     }
    ],
    "works": [
-    66
+    67
    ],
    "level": 2
   },
@@ -14044,7 +14132,7 @@
     }
    ],
    "works": [
-    51
+    52
    ],
    "level": 2
   },
@@ -14118,7 +14206,7 @@
     }
    ],
    "works": [
-    59
+    60
    ],
    "level": 1
   },
@@ -14710,7 +14798,7 @@
     }
    ],
    "works": [
-    68
+    69
    ],
    "level": 5
   },
@@ -14774,7 +14862,7 @@
     }
    ],
    "works": [
-    69
+    70
    ],
    "level": 5
   },
@@ -15046,7 +15134,7 @@
     }
    ],
    "works": [
-    110
+    111
    ],
    "level": 6
   },
@@ -15098,7 +15186,7 @@
     }
    ],
    "works": [
-    110
+    111
    ],
    "level": 0
   },
@@ -15200,7 +15288,7 @@
     }
    ],
    "works": [
-    110
+    111
    ],
    "level": 0
   },
@@ -15316,7 +15404,7 @@
    ],
    "works": [
     3,
-    110
+    111
    ],
    "level": 0
   }
