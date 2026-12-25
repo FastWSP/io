@@ -244,6 +244,8 @@ export async function* cells(fw, laws, sha256) {
     ["TASK-PROBLEMS", "READ-GRADE", "over the domain the task holds: a pass a point"],
     ["PROTOCOL-RUN", "TABLE-EXHAUSTIVE", "over the domain the task holds: a pass a point"],
     ["TALLY-ASSOCIATION", "TALLY-PAIRS", "reads four counts of a fold already made"],
+    ["WIDE-FLOAT", "WIDE-INTEGER", "one division whose quotient is one digit, and products with at most 17 limbs"],
+    ["WIDE-FLOAT", "WIDE-RATIONAL", "one division whose quotient is one digit, and products with at most 17 limbs"],
   ];
   const SCOPE = [
     ["SYM-COPY", "SYM-RESCALE", "rescales ReLU units only"],

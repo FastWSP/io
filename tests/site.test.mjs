@@ -5447,6 +5447,163 @@ test("the programs of 0.9.19 hold their own claims: the floor of a square root a
   }
 });
 
+test("the program of 0.9.20 holds its own claims: each direction found from the nearest float, one exact comparison and one step of its bits, the edge by §6.69's thresholds and a float's value read from its bits, held first to §6.69's worked figures; then the library asked the same", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const printed = (s) => read(`examples/out/${s}.js.txt`).split("\n").filter((l) => l);
+  const has = (src, parts) => parts.every((s) => src.includes(s));
+  const refusal = (run) => { try { run(); return "accepted"; } catch (e) { return `${e.name}: ${e.message}`; } };
+  const bitlen = (v) => v.toString(2).length;
+  const bitsOf = (x) => { const v = new DataView(new ArrayBuffer(8)); v.setFloat64(0, x); return v.getBigUint64(0); };
+  const ofBits = (b) => { const v = new DataView(new ArrayBuffer(8)); v.setBigUint64(0, b); return v.getFloat64(0); };
+  const hex = (x) => bitsOf(x).toString(16).padStart(16, "0");
+  // the nearest float to a/q, a ≥ 0 and q above 0, by its definition, as the test of 0.9.19 writes it: N·2^u for N the
+  // whole number nearest the value over 2^u, the spacing of the floats where it lies, a tie to the even N; null where
+  // that is 2^1024 or more
+  const nearest = (a, q) => {
+    if (a === 0n) return 0;
+    let e = bitlen(a) - bitlen(q);
+    if (e >= 0 ? a < q << BigInt(e) : a << BigInt(-e) < q) e--;
+    const u = Math.max(e - 52, -1074);
+    const [num, den] = u >= 0 ? [a, q << BigInt(u)] : [a << BigInt(-u), q];
+    let N = num / den;
+    const twice = 2n * (num % den);
+    if (twice > den || (twice === den && N % 2n === 1n)) N++;
+    return N > 0n && bitlen(N) + u > 1024 ? null : Number(N) * 2 ** u;
+  };
+  // a finite float's exact value from its bits, a fraction [n, d] not reduced: (2^52 + f)·2^(E − 1075), or f·2^−1074
+  // where the exponent field E is 0, with the float's sign
+  const exactOf = (x) => {
+    const b = bitsOf(x), E = Number((b >> 52n) & 0x7ffn), f = b & (2n ** 52n - 1n), m = E ? 2n ** 52n + f : f, e = E ? E - 1075 : -1074;
+    const [n, d] = e >= 0 ? [m << BigInt(e), 1n] : [m, 1n << BigInt(-e)];
+    return [b >> 63n ? -n : n, d];
+  };
+  const gcd = (p, q) => (q ? gcd(q, p % q) : p < 0n ? -p : p);
+  const reduced = ([n, d]) => { const g = gcd(n, d) || 1n; return d / g === 1n ? `${n / g}` : `${n / g}/${d / g}`; };
+  const below = ([n, d], p, q) => n * q < p * d, above = ([n, d], p, q) => n * q > p * d;
+  // a direction, as §6.69 defines it: once the sign is known, to nearest, down on the magnitude (Floor above zero,
+  // Ceiling below it, and towards zero) or up on it; the result passes the largest float exactly from 2^1024 − 2^970
+  // to nearest, from 2^1024 down and above MAX up; there the edge decides; elsewhere down is the nearest, stepped down
+  // a float where it lies above the value, and up the nearest stepped up where it lies below; a zero keeps the sign
+  const MAX = 2n ** 1024n - 2n ** 971n;
+  const DIRECTIONS = ["nearest_even", "floor", "ceiling", "towards_zero"], EDGES = ["refuse", "extended", "largest"];
+  const direction = (p, q, dir, edge = "refuse") => {
+    if (p === 0n) return 0;
+    const a = p < 0n ? -p : p, sign = p < 0n ? -1 : 1;
+    const mag = dir === "nearest_even" ? "near" : dir === "towards_zero" || (dir === "floor") === p > 0n ? "down" : "up";
+    const past = mag === "near" ? a >= (2n ** 1024n - 2n ** 970n) * q : mag === "down" ? a >= 2n ** 1024n * q : a > MAX * q;
+    if (past) return edge === "refuse" ? null : edge === "largest" || mag === "down" ? sign * Number.MAX_VALUE : sign * Infinity;
+    let m = nearest(a, q) ?? Number.MAX_VALUE;
+    if (mag === "down" && above(exactOf(m), a, q)) m = ofBits(bitsOf(m) - 1n);
+    if (mag === "up" && below(exactOf(m), a, q)) m = ofBits(bitsOf(m) + 1n);
+    return sign < 0 ? -m : m;
+  };
+  // a fraction in lowest terms whose denominator is not a power of two is no float's value
+  const powerOfTwo = (q) => (q & (q - 1n)) === 0n;
+
+  // §6.69's worked figures: 1/3, −1/3 and 1/10 in each direction; 2^1024 − 2^971 + 1 and ±2^1100 under each edge;
+  // ±1/2^1100; the Rational of the documentation; their enclosures; and three floats read as fractions
+  const bits = (p, q, edge) => DIRECTIONS.map((d) => { const x = direction(p, q, d, edge); return x === null ? "refused" : hex(x); });
+  assert.deepEqual(bits(1n, 3n), ["3fd5555555555555", "3fd5555555555555", "3fd5555555555556", "3fd5555555555555"], "1/3 is not §6.69's");
+  assert.deepEqual(bits(-1n, 3n), ["bfd5555555555555", "bfd5555555555556", "bfd5555555555555", "bfd5555555555555"], "−1/3 is not §6.69's");
+  assert.deepEqual(bits(1n, 10n), ["3fb999999999999a", "3fb9999999999999", "3fb999999999999a", "3fb9999999999999"], "1/10 is not §6.69's");
+  const [top, inf, ninf, nmax] = ["7fefffffffffffff", "7ff0000000000000", "fff0000000000000", "ffefffffffffffff"];
+  assert.deepEqual(EDGES.map((e) => bits(MAX + 1n, 1n, e)), [[top, top, "refused", top], [top, top, inf, top], [top, top, top, top]], "2^1024 − 2^971 + 1 is not §6.69's under each edge");
+  const huge = 2n ** 1100n;
+  assert.deepEqual(EDGES.map((e) => bits(huge, 1n, e)), [["refused", "refused", "refused", "refused"], [inf, top, inf, top], [top, top, top, top]], "2^1100 is not §6.69's under each edge");
+  assert.deepEqual(EDGES.map((e) => bits(-huge, 1n, e)), [["refused", "refused", "refused", "refused"], [ninf, ninf, nmax, nmax], [nmax, nmax, nmax, nmax]], "−2^1100 is not §6.69's under each edge");
+  assert.deepEqual([bits(1n, huge), bits(-1n, huge)], [["0000000000000000", "0000000000000000", "0000000000000001", "0000000000000000"], ["8000000000000000", "8000000000000001", "8000000000000000", "8000000000000000"]], "±1/2^1100 is not §6.69's");
+  assert.deepEqual(bits(1252281126245216946637n, 9938239455012149n), ["40fec3655a9483fb", "40fec3655a9483fa", "40fec3655a9483fb", "40fec3655a9483fa"], "the documentation's Rational is not §6.69's");
+  const enclose = (p, q, edge = "refuse") => [direction(p, q, "floor", edge), direction(p, q, "ceiling", edge)];
+  assert.deepEqual([enclose(1n, 3n), enclose(1n, 10n), enclose(1n, huge), enclose(0n, 1n), enclose(huge, 1n), enclose(huge, 1n, "extended")], [[0.3333333333333333, 0.33333333333333337], [0.09999999999999999, 0.1], [0, 5e-324], [0, 0], [null, null], [Number.MAX_VALUE, Infinity]], "an enclosure is not §6.69's");
+  assert.deepEqual([reduced(exactOf(0.1)), reduced(exactOf(5e-324)), reduced(exactOf(-2.5))], ["3602879701896397/36028797018963968", `1/${2n ** 1074n}`, "-5/2"], "0.1, 5e-324 or −2.5 is not the fraction §6.69 reads");
+
+  // every p/q with |p| and q below 2^6, both sides of each threshold, two values in the last binade below 2^1024, and
+  // values among the subnormal floats and either side of the least normal one, 2^54 over 2^1076, in every direction
+  // under every edge: the library's float is the one found here, refused exactly where it is, and its checks pass it
+  // and refuse the floats a step either side; the enclosure checked as the floor and the ceiling, refused under largest
+  const { WideRational, checkEnclosure, checkF64, checkF64Exact } = fw.ground.wide;
+  const values = [];
+  for (let p = -63n; p <= 63n; p++) for (let q = 1n; q < 64n; q++) values.push([p, q]);
+  for (const t of [MAX, 2n ** 1024n - 2n ** 970n, 2n ** 1024n]) for (const s of [1n, -1n]) values.push([s * (2n * t - 1n), 2n], [s * t, 1n], [s * (2n * t + 1n), 2n]);
+  for (const s of [1n, -1n]) {
+    values.push([s * 2n ** 1023n, 1n], [s * 3n * 2n ** 1022n + s, 1n]);
+    for (const k of [1n, 2n, 3n, 5n, 6n, 7n, 9n, 2n ** 54n - 1n, 2n ** 54n, 2n ** 54n + 1n, 2n ** 54n + 2n]) values.push([s * k, 2n ** 1076n]);
+  }
+  for (const [p, q] of values) {
+    const v = WideRational.parse(`${p}/${q}`, 64);
+    for (const d of DIRECTIONS) for (const e of EDGES) {
+      const x = direction(p, q, d, e), y = refusal(() => v.toF64(d, e)) === "accepted" ? v.toF64(d, e) : null;
+      const steps = x === null || !Number.isFinite(x) ? [] : [ofBits(bitsOf(x) - 1n), ofBits(bitsOf(x) + 1n)].filter((z) => !Number.isNaN(z));
+      const ok = Object.is(x, y) && (x === null ? [0, Number.MAX_VALUE, Infinity].every((z) => !checkF64(v, z, d, e)) : checkF64(v, x, d, e) && steps.every((z) => !checkF64(v, z, d, e)));
+      if (!ok) assert.fail(`the library gives ${p}/${q} ${d} under ${e} as ${y}, not ${x}, or its check answers otherwise`);
+    }
+    for (const e of EDGES) {
+      const [lo, hi] = enclose(p, q, e), held = e !== "largest" && lo !== null && hi !== null;
+      const got = refusal(() => v.encloseF64(e)) === "accepted" ? [...v.encloseF64(e)] : null;
+      if (!(held ? got && Object.is(got[0], lo) && Object.is(got[1], hi) && checkEnclosure(v, lo, hi, e) : got === null)) assert.fail(`the library encloses ${p}/${q} under ${e} otherwise`);
+    }
+    v.free();
+  }
+
+  const src = read("examples/js/wide-float.mjs"), out = printed("wide-float");
+  assert.ok(has(src, ["const [lo, hi] = lit.encloseF64();", "const written = WideRational.fromF64(0.98, 64);", "const orders = times(whole(1), 2, 171);", "const shuffles = times(orders, 172, 200);", "const exact = WideRational.fromF64(least, 17);", "refusal(() => WideRational.fromF64(least, 16))", 'checkF64(once, 0, "ceiling")']), "wide-float: the values, the floats read back or the claims are not the ones written here");
+  // all 40 lit is 49^40 over 50^40, in lowest terms; its floor and ceiling are a step apart in bits
+  const [p, q] = [49n ** 40n, 50n ** 40n], lit = DIRECTIONS.map((d) => direction(p, q, d)), [lo, hi] = enclose(p, q);
+  assert.ok(bitsOf(hi) === bitsOf(lo) + 1n && below(exactOf(lo), p, q) && above(exactOf(hi), p, q), "all 40 lit lies on a float, or its two floats are not neighbours");
+  // the float 0.98 against the lamp's 49/50, and 49/50 itself as a float's value
+  const written = exactOf(0.98), [down, up] = enclose(49n, 50n);
+  // a Rational's own float is the library's: it is held only to lie within three units of the nearest found here
+  const { Rational } = fw.ground.num;
+  const step = new Rational(49, 50), off = [];
+  let r = new Rational(1, 1), last;
+  for (let n = 1; n <= 22; n++) {
+    const next = r.mul(step); r.free(); r = next;
+    const units = Number(bitsOf(r.toNumber()) - bitsOf(nearest(49n ** BigInt(n), 50n ** BigInt(n))));
+    assert.ok(Math.abs(units) <= 3, `a Rational's own float for ${n} lamps is ${units} units from the nearest`);
+    if (units) off.push(`${n} lamps ${units > 0 ? "+" : ""}${units}`);
+    last = r.toNumber();
+  }
+  step.free(); r.free();
+  // the orders of 171 lamps pass the largest float, and one order of 200 lies below the least, below half of it too
+  let orders = 1n;
+  for (let k = 2n; k <= 171n; k++) orders *= k;
+  let shuffles = orders;
+  for (let k = 172n; k <= 200n; k++) shuffles *= k;
+  assert.ok(orders > MAX && shuffles > 2n ** 1075n, "the orders of 171 do not pass the largest float, or one order of 200 is not below half the least");
+  const least = enclose(1n, shuffles)[1], [n1, d1] = exactOf(least);
+  const words = {
+    overflow: "Overflow: the nearest float would overflow",
+    enclosure: "OutsideDomain: an enclosure is not defined here: a saturated end does not hold the value",
+    budget: "BudgetSpent: the budget of 16 evaluations is spent",
+  };
+  const saturated = DIRECTIONS.every((d) => direction(orders, 1n, d, "largest") === Number.MAX_VALUE);
+  assert.deepEqual(out, [
+    "a lamp lights with a chance of 49/50; all 40 lit, as a float:",
+    ...DIRECTIONS.map((d, i) => `  ${d}: ${lit[i]}`),
+    `  between ${hex(lo)} and ${hex(hi)}`,
+    `  checked: ${Object.is(lit[1], lo) && Object.is(lit[2], hi)}; swapped: ${Object.is(lit[1], hi) && Object.is(lit[2], lo)}; the floor's as the nearest: ${Object.is(lo, lit[0])}`,
+    `the float 0.98 is ${reduced(written)}, below 49/50: ${below(written, 49n, 50n)}`,
+    `  49/50 lies between ${down} and ${up}`,
+    `  as the floor: ${Object.is(down, 0.98)}; as the nearest: ${Object.is(direction(49n, 50n, "nearest_even"), 0.98)}; 49/50: ${powerOfTwo(50n)}`,
+    `a Rational's own float, in units from the nearest: ${off.join(", ")}`,
+    `  for 22: its own ${last}, the nearest ${direction(49n ** 22n, 50n ** 22n, "nearest_even")}, the floor ${direction(49n ** 22n, 50n ** 22n, "floor")}`,
+    `the orders of 171 lamps, to nearest: ${direction(orders, 1n, "nearest_even") === null ? words.overflow : "accepted"}`,
+    `  extended: the floor ${hex(direction(orders, 1n, "floor", "extended"))}, the ceiling ${hex(direction(orders, 1n, "ceiling", "extended"))}`,
+    `  largest, the largest float in all four directions: ${saturated}`,
+    `  enclosed, extended: ${enclose(orders, 1n, "extended").map(hex).join(" to ")}`,
+    `  enclosed, largest: ${words.enclosure}`,
+    `one order of 200 lamps in a shuffle, to nearest: ${hex(direction(1n, shuffles, "nearest_even"))}`,
+    `  enclosed: ${enclose(1n, shuffles).map(hex).join(" to ")}`,
+    `  the least float is ${n1}/2^${bitlen(d1) - 1}, ${bitlen(d1)} bits in ${Math.ceil(bitlen(d1) / 64)} limbs`,
+    `  under 16 limbs: ${words.budget}`,
+    `  0 claimed as the ceiling: ${Object.is(direction(1n, shuffles, "ceiling"), 0)}; the least float: ${Object.is(direction(1n, shuffles, "ceiling"), least)}`,
+  ], "wide-float: what the program prints is not what the lamps give");
+  // the library, asked the same
+  const lamp = WideRational.parse("49/50", 64), w = WideRational.fromF64(0.98, 64), big = WideRational.parse(`${orders}`, 64);
+  assert.deepEqual([checkF64Exact(lamp, w, "floor"), checkF64Exact(lamp, lamp, "nearest_even"), `${w}`, refusal(() => big.toF64()), refusal(() => big.encloseF64("largest")), refusal(() => WideRational.fromF64(least, 16))], [true, false, reduced(written), words.overflow, words.enclosure, words.budget], "the library reads 0.98, or refuses the orders of 171 or the least float in 16 limbs, otherwise");
+  for (const v of [lamp, w, big]) v.free();
+});
+
 // the home page runs every one of them again: a square for each, carrying the digest of what Node printed and how
 // Python's and Rust's outputs compare with it
 test("the home page holds a square for every program a browser can run, with the digest of what Node printed", () => {

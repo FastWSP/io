@@ -1,0 +1,22 @@
+a lamp lights with a chance of 49/50; all 40 lit, as a float:
+  nearest_even: 0.44570040395095106
+  floor: 0.445700403950951
+  ceiling: 0.44570040395095106
+  towards_zero: 0.445700403950951
+  between 3fdc865afcb221fa and 3fdc865afcb221fb
+  checked: true; swapped: false; the floor's as the nearest: false
+the float 0.98 is 2206763817411543/2251799813685248, below 49/50: true
+  49/50 lies between 0.98 and 0.9800000000000001
+  as the floor: true; as the nearest: true; 49/50: false
+a Rational's own float, in units from the nearest: 14 lamps +1, 20 lamps +1, 22 lamps -1
+  for 22: its own 0.6411706960735927, the nearest 0.6411706960735928, the floor 0.6411706960735927
+the orders of 171 lamps, to nearest: Overflow: the nearest float would overflow
+  extended: the floor 7fefffffffffffff, the ceiling 7ff0000000000000
+  largest, the largest float in all four directions: true
+  enclosed, extended: 7fefffffffffffff to 7ff0000000000000
+  enclosed, largest: OutsideDomain: an enclosure is not defined here: a saturated end does not hold the value
+one order of 200 lamps in a shuffle, to nearest: 0000000000000000
+  enclosed: 0000000000000000 to 0000000000000001
+  the least float is 1/2^1074, 1075 bits in 17 limbs
+  under 16 limbs: BudgetSpent: the budget of 16 evaluations is spent
+  0 claimed as the ceiling: false; the least float: true

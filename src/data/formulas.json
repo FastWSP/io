@@ -1270,6 +1270,54 @@
         "It never refuses: each midpoint is a whole number over `2^1075`, its parts at most 34 limbs, and it is compared with `|value|` by the order of fractions, which takes no budget."
       ]
     },
+    "WIDE-FLOAT": {
+      "math": [
+        {
+          "tex": "\\operatorname{floor}(v) = \\max_{g \\in F,\\ g \\le v} g",
+          "is": "Floor, towards −∞: the largest float at or below the value v, F being the 64-bit floats, the subnormals among them, continued past 2^1024 as if the exponent were unbounded; a zero result has v's sign, and 0 gives +0 in every direction"
+        },
+        {
+          "tex": "\\operatorname{ceiling}(v) = \\min_{g \\in F,\\ g \\ge v} g",
+          "is": "Ceiling, towards +∞: the smallest float at or above v; towards zero is Floor where v ≥ 0 and Ceiling where v < 0, and to nearest is the nearest float, a tie going to the one whose last bit is 0, as WIDE-RATIONAL gives it"
+        },
+        {
+          "tex": "N \\leftarrow N + 1 \\quad \\text{where } 2R > D",
+          "is": "the method, to nearest: the significand N of the magnitude, with its remainder R over the divisor D, comes from one long division of whole numbers, and rises by 1 where twice the remainder passes the divisor; a carry to 2^53 moves the exponent"
+        },
+        {
+          "tex": "N \\leftarrow N + 1 \\quad \\text{where } 2R = D,\\ N \\text{ odd}",
+          "is": "to nearest at a tie, N rises where it is odd, so that the tie goes to the even significand; towards zero N never rises, and away from zero it rises where R ≠ 0, Floor being towards zero above zero and away from it below, and Ceiling the reverse"
+        },
+        {
+          "tex": "\\operatorname{MAX} = 2^{1024} - 2^{971}",
+          "is": "the largest finite float; a result passes it from 2^1024 − 2^970 to nearest, from 2^1024 for Floor and towards zero, and above MAX for Ceiling, mirrored below zero; there Refuse refuses with Overflow, Extended gives the infinity of v's sign to nearest and away from zero and MAX with v's sign towards zero, and Largest gives MAX with v's sign in every direction, a saturation that need not hold v"
+        },
+        {
+          "tex": "\\operatorname{floor}(v) \\le v \\le \\operatorname{ceiling}(v)",
+          "is": "the enclosure, under Refuse and Extended: one float twice where v is one, and otherwise two neighbours with v between them, (0, 0) for 0; under Extended an end past MAX is infinite, under Refuse the enclosure is refused where an end is, and under Largest it is refused for every value, a saturated end not holding v"
+        },
+        {
+          "tex": "x = \\pm (2^{52} + f) \\cdot 2^{E - 1075}",
+          "is": "a finite float x read as the fraction it is, from its sign, its biased exponent E from 1 to 2046 and its 52 stored bits f; a subnormal one, E = 0, is ±f · 2^−1074; in lowest terms, the odd part over or times a power of two, at most 17 limbs a part; −0 gives 0, and NaN and the infinities are refused"
+        },
+        {
+          "tex": "\\lvert c \\rvert = m \\cdot 2^{e}, \\quad m \\text{ odd}, \\quad m < 2^{53}, \\quad e \\ge -1074",
+          "is": "the checker of a claim c given by its value: c is a float's value exactly when it is 0, or its denominator is a power of two and, m being its numerator's odd part and e the exponent, these hold and m · 2^e < 2^1024, each read from its limbs; c is then held to v as a float claimed by its bits is, and a zero claim matches either zero"
+        },
+        {
+          "tex": "g \\le v < g^{+}",
+          "is": "the checker of a float g claimed by its bits, for Floor, g⁺ being the float above g among the floats continued past MAX by 2^1024: for Ceiling g⁻ < v ≤ g, to nearest |v| between the midpoints to g's two neighbours, on one only where g's last bit is 0, and towards zero Floor at or above zero and Ceiling below; the edge and the zeros come first, by comparing |v| with MAX and with powers of two it builds by squaring; it calls nothing of the method, uses no float arithmetic and never refuses"
+        }
+      ],
+      "says": [
+        "the four rounding modes of IEEE 754 as Brent and Zimmermann (2010, §3.1.9) state them.",
+        "What a rounding gives where its result, the exponent unbounded, passes the largest finite float, `MAX = 2^1024 − 2^971`.",
+        "[`WideRational::to_f64`] gives the float of a chosen [`Rounding`], towards the nearest, either infinity or zero, with a chosen [`Edge`] past the largest finite float, and [`WideRational::enclose_f64`] the two floats either side; [`WideRational::from_f64`] gives a float's exact value.",
+        "Each answer is checked by a checker written apart: [`check_f64`] for a float claimed by its bits, [`check_f64_exact`] for a float claimed by its exact value, and [`check_enclosure`] for the two ends.",
+        "`Floor` exactly when `x <= value < x⁺`, `Ceiling` exactly when `x⁻ < value <= x`, and `TowardsZero` as `Floor` at or above zero and `Ceiling` below it.",
+        "`claimed` is a float's value exactly when its denominator is a power of two and, with `m` the numerator's odd part and `e` the exponent of `|claimed| = m·2^e`, `m < 2^53`, `e >= -1074` and `m·2^e < 2^1024`, each read from its limbs;"
+      ]
+    },
     "TOKEN-SPAN": {
       "math": [
         {
