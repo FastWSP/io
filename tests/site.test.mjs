@@ -5108,7 +5108,7 @@ test("the program of 0.9.17 holds its own claims: the strong parts found again b
       else for (let w = Math.min(...nodes(n).filter((v) => part[v] === q && inDepth[v] === 1)); ; w = outParent[w]) { cycle.unshift(w); if (w === root) break; }
     }
     const order = nodes(n).sort((a, b) => part[a] - part[b] || a - b);
-    return { n, k, part, outParent, outDepth, inParent, inDepth, cycle, order, rootOf };
+    return { n, k, part, outParent, outDepth, inParent, inDepth, cycle, order, rootOf, firsts };
   };
   // the bytes as §6.67 writes them: the line filled with spaces to a multiple of 8 with its line feed, then each list
   // as u32 in little-endian order
@@ -5127,14 +5127,15 @@ test("the program of 0.9.17 holds its own claims: the strong parts found again b
   assert.deepEqual([loopBytes.length, loopBytes.subarray(0, 24).toString(), loopBytes.subarray(24).every((x) => x === 0), sha(loopBytes).slice(0, 16)], [48, "graph-strong 1 1 1     \n", true, "5eac3a7bbad1e302"], "one node with an edge to itself is not §6.67's 48 bytes");
   assert.deepEqual(fields(strongOf(6, [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 3], [5, 4]])), [[1, 1, 1, 2, 2, 0], [0, 0, 1, 3, 3, 5], [0, 1, 2, 0, 1, 0], [0, 2, 0, 3, 3, 5], [0, 2, 1, 0, 1, 0], [0, 1, 2], [5, 0, 1, 2, 3, 4], 3], "the triangle pointing at a pair is not the documentation's");
   assert.deepEqual([strongOf(3, [[0, 1], [1, 0], [1, 2], [2, 2]]), strongOf(3, [[2, 1], [1, 0]])].map((s) => [s.part, s.cycle, s.order]), [[[0, 0, 1], [0, 1], [0, 1, 2]], [[2, 1, 0], [], [2, 1, 0]]], "the pair before a loop, or the path back to 0, is not the documentation's");
-  // Tarjan's Fig. 3, vertices 1 to 8 numbered 0 to 7: the components of part (c), each rooted at the vertex part (b)
-  // marks, its least
+  // Tarjan's Fig. 3, vertices 1 to 8 numbered 0 to 7: the components of part (c), and the roots the search finds
+  // those part (b) marks, each its component's least vertex
   const fig3 = strongOf(8, [[0, 1], [1, 2], [1, 7], [2, 3], [2, 6], [3, 4], [4, 2], [4, 5], [6, 3], [6, 5], [7, 0], [7, 6]]);
   const groups = nodes(fig3.k).map((p) => fig3.order.filter((v) => fig3.part[v] === p));
-  assert.deepEqual([[...groups].sort((a, b) => a[0] - b[0]), groups.map((g) => fig3.rootOf(g[0])).sort()], [[[0, 1, 7], [2, 3, 4, 6], [5]], [0, 2, 5]], "Tarjan's Fig. 3 does not part into {1, 2, 8}, {3, 4, 5, 7} and {6}, rooted at 1, 3 and 6");
+  assert.deepEqual([[...groups].sort((a, b) => a[0] - b[0]), [...fig3.firsts].sort(), fig3.firsts.every((f) => fig3.rootOf(f) === f)], [[[0, 1, 7], [2, 3, 4, 6], [5]], [0, 2, 5], true], "Tarjan's Fig. 3 does not part into {1, 2, 8}, {3, 4, 5, 7} and {6}, the search's roots 1, 3 and 6, each its part's least");
 
-  // every graph of up to four nodes, 66,067 of them, a loop allowed: the graphs with no cycle and those of one part
-  // are the counts of labelled graphs long known, and the library gives every field, the bytes, and a check that passes
+  // every graph of up to four nodes, 66,067 of them, a loop allowed: the graphs with no cycle are the counts of
+  // labelled graphs long known, and those of one part the same times 2^n for the loops, none of no nodes; and the
+  // library gives every field, the bytes, and a check that passes
   const { Rows, StrongComponents, strongCheck, strongComponents } = fw.ground.graph;
   const got = (p) => [[...p.part()], [...p.outParent()], [...p.outDepth()], [...p.inParent()], [...p.inDepth()], [...p.cycle()], [...p.order()], p.count()];
   const rowsOf = (n, list) => new Rows(n, list.map(([u]) => u), list.map(([, v]) => v), list.map(([, , w]) => w ?? 1));
@@ -5172,15 +5173,21 @@ test("the program of 0.9.17 holds its own claims: the strong parts found again b
     assert.ok(!edges.some(([u, v]) => [s.part[u], s.part[v]].sort().join() === "2,3") && edges.some(([u, v]) => u === at("the station") && v === at("the square")), "a street joins the library's part and the harbour's, or none runs from the station to the square");
     assert.ok(["the church", "the market"].every((name) => s.rootOf(at(name)) === at("the square")) && s.cycle[0] === at("the square"), "the church and the market are not reached from the square, or the way round does not start there");
     const swapOf = (a, b) => s.part.map((k) => (k === a ? b : k === b ? a : k));
-    // the check's first reason as §6.67 orders it, for the parts renumbered: a renumbering keeps the sizes, the
-    // trees and the roots, so steps 0 to 3 are held, not worded; step 4 is the first edge, by node and then by
-    // target, that goes back to a lower number; then a cycle is named, of distinct nodes, and step 6 is the roots'
+    // the check's first reason as §6.67 orders it, for the parts renumbered. Steps 0 to 3 are held, not worded: the
+    // sizes; every parent edge, and every step of the cycle, an edge; each parent of its node's part at one less
+    // depth; one root a part, the same in both trees. So are the second half of step 4, step 5 and step 6: a cycle
+    // is named, of distinct nodes, and no node is below its part's root. What is worded is step 4's first half: the
+    // first edge, by node and then by target, that goes back to a lower number
+    const isEdge = (u, v) => edges.some(([a, b]) => a === u && b === v);
     const checkReason = (part) => {
-      assert.ok(new Set(part).size === s.k && part.every((p) => p < s.k) && nodes(s.n).every((v) => part[s.outParent[v]] === part[v] && part[s.inParent[v]] === part[v]), "a renumbering here breaks a step before the fourth, which this test does not word");
+      const roots = (depth) => nodes(s.n).filter((v) => depth[v] === 0), unworded = (step) => `a renumbering here breaks ${step}, which this test does not word`;
+      assert.ok(part.length === s.n && part.every((p) => p < s.k) && [...s.outParent, ...s.inParent, ...s.cycle].every((v) => v < s.n), unworded("step 0"));
+      assert.ok(nodes(s.n).every((v) => (s.outDepth[v] === 0 || isEdge(s.outParent[v], v)) && (s.inDepth[v] === 0 || isEdge(v, s.inParent[v]))) && s.cycle.every((c, i) => isEdge(c, s.cycle[(i + 1) % s.cycle.length])), unworded("step 1"));
+      assert.ok([[s.outParent, s.outDepth], [s.inParent, s.inDepth]].every(([parent, depth]) => nodes(s.n).every((v) => (depth[v] === 0 ? parent[v] === v : part[parent[v]] === part[v] && depth[parent[v]] === depth[v] - 1))), unworded("step 2"));
+      assert.ok(nodes(s.k).every((q) => roots(s.outDepth).filter((v) => part[v] === q).length === 1) && roots(s.outDepth).join() === roots(s.inDepth).join(), unworded("step 3"));
+      assert.ok(s.cycle.length > 0 && new Set(s.cycle).size === s.cycle.length && roots(s.outDepth).every((r) => nodes(s.n).every((u) => part[u] !== part[r] || u >= r)), unworded("step 4's second half, step 5 or step 6"));
       const back = [...edges].sort((a, b) => a[0] - b[0] || a[1] - b[1]).find(([u, v]) => part[u] > part[v]);
-      if (back) return refused("graph strong check", `the edge (${back[0]}, ${back[1]}) goes back from part ${part[back[0]]} to ${part[back[1]]}`);
-      assert.ok(s.cycle.length > 0 && new Set(s.cycle).size === s.cycle.length, "a renumbering here names no cycle, or one with a node twice, which this test does not word");
-      return null;
+      return back ? refused("graph strong check", `the edge (${back[0]}, ${back[1]}) goes back from part ${part[back[0]]} to ${part[back[1]]}`) : null;
     };
     const lengths = [s.part.length - 1, s.outParent.length, s.outDepth.length, s.inParent.length, s.inDepth.length];
     const refusals = [refused("graph strong", `lists of lengths ${lengths.slice(0, -1).join(", ")} and ${lengths.at(-1)} for the part numbers, the parents and depths out and the parents and depths in: each node has one of each`), refused("graph strong", `node 0: its part number 8 is not below ${places.length}, the number of nodes`)];

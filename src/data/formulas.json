@@ -3779,7 +3779,7 @@
         },
         {
           "tex": "(u, v) \\in E \\;\\Rightarrow\\; \\pi(u) \\le \\pi(v)",
-          "is": "no edge goes back to a lower number: the nodes in the order of their parts' numbers are an order the edges follow, and no two parts reach each other both ways"
+          "is": "no edge goes back to a lower number: the parts in the order of their numbers are an order the edges between them follow, and no two parts reach each other both ways"
         },
         {
           "tex": "\\pi(P_i) = k - 1 - i, \\quad 0 \\le i < k",
@@ -3798,8 +3798,12 @@
           "is": "and every parent is of its node's part, so that walk ends at the part's root"
         },
         {
-          "tex": "d^{+}(v) > 0 \\;\\Rightarrow\\; (p^{+}(v),\\, v) \\in E,\\; (v,\\, p^{-}(v)) \\in E",
-          "is": "for a node not the root, an edge from its parent in the tree out and an edge to its parent in the tree in: a path from the root to every node of the part and back, so each part is strongly connected"
+          "tex": "d^{+}(v) > 0 \\;\\Rightarrow\\; (p^{+}(v),\\, v) \\in E",
+          "is": "a node of the tree out other than its root has an edge from its parent"
+        },
+        {
+          "tex": "d^{-}(v) > 0 \\;\\Rightarrow\\; (v,\\, p^{-}(v)) \\in E",
+          "is": "and of the tree in, an edge to its parent: a path from the root to every node of the part and back, so each part is strongly connected"
         },
         {
           "tex": "l = 0 \\;\\Rightarrow\\; \\pi(u) < \\pi(v) \\text{ for every } (u, v) \\in E",

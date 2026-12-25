@@ -11,8 +11,8 @@ const refusal = (run) => {
   }
 };
 
-// a town centre after the new plan of one-way streets: each street runs from one place to
-// another, with the minutes it takes, which the parts never read
+// a town centre after the new plan of one-way streets: each street runs from a place to
+// another or round back to it, with the minutes it takes, which the parts never read
 const places = [
   "the station", "the square", "the church", "the market",
   "the park", "the harbour", "the library", "the hospital"
