@@ -1,0 +1,16 @@
+the walks: 5 rules, the fewest that give every other
+  a view gives a hill
+  a pub gives a stream and a wood
+  a hill gives a view
+  a stream gives a wood
+  a stream and a wood and a hill and a view gives a pub
+  125 bytes, digest 9ca24c4e4695c3cc
+from a stream: a stream and a wood; the walks agree: true
+from a pub: a stream and a wood and a pub; the walks agree: true
+from a stream and a hill: everything; the walks agree: true
+  the rules checked: holds
+  the first rule left out: fails: the rules do not close 4, which the table closes further
+  a stream said to give a pub: fails: rule 3 gives 1 3 where the table gives 1 from 0
+a budget of 11, one short: BudgetSpent: the budget of 11 evaluations is spent
+a hill gives a hill: OutsideDomain: an implication base is not defined here: rule 0 gives what its premise already holds
+a hill gives nothing: OutsideDomain: an implication base is not defined here: rule 0 gives nothing

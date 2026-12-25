@@ -179,6 +179,11 @@
     }
    }
   },
+  "borchmann-d": {
+   "name": "D. Borchmann",
+   "slug": "d-borchmann",
+   "credited": "D. Borchmann"
+  },
   "boser-b": {
    "name": "Bernhard Boser",
    "slug": "bernhard-boser",
@@ -377,6 +382,11 @@
    "credited": "T. Dunning",
    "source": "https://aclanthology.org/J93-1003/"
   },
+  "duquenne-v": {
+   "name": "V. Duquenne",
+   "slug": "v-duquenne",
+   "credited": "V. Duquenne"
+  },
   "dvijotham-k": {
    "name": "Krishnamurthy Dvijotham",
    "slug": "krishnamurthy-dvijotham",
@@ -512,6 +522,11 @@
    "slug": "dennis-gross",
    "credited": "D. Gross",
    "source": "https://arxiv.org/abs/2611.11604"
+  },
+  "guigues-jl": {
+   "name": "J. L. Guigues",
+   "slug": "j-l-guigues",
+   "credited": "J. L. Guigues"
   },
   "haber-s": {
    "name": "Stuart Haber",

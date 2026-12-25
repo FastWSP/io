@@ -1,0 +1,20 @@
+the market: 9 groups, every one: true
+  nothing: the baker, the farm, the dairy, the corner shop
+  milk: the farm, the dairy, the corner shop
+  milk, cheese: the farm, the dairy
+  eggs, milk: the farm, the corner shop
+  eggs, milk, cheese: the farm
+  bread: the baker, the corner shop
+  bread, eggs, milk: the corner shop
+  bread, cakes: the baker
+  everything: no stall
+  147 bytes, digest 075ed3618b8d35ab
+after eggs and milk: eggs, milk, cheese; after cheese alone: milk
+after everything, none follows: true
+three, then six more: the same groups: true, ended: true
+  the groups checked: holds
+  milk left out: fails: the closed set 3, listed set 3 4 met with row 3, is not listed
+  cakes alone as a group: fails: listed set 1, 1, is not closed in the table
+a sixth good: OutsideDomain: bit sets is not defined here: member 5 is not below the 5 members
+1025 goods: OutsideDomain: a table is not defined here: 1025 attributes is more than the 1024 a table may have
+out of order: OutsideDomain: a listing is not defined here: listed set 1 does not come after listed set 0 in the order
