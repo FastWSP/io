@@ -1,9 +1,9 @@
 {
- "version": "0.9.12",
+ "version": "0.9.13",
  "sources": {
-  "crate": "fastwsp 0.9.12 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.12/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.9.12 (PyPI)"
+  "crate": "fastwsp 0.9.13 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.13/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.9.13 (PyPI)"
  },
  "strata": [
   {
@@ -206,11 +206,11 @@
  "modules": {
   "num": {
    "stratum": "ground",
-   "doc": "`num`: exact rationals; outward-rounded intervals; float mode with an error bound.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- NUM-RATIONAL exact rationals: [`Rational`], [`Scalar`], [`next_up`], [`next_down`], implemented\n- NUM-INTERVAL outward-rounded intervals: [`Interval`], implemented\n- NUM-FLOAT float mode with an error bound: [`float_error`], [`Float`], implemented\n- NUM-LOG2-FIXED binary logarithm in fixed point, by squaring: [`log2_fixed`], [`LOG2_FRAC_BITS`], implemented\n- NUM-COS-FIXED cosine in fixed point, exact: [`cos_fixed`], [`COS_FRAC_BITS`], implemented\n\n[`Float`] is the number type of float mode: an `f64` whose tanh is computed in the crate, so\nthat every platform gets the same bits. [`float_error`] bounds how far it lies from the exact\nvalue.\n\nA [`Rational`] is a numerator and a positive denominator, both `i128`, always reduced. Every\noperation is checked: one that would overflow is refused with [`Error::Overflow`], never\nwrapped, and one outside its domain, such as a division by zero, with\n[`Error::OutsideDomain`].\n\n[`log2_fixed`] and [`cos_fixed`] give a logarithm and a cosine in fixed point by integers\nalone, so their bits are the same on every platform, where a float's last bits may differ\nand flip a near tie."
+   "doc": "`num`: exact rationals; outward-rounded intervals; float mode with an error bound.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- NUM-RATIONAL exact rationals: [`Rational`], [`Scalar`], [`next_up`], [`next_down`], implemented\n- NUM-INTERVAL outward-rounded intervals: [`Interval`], implemented\n- NUM-FLOAT float mode with an error bound: [`float_error`], [`Float`], implemented\n- NUM-LOG2-FIXED binary logarithm in fixed point, by squaring: [`log2_fixed`], [`LOG2_FRAC_BITS`], implemented\n- NUM-COS-FIXED cosine in fixed point, exact: [`cos_fixed`], [`COS_FRAC_BITS`], implemented\n- NUM-SHOWN a decimal as shown, read as every value that rounds to it: [`Shown`], [`Side`], [`verify_reading`], [`MAX_SHOWN_DIGITS`], implemented\n\n[`Float`] is the number type of float mode: an `f64` whose tanh is computed in the crate, so\nthat every platform gets the same bits. [`float_error`] bounds how far it lies from the exact\nvalue.\n\nA [`Rational`] is a numerator and a positive denominator, both `i128`, always reduced. Every\noperation is checked: one that would overflow is refused with [`Error::Overflow`], never\nwrapped, and one outside its domain, such as a division by zero, with\n[`Error::OutsideDomain`].\n\n[`log2_fixed`] and [`cos_fixed`] give a logarithm and a cosine in fixed point by integers\nalone, so their bits are the same on every platform, where a float's last bits may differ\nand flip a near tie."
   },
   "seed": {
    "stratum": "ground",
-   "doc": "`seed`: one seed, named substreams.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SEED-STREAMS one seed, named substreams: [`Seed::stream`], [`Seed`], [`Stream`], implemented\n\nOne seed fixes every random choice (L4, NB §15.2). Each kind of draw takes its own stream,\nkeyed by the seed together with the stream's name, so adding a consumer never moves another's\ndraws.\n\nThe generator is counter-based: draw `k` of a stream with key `K` is\n\n$$x_k = \\operatorname{mix}(K + (k+1)\\,\\gamma \\bmod 2^{64}), \\qquad \\gamma = \\texttt{0x9e3779b97f4a7c15}$$\n\nso the k-th draw needs none of the k−1 before it. This is the SplitMix generator of Steele, Lea\nand Flood (2014), with its golden gamma, read at a counter; `mix` is Stafford's Mix13 (2011).\nA stream's key is\n\n$$K = \\operatorname{mix}(\\text{seed} \\oplus \\operatorname{fnv1a}(\\text{name}))$$\n\nwhere `fnv1a` is the 64-bit FNV-1a hash of the name's UTF-8 bytes (Fowler, Noll and Vo,\n1991). Everything is integer arithmetic, so every platform draws the same bits."
+   "doc": "`seed`: one seed, named substreams.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SEED-STREAMS one seed, named substreams: [`Seed::stream`], [`Seed`], [`Stream`], implemented\n- SEED-ROUND a fraction rounded onto a grid, up with the chance of its remainder: [`round_onto`], [`verify_rounded`], [`Rounded`], implemented\n- SEED-CHOICE one option drawn in proportion to its weight, or to exp of it, with no float: [`choose`], [`verify_choice`], [`Choice`], [`Scale`], [`MAX_CHOICES`], implemented\n\nOne seed fixes every random choice (L4, NB §15.2). Each kind of draw takes its own stream,\nkeyed by the seed together with the stream's name, so adding a consumer never moves another's\ndraws.\n\nThe generator is counter-based: draw `k` of a stream with key `K` is\n\n$$x_k = \\operatorname{mix}(K + (k+1)\\,\\gamma \\bmod 2^{64}), \\qquad \\gamma = \\texttt{0x9e3779b97f4a7c15}$$\n\nso the k-th draw needs none of the k−1 before it. This is the SplitMix generator of Steele, Lea\nand Flood (2014), with its golden gamma, read at a counter; `mix` is Stafford's Mix13 (2011).\nA stream's key is\n\n$$K = \\operatorname{mix}(\\text{seed} \\oplus \\operatorname{fnv1a}(\\text{name}))$$\n\nwhere `fnv1a` is the 64-bit FNV-1a hash of the name's UTF-8 bytes (Fowler, Noll and Vo,\n1991). Everything is integer arithmetic, so every platform draws the same bits."
   },
   "net": {
    "stratum": "ground",
@@ -2688,6 +2688,33 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Canonne, C. L., Kamath, G., & Steinke, T.",
+   "people": [
+    {
+     "family": "Canonne",
+     "given": "C. L."
+    },
+    {
+     "family": "Kamath",
+     "given": "G."
+    },
+    {
+     "family": "Steinke",
+     "given": "T."
+    }
+   ],
+   "year": 2020,
+   "when": null,
+   "title": "The Discrete Gaussian for Differential Privacy",
+   "link": "https://arxiv.org/abs/2004.00010",
+   "note": "arXiv:2004.00010; published at NeurIPS 2020. Its Algorithm 1 draws a coin of bias exp(−γ) for a rational γ from coins of rational bias alone, with no exponential computed (Proposition 33). Credited in `SEED-CHOICE`, extended: each coin of bias γ/K is two uniform draws; the coin accepts a uniformly picked option or refuses it, which gives a draw in proportion to exp of each weight (or to the weight itself, accepted with its share of the largest); a budget, a record of the words read and a checker. They write that the procedure \"is based on a technique of von Neumann\", citing Von Neumann, J. (1951), \"various techniques used in connection with random digits\", Appl. Math Ser 12, and Forsythe, G. E. (1972), Von Neumann's comparison method for random sampling from the normal and other distributions, Mathematics of Computation, 26(120), 817–826. Neither has yet been read here. The draw of `SEED-CHOICE`, an option picked uniformly and then accepted or refused, is rejection sampling, which they use and describe (\"reject and retry\") without naming its origin; it is credited to them here as the earliest record of rejection sampling that has been read, and not its origin, which has not been read.",
+   "credited": [
+    "SEED-CHOICE"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "U.S. Census Bureau",
    "people": [],
    "org": "U.S. Census Bureau",
@@ -2698,6 +2725,41 @@
    "note": "Congressional apportionment pages, last revised 22 November 2021. The earliest record read here of three ways to share whole seats out by claims, and not their origin: a \"Jefferson method\" in which \"Fractional remainders were not considered, no matter how large\"; a \"Webster method\" in which a remainder \"greater than one-half\" earns another seat; and a \"'Vinton' or 'Hamilton' method\" that assigns each whole number and then one more seat at a time \"to the states with the largest fractional remainders\". The page names the methods after Jefferson, Webster, Vinton and Hamilton; their own texts have not yet been read. Credited in `PICK-APPORTION`, extended: the seats are given and the ratio is whatever fills them, where the page selects a ratio for the first two; a tie is given as the whole set of fair answers, with a checker; and the conditions that make an answer fair under a tie are the crate's own derivation.",
    "credited": [
     "PICK-APPORTION"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Croci, M., Fasi, M., Higham, N. J., Mary, T., & Mikaitis, M.",
+   "people": [
+    {
+     "family": "Croci",
+     "given": "M."
+    },
+    {
+     "family": "Fasi",
+     "given": "M."
+    },
+    {
+     "family": "Higham",
+     "given": "N. J."
+    },
+    {
+     "family": "Mary",
+     "given": "T."
+    },
+    {
+     "family": "Mikaitis",
+     "given": "M."
+    }
+   ],
+   "year": 2022,
+   "when": null,
+   "title": "Stochastic rounding: implementation, error analysis and applications",
+   "link": "https://doi.org/10.1098/rsos.211631",
+   "note": "Royal Society Open Science, 9(3), 211631. Credited in `SEED-ROUND` as the earliest record of stochastic rounding that has been read, and not its origin: it \"randomly maps a real number x to one of the two nearest values in a finite precision number system\", each with probability \"1 minus their relative distance to x\". Extended: onto any grid of exact fractions, the chance an exact fraction, a pure function of a stream and a position. They name as \"the earliest proposal of SR\" \"a one-paragraph abstract of a communication presented by Forsythe in 1949 at the 52nd meeting of the American Mathematical Society\", which they list as Forsythe, G. E. (1950), Round-off errors in numerical integration on automatic machinery, Bull. Am. Math. Soc. 56, 55-64; that source has not been read here.",
+   "credited": [
+    "SEED-ROUND"
    ]
   },
   {
@@ -3414,6 +3476,77 @@
    "level": 0
   },
   {
+   "code": "NUM-SHOWN",
+   "name": "a decimal as shown, read as every value that rounds to it",
+   "stratum": "ground",
+   "module": "num",
+   "entry": [
+    "num::Shown",
+    "num::Side",
+    "num::verify_reading",
+    "num::MAX_SHOWN_DIGITS"
+   ],
+   "anchor": "ext 11.3",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "num::Shown",
+     "doc": "A decimal as it was shown, with its two ends: the value its digits name, how many digits\nstand after the point, and the closed interval of every value that rounds to it, half a\nunit of the last digit either side. The interval is closed because a rule for ties decides\neach end, so it holds every value that any rounding to nearest shows as this text.\n\n# Example\n\n```\nuse fastwsp::ground::num::{Rational, Shown, Side};\n\nlet shown = Shown::read(\"0.50\")?;\nassert_eq!((shown.value(), shown.digits()), (&Rational::new(1, 2)?, 2));\nassert_eq!((shown.lo(), shown.hi()), (&Rational::new(99, 200)?, &Rational::new(101, 200)?));\nassert_eq!(shown.against(&Rational::new(51, 100)?), Side::Below);\nassert_eq!(shown.against(&Rational::new(1, 2)?), Side::CannotTell);\nassert_eq!(shown.decimal(), \"0.50\");\nassert_eq!(shown.text(), \"num-shown\\nvalue 1/2\\ndigits 2\\nlo 99/200\\nhi 101/200\\n\");\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Shown",
+     "python": true
+    },
+    {
+     "entry": "num::Side",
+     "doc": "Where a fraction lies against every value a shown number may stand for: all of them below\nit, all of them at or above it, or some on each side, so that the text cannot tell.\n\n# Example\n\n```\nuse fastwsp::ground::num::Side;\n\nassert_eq!(Side::read(\"at-or-above\")?, Side::AtOrAbove);\nassert_eq!(Side::CannotTell.as_str(), \"cannot-tell\");\nassert_eq!(Side::ALL.map(Side::as_str), [\"below\", \"at-or-above\", \"cannot-tell\"]);\nassert!(Side::read(\"above\").is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub enum Side",
+     "python": false
+    },
+    {
+     "entry": "num::verify_reading",
+     "doc": "The reasons `lo`, `hi` and `side` are not the reading of `decimal` against `q`, empty when\nthey are. Written apart from [`Shown`]: it scans the text again and forms each end as a\nwhole number over `10^(k + 1)`, for `k` digits after the point.\n\n# Errors\n\nWhat [`Shown::read`] refuses: [`Error::GrammarError`] for a text outside the grammar, then\n[`Error::OutsideDomain`] for more than [`MAX_SHOWN_DIGITS`] digits.\n\n# Example\n\n```\nuse fastwsp::ground::num::{verify_reading, Rational, Side};\n\nlet (lo, hi) = (Rational::new(9, 20)?, Rational::new(11, 20)?);\nlet q = Rational::new(1, 2)?;\nassert!(verify_reading(\"0.5\", &q, &lo, &hi, Side::CannotTell)?.is_empty());\nassert!(!verify_reading(\"0.5\", &q, &lo, &hi, Side::Below)?.is_empty());\nassert!(!verify_reading(\"0.50\", &q, &lo, &hi, Side::CannotTell)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn verify_reading(decimal: &str, q: &Rational, lo: &Rational, hi: &Rational, side: Side) -> Result<Vec<String>, Error>",
+     "python": true
+    },
+    {
+     "entry": "num::MAX_SHOWN_DIGITS",
+     "doc": "The most digits a shown number may have, before and after the point together, leading zeros\ncounted. Within it every value, end and scale of a [`Shown`] fits in an `i128`.\n\n# Example\n\n```\nuse fastwsp::ground::num::{Shown, MAX_SHOWN_DIGITS};\n\nassert_eq!(MAX_SHOWN_DIGITS, 36);\nassert!(Shown::read(&\"9\".repeat(36)).is_ok());\nassert!(Shown::read(&\"9\".repeat(37)).is_err());\n```",
+     "sig": "pub const MAX_SHOWN_DIGITS: u32 = 36;",
+     "python": false
+    }
+   ],
+   "works": [],
+   "level": 1
+  },
+  {
    "code": "SEED-STREAMS",
    "name": "one seed, named substreams",
    "stratum": "ground",
@@ -3464,6 +3597,154 @@
     77
    ],
    "level": 0
+  },
+  {
+   "code": "SEED-ROUND",
+   "name": "a fraction rounded onto a grid, up with the chance of its remainder",
+   "stratum": "ground",
+   "module": "seed",
+   "entry": [
+    "seed::round_onto",
+    "seed::verify_rounded",
+    "seed::Rounded"
+   ],
+   "anchor": "ext 15.2",
+   "credit": "Croci, Fasi, Higham, Mary & Mikaitis 2022",
+   "method": "stochastic rounding",
+   "relation": "extended",
+   "departure": "onto a grid of exact fractions, where the record read rounds within a finite precision number system; the chance of going up is the exact fraction (x mod g)/g, decided by one uniform draw below its denominator; a pure function of a stream and a position, with a checker that replays it from the words",
+   "status": "implemented",
+   "extension": true,
+   "cds": 57,
+   "band": "Trial",
+   "g": {
+    "points": 12,
+    "word": "seeded",
+    "letter": "S"
+   },
+   "k": {
+    "points": 10,
+    "word": "statistical"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "SEED-STREAMS"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "seed::round_onto",
+     "doc": "`x` rounded onto the grid of the whole multiples of `grid`, down or up, going up with the\nchance `(x − low)/grid`: the grid points either side are `low = ⌊x/grid⌋ · grid` and\n`high = low + grid`, and one uniform draw below the denominator `b` of `x/grid`, by\n[`Stream::below`]'s rule on the words from position `at`, goes up exactly when it is below\nthe numerator of that chance. On the grid nothing is read. The stream is not moved: a caller\nwho goes on reads from `at + used`. The mean of the result over the draw is `x`.\n\n# Errors\n\n[`Error::OutsideDomain`] when `grid` is not above 0; then [`Error::Overflow`] when `x/grid`\ndoes not fit, and off the grid when a grid point does not fit or `b` is above `u64::MAX`.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::seed::{round_onto, Seed};\n\nlet stream = Seed(7).stream(\"round\");\nlet (x, grid) = (Rational::new(7, 3)?, Rational::new(1, 2)?);\nassert!(round_onto(&x, &grid, &stream, 0)?.up());\nassert!(!round_onto(&x, &grid, &stream, 1)?.up());\n// On the grid, the value itself, and no word read.\nlet five = round_onto(&Rational::integer(5), &Rational::ONE, &stream, 0)?;\nassert_eq!((five.result(), five.used()), (&Rational::integer(5), 0));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn round_onto(x: &Rational, grid: &Rational, stream: &Stream, at: u64) -> Result<Rounded, Error>",
+     "python": true
+    },
+    {
+     "entry": "seed::verify_rounded",
+     "doc": "The reasons `rounded` is not the true rounding of its own `x` onto its own grid from its own\nposition on `stream`, empty when it is. Written apart from [`round_onto`]: it forms the chance\nand the grid points again, and replays the draw from the words, reading `stream.at` and\ntesting each word against the last whole multiple itself; it reads exactly the words the\ntrue draw reads, whatever `used` claims.\n\n# Errors\n\nWhat [`round_onto`] refuses on the record's `x` and grid.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::seed::{round_onto, verify_rounded, Rounded, Seed};\n\nlet stream = Seed(7).stream(\"round\");\nlet r = round_onto(&Rational::new(7, 3)?, &Rational::new(1, 2)?, &stream, 0)?;\nassert!(verify_rounded(&stream, &r)?.is_empty());\nlet down = Rounded::new(*r.x(), *r.grid(), *r.low(), *r.high(), *r.chance(), 0, 1, false)?;\nassert!(!verify_rounded(&stream, &down)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn verify_rounded(stream: &Stream, rounded: &Rounded) -> Result<Vec<String>, Error>",
+     "python": true
+    },
+    {
+     "entry": "seed::Rounded",
+     "doc": "A fraction rounded onto a grid by chance: the fraction `x` and the grid's step, the grid\npoints `low` at or below `x` and `high` the next one up, the chance `(x − low)/grid` of going\nup, and the words of the stream it read, from position `at`, `used` of them. On the grid\n`low` and `high` are `x`, the chance is 0 and no word is read. Built from its parts and\nrefused only where they cannot stand; whether it is the true outcome is\n[`verify_rounded`]'s to say.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::seed::{round_onto, Rounded, Seed};\n\nlet stream = Seed(7).stream(\"round\");\nlet r = round_onto(&Rational::new(7, 3)?, &Rational::new(1, 2)?, &stream, 0)?;\nassert_eq!((r.low(), r.high(), r.chance()), (&Rational::integer(2), &Rational::new(5, 2)?, &Rational::new(2, 3)?));\nassert_eq!((r.at(), r.used(), r.up(), r.result()), (0, 1, true, &Rational::new(5, 2)?));\nlet again = Rounded::new(*r.x(), *r.grid(), *r.low(), *r.high(), *r.chance(), r.at(), r.used(), r.up())?;\nassert_eq!(again, r);\nassert_eq!(r.digest(), \"4e7d34456166371adc1d6d55e16ec4f5c173f58a9109b8ebcc62a8d35326b6e1\");\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Rounded",
+     "python": true
+    }
+   ],
+   "works": [
+    93
+   ],
+   "level": 1
+  },
+  {
+   "code": "SEED-CHOICE",
+   "name": "one option drawn in proportion to its weight, or to exp of it, with no float",
+   "stratum": "ground",
+   "module": "seed",
+   "entry": [
+    "seed::choose",
+    "seed::verify_choice",
+    "seed::Choice",
+    "seed::Scale",
+    "seed::MAX_CHOICES"
+   ],
+   "anchor": "ext 15.2",
+   "credit": "Canonne, Kamath & Steinke 2020",
+   "method": "the coin of bias exp(-γ) from uniform draws, their Algorithm 1",
+   "relation": "extended",
+   "departure": "each coin of bias γ/K is two uniform draws, one below the denominator of γ and one below K; the coin accepts a uniformly picked option or refuses it, rejection sampling as the source uses it, which gives a draw in proportion to exp of each weight with no exponential computed; a budget of draws, a record of the words read, and a checker that replays it",
+   "status": "implemented",
+   "extension": true,
+   "cds": 57,
+   "band": "Trial",
+   "g": {
+    "points": 12,
+    "word": "seeded",
+    "letter": "S"
+   },
+   "k": {
+    "points": 10,
+    "word": "statistical"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 15,
+    "word": "core"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "SEED-STREAMS"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "seed::choose",
+     "doc": "One option drawn from `weights`, each in proportion to its weight ([`Scale::Plain`]) or to\n`exp` of it ([`Scale::Exp`]), by rejection with no float and no exponential computed: a round\npicks an option by a uniform draw and accepts it with its weight's share of the largest, by\none draw below that share's denominator, or on the exp scale with the chance `exp(−g)` of\nits gap `g` below the largest, by the coin of Canonne, Kamath and Steinke (2020, their\nAlgorithm 1), each of its coins of bias `γ/K` two uniform draws; a refused round draws\nagain. Every draw is [`Stream::below`]'s, on the words from position `at`, and the stream is\nnot moved. At most `budget` uniform draws are made.\n\n# Errors\n\n[`Error::OutsideDomain`] for no weight or more than [`MAX_CHOICES`]; then, plain, for a\nnegative weight, then for every weight zero; then [`Error::Overflow`], option by option,\nwhere a share or a gap does not fit or its denominator is above `u64::MAX`; then\n[`Error::BudgetSpent`] where one draw more than `budget` is needed.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::seed::{choose, Scale, Seed};\n\nlet stream = Seed(7).stream(\"choice\");\nlet gaps = [Rational::ZERO, Rational::integer(-1), Rational::new(-1, 2)?];\nlet c = choose(&gaps, Scale::Exp, &stream, 0, 64)?;\nassert_eq!((c.index(), c.draws(), c.refused()), (0, 1, 0));\nlet weights = [1, 2, 3].map(Rational::integer);\nassert_eq!(choose(&weights, Scale::Plain, &stream, 0, 0).unwrap_err().name(), \"BudgetSpent\");\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn choose(weights: &[Rational], scale: Scale, stream: &Stream, at: u64, budget: u32) -> Result<Choice, Error>",
+     "python": true
+    },
+    {
+     "entry": "seed::verify_choice",
+     "doc": "The reasons `choice` is not the true draw from `weights` on its own scale from its own\nposition on `stream`, empty when it is. Written apart from [`choose`]: it forms each share\nagain and replays the rounds from the words, reading `stream.at` and testing each word\nagainst the last whole multiple itself, and stops as soon as it would pass the record's\ndraws or words.\n\n# Errors\n\nWhat [`choose`] refuses on `weights` under the record's scale, but the budget.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::seed::{choose, verify_choice, Choice, Scale, Seed};\n\nlet stream = Seed(7).stream(\"choice\");\nlet weights = [1, 2, 3].map(Rational::integer);\nlet c = choose(&weights, Scale::Plain, &stream, 0, 64)?;\nassert!(verify_choice(&weights, &stream, &c)?.is_empty());\nlet forged = Choice::new(Scale::Plain, 3, 2, 0, 2, 2, 0)?;\nassert!(!verify_choice(&weights, &stream, &forged)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn verify_choice(weights: &[Rational], stream: &Stream, choice: &Choice) -> Result<Vec<String>, Error>",
+     "python": true
+    },
+    {
+     "entry": "seed::Choice",
+     "doc": "One weighted draw: the scale, the number of options, the option drawn, and what it read, from\nposition `at`: `used` words in `draws` uniform draws, `refused` of its rounds picking an\noption and not accepting it. Built from its parts and refused only where they cannot stand;\nwhether it is the true draw is [`verify_choice`]'s to say.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::seed::{choose, Choice, Scale, Seed};\n\nlet weights = [1, 2, 3].map(Rational::integer);\nlet c = choose(&weights, Scale::Plain, &Seed(7).stream(\"choice\"), 0, 64)?;\nassert_eq!((c.index(), c.used(), c.draws(), c.refused()), (0, 2, 2, 0));\nassert_eq!(c, Choice::new(Scale::Plain, 3, 0, 0, 2, 2, 0)?);\nassert_eq!(c.text(), \"seed-choice\\nscale plain\\noptions 3\\nat 0\\nused 2\\ndraws 2\\nrefused 0\\nindex 0\\n\");\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Choice",
+     "python": true
+    },
+    {
+     "entry": "seed::Scale",
+     "doc": "How a weight is read: as it is, or as the exponent of `exp`, so that an option is drawn in\nproportion to `exp` of its number.\n\n# Example\n\n```\nuse fastwsp::ground::seed::Scale;\n\nassert_eq!(Scale::read(\"exp\")?, Scale::Exp);\nassert_eq!(Scale::ALL.map(Scale::as_str), [\"plain\", \"exp\"]);\nassert!(Scale::read(\"softmax\").is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub enum Scale",
+     "python": false
+    },
+    {
+     "entry": "seed::MAX_CHOICES",
+     "doc": "The most options one weighted draw takes: 2^20.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::seed::{choose, Scale, Seed, MAX_CHOICES};\n\nlet stream = Seed(7).stream(\"choice\");\nlet too_many = vec![Rational::ONE; MAX_CHOICES + 1];\nassert_eq!(choose(&too_many, Scale::Plain, &stream, 0, 64).unwrap_err().name(), \"OutsideDomain\");\n```",
+     "sig": "pub const MAX_CHOICES: usize = 1 << 20;",
+     "python": false
+    }
+   ],
+   "works": [
+    91
+   ],
+   "level": 1
   },
   {
    "code": "NET-VALUE",
@@ -3771,7 +4052,7 @@
     }
    ],
    "works": [
-    100
+    102
    ],
    "level": 2
   },
@@ -3828,8 +4109,8 @@
     }
    ],
    "works": [
-    100,
-    101
+    102,
+    103
    ],
    "level": 3
   },
@@ -3891,7 +4172,7 @@
     }
    ],
    "works": [
-    100
+    102
    ],
    "level": 3
   },
@@ -4005,7 +4286,7 @@
     }
    ],
    "works": [
-    99
+    101
    ],
    "level": 4
   },
@@ -4060,7 +4341,7 @@
    ],
    "works": [
     1,
-    100
+    102
    ],
    "level": 3
   },
@@ -4763,7 +5044,7 @@
     }
    ],
    "works": [
-    92
+    94
    ],
    "level": 1
   },
@@ -4817,7 +5098,7 @@
     }
    ],
    "works": [
-    92
+    94
    ],
    "level": 2
   },
@@ -5988,7 +6269,7 @@
     }
    ],
    "works": [
-    91
+    92
    ],
    "level": 1
   },
@@ -6573,7 +6854,7 @@
     }
    ],
    "works": [
-    93
+    95
    ],
    "level": 1
   },
@@ -8412,7 +8693,7 @@
     }
    ],
    "works": [
-    99
+    101
    ],
    "level": 5
   },
@@ -9307,7 +9588,7 @@
     }
    ],
    "works": [
-    95
+    97
    ],
    "level": 3
   },
@@ -10346,7 +10627,7 @@
     }
    ],
    "works": [
-    94
+    96
    ],
    "level": 0
   },
@@ -14062,7 +14343,7 @@
     }
    ],
    "works": [
-    99
+    101
    ],
    "level": 6
   },
@@ -14114,7 +14395,7 @@
     }
    ],
    "works": [
-    99
+    101
    ],
    "level": 0
   },
@@ -14216,7 +14497,7 @@
     }
    ],
    "works": [
-    99
+    101
    ],
    "level": 0
   },
@@ -14332,7 +14613,7 @@
    ],
    "works": [
     3,
-    99
+    101
    ],
    "level": 0
   }

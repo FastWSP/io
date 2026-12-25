@@ -1,0 +1,10 @@
+the first prize: the baker, in 2 draws, 0 refused
+  words read 2; 72 bytes, digest 998e4eca15fd6271
+  then: the baker (2), the tea room (5), the tea room (3), the tea room (1), the school (4)
+twice the tickets: the baker; the baker with none: the tea room
+the next word: hall sale hall sale; shifted, the same: true
+  the first prize checked: holds
+  said to be the tea room: fails: index is 2, and the replay gives 0
+no tickets: OutsideDomain: a weighted draw is not defined here: there is no weight to draw from
+none bought: OutsideDomain: a weighted draw is not defined here: every weight is zero
+one draw: BudgetSpent: the budget of 1 evaluations is spent

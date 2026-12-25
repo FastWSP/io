@@ -1,0 +1,12 @@
+7/3 sacks: 2 or 5/2, up with chance 2/3: 5/2
+  words read 1; 73 bytes, digest 4e7d34456166371a
+a week: 5/2 2 5/2 5/2 2 5/2 5/2
+11/10: 1 or 2, up with chance 1/10: 1
+5/4: 1 or 2, up with chance 1/4: 2
+5/2 onto halves: 5/2 or 5/2, up with chance 0: 5/2, words read 0
+23/6 onto halves: 7/2 or 4, up with chance 2/3: 4; 14/3 onto wholes: 4 or 5, up with chance 2/3: 5
+  the day checked: holds
+  said to go down: fails: up is false, and the draw gives true
+a grid of 0: OutsideDomain: a rounding onto a grid is not defined here: the grid is 0; it is above 0
+a part in 2^64: Overflow: a rounding onto a grid would overflow
+a word read on the grid: OutsideDomain: a rounding onto a grid is not defined here: a value on the grid reads no word and does not go up

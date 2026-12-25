@@ -90,5 +90,21 @@
   "vec-space--coding": {
     "python": "In Python a coding is its word, counts, int8 or int16, given to a Space and read back as its coding; there is no Coding and so no top to ask of it: the top shows where a meeting refuses a value past it, 127 under int8 and 32767 under int16.",
     "javascript": "In JavaScript a coding is its word, counts, int8 or int16, given to a Space and read back as its coding; there is no Coding and so no top to ask of it: the top shows where a meeting refuses a value past it, 127 under int8 and 32767 under int16."
+  },
+  "num-shown--max-shown-digits": {
+    "python": "In Python fastwsp.ground.num has no MAX_SHOWN_DIGITS constant: its ceiling of 36 digits shows only as the OutsideDomain refusal that Shown.read and verify_reading give a text of more digits.",
+    "javascript": "In JavaScript ground.num has no MAX_SHOWN_DIGITS constant: its ceiling of 36 digits shows only as the OutsideDomain refusal that Shown.read and verifyReading give a text of more digits."
+  },
+  "num-shown--side": {
+    "python": "In Python a side is its word, below, at-or-above or cannot-tell, as against gives it and verify_reading takes it, and fastwsp.ground.num has no Side: Side::ALL, Side::read and Side::as_str have no counterpart, since the word is the value, and another word is refused with OutsideDomain.",
+    "javascript": "In JavaScript a side is its word, below, at-or-above or cannot-tell, as against gives it and verifyReading takes it, and ground.num has no Side: Side::ALL, Side::read and Side::as_str have no counterpart, since the word is the value, and another word is refused with OutsideDomain."
+  },
+  "seed-choice--max-choices": {
+    "python": "In Python fastwsp.ground.seed has no MAX_CHOICES constant: its ceiling of 1,048,576 options shows only as the OutsideDomain refusal that choose and verify_choice give more weights and Choice a record of more options.",
+    "javascript": "In JavaScript ground.seed has no MAX_CHOICES constant: its ceiling of 1,048,576 options shows only as the OutsideDomain refusal that choose and verifyChoice give more weights and Choice a record of more options."
+  },
+  "seed-choice--scale": {
+    "python": "In Python a scale is its word, plain or exp, as choose and Choice take it and a choice gives it back as its scale, and fastwsp.ground.seed has no Scale: Scale::ALL, Scale::read and Scale::as_str have no counterpart, since the word is the value, and another word is refused with OutsideDomain.",
+    "javascript": "In JavaScript a scale is its word, plain or exp, as choose and Choice take it and a choice gives it back as its scale, and ground.seed has no Scale: Scale::ALL, Scale::read and Scale::as_str have no counterpart, since the word is the value, and another word is refused with OutsideDomain."
   }
 }

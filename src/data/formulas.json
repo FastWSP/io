@@ -3509,6 +3509,83 @@
         "With no shared slot the meeting is disjoint and there is no dot product: nothing was scored, which a dot product of 0 over shared slots, a scored zero, is told from.",
         "Refused with `OutsideDomain`, before a row is read, for two spaces whose digests differ, naming both"
       ]
+    },
+    "NUM-SHOWN": {
+      "math": [
+        {
+          "tex": "v = m \\cdot 10^{-k}",
+          "is": "the value a decimal names: m the whole number of its digits, the sign applied, and k the digits after the point"
+        },
+        {
+          "tex": "[\\operatorname{lo},\\, \\operatorname{hi}] = \\Bigl[\\, v - \\frac{10^{-k}}{2},\\; v + \\frac{10^{-k}}{2} \\,\\Bigr]",
+          "is": "every value that any rounding to nearest shows as the text: closed, since a rule for ties decides each end"
+        },
+        {
+          "tex": "\\operatorname{hi} < q \\;\\Rightarrow\\; \\text{below}, \\quad \\operatorname{lo} \\ge q \\;\\Rightarrow\\; \\text{at or above}",
+          "is": "otherwise the text cannot tell: as q rises the verdict goes at or above, cannot tell, below, and never back"
+        },
+        {
+          "tex": "k + \\text{digits before the point} \\le 36",
+          "is": "at most 36 digits in all, leading zeros counted, so that every number on the way fits in 128 bits"
+        }
+      ],
+      "says": [
+        "The interval is closed because a rule for ties decides each end, so it holds every value that any rounding to nearest shows as this text.",
+        "The most digits a shown number may have, before and after the point together, leading zeros counted."
+      ]
+    },
+    "SEED-ROUND": {
+      "math": [
+        {
+          "tex": "\\operatorname{low} = \\lfloor x / g \\rfloor\\, g, \\quad \\operatorname{high} = \\operatorname{low} + g",
+          "is": "off the grid, the two grid points either side of x, on the grid of the whole multiples of g; on it, low and high are both x"
+        },
+        {
+          "tex": "p = \\frac{x - \\operatorname{low}}{g} = \\frac{a}{b}",
+          "is": "the chance of going up, in lowest terms: the remainder's share of a grid step"
+        },
+        {
+          "tex": "\\text{up} \\;\\Leftrightarrow\\; u \\bmod b < a",
+          "is": "u the first word of the stream from position at below ⌊2^64/b⌋·b, by the rule of below: a of the b residues go up"
+        },
+        {
+          "tex": "\\operatorname{low} + p\\, g = x",
+          "is": "so the mean of the result over the draw is x; on the grid nothing is drawn and no word is read"
+        }
+      ],
+      "says": [
+        "On the grid nothing is read.",
+        "The stream is not moved: a caller who goes on reads from `at + used`.",
+        "The mean of the result over the draw is `x`."
+      ]
+    },
+    "SEED-CHOICE": {
+      "math": [
+        {
+          "tex": "P(i) = \\frac{w_i}{\\sum_j w_j}",
+          "is": "plain: each option in proportion to its weight, and a weight of 0 never drawn"
+        },
+        {
+          "tex": "P(i) = \\frac{\\exp(x_i)}{\\sum_j \\exp(x_j)}",
+          "is": "exp: in proportion to exp of each number given, with no exponential computed and no float"
+        },
+        {
+          "tex": "\\frac{1}{n} \\cdot \\frac{w_i}{\\max_j w_j}",
+          "is": "plain: the chance that a round picks option i, uniformly, and accepts it with its share of the largest weight; under exp the share is exp(−g_i), g_i the gap of x_i below the largest; a refused round draws again"
+        },
+        {
+          "tex": "P(K > k) = \\frac{g^k}{k!}",
+          "is": "the coin of bias exp(−g) for a gap 0 < g ≤ 1: flips of bias g/K while they come up 1, K rising, the coin 1 where the last K is odd"
+        },
+        {
+          "tex": "P(\\text{budget spent}) \\le {\\Bigl(1 - \\frac{1}{n}\\Bigr)}^{\\lfloor \\text{budget}/2 \\rfloor}",
+          "is": "plain only, over a uniform source: a round makes at most two draws and accepts with chance at least 1/n; for exp no bound is claimed"
+        }
+      ],
+      "says": [
+        "a refused round draws again.",
+        "At most `budget` uniform draws are made."
+      ]
     }
   }
 }

@@ -1,0 +1,12 @@
+0.5 kg: 9/20 to 11/20, against 0.54: cannot-tell
+0.50 kg: 99/200 to 101/200, against 0.54: below
+0.54 kg: 107/200 to 109/200, against 0.54: cannot-tell
+0.56 kg: 111/200 to 113/200, against 0.54: at-or-above
+0.2 kg: 3/20 to 1/4, against 1/4: cannot-tell
+written back: 007.10 as 7.10, -0.0 as 0.0; 27/50 at 2 places: 0.54
+0.50: 50 bytes, digest 7eaa6993f80ed1e8
+  its reading checked: holds
+  an upper end of 1/2: fails: the upper end is 1/2, and 0.50 gives 101/200
+0,5: GrammarError: line 1 does not read: "0,5" is not a decimal of the form -?[0-9]+(.[0-9]+)?
+37 digits: OutsideDomain: a shown number is not defined here: 37 digits; a shown number has at most 36
+a third: OutsideDomain: a shown number is not defined here: 1/3 has no decimal of 2 places

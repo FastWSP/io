@@ -4393,6 +4393,185 @@ test("the two programs of 0.9.12 hold their own claims: each scale, code, cosine
     for (const v of [space, lm, forged, week, half, ...others]) v.free();
   }
 });
+// the three programs of 0.9.13, held to their own claims apart from the library: each decimal read by a scan of the
+// test's own, its value m/10^k, its ends (10m ∓ 5)/10^(k+1), its side by the two ends and its one decimal written
+// again; the seeded stream ported, each rounding's draw made by the rule of below from its own position, and each
+// weighted draw replayed round by round, the coin of exp(−g) made of flips of bias (a/b)/K, two draws each; each text
+// written from §6.63's fields. Each writer is first held to what §6.63 works: the bytes of 0.50, 0.5 and 0.50 against
+// 27/50, the ends of 0.2, -0.0 and 007.10 written back, 7/3 onto halves on seed 7 in 73 bytes and the plain draw of 1,
+// 2 and 3 in two draws and 72 bytes. Then the library is asked the same, its checkers' verdicts and every refusal
+test("the three programs of 0.9.13 hold their own claims: each decimal read again with its ends and its side, each rounding and weighted draw replayed from a port of the seeded stream, and each text written from §6.63's fields", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  const printed = (s) => read(`examples/out/${s}.js.txt`).split("\n").filter((l) => l);
+  const has = (src, parts) => parts.every((s) => src.includes(s));
+  const refused = (op, reason) => `OutsideDomain: ${op} is not defined here: ${reason}`;
+  const refusal = (run) => { try { run(); return "accepted"; } catch (e) { return `${e.name}: ${e.message}`; } };
+  // exact fractions as [p, q] in lowest terms, q > 0, and their text as the library writes it
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a), abs = (x) => (x < 0n ? -x : x);
+  const F = (p, q = 1n) => { if (q < 0n) [p, q] = [-p, -q]; const g = gcd(abs(p), q) || 1n; return [p / g, q / g]; };
+  const ft = ([p, q]) => (q === 1n ? `${p}` : `${p}/${q}`);
+  const parse = (s) => { const [p, q = "1"] = s.split("/"); return F(BigInt(p), BigInt(q)); };
+  const lt = ([a, b], [c, d]) => a * d < c * b;
+  const floorDiv = (p, q) => (p >= 0n ? p / q : -((-p + q - 1n) / q));
+  // a decimal scanned by its grammar: m the whole number of its digits, the sign applied, k the digits after the point
+  const shown = (d) => {
+    assert.ok(/^-?[0-9]+(\.[0-9]+)?$/.test(d), `${d} is not a decimal`);
+    const [w, f = ""] = d.replace(/^-/, "").split("."), k = BigInt(f.length), m = BigInt(w + f) * (d.startsWith("-") ? -1n : 1n);
+    return { value: F(m, 10n ** k), k, lo: F(10n * m - 5n, 10n ** (k + 1n)), hi: F(10n * m + 5n, 10n ** (k + 1n)) };
+  };
+  const side = (s, q) => (lt(s.hi, q) ? "below" : !lt(s.lo, q) ? "at-or-above" : "cannot-tell");
+  const shownText = (s) => `num-shown\nvalue ${ft(s.value)}\ndigits ${s.k}\nlo ${ft(s.lo)}\nhi ${ft(s.hi)}\n`;
+  // a value at k places written as its one decimal: k digits after the point, no other leading zero, a sign below 0
+  const decimalOf = ([p, q], k) => {
+    const m = (p * 10n ** k) / q, digits = String(abs(m)).padStart(Number(k) + 1, "0"), cut = digits.length - Number(k);
+    return (m < 0n ? "-" : "") + digits.slice(0, cut) + (k ? "." + digits.slice(cut) : "");
+  };
+  // the seeded stream, ported: SplitMix64 keyed by the seed and the stream's name hashed by FNV-1a, the word at a position
+  const M64 = (1n << 64n) - 1n, GAMMA = 0x9e3779b97f4a7c15n;
+  const mix = (z) => { z = ((z ^ (z >> 30n)) * 0xbf58476d1ce4e5b9n) & M64; z = ((z ^ (z >> 27n)) * 0x94d049bb133111ebn) & M64; return z ^ (z >> 31n); };
+  const fnv = (s) => [...Buffer.from(s)].reduce((h, x) => ((h ^ BigInt(x)) * 0x100000001b3n) & M64, 0xcbf29ce484222325n);
+  const wordsOf = (seed, name) => { const key = mix(BigInt(seed) ^ fnv(name)); return (k) => mix((key + GAMMA * ((k + 1n) & M64)) & M64); };
+  // uniform draws below n from a position, each passing over a word at or past ⌊2^64/n⌋·n, the words and draws counted
+  const reader = (word, at, budget = Infinity) => {
+    let used = 0n, draws = 0;
+    const below = (n) => { const N = BigInt(n), lim = ((1n << 64n) / N) * N; if (draws >= budget) throw new Error("spent"); draws++; for (;;) { const w = word((at + used) & M64); used++; if (w < lim) return w % N; } };
+    return { below, used: () => used, draws: () => draws };
+  };
+  // a rounding onto the grid g: t = x/g, its floor and remainder a/b; off the grid, up exactly when a draw below b is below a
+  const rounded = (x, g, seed, name, at) => {
+    const [p, q] = F(x[0] * g[1], x[1] * g[0]), fl = floorDiv(p, q), [a, b] = F(p - fl * q, q);
+    if (a === 0n) return { x, g, low: x, high: x, chance: [0n, 1n], at, used: 0n, up: false, result: x };
+    const r = reader(wordsOf(seed, name), at), up = r.below(b) < a, low = F(fl * g[0], g[1]), high = F((fl + 1n) * g[0], g[1]);
+    return { x, g, low, high, chance: [a, b], at, used: r.used(), up, result: up ? high : low };
+  };
+  const roundText = (r) => `seed-rounded\nx ${ft(r.x)}\ngrid ${ft(r.g)}\nlow ${ft(r.low)}\nhigh ${ft(r.high)}\nchance ${ft(r.chance)}\nat ${r.at}\nused ${r.used}\nup ${r.up ? "yes" : "no"}\n`;
+  // a weighted draw, round by round: a pick below n, then the share of the largest, or the coin of exp(−gap); a flip of
+  // bias (a/b)/K is a draw below b, 0 at a or more, where a < b, then a draw below K, 1 only at 0, where K > 1
+  const drawn = (ws, scale, seed, name, at, budget) => {
+    const n = ws.length, top = ws.reduce((m, w) => (lt(m, w) ? w : m)), r = reader(wordsOf(seed, name), at, budget);
+    const flip = ([a, b], K) => !(a < b && r.below(b) >= a) && !(K > 1n && r.below(K) !== 0n);
+    const unit = (g) => { if (g[0] === 0n) return true; let K = 1n; while (flip(g, K)) K++; return K % 2n === 1n; };
+    const coin = (g) => { const whole = g[0] / g[1]; for (let i = 0n; i < whole; i++) if (!unit([1n, 1n])) return false; return unit(F(g[0] - whole * g[1], g[1])); };
+    for (let refused = 0; ; refused++) {
+      const i = Number(r.below(n)), [a, b] = scale === "plain" ? F(ws[i][0] * top[1], ws[i][1] * top[0]) : [0n, 1n];
+      const ok = scale === "plain" ? a !== 0n && (a === b || r.below(b) < a) : coin(F(top[0] * ws[i][1] - ws[i][0] * top[1], top[1] * ws[i][1]));
+      if (ok) return { scale, options: n, at, used: r.used(), draws: r.draws(), refused, index: i };
+    }
+  };
+  const choiceText = (c) => `seed-choice\nscale ${c.scale}\noptions ${c.options}\nat ${c.at}\nused ${c.used}\ndraws ${c.draws}\nrefused ${c.refused}\nindex ${c.index}\n`;
+  // each writer held to §6.63's worked numbers first
+  const half = shown("0.50"), fifty = shownText(half), least = parse("27/50");
+  assert.equal(fifty, "num-shown\nvalue 1/2\ndigits 2\nlo 99/200\nhi 101/200\n", "0.50 is not written as §6.63 writes it");
+  assert.equal(fifty.length, 50, "0.50 is not 50 bytes");
+  assert.deepEqual([side(shown("0.5"), least), side(half, least), [shown("0.2").lo, shown("0.2").hi].map(ft)], ["cannot-tell", "below", ["3/20", "1/4"]], "0.5, 0.50 and 0.2 do not read as §6.63 reads them");
+  assert.deepEqual([shown("-0.0"), shown("007.10")].map((s) => decimalOf(s.value, s.k)), ["0.0", "7.10"], "-0.0 and 007.10 are not written back as §6.63 writes them");
+  const day = rounded(parse("7/3"), parse("1/2"), 7, "round", 0n);
+  assert.deepEqual([ft(day.low), ft(day.high), ft(day.chance), day.used, day.up, roundText(day).length], ["2", "5/2", "2/3", 1n, true, 73], "7/3 onto halves is not §6.63's");
+  const won = drawn(["1", "2", "3"].map(parse), "plain", 7, "choice", 0n, 100);
+  assert.deepEqual([won.index, won.draws, won.used, choiceText(won).length], [0, 2, 2n, 72], "the plain draw of 1, 2 and 3 is not §6.63's");
+  assert.deepEqual([drawn(["0", "-1", "-1/2"].map(parse), "exp", 7, "choice", 0n, 64)].map((c) => [c.index, c.draws, c.refused]), [[0, 1, 0]], "the exp draw of the documentation is not its");
+  const verdict = (reasons) => (reasons.length ? `fails: ${reasons[0]}` : "holds");
+  {
+    const src = read("examples/js/num-shown.mjs"), out = printed("num-shown");
+    const readings = ["0.5", "0.50", "0.54", "0.56"];
+    assert.ok(has(src, ['const least = "27/50";', `for (const reading of ${JSON.stringify(readings).replace(/,/g, ", ")})`, 'Shown.read("0.2")', '["007.10", "-0.0"]', "new Shown(least, 2)", 'Shown.read("0.50")', 'check("1/2")', 'Shown.read("0,5")', '"1".repeat(37)', 'new Shown("1/3", 2)']), "num-shown: the readings are not the ones written here");
+    const q = shown("0.2"), back = ["007.10", "-0.0"].map((d) => `${d} as ${decimalOf(shown(d).value, shown(d).k)}`);
+    // a quarter at one place is 10/4 tenths, a tie between 2 and 3 tenths, and ties to even give 2: it shows 0.2
+    const [tp, tq] = F(10n, 4n);
+    assert.ok(2n * (tp % tq) === tq && (tp / tq) % 2n === 0n && decimalOf(F(tp / tq, 10n), 1n) === "0.2", "a quarter at one place, ties to even, is not 0.2");
+    // a third has no decimal of 2 places: 100 is no multiple of 3
+    assert.notEqual(10n ** 2n % 3n, 0n, "a third has a decimal of 2 places");
+    const refusals = [`GrammarError: line 1 does not read: "0,5" is not a decimal of the form -?[0-9]+(.[0-9]+)?`, refused("a shown number", "37 digits; a shown number has at most 36"), refused("a shown number", "1/3 has no decimal of 2 places")];
+    assert.deepEqual(out, [
+      ...readings.map((d) => `${d} kg: ${ft(shown(d).lo)} to ${ft(shown(d).hi)}, against 0.54: ${side(shown(d), least)}`),
+      `0.2 kg: ${ft(q.lo)} to ${ft(q.hi)}, against 1/4: ${side(q, parse("1/4"))}`,
+      `written back: ${back.join(", ")}; 27/50 at 2 places: ${decimalOf(least, 2n)}`,
+      `0.50: ${fifty.length} bytes, digest ${sha(fifty).slice(0, 16)}`,
+      // the true ends and side hold; an upper end of 1/2 is not 0.50's
+      "  its reading checked: holds",
+      `  an upper end of 1/2: fails: the upper end is 1/2, and 0.50 gives ${ft(half.hi)}`,
+      `0,5: ${refusals[0]}`, `37 digits: ${refusals[1]}`, `a third: ${refusals[2]}`,
+    ], "num-shown: what the program prints is not what its readings give");
+    // the library, asked the same
+    const { Shown, verifyReading } = fw.ground.num;
+    const ls = [...readings, "0.2", "007.10", "-0.0"].map((d) => Shown.read(d));
+    assert.deepEqual(ls.map((s) => s.text()), [...readings, "0.2", "007.10", "-0.0"].map((d) => shownText(shown(d))), "the library reads the decimals otherwise");
+    assert.deepEqual([...ls.slice(0, 4).map((s) => s.against("27/50")), ls[4].against("1/4"), ls[5].decimal(), ls[6].decimal()], [...readings.map((d) => side(shown(d), least)), "cannot-tell", "7.10", "0.0"], "the library's sides or decimals are not these");
+    const placed = new Shown("27/50", 2);
+    assert.deepEqual([placed.decimal(), Buffer.from(ls[1].bytes()).toString(), ls[1].digest()], [decimalOf(least, 2n), fifty, sha(fifty)], "the library's 0.54 or 0.50 is not this");
+    assert.deepEqual([[...verifyReading("0.50", "27/50", "99/200", "101/200", "below")], [...verifyReading("0.50", "27/50", "99/200", "1/2", "below")]], [[], [`the upper end is 1/2, and 0.50 gives ${ft(half.hi)}`]], "the library's checker does not hold 0.50 and find the end of 1/2");
+    assert.deepEqual([refusal(() => Shown.read("0,5")), refusal(() => Shown.read("1".repeat(37))), refusal(() => new Shown("1/3", 2))], refusals, "the library refuses the three otherwise");
+    for (const v of [...ls, placed]) v.free();
+  }
+  {
+    const src = read("examples/js/seed-round.mjs"), out = printed("seed-round");
+    assert.ok(has(src, ['const flour = "7/3";', 'roundOnto(flour, "1/2", 7, "round", 0)', "for (let d = 0, at = 0n; d < 7; d++)", '["11/10", "5/4"]', 'roundOnto("5/2", "1/2", 7, "round", 0)', 'roundOnto("23/6", "1/2", 7, "round", 0)', 'roundOnto("14/3", "1", 7, "round", 0)', 'new Rounded(flour, "1/2", "2", "5/2", "2/3", 0n, 1n, false)', 'const part = "1/18446744073709551616";', 'new Rounded("5/2", "1/2", "5/2", "5/2", "0", 0n, 1n, false)']), "seed-round: the flour, the grids or the positions are not the ones written here");
+    const told = (r) => `${ft(r.low)} or ${ft(r.high)}, up with chance ${ft(r.chance)}: ${ft(r.result)}`;
+    const R = (x, g, at = 0n) => rounded(parse(x), parse(g), 7, "round", at);
+    const week = []; for (let d = 0, at = 0n; d < 7; d++) { const r = R("7/3", "1/2", at); week.push(r); at = r.at + r.used; }
+    const [moved, twice, on] = [R("23/6", "1/2"), R("14/3", "1"), R("5/2", "1/2")];
+    // the same draw moved and scaled: the same chance, the same words, the same way
+    assert.ok(moved.up === day.up && twice.up === day.up && ft(moved.chance) === "2/3" && ft(twice.chance) === "2/3" && moved.used === day.used && twice.used === day.used && on.used === 0n, "seed-round: moved or scaled, the draw is not the same, or a word is read on the grid");
+    const refusals = [refused("a rounding onto a grid", "the grid is 0; it is above 0"), "Overflow: a rounding onto a grid would overflow", refused("a rounding onto a grid", "a value on the grid reads no word and does not go up")];
+    // a part in 2^64 has a chance whose denominator, 2^64, is past 2^64 − 1
+    assert.equal(F(1n, 1n << 64n)[1], M64 + 1n, "a part in 2^64 does not have the denominator 2^64");
+    assert.deepEqual(out, [
+      `7/3 sacks: ${told(day)}`,
+      `  words read ${day.used}; ${roundText(day).length} bytes, digest ${sha(roundText(day)).slice(0, 16)}`,
+      `a week: ${week.map((r) => ft(r.result)).join(" ")}`,
+      ...["11/10", "5/4"].map((x) => `${x}: ${told(R(x, "1"))}`),
+      `5/2 onto halves: ${told(on)}, words read ${on.used}`,
+      `23/6 onto halves: ${told(moved)}; 14/3 onto wholes: ${told(twice)}`,
+      // the true day holds; said to go down it is not the draw's, which goes up
+      "  the day checked: holds",
+      `  said to go down: fails: up is false, and the draw gives ${day.up}`,
+      `a grid of 0: ${refusals[0]}`, `a part in 2^64: ${refusals[1]}`, `a word read on the grid: ${refusals[2]}`,
+    ], "seed-round: what the program prints is not what its flour and grids give");
+    // the library, asked the same
+    const { Rounded, roundOnto, verifyRounded } = fw.ground.seed;
+    const cases = [["7/3", "1/2", 0n], ...week.slice(1).map((r) => ["7/3", "1/2", r.at]), ["11/10", "1", 0n], ["5/4", "1", 0n], ["5/2", "1/2", 0n], ["23/6", "1/2", 0n], ["14/3", "1", 0n]];
+    const lr = cases.map(([x, g, at]) => roundOnto(x, g, 7, "round", at));
+    assert.deepEqual(lr.map((r) => r.text()), cases.map(([x, g, at]) => roundText(R(x, g, at))), "the library rounds otherwise");
+    const down = new Rounded("7/3", "1/2", "2", "5/2", "2/3", 0n, 1n, false);
+    assert.deepEqual([[...verifyRounded(7, "round", lr[0])], [...verifyRounded(7, "round", down)]], [[], [`up is false, and the draw gives ${day.up}`]], "the library's checker does not hold the day and find it said to go down");
+    assert.deepEqual([refusal(() => roundOnto("7/3", "0", 7, "round", 0)), refusal(() => roundOnto("1/18446744073709551616", "1", 7, "round", 0)), refusal(() => new Rounded("5/2", "1/2", "5/2", "5/2", "0", 0n, 1n, false))], refusals, "the library refuses the three otherwise");
+    for (const v of [...lr, down]) v.free();
+  }
+  {
+    const src = read("examples/js/seed-choice.mjs"), out = printed("seed-choice");
+    assert.ok(has(src, ['const tickets = ["1", "2", "3"];', 'choose(tickets, "plain", 7, "choice", 0, 100)', "for (let k = 0, at = won.at + won.used; k < 5; k++)", 'choose(["2", "4", "6"], "plain", 7, "choice", 0, 100)', 'choose(["0", "2", "3"], "plain", 7, "choice", 0, 100)', 'choose(["2", "1", "0"], "exp", 7, "word", at, 100)', 'choose(["3", "2", "1"], "exp", 7, "word", at, 100)', 'new Choice("plain", 3, 2, 0n, 2n, 2, 0)', 'const nobody = ["0", "0", "0"];', 'choose(tickets, "plain", 7, "choice", 0, 1)']), "seed-choice: the tickets, the scores or the positions are not the ones written here");
+    const names = ["the baker", "the school", "the tea room"], words = ["sale", "hall", "cakes"];
+    const D = (ws, scale, name, at, budget = 100) => drawn(ws.map(parse), scale, 7, name, at, budget);
+    const prizes = []; for (let k = 0, at = won.at + won.used; k < 5; k++) { const c = D(["1", "2", "3"], "plain", "choice", at); prizes.push(c); at = c.at + c.used; }
+    const [doubled, none] = [D(["2", "4", "6"], "plain", "choice", 0n), D(["0", "2", "3"], "plain", "choice", 0n)];
+    const next = [0n, 1n, 2n, 3n].map((at) => D(["2", "1", "0"], "exp", "word", at)), shifted = [0n, 1n, 2n, 3n].map((at) => D(["3", "2", "1"], "exp", "word", at));
+    // twice the tickets draw the same, and the baker with none is not drawn; the shifted scores draw the same
+    assert.ok(choiceText(doubled) === choiceText(won) && none.index !== 0 && next.every((c, k) => choiceText(c) === choiceText(shifted[k])), "seed-choice: twice the tickets or shifted scores draw otherwise, or a stall with none is drawn");
+    const refusals = [refused("a weighted draw", "there is no weight to draw from"), refused("a weighted draw", "every weight is zero"), "BudgetSpent: the budget of 1 evaluations is spent"];
+    assert.deepEqual(out, [
+      `the first prize: ${names[won.index]}, in ${won.draws} draws, ${won.refused} refused`,
+      `  words read ${won.used}; ${choiceText(won).length} bytes, digest ${sha(choiceText(won)).slice(0, 16)}`,
+      `  then: ${prizes.map((c) => `${names[c.index]} (${c.draws})`).join(", ")}`,
+      `twice the tickets: ${names[doubled.index]}; the baker with none: ${names[none.index]}`,
+      `the next word: ${next.map((c) => words[c.index]).join(" ")}; shifted, the same: true`,
+      // the true draw holds; said to be the tea room's, the replay gives the baker
+      "  the first prize checked: holds",
+      `  said to be the tea room: fails: index is 2, and the replay gives ${won.index}`,
+      `no tickets: ${refusals[0]}`, `none bought: ${refusals[1]}`, `one draw: ${refusals[2]}`,
+    ], "seed-choice: what the program prints is not what its tickets and scores give");
+    // the library, asked the same
+    const { Choice, choose, verifyChoice } = fw.ground.seed;
+    const asked = [[["1", "2", "3"], "plain", "choice", 0n], ...prizes.map((c) => [["1", "2", "3"], "plain", "choice", c.at]), [["2", "4", "6"], "plain", "choice", 0n], [["0", "2", "3"], "plain", "choice", 0n], ...[0n, 1n, 2n, 3n].flatMap((at) => [[["2", "1", "0"], "exp", "word", at], [["3", "2", "1"], "exp", "word", at]]), ...[0n, 1n, 2n, 3n, 4n, 5n, 6n, 7n].map((at) => [["0", "-1", "-1/2"], "exp", "choice", at])];
+    const lc = asked.map(([ws, scale, name, at]) => choose(ws, scale, 7, name, at, 100));
+    assert.deepEqual(lc.map((c) => c.text()), asked.map(([ws, scale, name, at]) => choiceText(D(ws, scale, name, at))), "the library draws otherwise");
+    const forged = new Choice("plain", 3, 2, 0n, 2n, 2, 0);
+    assert.deepEqual([[...verifyChoice(["1", "2", "3"], 7, "choice", lc[0])], [...verifyChoice(["1", "2", "3"], 7, "choice", forged)]], [[], [`index is 2, and the replay gives ${won.index}`]], "the library's checker does not hold the first prize and find it said to be the tea room's");
+    assert.deepEqual([refusal(() => choose([], "plain", 7, "choice", 0, 100)), refusal(() => choose(["0", "0", "0"], "plain", 7, "choice", 0, 100)), refusal(() => choose(["1", "2", "3"], "plain", 7, "choice", 0, 1))], refusals, "the library refuses the three otherwise");
+    assert.throws(() => drawn(["1", "2", "3"].map(parse), "plain", 7, "choice", 0n, 1), /spent/, "one draw is enough for the port");
+    for (const v of [...lc, forged]) v.free();
+  }
+});
 
 // the home page runs every one of them again: a square for each, carrying the digest of what Node printed and how
 // Python's and Rust's outputs compare with it

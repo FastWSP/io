@@ -94,6 +94,7 @@
 /algorithms/num-interval/
 /algorithms/num-log2-fixed/
 /algorithms/num-rational/
+/algorithms/num-shown/
 /algorithms/oracle-batch/
 /algorithms/oracle-budget/
 /algorithms/oracle-free-gates/
@@ -128,6 +129,8 @@
 /algorithms/scan-trie/
 /algorithms/score-confusion/
 /algorithms/search/
+/algorithms/seed-choice/
+/algorithms/seed-round/
 /algorithms/seed-streams/
 /algorithms/shrink-dead/
 /algorithms/shrink-identity/
@@ -301,6 +304,7 @@
 /lld/6-60/
 /lld/6-61/
 /lld/6-62/
+/lld/6-63/
 /lld/6-7/
 /lld/6-8/
 /lld/6-9/
@@ -343,6 +347,7 @@
 /people/bo-chen/
 /people/c-j-van-rijsbergen/
 /people/c-k-chow/
+/people/c-l-canonne/
 /people/c-rizkallah/
 /people/carolina-dominguez-aleixo/
 /people/charlie-a-hamm/
@@ -377,6 +382,7 @@
 /people/eric-wong/
 /people/f-g-sayward/
 /people/f-yergeau/
+/people/g-kamath/
 /people/gagandeep-singh/
 /people/geoffrey-hinton-s.webp
 /people/geoffrey-hinton.webp
@@ -445,9 +451,12 @@
 /people/lev-pevzner/
 /people/luca-daniel/
 /people/luke-zettlemoyer/
+/people/m-croci/
+/people/m-fasi/
 /people/m-j-corasick/
 /people/m-j-fischer/
 /people/m-j-fisher/
+/people/m-mikaitis/
 /people/m-pawan-kumar/
 /people/markus-puschel/
 /people/marti-a-hearst/
@@ -466,6 +475,7 @@
 /people/mike-lewis/
 /people/morten-w-fagerland/
 /people/mykel-j-kochenderfer/
+/people/n-j-higham/
 /people/nathan-srebro/
 /people/nazmus-sakib-ahmed/
 /people/nick-littlestone/
@@ -542,6 +552,8 @@
 /people/stian-lydersen/
 /people/stuart-haber/
 /people/sven-gowal/
+/people/t-mary/
+/people/t-steinke/
 /people/t-t-cai/
 /people/taher-h-haveliwala/
 /people/taraneh-aminosharieh-najafi/
@@ -745,6 +757,8 @@
 /run/docs/num-interval.mjs
 /run/docs/num-log2-fixed.mjs
 /run/docs/num-rational.mjs
+/run/docs/num-shown--verify-reading.mjs
+/run/docs/num-shown.mjs
 /run/docs/oracle-budget.mjs
 /run/docs/oracle-free-gates.mjs
 /run/docs/oracle-host.mjs
@@ -806,6 +820,12 @@
 /run/docs/score-confusion--classmean.mjs
 /run/docs/score-confusion--confusion.mjs
 /run/docs/score-confusion.mjs
+/run/docs/seed-choice--choice.mjs
+/run/docs/seed-choice--verify-choice.mjs
+/run/docs/seed-choice.mjs
+/run/docs/seed-round--rounded.mjs
+/run/docs/seed-round--verify-rounded.mjs
+/run/docs/seed-round.mjs
 /run/docs/seed-streams.mjs
 /run/docs/shrink-dead.mjs
 /run/docs/shrink-identity.mjs
@@ -936,6 +956,7 @@
 /run/num-interval.mjs
 /run/num-log2-fixed.mjs
 /run/num-rational.mjs
+/run/num-shown.mjs
 /run/oracle-batch.mjs
 /run/oracle-budget.mjs
 /run/oracle-free-gates.mjs
@@ -969,6 +990,8 @@
 /run/scan-aho-corasick.mjs
 /run/scan-trie.mjs
 /run/score-confusion.mjs
+/run/seed-choice.mjs
+/run/seed-round.mjs
 /run/seed-streams.mjs
 /run/shrink-dead.mjs
 /run/shrink-identity.mjs
@@ -1110,6 +1133,7 @@
 /wspds/wspds-0.9.10.csv
 /wspds/wspds-0.9.11.csv
 /wspds/wspds-0.9.12.csv
+/wspds/wspds-0.9.13.csv
 /wspds/wspds-0.9.2.csv
 /wspds/wspds-0.9.3.csv
 /wspds/wspds-0.9.4.csv

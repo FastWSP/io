@@ -224,6 +224,11 @@
    "slug": "t-t-cai",
    "credited": "T. T. Cai"
   },
+  "canonne-cl": {
+   "name": "C. L. Canonne",
+   "slug": "c-l-canonne",
+   "credited": "C. L. Canonne"
+  },
   "chen-am": {
    "name": "An Mei Chen",
    "slug": "an-mei-chen",
@@ -288,6 +293,11 @@
    "slug": "graham-cormode",
    "credited": "G. Cormode",
    "source": "https://doi.org/10.1145/2213556.2213562"
+  },
+  "croci-m": {
+   "name": "M. Croci",
+   "slug": "m-croci",
+   "credited": "M. Croci"
   },
   "daniel-l": {
    "name": "Luca Daniel",
@@ -401,6 +411,11 @@
    "slug": "tom-farnschlader",
    "credited": "T. Farnschläder",
    "source": "https://www.datacamp.com/blog/weight-space-programming"
+  },
+  "fasi-m": {
+   "name": "M. Fasi",
+   "slug": "m-fasi",
+   "credited": "M. Fasi"
   },
   "fischer-mj": {
    "name": "M. J. Fischer",
@@ -550,6 +565,11 @@
    "credited": "D. Henderson",
    "source": "https://proceedings.neurips.cc/paper/1989/hash/53c3bce66e43be4f209556518c2fcb54-Abstract.html"
   },
+  "higham-nj": {
+   "name": "N. J. Higham",
+   "slug": "n-j-higham",
+   "credited": "N. J. Higham"
+  },
   "hinton-ge": {
    "name": "Geoffrey Hinton",
    "slug": "geoffrey-hinton",
@@ -644,6 +664,11 @@
    "slug": "dmitry-kalenichenko",
    "credited": "D. Kalenichenko",
    "source": "https://arxiv.org/abs/1712.05877"
+  },
+  "kamath-g": {
+   "name": "G. Kamath",
+   "slug": "g-kamath",
+   "credited": "G. Kamath"
   },
   "katz-g": {
    "name": "Guy Katz",
@@ -848,6 +873,11 @@
    "credited": "T. Mann",
    "source": "https://arxiv.org/abs/1810.12715"
   },
+  "mary-t": {
+   "name": "T. Mary",
+   "slug": "t-mary",
+   "credited": "T. Mary"
+  },
   "mccallum-a": {
    "name": "Andrew McCallum",
    "slug": "andrew-mccallum",
@@ -877,6 +907,11 @@
    "slug": "poorya-mianjy",
    "credited": "P. Mianjy",
    "source": "https://arxiv.org/abs/1611.01491"
+  },
+  "mikaitis-m": {
+   "name": "M. Mikaitis",
+   "slug": "m-mikaitis",
+   "credited": "M. Mikaitis"
   },
   "milnik-a": {
    "name": "Annette Milnik",
@@ -1283,6 +1318,11 @@
      "zoom": 1.4
     }
    }
+  },
+  "steinke-t": {
+   "name": "T. Steinke",
+   "slug": "t-steinke",
+   "credited": "T. Steinke"
   },
   "stornetta-ws": {
    "name": "W. Scott Stornetta",
