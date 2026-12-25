@@ -277,6 +277,22 @@ test("llms.txt describes the site as built: every link lands, every algorithm is
   assert.doesNotMatch(t, /undefined|NaN|\[object/);
 });
 
+test("no page's description, nor any line of llms.txt, reads one word twice where a code span's backticks went", () => {
+  // a parameter named by the word beside it, "a layer after `after`" or "over `categories` categories", read "after
+  // after" in plain text; it keeps a mark there, in quotes. "and and or" names two of logic's operators, and stays
+  const twice = (x) => [...x.matchAll(/\b([A-Za-z]{2,})\s+\1\b/gi)].filter((m) => !/^and and$/i.test(m[0]) || !/^\s+(?:or|not)\b/.test(x.slice(m.index + m[0].length))).map((m) => m[0]);
+  const bad = [];
+  for (const u of content) for (const name of ["description", "og:description", "twitter:description"]) {
+    for (const d of [...metas(html[u], "name", name), ...metas(html[u], "property", name)]) for (const w of twice(d)) bad.push(`${u} ${name}: "${w}"`);
+  }
+  for (const l of read("dist/llms.txt").split("\n")) for (const w of twice(l)) bad.push(`llms.txt: "${w}" in ${l.slice(0, 80)}`);
+  assert.deepEqual(bad, [], "a description reads one word twice");
+  // the descriptions that read so before, each with its mark
+  for (const [u, said] of [["/algorithms/grow-net2deeper/", "An identity layer after “after”."], ["/algorithms/stat-cohen-kappa/", "over “categories” categories:"], ["/algorithms/stat-pk/", "of a text of “units” units against"], ["/algorithms/align-common-run/", "of at least “least” tokens"], ["/algorithms/graph-propagate/", "“steps” steps of"], ["/algorithms/read-decision-list/", "over “inputs” inputs and “outputs” outputs"]]) {
+    assert.ok(meta1(html[u], "name", "description")?.includes(said), `${u}: its description does not read "${said}"`);
+  }
+});
+
 // ------------------------------------------------------------------------------------------ one version, everywhere
 test("everything that names a fastwsp version names the pinned one", () => {
   assert.equal(json("node_modules/@fastwsp/fastwsp/package.json").version, pin, "installed npm package");

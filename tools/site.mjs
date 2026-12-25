@@ -118,7 +118,14 @@ export function md(text, { inline = false, code = null } = {}) {
   }
   return out.join("\n");
 }
-export const plain = (text) => text.replace(/\[`([^`\]]+)`\](?:\((?:[^()]|\([^()]*\))*\))?/g, "$1").replace(/\[([^\]]+)\]\((?:[^()]|\([^()]*\))+\)/g, "$1").replace(/[`*]/g, "").replace(/\s+/g, " ").trim();
+
+// a code span named by the word beside it ("a layer after `after`", "`steps` steps") keeps a mark, in quotes, where the
+// backticks go: it would read as one word written twice
+const twin = (t) => t.replace(/`(\w+)`/g, (m, w, at) => {
+  const beside = [/(\w+)\s+$/.exec(t.slice(0, at))?.[1], /^\s+(\w+)/.exec(t.slice(at + m.length))?.[1]];
+  return beside.some((x) => x && x.toLowerCase() === w.toLowerCase()) ? `“${w}”` : m;
+});
+export const plain = (text) => twin(text).replace(/\[`([^`\]]+)`\](?:\((?:[^()]|\([^()]*\))*\))?/g, "$1").replace(/\[([^\]]+)\]\((?:[^()]|\([^()]*\))+\)/g, "$1").replace(/[`*]/g, "").replace(/\s+/g, " ").trim();
 
 // a credit's authors, as people are named on a page: "T. Chen, I. Goodfellow & J. Shlens"
 export const named = (people) => {
