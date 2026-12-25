@@ -3708,7 +3708,7 @@
     "ALIGN-COMMON-RUN": {
       "math": [
         {
-          "tex": "a_{i+k} = b_{j+k} \\quad \\text{for every } k < l",
+          "tex": "a_{i+k} = b_{j+k} \\quad \\text{for every } 0 \\le k < l,\\; l \\ge 1",
           "is": "a shared run (i, j, l), l ≥ 1, of a first sequence a and a second b: the l tokens from i in a equal, one by one, the l from j in b"
         },
         {
@@ -3720,8 +3720,8 @@
           "is": "and on the right: it ends one of them, m and n their lengths, or the tokens just after it differ"
         },
         {
-          "tex": "\\text{pairs}_w = \\sum_{l \\ge w} (l - w + 1)",
-          "is": "the position pairs that hold equal windows of w tokens, summed over the maximal runs of l ≥ w tokens, each pair in exactly one; w at least the least length asked"
+          "tex": "\\text{pairs}_w = \\sum_{(i, j, l) \\in R_w} (l - w + 1)",
+          "is": "R_w the maximal runs of at least w tokens: each position pair that holds equal windows of w tokens lies in exactly one, which holds l − w + 1 of them; w at least the least length asked"
         },
         {
           "tex": "(m + 1)(n + 1) \\le \\text{cells}",
@@ -3737,8 +3737,8 @@
     "ALIGN-RESEMBLANCE": {
       "math": [
         {
-          "tex": "S_w(a) = \\{\\, (a_i, \\ldots, a_{i+w-1}) : 0 \\le i \\le m - w \\,\\}",
-          "is": "the different windows of w ≥ 1 tokens of a sequence a of m tokens, none where m < w: the account's w-shingling"
+          "tex": "S_w(a) = \\{\\, a_{[i,\\, i+w)} : 0 \\le i \\le m - w \\,\\},\\; w \\ge 1",
+          "is": "the different windows of w tokens of a sequence a of m tokens, each the w tokens from a position i, none where m < w: the account's w-shingling"
         },
         {
           "tex": "r = \\frac{\\lvert S_w(a) \\cap S_w(b) \\rvert}{\\lvert S_w(a) \\cup S_w(b) \\rvert}",
@@ -3753,12 +3753,16 @@
           "is": "the windows of either, by inclusion and exclusion: d_a and d_b the different windows of each, s those in both"
         },
         {
-          "tex": "\\text{pairs} = \\sum_{x \\in S_w(a) \\cap S_w(b)} \\#_a(x) \\cdot \\#_b(x)",
-          "is": "the position pairs that hold equal windows: for each shared window, its places in a times its places in b"
+          "tex": "\\text{pairs} = \\sum_{x} n_a(x)\\, n_b(x)",
+          "is": "the position pairs that hold equal windows: over every window x, its places n_a(x) in a times its places n_b(x) in b, nothing for a window not in both"
         },
         {
           "tex": "\\lvert S_w(a) \\cup S_w(b) \\rvert = 0 \\;\\Rightarrow\\; r \\text{ refused}",
-          "is": "over no window a ratio is nothing over nothing, which has no value: refused, never given 0 or 1, as a containment is over a sequence with no window"
+          "is": "over no window of either the resemblance is nothing over nothing, which has no value: refused, never given 0 or 1"
+        },
+        {
+          "tex": "\\lvert S_w(a) \\rvert = 0 \\;\\Rightarrow\\; c_a \\text{ refused}",
+          "is": "and so the containment of a sequence with no window in the other"
         }
       ],
       "says": [

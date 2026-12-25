@@ -4895,8 +4895,6 @@ test("the two programs of 0.9.15 hold their own claims: each table's closed sets
   }
 });
 
-// the home page runs every one of them again: a square for each, carrying the digest of what Node printed and how
-// Python's and Rust's outputs compare with it
 test("the two programs of 0.9.16 hold their own claims: every shared run found again by trying every pair of positions and every window held as a set, held first to §6.66's worked numbers and sums; then the library asked the same", async () => {
   const fw = await import("@fastwsp/fastwsp");
   const sha = (b) => createHash("sha256").update(b).digest("hex");
@@ -4935,9 +4933,10 @@ test("the two programs of 0.9.16 hold their own claims: every shared run found a
   const runsText = (least, m, n, runs) => `shared-runs\nleast ${least}\nfirst ${m}\nsecond ${n}\n${runs.map(([i, j, l]) => `run ${i} ${j} ${l}\n`).join("")}`;
   const overlapText = (o) => `overlap\nwidth ${o.w}\nfirst ${o.m}\nsecond ${o.n}\nfirst-distinct ${o.first}\nsecond-distinct ${o.second}\nshared ${o.shared}\npairs ${o.pairs}\n`;
   const within = (runs, i, j, l) => runs.some(([p, q, k]) => p === i && q === j && k === l);
-  // the runs checker's first reason as §6.66 orders it: each run, every pair inside it equal, then its left flank,
-  // then its right; a step no forged value here breaks is held, not worded
-  const runsReason = (a, b, runs) => {
+  // the runs checker's first reason as §6.66 orders it: the two lengths, then each run, every pair inside it equal,
+  // then its left flank, then its right; a step no forged value here breaks is held, not worded
+  const runsReason = (a, b, [m, n], runs) => {
+    assert.ok(m === a.length && n === b.length, "a forged value here has lengths other than its sequences', which this test does not word");
     for (const [k, [i, j, l]] of runs.entries()) {
       const at = `run ${k + 1}, at ${i} of the first sequence and ${j} of the second`;
       const off = [...Array(l).keys()].find((d) => a[i + d] !== b[j + d]);
@@ -4982,12 +4981,12 @@ test("the two programs of 0.9.16 hold their own claims: every shared run found a
     const src = read("examples/js/align-common-run.mjs"), out = printed("align-common-run");
     const twelve = ["the station", "the market", "the church", "the school", "the park", "the mill", "the bridge", "the inn"];
     const seven = ["the hospital", "the market", "the church", "the school", "the library", "the inn", "the park", "the mill", "the bridge", "the quay"];
-    assert.ok(has(src, ['  "the station", "the market", "the church", "the school",\n  "the park", "the mill", "the bridge", "the inn"\n];', '  "the hospital", "the market", "the church", "the school", "the library",\n  "the inn", "the park", "the mill", "the bridge", "the quay"\n];', "const cells = (twelve.length + 1) * (seven.length + 1);", "commonRuns(twelve, seven, 2, cells)", "commonRuns(twelve, seven, 1, cells)", "runs.windowPairs(2)", "[[1, 1, 4], [4, 6, 3]]", "[[1, 1, 2], [4, 6, 3]]", "[[4, 6, 3]]);", "commonRuns(twelve, seven, 0, cells)", "commonRuns(twelve, seven, 2, cells - 1)"]), "align-common-run: the routes, the stretches asked after, the forged runs or the refused are not the ones written here");
+    assert.ok(has(src, ['  "the station", "the market", "the church", "the school",\n  "the park", "the mill", "the bridge", "the inn"\n];', '  "the hospital", "the market", "the church", "the school", "the library",\n  "the inn", "the park", "the mill", "the bridge", "the quay"\n];', "const cells = (twelve.length + 1) * (seven.length + 1);", "commonRuns(twelve, seven, 2, cells)", "commonRuns(twelve, seven, 1, cells)", "runs.windowPairs(2)", "new SharedRuns(2, twelve.length, seven.length, [[1, 1, 4], [4, 6, 3]])", "new SharedRuns(2, twelve.length, seven.length, [[1, 1, 2], [4, 6, 3]])", "new SharedRuns(2, twelve.length, seven.length, [[4, 6, 3]])", "commonRuns(twelve, seven, 0, cells)", "commonRuns(twelve, seven, 2, cells - 1)"]), "align-common-run: the routes, the stretches asked after, the forged runs or the refused are not the ones written here");
     const cells = (twelve.length + 1) * (seven.length + 1), two = runsOf(twelve, seven, 2), ones = runsOf(twelve, seven, 1);
     const text = Buffer.from(runsText(2, twelve.length, seven.length, two));
     const forged = [[[1, 1, 4], [4, 6, 3]], [[1, 1, 2], [4, 6, 3]], [[4, 6, 3]]];
     assert.ok(forged[2].every((r) => within(two, ...r)) && !within(two, ...forged[0][0]) && !within(two, ...forged[1][0]), "the run left out is not a true one, or the two forged ones are");
-    const reasons = forged.map((r) => runsReason(twelve, seven, r));
+    const lengths = [twelve.length, seven.length], reasons = forged.map((r) => runsReason(twelve, seven, lengths, r));
     const refusals = [refused("shared runs", "the least length is 0, and a shared run has at least 1 token"), refused("shared runs", `sequences of ${twelve.length} and ${seven.length} tokens make a table of ${cells} cells, and the limit is ${cells - 1}`)];
     assert.deepEqual(out, [
       `the 12 and the 7: ${two.length} stretches together, the longest ${Math.max(...two.map(([, , l]) => l))} stops`,
@@ -4995,7 +4994,7 @@ test("the two programs of 0.9.16 hold their own claims: every shared run found a
       `  ${text.length} bytes, digest ${sha(text).slice(0, 16)}`,
       `at one stop or more: ${ones.length} stretches; alone: ${ones.filter(([, , l]) => l === 1).map(([i]) => twelve[i]).join(", ")}`,
       `places where both have the same two stops in a row: ${pairsAt(twelve, seven, 2)}`,
-      `  the stretches checked: ${runsReason(twelve, seven, two) ?? "holds"}`,
+      `  the stretches checked: ${runsReason(twelve, seven, lengths, two) ?? "holds"}`,
       `  the first a stop longer: ${reasons[0] ?? "holds"}`, `  the first a stop shorter: ${reasons[1] ?? "holds"}`, `  the first left out: ${reasons[2] ?? "holds"}`,
       `no stop at all: ${refusals[0]}`, `a table one cell short: ${refusals[1]}`,
     ], "align-common-run: what the program prints is not what its routes give");
@@ -5016,7 +5015,7 @@ test("the two programs of 0.9.16 hold their own claims: every shared run found a
     const windows = first.length - 2 + (second.length - 2), cells = windows * 3, most = windows * windows * 3;
     // the reads the program allows are what §6.66 counts: the windows of both times the width, and for the recount
     // the windows of both, squared, times the width
-    assert.ok([[three, 3], [one, 1], [part, 3], [wide, 5]].every(([o, w]) => (Math.max(0, o.m - w + 1) + Math.max(0, o.n - w + 1)) * w <= cells) && windows ** 2 * 3 <= most, "the program allows fewer reads than its overlaps need");
+    assert.ok([[three, 3], [one, 1], [part, 3], [wide, 5]].every(([o, w]) => (Math.max(0, o.m - w + 1) + Math.max(0, o.n - w + 1)) * w <= cells) && (Math.max(0, three.m - 2) + Math.max(0, three.n - 2)) ** 2 * 3 <= most, "the program allows fewer reads than its overlaps need");
     const text = Buffer.from(overlapText(three)), runs = runsOf(first, second, 3), tied = runs.reduce((s, [, , l]) => s + l - 3 + 1, 0);
     // the recount's first reason: the counts in their order, the first that differs named with both numbers; the
     // forged ones agree with the true in the counts before shared, which this test does not word
@@ -5042,7 +5041,7 @@ test("the two programs of 0.9.16 hold their own claims: every shared run found a
     const counts = (o) => [o.firstDistinct, o.secondDistinct, o.shared, o.pairs, o.either];
     assert.deepEqual([o3, o1, op, ow].map(counts), [three, one, part, wide].map((o) => [o.first, o.second, o.shared, o.pairs, o.either]), "the library counts the forecasts' windows otherwise");
     assert.deepEqual([o3.resemblance(), o3.firstContained(), o3.secondContained(), o1.resemblance(), op.firstContained(), op.secondContained(), Buffer.from(o3.bytes()), o3.digest()], [frac(three.shared, three.either), frac(three.shared, three.first), frac(three.shared, three.second), frac(one.shared, one.either), frac(part.shared, part.first), frac(part.shared, part.second), text, sha(text)], "the library's ratios or text are not the forecasts'");
-    const sr = commonRuns(first, second, 3, (first.length + 1) * (second.length + 1)), fs = new Overlap(3, 14, 14, 12, 12, forgedShared, forgedPairs), fp = new Overlap(3, 14, 14, 12, 12, 7, forgedPairs);
+    const sr = commonRuns(first, second, 3, (first.length + 1) * (second.length + 1)), fs = new Overlap(3, first.length, second.length, 12, 12, forgedShared, forgedPairs), fp = new Overlap(3, first.length, second.length, 12, 12, 7, forgedPairs);
     assert.deepEqual([sr.runs, refusal(() => o3.check(first, second, most)), refusal(() => fs.check(first, second, most)), refusal(() => o3.checkRuns(sr)), refusal(() => fp.checkRuns(sr)), refusal(() => ow.resemblance()), refusal(() => overlap(first, second, 0, cells))], [runs, "holds", recount, "holds", extra, ...refusals], "the library's checkers or refusals are not the forecasts'");
     assert.deepEqual([refusal(() => overlap(first, second, 3, cells - 1)).slice(0, 13), refusal(() => o3.check(first, second, most - 1)).slice(0, 13)], ["OutsideDomain", "OutsideDomain"], "the library takes the forecasts' windows with fewer reads than §6.66 counts");
     for (const v of [o3, o1, op, ow, sr, fs, fp]) v.free();
@@ -5060,6 +5059,9 @@ test("the two programs of 0.9.16 hold their own claims: every shared run found a
   assert.deepEqual([most.count, refusal(() => commonRuns([...ab, "d"], [...ac, "d"], 1, 2n ** 64n - 1n)).slice(0, 13)], [2 ** 20, "OutsideDomain"], "the library does not give 2^20 runs and refuse one more");
   most.free();
 });
+
+// the home page runs every one of them again: a square for each, carrying the digest of what Node printed and how
+// Python's and Rust's outputs compare with it
 test("the home page holds a square for every program a browser can run, with the digest of what Node printed", () => {
   const h = html["/"], R = runs(root);
   const cells = [...h.matchAll(/<a href="\/algorithms\/([a-z0-9-]+)\/#code" data-s="\1" data-j="([0-9a-f]{16})" data-py="(\w+)" data-rs="(\w+)" aria-label="[^"]+"><\/a>/g)];
