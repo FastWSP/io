@@ -3638,6 +3638,60 @@
         "prices, one a row and one a column, whose two sum to at most the cost of every allowed cell and to exactly the cost of every chosen cell: then every assignment costs at least the sum of all prices, which the chosen one costs.",
         "Within those bounds no sum leaves 128 bits."
       ]
+    },
+    "CONCEPT-CLOSURE": {
+      "math": [
+        {
+          "tex": "\\text{extent}(B) = \\{g : B \\subseteq r_g\\}, \\quad \\text{intent}(A) = \\{a : \\forall g \\in A,\\; a \\in r_g\\}",
+          "is": "r_g the row of object g: the group of a set B of attributes is every object whose row holds all of B, and what a set A of objects shares is every attribute in all their rows"
+        },
+        {
+          "tex": "\\text{closure}(B) = \\text{intent}(\\text{extent}(B)), \\qquad B \\text{ closed} \\;\\Leftrightarrow\\; \\text{closure}(B) = B",
+          "is": "the closure of B is what its group shares; a closed set names its group, the objects that share it, and is everything they share"
+        },
+        {
+          "tex": "B \\text{ before } C \\;\\Leftrightarrow\\; \\min\\bigl((B \\setminus C) \\cup (C \\setminus B)\\bigr) \\in C",
+          "is": "the order: of two different sets, the smallest attribute in exactly one of them is in the later one; the empty set comes first and the whole set last"
+        },
+        {
+          "tex": "\\lvert \\{B : B \\text{ closed}\\} \\rvert \\le 2^{\\min(n, m)}",
+          "is": "n objects and m attributes: the closed sets are the whole attribute set and every intersection of rows, at most 2^min(n, m) of them"
+        }
+      ],
+      "says": [
+        "The closed sets are the whole attribute set and every intersection of rows.",
+        "Of two different sets of attributes, take the smallest attribute in exactly one of them: the set that holds it comes later.",
+        "The empty set is first and the whole set last, and a set comes before every set that contains it."
+      ]
+    },
+    "CONCEPT-IMPLICATIONS": {
+      "math": [
+        {
+          "tex": "P \\Rightarrow Q \\text{ holds} \\;\\Leftrightarrow\\; Q \\subseteq \\text{closure}(P)",
+          "is": "a rule holds when every object that has all of its premise P has all of its conclusion Q"
+        },
+        {
+          "tex": "P \\neq \\text{closure}(P), \\qquad Q \\subseteq P,\\; Q \\neq P,\\; Q \\text{ pseudo-closed} \\;\\Rightarrow\\; \\text{closure}(Q) \\subseteq P",
+          "is": "P pseudo-closed: not closed, and holding the closure of every pseudo-closed set inside it but not equal to it"
+        },
+        {
+          "tex": "\\mathcal{B} = \\{\\, P \\Rightarrow \\text{closure}(P) \\setminus P \\;:\\; P \\text{ pseudo-closed} \\,\\}",
+          "is": "the canonical base: one rule for each pseudo-closed set, its conclusion what the closure of the set adds to it, the premises in the order"
+        },
+        {
+          "tex": "\\text{closure}_{\\mathcal{B}}(X) = \\text{closure}(X)",
+          "is": "the least set that holds X and keeps every rule of the base is the table's closure of X: every rule that holds follows from the base, and no list of fewer rules does"
+        },
+        {
+          "tex": "t = \\lvert \\{B : B \\text{ closed}\\} \\rvert + \\lvert \\mathcal{B} \\rvert \\le \\text{budget}",
+          "is": "the walk meets the closed and the pseudo-closed sets, one unit of the budget each; with less, the answer is a refusal and no part of a base"
+        }
+      ],
+      "says": [
+        "Every rule that holds in the table follows from it, and no list of fewer rules does.",
+        "Every rule of the table follows from the base, and no list of fewer rules has both properties.",
+        "Never refused: what does not fit is a reason."
+      ]
     }
   }
 }
