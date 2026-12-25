@@ -555,6 +555,7 @@ body.wide-page .page-head, .sa-list { max-width: 1100px; }
 .scaf:has(.n-RANK-NDCG:hover, .n-RANK-NDCG:focus-visible) .c-RANK-NDCG { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-LEDGER-HASH-CHAIN:hover, .n-LEDGER-HASH-CHAIN:focus-visible) .c-LEDGER-HASH-CHAIN { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-SCORE-CONFUSION:hover, .n-SCORE-CONFUSION:focus-visible) .c-SCORE-CONFUSION { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-SCORE-PAIRS-IN-ORDER:hover, .n-SCORE-PAIRS-IN-ORDER:focus-visible) .c-SCORE-PAIRS-IN-ORDER { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-LEDGER-REPLAY:hover, .n-LEDGER-REPLAY:focus-visible) .c-LEDGER-REPLAY { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-LEDGER-CLAIM:hover, .n-LEDGER-CLAIM:focus-visible) .c-LEDGER-CLAIM { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-LEDGER-SUPERSEDE:hover, .n-LEDGER-SUPERSEDE:focus-visible) .c-LEDGER-SUPERSEDE { opacity: 1; --on: var(--accent); --on-w: 2; }

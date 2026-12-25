@@ -1,9 +1,9 @@
 {
- "version": "0.9.17",
+ "version": "0.9.18",
  "sources": {
-  "crate": "fastwsp 0.9.17 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.17/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.9.17 (PyPI)"
+  "crate": "fastwsp 0.9.18 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.18/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.9.18 (PyPI)"
  },
  "strata": [
   {
@@ -364,7 +364,7 @@
   },
   "score": {
    "stratum": "measure",
-   "doc": "`score`: the table of true against given classes, and precision, recall and F1 from its counts.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SCORE-CONFUSION the table of true against given classes, and precision, recall and F1 from its counts: [`Confusion`], [`ClassCounts`], [`ClassMean`], [`confusion`], [`check_confusion`], [`MAX_CLASSES`], implemented\n\nEvery number here is a count or an exact fraction of counts; nothing is rounded. A share whose\ndenominator is 0 is given as none, never as 0, and a mean over classes is given both ways:\nover the classes where the share is defined, and over all with none counted as 0."
+   "doc": "`score`: the table of true against given classes, and precision, recall and F1 from its counts.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SCORE-CONFUSION the table of true against given classes, and precision, recall and F1 from its counts: [`Confusion`], [`ClassCounts`], [`ClassMean`], [`confusion`], [`check_confusion`], [`MAX_CLASSES`], implemented\n- SCORE-PAIRS-IN-ORDER the share of (high, low) pairs a score puts in order, a tied pair one half: [`PairsFold`], [`PairsInOrder`], [`pairs_in_order`], [`check_pairs`], [`MAX_SCORES`], implemented\n\nEvery number here is a count or an exact fraction of counts; nothing is rounded. A share whose\ndenominator is 0 is given as none, never as 0, and a mean over classes is given both ways:\nover the classes where the share is defined, and over all with none counted as 0."
   },
   "sample": {
    "stratum": "measure",
@@ -612,6 +612,29 @@
    "note": "Bulletin of Mathematical Biophysics, 5(4), 115–133. Threshold units for conjunction, disjunction and conjoined negation. `BUILD-MCCULLOCH-PITTS` is named after them; its stand-alone NOT, with a negative weight and a bias, is the later relative form of their absolute inhibition.",
    "credited": [
     "BUILD-MCCULLOCH-PITTS"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Mann, H. B., & Whitney, D. R.",
+   "people": [
+    {
+     "family": "Mann",
+     "given": "H. B."
+    },
+    {
+     "family": "Whitney",
+     "given": "D. R."
+    }
+   ],
+   "year": 1947,
+   "when": null,
+   "title": "On a Test of Whether One of Two Random Variables is Stochastically Larger than the Other",
+   "link": null,
+   "note": "The Annals of Mathematical Statistics, 50–60. The statistic U: with the x's and the y's \"arranged in order\", \"Let U count the number of times a y precedes an x\", the arrangement being \"unique with probability 1\" because both variables are continuous, so that a tie is not treated (§3, p. 51); U = mn + m(m + 1)/2 − T, T Wilcoxon's sum of the ranks of the y's (p. 51); the mean of U, nm/2, and its variance, nm(n + m + 1)/12, when the two variables have one distribution (eqs. 2 and 5, pp. 51 and 55); and Table I, \"Probability of Obtaining a U not Larger than that Tabulated\", for samples of up to eight each (pp. 52–54). Credited in `SCORE-PAIRS-IN-ORDER`, extended: U is the count of pairs in order with the x's the high side, a tied pair counts one half, and the share of pairs in order is U over mn where nothing is tied; every count is exact, and no distribution, table or test is given. Their example of p. 60, U = 1 for \"x1x2x3x4x5y1x6y2y3y4y5y6\", the equations (2) and (5), and Table I where the two samples are of one size, from 3 to 8, are among its tests. They say that the test \"was first proposed by Wilcoxon\", whose paper in the Biometrics Bulletin of 1945 \"gave only a few points of the distribution of his statistic\" (pp. 50–51), and that it \"had already been proposed by K. K. Mathen\" in Sankhyā, 1946 (p. 60); neither has been read here.",
+   "credited": [
+    "SCORE-PAIRS-IN-ORDER"
    ]
   },
   {
@@ -3107,8 +3130,7 @@
    "title": "Depth-First Search and Linear Graph Algorithms",
    "link": "https://doi.org/10.1137/0201010",
    "note": "SIAM Journal on Computing, 1(2), 146–160. The strongly connected components in linear time (§4). `tools/deps.py` finds with it any capabilities that reach, or rest on, one another.",
-   "credited": [],
-   "also": "depth-first-search-and-linear-graph-algorithms"
+   "credited": []
   },
   {
    "section": "The methods the index's structure rests on",
@@ -3544,8 +3566,8 @@
    ],
    "works": [
     5,
-    15,
-    23
+    16,
+    24
    ],
    "level": 1
   },
@@ -3651,7 +3673,7 @@
     }
    ],
    "works": [
-    30
+    31
    ],
    "level": 0
   },
@@ -3820,9 +3842,9 @@
     }
    ],
    "works": [
-    46,
-    82,
-    87
+    47,
+    83,
+    88
    ],
    "level": 0
   },
@@ -3889,7 +3911,7 @@
     }
    ],
    "works": [
-    103
+    104
    ],
    "level": 1
   },
@@ -3970,7 +3992,7 @@
     }
    ],
    "works": [
-    101
+    102
    ],
    "level": 1
   },
@@ -4155,8 +4177,8 @@
     }
    ],
    "works": [
-    12,
-    45
+    13,
+    46
    ],
    "level": 3
   },
@@ -4219,8 +4241,8 @@
     }
    ],
    "works": [
-    88,
-    90
+    89,
+    91
    ],
    "level": 3
   },
@@ -4280,7 +4302,7 @@
     }
    ],
    "works": [
-    112
+    113
    ],
    "level": 2
   },
@@ -4337,8 +4359,8 @@
     }
    ],
    "works": [
-    112,
-    113
+    113,
+    114
    ],
    "level": 3
   },
@@ -4400,7 +4422,7 @@
     }
    ],
    "works": [
-    112
+    113
    ],
    "level": 3
   },
@@ -4514,7 +4536,7 @@
     }
    ],
    "works": [
-    111
+    112
    ],
    "level": 4
   },
@@ -4569,7 +4591,7 @@
    ],
    "works": [
     1,
-    112
+    113
    ],
    "level": 3
   },
@@ -4793,8 +4815,8 @@
     }
    ],
    "works": [
-    24,
-    37
+    25,
+    38
    ],
    "level": 0
   },
@@ -4858,8 +4880,8 @@
     }
    ],
    "works": [
-    46,
-    77
+    47,
+    78
    ],
    "level": 0
   },
@@ -4911,7 +4933,7 @@
     }
    ],
    "works": [
-    54
+    55
    ],
    "level": 1
   },
@@ -4977,7 +4999,7 @@
     }
    ],
    "works": [
-    54
+    55
    ],
    "level": 1
   },
@@ -5060,7 +5082,7 @@
     }
    ],
    "works": [
-    76
+    77
    ],
    "level": 2
   },
@@ -5128,8 +5150,8 @@
     }
    ],
    "works": [
-    50,
-    76
+    51,
+    77
    ],
    "level": 2
   },
@@ -5219,7 +5241,7 @@
     }
    ],
    "works": [
-    76
+    77
    ],
    "level": 3
   },
@@ -5272,7 +5294,7 @@
     }
    ],
    "works": [
-    104
+    105
    ],
    "level": 1
   },
@@ -5326,7 +5348,7 @@
     }
    ],
    "works": [
-    104
+    105
    ],
    "level": 2
   },
@@ -5472,9 +5494,9 @@
     }
    ],
    "works": [
-    8,
-    19,
-    34
+    9,
+    20,
+    35
    ],
    "level": 1
   },
@@ -5543,7 +5565,7 @@
     }
    ],
    "works": [
-    19
+    20
    ],
    "level": 2
   },
@@ -5653,8 +5675,8 @@
     }
    ],
    "works": [
-    55,
-    62
+    56,
+    63
    ],
    "level": 2
   },
@@ -5796,7 +5818,7 @@
     }
    ],
    "works": [
-    32
+    33
    ],
    "level": 1
   },
@@ -5855,7 +5877,7 @@
     }
    ],
    "works": [
-    32
+    33
    ],
    "level": 2
   },
@@ -5984,7 +6006,7 @@
     }
    ],
    "works": [
-    53
+    54
    ],
    "level": 1
   },
@@ -6048,8 +6070,8 @@
     }
    ],
    "works": [
-    58,
-    64
+    59,
+    65
    ],
    "level": 0
   },
@@ -6385,7 +6407,7 @@
     }
    ],
    "works": [
-    18
+    19
    ],
    "level": 0
   },
@@ -6472,7 +6494,7 @@
     }
    ],
    "works": [
-    33
+    34
    ],
    "level": 1
   },
@@ -6552,8 +6574,8 @@
     }
    ],
    "works": [
-    12,
-    45
+    13,
+    46
    ],
    "level": 1
   },
@@ -6626,7 +6648,7 @@
     }
    ],
    "works": [
-    102
+    103
    ],
    "level": 1
   },
@@ -6683,7 +6705,7 @@
     }
    ],
    "works": [
-    43
+    44
    ],
    "level": 0
   },
@@ -6740,8 +6762,8 @@
     }
    ],
    "works": [
-    38,
-    83
+    39,
+    84
    ],
    "level": 0
   },
@@ -6817,7 +6839,7 @@
     }
    ],
    "works": [
-    43
+    44
    ],
    "level": 3
   },
@@ -6895,8 +6917,8 @@
     }
    ],
    "works": [
-    57,
-    80
+    58,
+    81
    ],
    "level": 0
   },
@@ -6956,7 +6978,7 @@
     }
    ],
    "works": [
-    80
+    81
    ],
    "level": 1
   },
@@ -7211,7 +7233,7 @@
     }
    ],
    "works": [
-    105
+    106
    ],
    "level": 1
   },
@@ -7284,9 +7306,9 @@
     }
    ],
    "works": [
-    20,
-    81,
-    86
+    21,
+    82,
+    87
    ],
    "level": 2
   },
@@ -7352,8 +7374,8 @@
     }
    ],
    "works": [
-    29,
-    81
+    30,
+    82
    ],
    "level": 2
   },
@@ -7658,8 +7680,8 @@
     }
    ],
    "works": [
-    21,
-    78
+    22,
+    79
    ],
    "level": 0
   },
@@ -7737,9 +7759,9 @@
     }
    ],
    "works": [
-    22,
-    31,
-    81
+    23,
+    32,
+    82
    ],
    "level": 0
   },
@@ -7840,10 +7862,10 @@
     }
    ],
    "works": [
-    11,
-    13,
-    27,
-    28
+    12,
+    14,
+    28,
+    29
    ],
    "level": 1
   },
@@ -8158,8 +8180,8 @@
     }
    ],
    "works": [
-    44,
-    49
+    45,
+    50
    ],
    "level": 2
   },
@@ -8214,8 +8236,8 @@
     }
    ],
    "works": [
-    88,
-    89
+    89,
+    90
    ],
    "level": 2
   },
@@ -8270,8 +8292,8 @@
     }
    ],
    "works": [
-    48,
-    49
+    49,
+    50
    ],
    "level": 2
   },
@@ -8328,8 +8350,8 @@
     }
    ],
    "works": [
-    49,
-    73
+    50,
+    74
    ],
    "level": 2
   },
@@ -8712,8 +8734,8 @@
     }
    ],
    "works": [
-    38,
-    83
+    39,
+    84
    ],
    "level": 0
   },
@@ -8845,7 +8867,7 @@
    ],
    "works": [
     6,
-    25
+    26
    ],
    "level": 2
   },
@@ -8900,7 +8922,7 @@
     }
    ],
    "works": [
-    39
+    40
    ],
    "level": 2
   },
@@ -9016,7 +9038,7 @@
     }
    ],
    "works": [
-    42
+    43
    ],
    "level": 3
   },
@@ -9071,8 +9093,8 @@
     }
    ],
    "works": [
-    74,
-    92
+    75,
+    93
    ],
    "level": 2
   },
@@ -9301,7 +9323,7 @@
     }
    ],
    "works": [
-    111
+    112
    ],
    "level": 5
   },
@@ -10114,7 +10136,7 @@
     }
    ],
    "works": [
-    68
+    69
    ],
    "level": 2
   },
@@ -10196,7 +10218,7 @@
     }
    ],
    "works": [
-    107
+    108
    ],
    "level": 3
   },
@@ -10410,7 +10432,7 @@
     }
    ],
    "works": [
-    84
+    85
    ],
    "level": 1
   },
@@ -10484,8 +10506,8 @@
     }
    ],
    "works": [
-    41,
-    84
+    42,
+    85
    ],
    "level": 2
   },
@@ -10539,8 +10561,8 @@
     }
    ],
    "works": [
-    23,
-    94
+    24,
+    95
    ],
    "level": 2
   },
@@ -10596,10 +10618,10 @@
     }
    ],
    "works": [
-    95,
     96,
     97,
-    98
+    98,
+    99
    ],
    "level": 2
   },
@@ -10670,8 +10692,8 @@
     }
    ],
    "works": [
-    17,
-    93
+    18,
+    94
    ],
    "level": 3
   },
@@ -10783,8 +10805,8 @@
     }
    ],
    "works": [
-    91,
-    99
+    92,
+    100
    ],
    "level": 3
   },
@@ -10839,7 +10861,7 @@
     }
    ],
    "works": [
-    42
+    43
    ],
    "level": 1
   },
@@ -11418,7 +11440,7 @@
     }
    ],
    "works": [
-    106
+    107
    ],
    "level": 0
   },
@@ -11921,7 +11943,7 @@
     }
    ],
    "works": [
-    75
+    76
    ],
    "level": 2
   },
@@ -12243,8 +12265,8 @@
     }
    ],
    "works": [
-    26,
-    79
+    27,
+    80
    ],
    "level": 1
   },
@@ -12343,10 +12365,10 @@
     }
    ],
    "works": [
-    12,
-    26,
-    45,
-    79
+    13,
+    27,
+    46,
+    80
    ],
    "level": 4
   },
@@ -12412,7 +12434,7 @@
     }
    ],
    "works": [
-    71
+    72
    ],
    "level": 1
   },
@@ -12474,7 +12496,7 @@
     }
    ],
    "works": [
-    72
+    73
    ],
    "level": 1
   },
@@ -12540,8 +12562,8 @@
     }
    ],
    "works": [
-    16,
-    66
+    17,
+    67
    ],
    "level": 1
   },
@@ -12607,8 +12629,8 @@
     }
    ],
    "works": [
-    10,
-    66
+    11,
+    67
    ],
    "level": 1
   },
@@ -12667,7 +12689,7 @@
     }
    ],
    "works": [
-    61
+    62
    ],
    "level": 1
   },
@@ -12726,7 +12748,7 @@
     }
    ],
    "works": [
-    61
+    62
    ],
    "level": 1
   },
@@ -12815,8 +12837,8 @@
     }
    ],
    "works": [
-    7,
-    40
+    8,
+    41
    ],
    "level": 2
   },
@@ -12876,7 +12898,7 @@
     }
    ],
    "works": [
-    85
+    86
    ],
    "level": 2
   },
@@ -12936,7 +12958,7 @@
     }
    ],
    "works": [
-    85
+    86
    ],
    "level": 2
   },
@@ -13011,7 +13033,7 @@
     }
    ],
    "works": [
-    66
+    67
    ],
    "level": 1
   },
@@ -13086,7 +13108,7 @@
     }
    ],
    "works": [
-    72
+    73
    ],
    "level": 2
   },
@@ -13139,7 +13161,7 @@
     }
    ],
    "works": [
-    67
+    68
    ],
    "level": 1
   },
@@ -13200,9 +13222,9 @@
     }
    ],
    "works": [
-    55,
     56,
-    62
+    57,
+    63
    ],
    "level": 2
   },
@@ -13254,8 +13276,8 @@
     }
    ],
    "works": [
-    51,
-    65
+    52,
+    66
    ],
    "level": 1
   },
@@ -13315,8 +13337,8 @@
     }
    ],
    "works": [
-    51,
-    65
+    52,
+    66
    ],
    "level": 2
   },
@@ -13377,8 +13399,8 @@
     }
    ],
    "works": [
-    59,
-    63
+    60,
+    64
    ],
    "level": 2
   },
@@ -13439,7 +13461,7 @@
     }
    ],
    "works": [
-    63
+    64
    ],
    "level": 2
   },
@@ -13517,7 +13539,7 @@
     }
    ],
    "works": [
-    47
+    48
    ],
    "level": 0
   },
@@ -13604,8 +13626,88 @@
     }
    ],
    "works": [
-    36,
-    100
+    37,
+    101
+   ],
+   "level": 1
+  },
+  {
+   "code": "SCORE-PAIRS-IN-ORDER",
+   "name": "the share of (high, low) pairs a score puts in order, a tied pair one half",
+   "stratum": "measure",
+   "module": "score",
+   "entry": [
+    "score::PairsFold",
+    "score::PairsInOrder",
+    "score::pairs_in_order",
+    "score::check_pairs",
+    "score::MAX_SCORES"
+   ],
+   "anchor": "ext 8.1",
+   "credit": "Mann & Whitney 1947",
+   "method": "the statistic U",
+   "relation": "extended",
+   "departure": "U counts, for samples from continuous distributions, the times a y precedes an x in their order, ties being left out as of probability 0; here the x's are the high side, so U is greater where no score is tied; a tied pair counts one half, twice = 2 greater + tied is U doubled so extended, and the share is twice over twice the pairs, which is U over nm where nothing is tied; the three counts and the two sides are given, every number exact; the scores are folded by their counts, a fold that merges, and the pairs counted in one walk over the scores in order; no distribution, table or test of U is given",
+   "status": "implemented",
+   "extension": true,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "score::PairsFold",
+     "doc": "The pairs of a high side and a low side, folded by their scores: for each distinct score, how\nmany items of each side have it. Items are added one at a time or by count, two folds merge,\nand any cut and any order of the items gives the same fold; [`PairsFold::result`] counts the\npairs in order. It holds one entry a distinct score, at most [`MAX_SCORES`], and never the\nitems. Scores are exact fractions in their own order.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::score::PairsFold;\nlet mut fold = PairsFold::new();\nfor s in [3, 5, 5, 9] {\n    fold.add_high(&Rational::integer(s))?;\n}\nfor s in [1, 5, 7] {\n    fold.add_low(&Rational::integer(s))?;\n}\nlet pairs = fold.result()?;\nassert_eq!((pairs.greater(), pairs.tied(), pairs.less()), (6, 2, 4));\nassert_eq!(pairs.share(), Some(Rational::new(7, 12)?));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct PairsFold",
+     "python": true
+    },
+    {
+     "entry": "score::PairsInOrder",
+     "doc": "The pairs of one item of the high side and one of the low side, counted by how the score puts\nthem: `greater` where the high item scores above the low one, `tied` where the two score the\nsame, `less` where it scores below. They sum to `high · low`, which is below 2^126.\n[`PairsInOrder::share`] is the share in order, a tied pair counted one half.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::score::PairsInOrder;\nlet pairs = PairsInOrder::new(6, 2, 4, 4, 3)?;\nassert_eq!(pairs.twice(), 14);\nassert_eq!(pairs.share(), Some(Rational::new(7, 12)?));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct PairsInOrder",
+     "python": true
+    },
+    {
+     "entry": "score::pairs_in_order",
+     "doc": "The pairs of two lists of scores, one item of `high` with one of `low`, counted by how the\nscores put them, through one [`PairsFold`]. Refused with `OutsideDomain` where the two lists\nhold more than [`MAX_SCORES`] distinct scores together.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::score::pairs_in_order;\nlet q = |n: i128, d: i128| Rational::new(n, d);\nlet pairs = pairs_in_order(&[q(1, 2)?], &[q(1, 3)?, q(1, 2)?, q(2, 3)?])?;\nassert_eq!((pairs.greater(), pairs.tied(), pairs.less()), (1, 1, 1));\nassert_eq!(pairs.share(), Some(q(1, 2)?));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn pairs_in_order(high: &[Rational], low: &[Rational]) -> Result<PairsInOrder, Error>",
+     "python": true
+    },
+    {
+     "entry": "score::check_pairs",
+     "doc": "Whether `claim` is the pairs of the two lists, decided without a fold: every pair is compared\nonce, and three counts are kept. The claim holds when its sides are the lists' lengths and its\nthree counts are the ones found. Refused with `BudgetSpent`, before any pair is compared, where\nthe pairs, `len(high) · len(low)`, are more than `budget`.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::score::{check_pairs, pairs_in_order, PairsInOrder};\nlet (high, low) = ([1, 2].map(Rational::integer), [1, 2].map(Rational::integer));\nlet claim = pairs_in_order(&high, &low)?;\nassert!(check_pairs(&high, &low, &claim, 4)?);\nassert!(!check_pairs(&high, &low, &PairsInOrder::new(2, 1, 1, 2, 2)?, 4)?);\nassert!(check_pairs(&high, &low, &claim, 3).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_pairs(high: &[Rational], low: &[Rational], claim: &PairsInOrder, budget: u32) -> Result<bool, Error>",
+     "python": true
+    },
+    {
+     "entry": "score::MAX_SCORES",
+     "doc": "The largest number of distinct scores a [`PairsFold`] holds, the two sides together. A fold\nholds one entry a distinct score and nothing that grows with the items.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::measure::score::{PairsFold, MAX_SCORES};\nlet mut fold = PairsFold::new();\nfor i in 0..MAX_SCORES as i128 {\n    fold.add_high(&Rational::integer(i))?;\n}\nassert!(fold.add_low(&Rational::integer(0)).is_ok());\nassert!(fold.add_low(&Rational::integer(-1)).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub const MAX_SCORES: usize = 65_536;",
+     "python": false
+    }
+   ],
+   "works": [
+    7
    ],
    "level": 1
   },
@@ -13924,7 +14026,7 @@
     }
    ],
    "works": [
-    35
+    36
    ],
    "level": 1
   },
@@ -14064,7 +14166,7 @@
     }
    ],
    "works": [
-    67
+    68
    ],
    "level": 2
   },
@@ -14132,7 +14234,7 @@
     }
    ],
    "works": [
-    52
+    53
    ],
    "level": 2
   },
@@ -14206,7 +14308,7 @@
     }
    ],
    "works": [
-    60
+    61
    ],
    "level": 1
   },
@@ -14429,8 +14531,8 @@
     }
    ],
    "works": [
-    9,
-    14
+    10,
+    15
    ],
    "level": 5
   },
@@ -14798,7 +14900,7 @@
     }
    ],
    "works": [
-    69
+    70
    ],
    "level": 5
   },
@@ -14862,7 +14964,7 @@
     }
    ],
    "works": [
-    70
+    71
    ],
    "level": 5
   },
@@ -15134,7 +15236,7 @@
     }
    ],
    "works": [
-    111
+    112
    ],
    "level": 6
   },
@@ -15186,7 +15288,7 @@
     }
    ],
    "works": [
-    111
+    112
    ],
    "level": 0
   },
@@ -15288,7 +15390,7 @@
     }
    ],
    "works": [
-    111
+    112
    ],
    "level": 0
   },
@@ -15404,7 +15506,7 @@
    ],
    "works": [
     3,
-    111
+    112
    ],
    "level": 0
   }
