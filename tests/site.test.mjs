@@ -5355,7 +5355,7 @@ test("the programs of 0.9.19 hold their own claims: the floor of a square root a
   const ofBits = (b) => { const v = new DataView(new ArrayBuffer(8)); v.setBigUint64(0, b); return v.getFloat64(0); };
 
   // Brent and Zimmermann's worked root (p. 26), and the documentation's: 17 is 4² + 1, and 3² + 8 is not the floor's
-  assert.deepEqual([rootOf(123456789n), holds(17n, 4n, 1n), holds(17n, 3n, 8n), rootOf(0n)], [{ s: 11111n, r: 2468n }, true, false, { s: 0n, r: 0n }], "the root of 123,456,789 is not the book's 11,111 with 2,468 left, or the documentation's 17 is not so");
+  assert.deepEqual([rootOf(123456789n), holds(17n, 4n, 1n), holds(17n, 3n, 8n), rootOf(0n)], [{ s: 11111n, r: 2468n }, true, false, { s: 0n, r: 0n }], "the root of 123,456,789 is not the book's 11,111 with 2,468 left, the documentation's 17 is not so, or the root of 0 is not 0");
   // §6.48's worked floats: a tenth either way and a third, as JavaScript writes them, which it rounds to the nearest;
   // the ties at 2^53 + 1 and 2^53 + 3, to the even; the least subnormal, half of it to 0 and just above half to it; a
   // negative too small for any float, -0; the largest float, the last fraction below the refusal, and the refusal
@@ -5375,9 +5375,11 @@ test("the programs of 0.9.19 hold their own claims: the floor of a square root a
     const n = new WideInteger(k, 64), made = n.sqrtRem(), { s, r } = rootOf(k);
     const [root, rest] = [made.root, made.remainder], ok = root.toBigInt() === s && rest.toBigInt() === r && checkRoot(n, made);
     const [less, more] = [new WideInteger(s - 1n, 64), new WideInteger(r + 2n * s - 1n, 64)], forged = new Root(less, more);
-    const refused = !checkRoot(n, forged) && !holds(k, s - 1n, r + 2n * s - 1n);
-    for (const v of [n, made, root, rest, less, more, forged]) v.free();
-    if (!ok || !refused) assert.fail(`the library roots ${k} otherwise, or passes one less as its root`);
+    // and one more left over, within the bounds where 2s allows it, so that only s² + r = n refuses it
+    const over = new Root(new WideInteger(s, 64), new WideInteger(r + 1n, 64)), inside = r + 1n <= 2n * s;
+    const refused = !checkRoot(n, forged) && !holds(k, s - 1n, r + 2n * s - 1n) && (!inside || (!checkRoot(n, over) && !holds(k, s, r + 1n)));
+    for (const v of [n, made, root, rest, less, more, forged, over]) v.free();
+    if (!ok || !refused) assert.fail(`the library roots ${k} otherwise, or passes one less as its root, or one more left over`);
   }
   for (let p = -63n; p <= 63n; p++) for (let q = 1n; q < 64n; q++) {
     const v = WideRational.parse(`${p}/${q}`, 64), x = nearest(p, q), y = v.nearestF64(), up = ofBits(bitsOf(x) + 1n);

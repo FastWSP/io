@@ -1206,11 +1206,11 @@
         },
         {
           "tex": "u \\leftarrow \\Bigl\\lfloor \\frac{s + \\lfloor n / s \\rfloor}{2} \\Bigr\\rfloor",
-          "is": "the method, Brent and Zimmermann's SqrtInt: s takes u's value and u this one, from u = 2^⌈bits/2⌉, which is not below the root, until u is not below s, the root being that s; each pass is one long division"
+          "is": "the method, Brent and Zimmermann's SqrtInt: s takes u's value and u this one, from u = 2^⌈bits/2⌉, which is not below the root, until u is not below s, the root being that s; each pass is one long division; for n ≥ 1, the root of 0 being 0"
         },
         {
           "tex": "s,\\ r \\ge 0, \\quad r \\le 2s, \\quad s^2 + r = n",
-          "is": "the checker holds a claimed root s and remainder r to exactly this, their signs and sizes first: one product and one sum, and no division; only a number n below zero is refused"
+          "is": "the checker holds a claimed root s and remainder r to exactly this, their signs and sizes first: one product, and no division; only a number n below zero is refused"
         }
       ],
       "says": [
@@ -1250,7 +1250,7 @@
         },
         {
           "tex": "\\lvert x - \\operatorname{fl}(x) \\rvert \\le \\lvert x - g \\rvert",
-          "is": "fl(x), the float nearest to a fraction x, is at least as near as every finite 64-bit float g, the subnormals included; of two equally near, the one whose last bit is 0; its sign is x's, so a negative x nearer 0 than half the least float gives −0"
+          "is": "for |x| below 2^1024 − 2^970: fl(x), the float nearest to a fraction x, is at least as near as every finite 64-bit float g, the subnormals included; of two equally near, the one whose last bit is 0; its sign is x's, so a negative x of magnitude at most half the least subnormal, 2^−1075, gives −0"
         },
         {
           "tex": "\\lvert x \\rvert \\ge 2^{1024} - 2^{970} \\;\\Rightarrow\\; \\text{refused}",
@@ -1258,7 +1258,7 @@
         },
         {
           "tex": "\\tfrac{1}{2}(g^{-} + g) \\le \\lvert x \\rvert \\le \\tfrac{1}{2}(g + g^{+})",
-          "is": "the checker, for a claimed float g of x's sign read by its bits, g⁻ and g⁺ the floats whose bits are one less and one more: g is the nearest exactly when |x| lies between the two midpoints, on one only where g's last bit is 0; it orders fractions and never refuses"
+          "is": "the checker, for a claimed float of x's sign read by its bits, g its magnitude and g⁻ and g⁺ the floats whose bits are one less and one more, g⁺ of the largest float being 2^1024 and the lower midpoint 0 where g is 0: g is the nearest exactly when |x| lies between the two midpoints, on one only where g's last bit is 0; for x = 0 only +0 holds; it orders fractions and never refuses"
         }
       ],
       "says": [

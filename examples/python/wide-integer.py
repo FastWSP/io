@@ -88,8 +88,8 @@ print(f"  read under 2 limbs: {refusal(lambda: WideInteger.read(data, 2))}")
 # above the orders of 40 while the next one's is, by Newton's iteration on whole numbers
 root = whole.sqrt_rem()
 print(f"the root of the orders of 40: {root.root}, remainder {root.remainder}")
-# the checker multiplies once and adds once: one less as the root, with 2s − 1 more left
-# over, sums to the orders again and is refused, more than twice the root being left
+# the checker multiplies once and never divides: one less as the root, with 2s − 1 more
+# left over, sums to the orders again and is refused, more than twice the root being left
 twice = root.root + root.root
 less, more = root.root - wide(1), root.remainder + twice - wide(1)
 forged = Root(less, more)

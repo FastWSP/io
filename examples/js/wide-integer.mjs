@@ -69,8 +69,8 @@ console.log(`  read under 2 limbs: ${refusal(() => WideInteger.read(data, 2))}`)
 // above the orders of 40 while the next one's is, by Newton's iteration on whole numbers
 const root = whole.sqrtRem();
 console.log(`the root of the orders of 40: ${root.root}, remainder ${root.remainder}`);
-// the checker multiplies once and adds once: one less as the root, with 2s − 1 more left
-// over, sums to the orders again and is refused, more than twice the root being left
+// the checker multiplies once and never divides: one less as the root, with 2s − 1 more
+// left over, sums to the orders again and is refused, more than twice the root being left
 const twice = root.root.add(root.root);
 const [less, more] = [root.root.sub(wide(1)), root.remainder.add(twice).sub(wide(1))];
 const forged = new Root(less, more);

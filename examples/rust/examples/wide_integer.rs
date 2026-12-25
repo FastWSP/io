@@ -88,8 +88,8 @@ fn main() -> Result<(), fastwsp::Error> {
     let root = whole.sqrt_rem()?;
     let (s, r) = (&root.root, &root.remainder);
     println!("the root of the orders of 40: {s}, remainder {r}");
-    // the checker multiplies once and adds once: one less as the root, with 2s − 1 more left
-    // over, sums to the orders again and is refused, more than twice the root being left
+    // the checker multiplies once and never divides: one less as the root, with 2s − 1 more
+    // left over, sums to the orders again and is refused, more than twice the root being left
     let twice = s.checked_add(s)?;
     let less = s.checked_sub(&wide(1)?)?;
     let more = r.checked_add(&twice)?.checked_sub(&wide(1)?)?;
