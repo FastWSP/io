@@ -443,6 +443,7 @@ body.wide-page .page-head, .sa-list { max-width: 1100px; }
 .scaf:has(.n-PICK-APPORTION:hover, .n-PICK-APPORTION:focus-visible) .c-PICK-APPORTION { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-TALLY-PAIRS:hover, .n-TALLY-PAIRS:focus-visible) .c-TALLY-PAIRS { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-TALLY-HEAVY:hover, .n-TALLY-HEAVY:focus-visible) .c-TALLY-HEAVY { opacity: 1; --on: var(--accent); --on-w: 2; }
+.scaf:has(.n-TALLY-ASSOCIATION:hover, .n-TALLY-ASSOCIATION:focus-visible) .c-TALLY-ASSOCIATION { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-WIDE-INTEGER:hover, .n-WIDE-INTEGER:focus-visible) .c-WIDE-INTEGER { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-WIDE-RATIONAL:hover, .n-WIDE-RATIONAL:focus-visible) .c-WIDE-RATIONAL { opacity: 1; --on: var(--accent); --on-w: 2; }
 .scaf:has(.n-TOKEN-SPAN:hover, .n-TOKEN-SPAN:focus-visible) .c-TOKEN-SPAN { opacity: 1; --on: var(--accent); --on-w: 2; }

@@ -173,6 +173,7 @@
 /algorithms/table-keep/
 /algorithms/table-same-function/
 /algorithms/table-support/
+/algorithms/tally-association/
 /algorithms/tally-heavy/
 /algorithms/tally-pairs/
 /algorithms/task-problems/
@@ -296,6 +297,7 @@
 /lld/6-59/
 /lld/6-6/
 /lld/6-60/
+/lld/6-61/
 /lld/6-7/
 /lld/6-8/
 /lld/6-9/
@@ -855,6 +857,10 @@
 /run/docs/table-keep.mjs
 /run/docs/table-same-function.mjs
 /run/docs/table-support.mjs
+/run/docs/tally-association--check-association.mjs
+/run/docs/tally-association--check-enclosure.mjs
+/run/docs/tally-association--order.mjs
+/run/docs/tally-association.mjs
 /run/docs/tally-heavy--check-heavy.mjs
 /run/docs/tally-heavy.mjs
 /run/docs/tally-pairs--check-pairs.mjs
@@ -999,6 +1005,7 @@
 /run/table-keep.mjs
 /run/table-same-function.mjs
 /run/table-support.mjs
+/run/tally-association.mjs
 /run/tally-heavy.mjs
 /run/tally-pairs.mjs
 /run/task-problems.mjs
@@ -1091,6 +1098,7 @@
 /wspds/wspds-0.9.0.csv
 /wspds/wspds-0.9.1.csv
 /wspds/wspds-0.9.10.csv
+/wspds/wspds-0.9.11.csv
 /wspds/wspds-0.9.2.csv
 /wspds/wspds-0.9.3.csv
 /wspds/wspds-0.9.4.csv

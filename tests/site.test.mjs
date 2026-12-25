@@ -4084,6 +4084,149 @@ test("the five programs of 0.9.10 hold their own claims: each record written aga
   }
 });
 
+// the program of 0.9.11, held to its own claims apart from the library: the notices counted again by a pass of the
+// test's own, the ratio, the order and a threshold in whole bits by whole numbers alone, the bytes written from the
+// fields §6.61 lists, and each logarithm held between the ends of a ladder of squarings written here. The counting is
+// first held to Church and Hanks's sentence at two reaches, the bytes to §6.61's shortest and longest, the ratio to
+// the library's worked "set off", the order to §6.61's two ratios one enclosure cannot tell apart (asked of the
+// library too), and the ladder to
+// log₂ 3 and log₂ 10 as published. Then the library is asked the same
+test("the program of 0.9.11 holds its own claims: the notices counted again, the ratio, the order and the threshold by whole numbers, the bytes from §6.61's fields, and each logarithm held by a ladder of the test's own", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  const out = read("examples/out/tally-association.js.txt").split("\n").filter((l) => l);
+  const refused = (reason) => `OutsideDomain: the association is not defined here: ${reason}`;
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const frac = ([p, q]) => { const g = gcd(p, q); return q / g === 1n ? `${p / g}` : `${p / g}/${q / g}`; };
+  // x then y counted in marks, each a word or a cut (null), at reach r: each y adds the x's at most r places before it
+  // with no cut between
+  const counted = (marks, x, y, r) => {
+    let pair = 0, first = 0, second = 0, tokens = 0;
+    marks.forEach((m, j) => {
+      if (m === null) return;
+      tokens++;
+      if (m === x) first++;
+      if (m !== y) return;
+      second++;
+      for (let i = j - 1; i >= 0 && j - i <= r && marks[i] !== null; i--) if (marks[i] === x) pair++;
+    });
+    return { pair, first, second, tokens, reach: r };
+  };
+  // the ratio c·n / (a·b), or over the reach r, as two whole numbers
+  const ratioOf = (v, adjusted = false) => { const [c, n, a, b, r] = [v.pair, v.tokens, v.first, v.second, v.reach].map(BigInt); return [c * n, a * b * (adjusted ? r : 1n)]; };
+  // the order by the ratio over the reach: c₁n₁ · r₂a₂b₂ against c₂n₂ · r₁a₁b₁
+  const cmp = (l, m) => { const [p, q] = ratioOf(l, true), [s, t] = ratioOf(m, true); return p * t < s * q ? -1 : p * t > s * q ? 1 : 0; };
+  const above = (v, k) => { const [p, q] = ratioOf(v); return k >= 0 ? p > q << BigInt(k) : p << BigInt(-k) > q; };
+  const power = ([p, q]) => { const g = gcd(p, q); return [p / g, q / g].every((x) => (x & (x - 1n)) === 0n); };
+  // log₂ of p/q in units of 2^-K, between lo and hi with hi above it: p/q is 2^e · y, y in [1, 2) held to P binary
+  // places and squared K times, a square at 2 or past it a bit of 1, halved; once rounding every step down, which
+  // keeps the bits read, as a number, at or below the true value's, and once up, which keeps them and one more unit
+  // above it
+  const K = 64n, P = 320n, ONE = 1n << P;
+  const ladder = ([p, q]) => {
+    const scaled = (e) => (e >= 0n ? [p, q << e] : [p << -e, q]);
+    let e = BigInt(p.toString(2).length - q.toString(2).length);
+    while (((u, v) => u < v)(...scaled(e))) e--;
+    while (((u, v) => u >= 2n * v)(...scaled(e))) e++;
+    const [u, v] = scaled(e);
+    const run = (up) => {
+      let y = (u * ONE + (up ? v - 1n : 0n)) / v, bits = 0n;
+      for (let i = 0n; i < K; i++) {
+        y = (y * y + (up ? ONE - 1n : 0n)) >> P;
+        bits <<= 1n;
+        if (y >= 2n * ONE) { bits |= 1n; y = (y + (up ? 1n : 0n)) >> 1n; }
+      }
+      return bits;
+    };
+    return [(e << K) + run(false), (e << K) + run(true) + 1n];
+  };
+  const decimals = (units, d) => (units * 10n ** BigInt(d)) >> K;
+  for (const [x, digits] of [[3n, 15849625007211561n], [10n, 33219280948873623n]]) {
+    const [lo, hi] = ladder([x, 1n]);
+    assert.deepEqual([decimals(lo, 16), decimals(hi, 16)], [digits, digits], `the ladder does not hold log₂ ${x} as published`);
+  }
+  // a field is `<name> SP <length> LF <value> LF`, and an association its record and five numbers
+  const field = (name, value) => { const v = Buffer.from(String(value)); return Buffer.concat([Buffer.from(`${name} ${v.length}\n`), v, Buffer.from("\n")]); };
+  const bytesOf = (v) => Buffer.concat([["record", "tally-association"], ["reach", v.reach], ["pair", v.pair], ["first", v.first], ["second", v.second], ["tokens", v.tokens]].map(([n, x]) => field(n, x)));
+  const most = 2n ** 64n - 1n;
+  assert.deepEqual([bytesOf({ reach: 1, pair: 0, first: 1, second: 1, tokens: 1 }).length, bytesOf({ reach: 1024, pair: most, first: most, second: most, tokens: most }).length], [79, 162], "the bytes are not 79 to 162 long, as §6.61 says");
+  const sentence = "Library workers were prohibited from saving books from this heap of ruins".split(" ");
+  assert.deepEqual([4, 3].map((r) => counted(sentence, "prohibited", "from", r)), [{ pair: 2, first: 1, second: 2, tokens: 12, reach: 4 }, { pair: 1, first: 1, second: 2, tokens: 12, reach: 3 }], "Church and Hanks's sentence is not counted as §6.61 counts it");
+  assert.equal(frac(ratioOf({ pair: 463, first: 13046, second: 20693, tokens: 44344077, reach: 1 })), "20531307651/269960878", "set off's ratio is not the library's worked one");
+  const huge = (c) => ({ pair: 2 ** 50 - c, first: 2 ** 50, second: 2 ** 50, tokens: 2n ** 62n, reach: 1 });
+  assert.equal(cmp(huge(1), huge(2)), 1, "§6.61's two ratios at 2^62 tokens are not ordered");
+  assert.ok(power(ratioOf({ pair: 1, first: 2, second: 2, tokens: 8, reach: 1 })) && !power(ratioOf({ pair: 2, first: 1, second: 2, tokens: 12, reach: 4 })), "§6.61's point 1 is not a power of two, or log₂ 12 is");
+
+  // the program: the parish magazine's three notices with a cut between each, at a reach of 4
+  const src = read("examples/js/tally-association.mjs");
+  const notices = ["the jumble sale opens at ten in the village hall", "home made jam and home made cakes at the jumble sale", "bring your jumble to the hall before the sale on saturday"];
+  assert.ok([...notices, "new PairFold(4, 1000)", "new Association(3, 3, 3, 32, 4)", "new Association(1, 1, 1, 32, 0)", "new Association(5, 1, 3, 32, 4)"].every((s) => src.includes(s)), "tally-association: the notices or the counts are not the ones written here");
+  const marks = notices.flatMap((n, i) => [...(i ? [null] : []), ...n.split(" ")]);
+  const of = (x, y) => counted(marks, x, y, 4);
+  const sale = of("jumble", "sale"), home = of("home", "made"), jam = of("made", "jam"), back = of("sale", "jumble");
+  // two ends as decimals that hold them, from the ladder widened by 2^-43, past what the library's ends may stand
+  // from the value: the decimals are the same for any ends that close
+  const W = 1n << (K - 43n);
+  const ends = (r) => {
+    if (power(r)) { const [lo] = ladder(r), whole = (lo + W) >> K; return `exactly ${whole}.0000`; }
+    const [lo, hi] = ladder(r), down = decimals(lo - W, 4), up = -decimals(-(hi + W), 4);
+    assert.deepEqual([down, up], [decimals(hi, 4), -decimals(-lo, 4)], `the four places of log₂ ${frac(r)} are too near a step to be read`);
+    const four = (n) => `${n / 10000n}.${String(n % 10000n).padStart(4, "0")}`;
+    return `${four(down)} to ${four(up)}`;
+  };
+  const word = (o) => (o < 0 ? "below" : o > 0 ? "above" : "equal");
+  const rec = bytesOf(sale), ofSale = ladder(ratioOf(sale)), forged = { pair: 3, first: 3, second: 3, tokens: 32, reach: 4 };
+  // home then made's ratio is a power of two, so its ends are one point, its exponent; the ladder puts jumble then
+  // sale's value away from it
+  const point = ((r) => { const g = gcd(...r); return BigInt((r[0] / g).toString(2).length - (r[1] / g).toString(2).length) << K; })(ratioOf(home));
+  assert.ok(power(ratioOf(home)) && (point < ofSale[0] || ofSale[1] <= point), "home then made's point is not apart from jumble then sale's value");
+  assert.deepEqual(out, [
+    `jumble then sale: pair ${sale.pair}, jumble ${sale.first}, sale ${sale.second}, ${sale.tokens} words, reach 4`,
+    `  ratio ${frac(ratioOf(sale))}, ${ends(ratioOf(sale))} bits`,
+    `  over the reach: ${ends(ratioOf(sale, true))} bits`,
+    `  above 3 bits: ${above(sale, 3)}, above 2 bits: ${above(sale, 2)}`,
+    `home then made: ratio ${frac(ratioOf(home))}, ${ends(ratioOf(home))} bits`,
+    `made then jam: pair ${jam.pair}, made ${jam.first}, jam ${jam.second}`,
+    `  ratio ${frac(ratioOf(jam))}, ${word(cmp(jam, home))} to home then made`,
+    `jumble then sale is ${word(cmp(sale, home))} home then made`,
+    `sale then jumble: pair ${back.pair}; ${back.pair ? "a logarithm" : refused("the pair was never seen, so it has no logarithm")}`,
+    `  ${word(cmp(back, sale))} jumble then sale`,
+    `jumble then sale: ${rec.length} bytes, digest ${sha(rec).slice(0, 16)}; read back the same: true`,
+    // the association is the fold's, whose counts the library's are held to below, so the checker counting again finds
+    // them; counts with a pair said to be 3 are not the notices'
+    "counted again: true",
+    `  with a pair of 3: ${JSON.stringify(forged) === JSON.stringify(sale)}`,
+    // the method's own ends are always confirmed (§6.61), and below they are held to hold the value by the ladder;
+    // home then made's, a point at 4, do not hold it
+    "the ends: true",
+    `  home then made's: ${!(point < ofSale[0] || ofSale[1] <= point)}`,
+    `fete: ${marks.includes("fete") ? "accepted" : refused("the first token never occurs in the fold")}`,
+    `reach 0: ${refused("a reach of 0; it is 1 to 1024")}`,
+    `a pair of 5: ${5 > 4 * Math.min(1, 3) ? refused("the pair is counted more often than a reach of 4 allows: pair 5, first 1, second 3, tokens 32") : "accepted"}`,
+  ], "tally-association: what the program prints is not what its notices give");
+
+  // the library, asked the same
+  const { PairFold, Association, order, checkAssociation, checkEnclosure } = fw.ground.tally;
+  const fold = new PairFold(4, 1000);
+  notices.forEach((n, i) => { if (i) fold.cut(); fold.push(n.split(" ")); });
+  const [libSale, libHome] = [["jumble", "sale"], ["home", "made"]].map(([x, y]) => Association.of(fold, x, y));
+  assert.deepEqual([libSale.pair(), libSale.first(), libSale.second(), libSale.tokens(), libSale.reach()].map(Number), [sale.pair, sale.first, sale.second, sale.tokens, 4], "the library counts jumble then sale otherwise");
+  assert.equal(libSale.ratio(), frac(ratioOf(sale)), "the library's ratio is not this");
+  assert.ok(Buffer.from(libSale.bytes()).equals(rec), "the library's bytes are not these");
+  const units = (end) => { const [p, q = "1"] = end.split("/"); return (BigInt(p) << K) / BigInt(q); };
+  const [L, U] = libSale.information().map(units);
+  assert.ok(L <= ofSale[0] && ofSale[1] <= U && U - L <= 1n << (K - 44n), "the library's ends do not hold log₂ 64/9 within 2^-44");
+  assert.equal(Association.read(libSale.bytes()).digest(), sha(rec), "the library does not read its bytes back to their digest");
+  // §6.61's two ratios at 2^62 tokens: one enclosure, and the order still tells them apart
+  const [l, m] = [1, 2].map((c) => huge(c)).map((v) => new Association(BigInt(v.pair), BigInt(v.first), BigInt(v.second), v.tokens, v.reach));
+  assert.deepEqual(l.information(), m.information(), "the library's enclosures tell §6.61's two ratios apart");
+  assert.equal(order(l, m), cmp(huge(1), huge(2)), "the library does not order §6.61's two ratios as they are");
+  assert.equal(order(libSale, libHome), cmp(sale, home), "the library orders the two otherwise");
+  for (let k = -8; k <= 8; k++) assert.equal(libSale.exceeds(k), above(sale, k), `the library says otherwise whether 64/9 is above ${k} bits`);
+  assert.ok(checkAssociation(marks, "jumble", "sale", libSale) && checkEnclosure(libSale, false, ...libSale.information()), "the library's checkers do not confirm its own association");
+  for (const v of [libSale, libHome, fold, l, m]) v.free();
+});
+
 // the home page runs every one of them again: a square for each, carrying the digest of what Node printed and how
 // Python's and Rust's outputs compare with it
 test("the home page holds a square for every program a browser can run, with the digest of what Node printed", () => {

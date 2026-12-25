@@ -1,0 +1,18 @@
+jumble then sale: pair 2, jumble 3, sale 3, 32 words, reach 4
+  ratio 64/9, 2.8300 to 2.8301 bits
+  over the reach: 0.8300 to 0.8301 bits
+  above 3 bits: false, above 2 bits: true
+home then made: ratio 16, exactly 4.0000 bits
+made then jam: pair 1, made 2, jam 1
+  ratio 16, equal to home then made
+jumble then sale is below home then made
+sale then jumble: pair 0; OutsideDomain: the association is not defined here: the pair was never seen, so it has no logarithm
+  below jumble then sale
+jumble then sale: 80 bytes, digest 44dc79433d17bd58; read back the same: true
+counted again: true
+  with a pair of 3: false
+the ends: true
+  home then made's: false
+fete: OutsideDomain: the association is not defined here: the first token never occurs in the fold
+reach 0: OutsideDomain: the association is not defined here: a reach of 0; it is 1 to 1024
+a pair of 5: OutsideDomain: the association is not defined here: the pair is counted more often than a reach of 4 allows: pair 5, first 1, second 3, tokens 32

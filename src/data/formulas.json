@@ -3413,6 +3413,44 @@
         "An arrangement is in the tail as [`Tail`] says, a tie counted, and `p = (b + 1)/(m + 1)` for `b` in the tail of the `m` judged.",
         "A replay proves that the value is what this key and these data give, byte for byte. Whether the units of a block may be exchanged is the caller's design, and nothing here judges it."
       ]
+    },
+    "TALLY-ASSOCIATION": {
+      "math": [
+        {
+          "tex": "I(x, y) = \\log_2 \\frac{P(x, y)}{P(x)\\,P(y)}",
+          "is": "the association of x then y, as Church and Hanks measure it, each probability a count over the size of the corpus"
+        },
+        {
+          "tex": "\\frac{P(x, y)}{P(x)\\,P(y)} = \\frac{c\\,n}{a\\,b}",
+          "is": "the ratio, exact: c the times y follows x within the reach, a and b how often x and y occur, n the tokens counted"
+        },
+        {
+          "tex": "I_r = \\log_2 \\frac{c\\,n}{r\\,a\\,b}, \\quad r = w - 1",
+          "is": "their adjustment for a window of w words, a reach of w − 1: the pair divided by the reach"
+        },
+        {
+          "tex": "c_1 n_1\\, r_2\\, a_2 b_2 < c_2 n_2\\, r_1\\, a_1 b_1",
+          "is": "the first association below the second in the order, by the ratio over the reach: the two fractions compared as whole numbers, each side a product of five counts"
+        },
+        {
+          "tex": "I > k \\;\\Leftrightarrow\\; c\\,n > 2^k\\, a\\,b",
+          "is": "a ratio above k bits, for every whole number k of 32 bits, decided by whole numbers alone, with no logarithm"
+        },
+        {
+          "tex": "I \\in [\\operatorname{lo},\\, \\operatorname{hi}], \\quad \\operatorname{hi} - \\operatorname{lo} \\le 2^{-44}",
+          "is": "the logarithm as two fractions with the value between them, each a whole multiple of 2^−48, the same on every platform, and one exact number where the ratio is a power of two"
+        },
+        {
+          "tex": "c = 0: \\quad \\text{no logarithm}",
+          "is": "a pair never seen has no logarithm and is refused; in the order it is below every association with a pair"
+        }
+      ],
+      "says": [
+        "This is the measure of Church and Hanks (1990, §4): log₂ of `P(x, y) / (P(x) P(y))`, each probability a count over the size of the corpus, so the ratio is `pair · tokens / (first · second)`.",
+        "It never refuses, and it decides where the two enclosures overlap.",
+        "Each mark is read at most three times, whatever the reach.",
+        "True is a proof that the ends hold the value; false means not confirmed, and the method's own ends are always confirmed."
+      ]
     }
   }
 }

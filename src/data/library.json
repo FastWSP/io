@@ -1,9 +1,9 @@
 {
- "version": "0.9.10",
+ "version": "0.9.11",
  "sources": {
-  "crate": "fastwsp 0.9.10 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.10/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.9.10 (PyPI)"
+  "crate": "fastwsp 0.9.11 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.11/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.9.11 (PyPI)"
  },
  "strata": [
   {
@@ -270,7 +270,7 @@
   },
   "tally": {
    "stratum": "ground",
-   "doc": "`tally`: counts over tokens, as folds that can be cut anywhere and merged.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- TALLY-PAIRS ordered pairs of tokens within a reach, as a fold that merges: [`PairFold`], [`check_pairs`], [`MAX_REACH`], [`MAX_TOKEN`], implemented\n- TALLY-HEAVY the frequent tokens under a fixed number of counters, each count with its bound: [`HeavyFold`], [`check_heavy`], [`MAX_COUNTERS`], [`MAX_TOKEN`], implemented\n\n**Tokens are values handed in.** A token is any text of at most [`MAX_TOKEN`] bytes, the\nempty text included. Two tokens are the same when their bytes are: nothing is split, folded\nor normalised here, and order is the order of bytes.\n\n**The pair count.** For a list of marks, each a token or a cut, and a reach `r`:\n`pair(x, y)` is the number of places `i < j` with `j − i ≤ r`, `x` at `i`, `y` at `j` and no\ncut from `i` to `j`. A [`PairFold`] holds every such count, the count of every token, and the\nfirst and last `r` tokens of its first and last stretch, which is all a merge needs to count\nthe pairs that cross a join. So a text may be cut anywhere, its parts folded apart and merged\nin order, and the fold is the one the whole text gives, to the byte. The count is that of\nChurch and Hanks (1990), one word followed by another within a window of `w` words: their\nwindow is a word and the `w − 1` after it, a reach of `w − 1`.\n\n**The frequent tokens.** A [`HeavyFold`] keeps at most `k` counters, by the summary of Misra\nand Gries (1982): a token holding a counter adds one to it; a token holding none takes a free\none; and where none is free every counter loses one. Each count it gives is never above the\ntrue one and below it by at most `(seen − kept) div (k + 1)`, the bound of Agarwal and others\n(2012), whose merge it also is: add the counters, take the `(k + 1)`-th largest from every\none, drop the ones not left positive. A merged fold keeps the bound; it need not be the fold\nthe whole text gives, and its merge is not associative.\n\n**A fold is a claim until checked.** [`check_pairs`] and [`check_heavy`] count again from the\ninput with code of their own and compare."
+   "doc": "`tally`: counts over tokens, as folds that can be cut anywhere and merged.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- TALLY-PAIRS ordered pairs of tokens within a reach, as a fold that merges: [`PairFold`], [`check_pairs`], [`MAX_REACH`], [`MAX_TOKEN`], implemented\n- TALLY-HEAVY the frequent tokens under a fixed number of counters, each count with its bound: [`HeavyFold`], [`check_heavy`], [`MAX_COUNTERS`], [`MAX_TOKEN`], implemented\n- TALLY-ASSOCIATION the association ratio of two words from their counts: the order exact, the logarithm enclosed: [`Association`], [`order`], [`check_association`], [`check_enclosure`], [`PLACES`], implemented\n\n**Tokens are values handed in.** A token is any text of at most [`MAX_TOKEN`] bytes, the\nempty text included. Two tokens are the same when their bytes are: nothing is split, folded\nor normalised here, and order is the order of bytes.\n\n**The pair count.** For a list of marks, each a token or a cut, and a reach `r`:\n`pair(x, y)` is the number of places `i < j` with `j − i ≤ r`, `x` at `i`, `y` at `j` and no\ncut from `i` to `j`. A [`PairFold`] holds every such count, the count of every token, and the\nfirst and last `r` tokens of its first and last stretch, which is all a merge needs to count\nthe pairs that cross a join. So a text may be cut anywhere, its parts folded apart and merged\nin order, and the fold is the one the whole text gives, to the byte. The count is that of\nChurch and Hanks (1990), one word followed by another within a window of `w` words: their\nwindow is a word and the `w − 1` after it, a reach of `w − 1`.\n\n**The frequent tokens.** A [`HeavyFold`] keeps at most `k` counters, by the summary of Misra\nand Gries (1982): a token holding a counter adds one to it; a token holding none takes a free\none; and where none is free every counter loses one. Each count it gives is never above the\ntrue one and below it by at most `(seen − kept) div (k + 1)`, the bound of Agarwal and others\n(2012), whose merge it also is: add the counters, take the `(k + 1)`-th largest from every\none, drop the ones not left positive. A merged fold keeps the bound; it need not be the fold\nthe whole text gives, and its merge is not associative.\n\n**A fold is a claim until checked.** [`check_pairs`] and [`check_heavy`] count again from the\ninput with code of their own and compare."
   },
   "wide": {
    "stratum": "ground",
@@ -1206,9 +1206,10 @@
    "when": null,
    "title": "Word Association Norms, Mutual Information, and Lexicography",
    "link": "https://aclanthology.org/J90-1003/",
-   "note": "Computational Linguistics, 16(1), 22–29. The association ratio, a measure of how strongly one word is tied to another, estimated from a corpus by three counts (§4): f(x) and f(y), the observations of each word, and f(x, y), \"the number of times that x is followed by y in a window of w words\", each normalised by N, the size of the corpus. The pair is ordered, x before y, and the window is set to five words (p. 24). Its sentence of twelve words (p. 24), where f(prohibited) = 1 and f(prohibited, from) = 2, shows that a pair's count may pass a word's. Credited in `TALLY-PAIRS`, extended: the three counts alone, as exact whole numbers, with no ratio and no estimate; a reach of w − 1 places for their window of w words; a cut that no pair crosses; and the counts as a fold that merges, so that a text cut anywhere and merged gives the counts of the whole. The paper takes its measure from the mutual information of Fano (1961), which has not been read here.",
+   "note": "Computational Linguistics, 16(1), 22–29. The association ratio, a measure of how strongly one word is tied to another, estimated from a corpus by three counts (§4): f(x) and f(y), the observations of each word, and f(x, y), \"the number of times that x is followed by y in a window of w words\", each normalised by N, the size of the corpus. The pair is ordered, x before y, and the window is set to five words (p. 24). Its sentence of twelve words (p. 24), where f(prohibited) = 1 and f(prohibited, from) = 2, shows that a pair's count may pass a word's. Credited in `TALLY-PAIRS`, extended: the three counts alone, as exact whole numbers, with no ratio and no estimate; a reach of w − 1 places for their window of w words; a cut that no pair crosses; and the counts as a fold that merges, so that a text cut anywhere and merged gives the counts of the whole. Credited in `TALLY-ASSOCIATION`, extended: their association ratio, log₂ of P(x, y) / (P(x) P(y)), each probability a count over the size of the corpus and the joint count that of x followed by y in a window of w words (§4), with their adjustment for the window, f(x, y) divided by w − 1 (p. 24); here the ratio is held as its counts, the order of two associations, by the ratio over the reach, and a threshold in whole bits on the ratio are decided exactly, and the logarithm is given as two fractions with the value between them. The paper takes its measure from the mutual information of Fano (1961), which has not been read here.",
    "credited": [
-    "TALLY-PAIRS"
+    "TALLY-PAIRS",
+    "TALLY-ASSOCIATION"
    ]
   },
   {
@@ -5963,6 +5964,82 @@
     74
    ],
    "level": 0
+  },
+  {
+   "code": "TALLY-ASSOCIATION",
+   "name": "the association ratio of two words from their counts: the order exact, the logarithm enclosed",
+   "stratum": "ground",
+   "module": "tally",
+   "entry": [
+    "tally::Association",
+    "tally::order",
+    "tally::check_association",
+    "tally::check_enclosure"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Church & Hanks 1990",
+   "method": "the association ratio",
+   "relation": "extended",
+   "departure": "held as its four counts and the reach they were counted at, their window of w words being a reach of w − 1; the order of two associations, by the ratio divided by the reach, and a threshold in whole bits on the ratio are decided exactly by whole numbers, with no logarithm; the logarithm is two fractions with the value between them, at most 2^−44 apart, the same on every platform, and one exact number where the ratio is a power of two; the ratio divided by the reach, their own adjustment, is given beside the form their tables print; a pair never seen has no logarithm and is refused; a checker reads the counts against the tokens and another the two fractions against the counts",
+   "status": "implemented",
+   "extension": true,
+   "cds": 87,
+   "band": "Proof",
+   "g": {
+    "points": 32,
+    "word": "certified",
+    "letter": "C"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "NUM-LOG2-FIXED",
+    "LEX-DUNNING",
+    "TALLY-PAIRS"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "tally::Association",
+     "doc": "The association ratio of two words (TALLY-ASSOCIATION), held as its four counts and the reach\nthey were counted at: how often the second word follows the first within the reach (`pair`),\nhow often each occurs (`first`, `second`), and how many tokens were counted (`tokens`).\n\nThis is the measure of Church and Hanks (1990, §4): log₂ of `P(x, y) / (P(x) P(y))`, each\nprobability a count over the size of the corpus, so the ratio is `pair · tokens / (first ·\nsecond)`. Their window of `w` words is a reach of `w − 1`, and their adjustment for the\nwindow, the pair divided by `w − 1`, is [`adjusted`](Self::adjusted). Two associations are\nordered, and a ratio is tested against a whole number of bits, by whole numbers alone\n([`order`], [`exceeds`](Self::exceeds)); the logarithm is given as two fractions with the\nvalue between them ([`information`](Self::information)).\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::tally::{Association, PairFold};\n\n// Church and Hanks's sentence: \"from\" follows \"prohibited\" twice within a window of five.\nlet words = \"Library workers were prohibited from saving books from this heap of ruins\";\nlet mut fold = PairFold::new(4, 1_000)?;\nfold.push(&words.split(' ').collect::<Vec<_>>())?;\nlet a = Association::of(&fold, \"prohibited\", \"from\")?;\nassert_eq!((a.pair(), a.first(), a.second(), a.tokens()), (2, 1, 2, 12));\nassert_eq!(a.ratio()?, Rational::integer(12));\nassert!(a.exceeds(3) && !a.exceeds(4)); // 2^3 < 12 < 2^4\nlet (lower, upper) = a.information()?;  // log₂ 12 = 3.58496…\nassert!(lower < upper && upper.checked_sub(&lower)? <= Rational::new(1, 1 << 44)?);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Association",
+     "python": true
+    },
+    {
+     "entry": "tally::order",
+     "doc": "The order of two associations by the ratio divided by the reach, exactly: the fractions\n`pair · tokens / (reach · first · second)` compared by whole numbers, each side a product of\nfive counts held in five 64-bit words. It never refuses, and it decides where the two\nenclosures overlap. Where the reaches are equal it is the order of the two ratios; an\nassociation with a pair of 0 is below every one with a pair, and equal to every other with\nnone.\n\n# Example\n\n```\nuse fastwsp::ground::tally::{order, Association};\nuse std::cmp::Ordering;\nlet l = Association::new((1 << 50) - 1, 1 << 50, 1 << 50, 1 << 62, 1)?;\nlet m = Association::new((1 << 50) - 2, 1 << 50, 1 << 50, 1 << 62, 1)?;\nassert_eq!(l.information()?, m.information()?); // the enclosures cannot tell them apart\nassert_eq!(order(&l, &m), Ordering::Greater);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn order(left: &Association, right: &Association) -> Ordering",
+     "python": true
+    },
+    {
+     "entry": "tally::check_association",
+     "doc": "Whether these counts are the association of `first` and `second` in the marks: counted again\nwith code of its own, a `None` being a cut. Both words must be tokens of the marks; then the\ntokens, each word's count and the pairs within the association's reach with no cut between\nare counted in one pass and compared with the association's: each mark of `second` adds the\nmarks of `first` within the reach before it since the last cut, a count the pass keeps by\nadding the mark it reaches and taking away the one the reach leaves behind. Each mark is read\nat most three times, whatever the reach. It is total.\n\n# Example\n\n```\nuse fastwsp::ground::tally::{check_association, Association};\nlet marks = [Some(\"new\"), Some(\"york\"), None, Some(\"new\"), Some(\"york\")];\nlet a = Association::new(2, 2, 2, 4, 1)?;\nassert!(check_association(&marks, \"new\", \"york\", &a));\nassert!(!check_association(&marks, \"new\", \"delhi\", &a));\nassert!(!check_association(&marks, \"new\", \"york\", &Association::new(1, 2, 2, 4, 1)?));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_association<S: AsRef<str>>(marks: &[Option<S>], first: &str, second: &str, association: &Association) -> bool",
+     "python": true
+    },
+    {
+     "entry": "tally::check_enclosure",
+     "doc": "Whether `lower` and `upper` hold `log₂ ratio` (or, `adjusted`, `log₂(ratio / reach)`) between\nthem, decided with code of its own: no logarithm, no reduction and no call of the\nassociation's methods beyond its five counts. The pair must be at least 1 and each end a\nwhole multiple of 2⁻⁴⁸, `lower ≤ upper`. Each count, reduced in the same order as the method\nreduces it by a loop of its own, gets an interval of its own: a point at a power of two, and\notherwise the exponents of two runs of 48 squarings of its mantissa, held with 126 binary\nplaces, one rounded down and one up. True is a proof that the ends hold the value; false\nmeans not confirmed, and the method's own ends are always confirmed. An end too large to\nscale is decided by its sign. It is total.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::tally::{check_enclosure, Association};\nlet a = Association::new(2, 1, 2, 12, 4)?;\nlet (lower, upper) = a.information()?;\nassert!(check_enclosure(&a, false, &lower, &upper));\nassert!(!check_enclosure(&a, true, &lower, &upper)); // log₂ 3 is 2 below\nassert!(check_enclosure(&a, false, &Rational::integer(3), &Rational::integer(4)));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_enclosure(association: &Association, adjusted: bool, lower: &Rational, upper: &Rational) -> bool",
+     "python": true
+    }
+   ],
+   "works": [
+    35
+   ],
+   "level": 3
   },
   {
    "code": "WIDE-INTEGER",

@@ -229,6 +229,7 @@ export async function* cells(fw, laws, sha256) {
     ["RANK-MATCH", "RANK-BM25", "a score's distance below the real one is the slack, and a lead is read only where it clears the margin and the slack"],
     ["DATA-BAYES-PREFIX", "NUM-LOG2-FIXED", "its stated error is in the width, and a prefix is read only where the lead clears the bar and the width"],
     ["DATA-BAYES-PREFIX", "DATA-NAIVE-BAYES", "each score's distance below the real one is in the width, and a prefix is read only where the lead clears the bar and the width"],
+    ["TALLY-ASSOCIATION", "NUM-LOG2-FIXED", "its stated error is enclosed: each end is widened past it, and the order and the threshold are exact"],
   ];
   const COST = [
     ["BUILD-RECIPE", "BUILD-TRUTH-TABLE", "a truth table's recipe holds its rows"],
@@ -240,6 +241,7 @@ export async function* cells(fw, laws, sha256) {
     ["TASK-PROBLEMS", "TABLE-SAME-FUNCTION", "over the domain the task holds: a pass a point"],
     ["TASK-PROBLEMS", "READ-GRADE", "over the domain the task holds: a pass a point"],
     ["PROTOCOL-RUN", "TABLE-EXHAUSTIVE", "over the domain the task holds: a pass a point"],
+    ["TALLY-ASSOCIATION", "TALLY-PAIRS", "reads four counts of a fold already made"],
   ];
   const SCOPE = [
     ["SYM-COPY", "SYM-RESCALE", "rescales ReLU units only"],
