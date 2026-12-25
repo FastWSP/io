@@ -11,6 +11,8 @@
 /algorithms/arm-random-search/
 /algorithms/arm-reference/
 /algorithms/arm-trained/
+/algorithms/assign-cost/
+/algorithms/assign-matching/
 /algorithms/bits-set/
 /algorithms/block-value/
 /algorithms/bound-branch-and-bound/
@@ -305,6 +307,7 @@
 /lld/6-61/
 /lld/6-62/
 /lld/6-63/
+/lld/6-64/
 /lld/6-7/
 /lld/6-8/
 /lld/6-9/
@@ -395,6 +398,7 @@
 /people/guy-l-steele-jr-s.webp
 /people/guy-l-steele-jr.webp
 /people/guy-l-steele-jr/
+/people/h-w-kuhn/
 /people/hartwig-adam/
 /people/haw-minn-lu/
 /people/hector-j-sussmann/
@@ -413,8 +417,10 @@
 /people/j-zico-kolter.webp
 /people/j-zico-kolter/
 /people/jaana-kekalainen/
+/people/jack-edmonds/
 /people/jacob-cohen/
 /people/james-e-smith/
+/people/james-munkres/
 /people/jan-strunk/
 /people/jana-hutter/
 /people/jawed-nawabi/
@@ -425,6 +431,7 @@
 /people/jeff-m-phillips/
 /people/jens-vogel-claussen/
 /people/johanna-p-muller/
+/people/john-e-hopcroft/
 /people/john-langford/
 /people/john-s-denker/
 /people/jonathan-uesato/
@@ -476,6 +483,7 @@
 /people/morten-w-fagerland/
 /people/mykel-j-kochenderfer/
 /people/n-j-higham/
+/people/n-tomizawa/
 /people/nathan-srebro/
 /people/nazmus-sakib-ahmed/
 /people/nick-littlestone/
@@ -510,6 +518,7 @@
 /people/ran-el-yaniv/
 /people/razvan-pascanu/
 /people/relja-arandjelovic/
+/people/richard-m-karp/
 /people/richard-ruppel/
 /people/rikiya-takehi/
 /people/robert-g-bland/
@@ -605,6 +614,8 @@
 /run/arm-random-search.mjs
 /run/arm-reference.mjs
 /run/arm-trained.mjs
+/run/assign-cost.mjs
+/run/assign-matching.mjs
 /run/bits-set.mjs
 /run/block-value.mjs
 /run/bound-branch-and-bound.mjs
@@ -650,6 +661,12 @@
 /run/docs/arm-random-search.mjs
 /run/docs/arm-reference.mjs
 /run/docs/arm-trained.mjs
+/run/docs/assign-cost--assignment.mjs
+/run/docs/assign-cost--verify-cheapest.mjs
+/run/docs/assign-cost.mjs
+/run/docs/assign-matching--matching.mjs
+/run/docs/assign-matching--verify-matching.mjs
+/run/docs/assign-matching.mjs
 /run/docs/bits-set.mjs
 /run/docs/block-value.mjs
 /run/docs/bound-branch-and-bound.mjs
@@ -1134,6 +1151,7 @@
 /wspds/wspds-0.9.11.csv
 /wspds/wspds-0.9.12.csv
 /wspds/wspds-0.9.13.csv
+/wspds/wspds-0.9.14.csv
 /wspds/wspds-0.9.2.csv
 /wspds/wspds-0.9.3.csv
 /wspds/wspds-0.9.4.csv
