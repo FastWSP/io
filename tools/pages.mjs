@@ -749,16 +749,27 @@ for (const w of CREDITED) for (const p of w.people) {
   if (!who.has(id)) who.set(id, { ...e, id, family: e.name.includes(p.family) ? p.family : null, works: [] });
   if (!who.get(id).works.includes(w)) who.get(id).works.push(w);
 }
-for (const id of Object.keys(PEOPLE)) if (!who.has(id)) throw new Error(`src/data/people.json has ${id}, whom no credited work names`);
+// the works a release before this one credited and this one does not (library.json's earlier), with their people: a
+// person credited by none now keeps a page, which says so, and is not counted among the people credited
+const EARLIER = (L.earlier || []).slice().sort((a, b) => a.year - b.year || firstName(a).localeCompare(firstName(b)));
+const gone = new Map();   // personId -> the entry of a person whom only such works name
+for (const w of EARLIER) for (const p of w.people) {
+  const id = personId(p), e = PEOPLE[id];
+  if (!e) throw new Error(`${p.given} ${p.family} (${w.title}, credited up to ${w.until}) has no entry in src/data/people.json`);
+  if (!who.has(id) && !gone.has(id)) gone.set(id, { ...e, id, family: e.name.includes(p.family) ? p.family : null, works: [] });
+  const q = who.get(id) || gone.get(id);
+  if (!(q.before ||= []).includes(w)) q.before.push(w);
+}
+for (const id of Object.keys(PEOPLE)) if (!who.has(id) && !gone.has(id)) throw new Error(`src/data/people.json has ${id}, whom no work credited now or before names`);
 const SLUGS = new Set();
-for (const q of who.values()) {
+for (const q of [...who.values(), ...gone.values()]) {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(q.slug) || SLUGS.has(q.slug)) throw new Error(`${q.id}: the slug ${q.slug} is not one of its own`);
   SLUGS.add(q.slug);
   const d = DRAWN[q.slug];
   if (q.photo && (!d || d.file !== q.photo.file || JSON.stringify(d.focus) !== JSON.stringify(q.photo.focus))) throw new Error(`${q.name}'s portrait is not drawn from ${q.photo.file} at its focus: npm run portraits`);
   if (!q.photo && d) throw new Error(`${q.name} has a portrait and no photo: npm run portraits`);
 }
-const personOf = (p) => who.get(personId(p));
+const personOf = (p) => who.get(personId(p)) || gone.get(personId(p));
 // the family name the work credits, where the name shown has it ("Dominguez Aleixo"), or else the last word of the name
 const surname = (q) => q.family || q.name.replace(/,?\s+(Jr\.|Sr\.|II|III)$/, "").split(" ").pop();
 const initials = (q) => `${q.name[0]}${surname(q)[0]}`.toUpperCase();
@@ -770,9 +781,16 @@ const algos = (w) => `<ul class="credit-algos">${w.credited.map((code) => `<li><
 const plainAnd = (s) => s.replace(/ & /g, " and ");
 const listed = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 const credit = (ph) => `Photo: ${esc(ph.author)}, ${ph.licenseUrl ? `<a href="${esc(ph.licenseUrl)}" rel="noopener license">${esc(ph.license)}</a>` : esc(ph.license)}, cropped, via <a href="${esc(ph.page)}" rel="noopener">Wikimedia Commons</a>`;
-const ORDER = [...who.values()];   // the timeline's order: by the year of the first credited work, then as the work names them
-const AZ = [...ORDER].sort((a, b) => surname(a).localeCompare(surname(b), "en") || a.name.localeCompare(b.name, "en"));
+// the timeline's order: by the year of the first credited work, then as the work names them; the people of works credited
+// before come last, and are not in the A to Z of the people credited
+const ORDER = [...who.values(), ...gone.values()];
+const AZ = [...who.values()].sort((a, b) => surname(a).localeCompare(surname(b), "en") || a.name.localeCompare(b.name, "en"));
 
+const byNames = (w) => (w.people.length ? (w.people.length > 3 ? `${w.people[0].family} et al.` : w.people.map((p) => p.family).join(w.people.length > 2 ? ", " : " & ")) : w.org);
+const creditsNow = (code) => { const ws = worksOf(byCode[code]); return `${code} now ${ws.length ? `credits ${listed(ws.map((w) => `${esc(byNames(w))} (${w.year})`))}` : "credits no work: it is written for fastwsp"}`; };
+// a work credited before: the release that last credited it, whose attributions are quoted, and what its algorithms credit now
+const saidBy = (w) => `<p class="credit-until">Credited up to ${w.until}. <a href="${SITE.repo}/blob/v${w.until}/ATTRIBUTIONS.md" rel="noopener">The attributions of ${w.until}</a> wrote:</p>`;
+const nowLine = (w) => `<p class="credit-until">${w.credited.map(creditsNow).join("; ")}.</p>`;
 function peoplePage() {
   const path = "/people/";
   const trail = [["FastWSP", "/"], ["People", path]];
@@ -804,8 +822,25 @@ ${credited.map((w) => `<li class="credit" id="${workId(w)}">
   <h2 id="everyone-h">Everyone, A to Z</h2>
   <ul class="az">${AZ.map((q) => `<li>${chip(q)}</li>`).join("")}</ul>
 </section>
+${EARLIER.length ? `<section class="sec" id="credited-before" aria-labelledby="credited-before-h">
+  <h2 id="credited-before-h">Credited before</h2>
+  <p class="note">Works a release before this one credited and this one does not, each as the last release that credited it wrote it, with what its algorithms credit now.</p>
+  <ol class="timeline">
+${EARLIER.map((w) => `<li class="credit" id="${workId(w)}">
+  <p class="yr">${w.year}</p>
+  <div>
+    ${w.people.length ? `<ul class="credit-people">${w.people.map((p, i) => `<li id="${personId(p)}-${w.year}-${i}">${chip(personOf(p))}</li>`).join("")}</ul>` : `<p class="credit-org">${esc(w.org)}</p>`}
+    <p class="credit-title">${esc(w.title)}</p>
+    ${saidBy(w)}
+    ${workNote(w)}
+    ${nowLine(w)}
+    ${algos(w)}
+  </div>
+</li>`).join("\n")}
+  </ol>
+</section>` : ""}
 ${sections.map((s) => `<section class="sec" aria-labelledby="${slug(s).replace(/[^a-z0-9]+/g, "-")}"><h2 id="${slug(s).replace(/[^a-z0-9]+/g, "-")}">${esc(s)}</h2>${more.filter((w) => w.section === s).map((w) => `<div class="credit"><p class="credit-who">${esc(named(w.people))} <span class="yr">${w.year}</span></p>${workTitle(w)}${workNote(w)}</div>`).join("")}</section>`).join("\n")}
-<p class="note">Every name here is credited in full in fastwsp's <a href="${SITE.repo}/blob/v${V}/ATTRIBUTIONS.md" rel="noopener">attributions</a>. If something of yours is used and not credited, or credited wrongly, <a href="${SITE.repo}/issues" rel="noopener">open an issue</a>.</p>`;
+<p class="note">Every name here is credited in full in fastwsp's <a href="${SITE.repo}/blob/v${V}/ATTRIBUTIONS.md" rel="noopener">attributions</a>${EARLIER.length ? ", except under Credited before, where each work is quoted from the attributions of the last release that credited it" : ""}. If something of yours is used and not credited, or credited wrongly, <a href="${SITE.repo}/issues" rel="noopener">open an issue</a>.</p>`;
   write(path, page({ path, title: `The people behind weight-space programming, ${first} to ${last} | ${SITE.name}`, description: `The researchers whose credit fastwsp's algorithms rest on: McCulloch and Pitts, Land and Doig, Moore, Haber and Stornetta, Chen, Goodfellow and Shlens, and the weight-space programming papers of 2026.`, trail, section: "people", body,
     ld: [{ "@context": "https://schema.org", "@type": "ItemList", name: "Works fastwsp rests on", itemListElement: credited.map((w, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "ScholarlyArticle", name: w.title, datePublished: String(w.year), ...(w.link ? { url: w.link } : {}), author: w.people.map((p) => ({ "@type": "Person", name: personOf(p).name, url: `${SITE.url}/people/${personOf(p).slug}/` })) } })) }] }));
 }
@@ -814,11 +849,28 @@ function personPage(q, i) {
   const path = `/people/${q.slug}/`;
   const trail = [["FastWSP", "/"], ["People", "/people/"], [q.name, path]];
   const before = ORDER[i - 1], after = ORDER[i + 1];
-  const years = [...new Set(q.works.map((w) => w.year))];
+  const before_ = q.before || [], all = [...q.works, ...before_];
+  const years = [...new Set(all.map((w) => w.year))];
   const codes = [...new Set(q.works.flatMap((w) => w.credited))];
-  const alsoWith = [...new Map(q.works.flatMap((w) => w.people.map(personOf)).filter((x) => x !== q).map((x) => [x.id, x])).values()];
+  const alsoWith = [...new Map(all.flatMap((w) => w.people.map(personOf)).filter((x) => x !== q).map((x) => [x.id, x])).values()];
+  const untils = [...new Set(before_.map((w) => w.until))];
+  const onePhrase = (ws) => (ws.length === 1 ? `one work (${ws[0].year})` : `${ws.length} works (${listed([...new Set(ws.map((w) => String(w.year)))])})`);
   const fromWiki = q.source && /wikipedia\.org/.test(q.source);
-  const said_ = `${esc(q.name)} is credited in fastwsp's attributions${q.credited !== q.name ? ` as ${esc(q.credited)}` : ""} for ${q.works.length === 1 ? `one work (${years[0]})` : `${q.works.length} works (${listed(years.map(String))})`}; ${codes.length === 1 ? "one algorithm rests" : `${codes.length} algorithms rest`} on ${q.works.length === 1 ? "it" : "them"}.`;
+  const as_ = q.credited !== q.name ? ` as ${esc(q.credited)}` : "";
+  const said_ = q.works.length
+    ? `${esc(q.name)} is credited in fastwsp's attributions${as_} for ${onePhrase(q.works)}; ${codes.length === 1 ? "one algorithm rests" : `${codes.length} algorithms rest`} on ${q.works.length === 1 ? "it" : "them"}.${before_.length ? ` ${onePhrase(before_).replace(/^./, (x) => x.toUpperCase())} more ${before_.length === 1 ? "was" : "were"} credited up to ${listed(untils)}.` : ""}`
+    : `${esc(q.name)} was credited in fastwsp's attributions${as_} for ${onePhrase(before_)} up to ${listed(untils)}, and no release since credits ${before_.length === 1 ? "it" : "them"}.`;
+  const workLi = (w) => { const others = w.people.map(personOf).filter((x) => x !== q); return `<li class="credit" id="${workId(w)}">
+    <p class="yr">${w.year}</p>
+    <div>
+      ${workTitle(w)}
+      ${others.length ? `<p class="credit-with">With</p><ul class="credit-people">${others.map((x) => `<li>${chip(x)}</li>`).join("")}</ul>` : ""}
+      ${w.until ? saidBy(w) : ""}
+      ${workNote(w)}
+      ${w.until ? nowLine(w) : ""}
+      ${algos(w)}
+    </div>
+  </li>`; };
   const body = `<header class="page-head person-head${q.photo ? "" : " no-photo"}">
   ${q.photo ? `<figure class="portrait">${face(q, true)}<figcaption>${credit(q.photo)}</figcaption></figure>` : ""}
   <div>
@@ -828,24 +880,24 @@ function personPage(q, i) {
     <p>${said_}</p>
   </div>
 </header>
-<section class="sec" aria-labelledby="works-h">
+${q.works.length ? `<section class="sec" aria-labelledby="works-h">
   <h2 id="works-h">${q.works.length === 1 ? "The work" : "The works"} <span class="sub">as fastwsp credits ${q.works.length === 1 ? "it" : "them"}</span></h2>
   <ol class="timeline">
-  ${q.works.map((w) => { const others = w.people.map(personOf).filter((x) => x !== q); return `<li class="credit" id="${workId(w)}">
-    <p class="yr">${w.year}</p>
-    <div>
-      ${workTitle(w)}
-      ${others.length ? `<p class="credit-with">With</p><ul class="credit-people">${others.map((x) => `<li>${chip(x)}</li>`).join("")}</ul>` : ""}
-      ${workNote(w)}
-      ${algos(w)}
-    </div>
-  </li>`; }).join("\n  ")}
+  ${q.works.map(workLi).join("\n  ")}
   </ol>
-</section>
-<p class="note">${q.bio ? "The few words above are this site's own. " : ""}The name is read from ${q.source ? (fromWiki ? "Wikipedia" : "the work's own record") : "the attributions"}${q.credited !== q.name ? `; the attributions give it as ${esc(q.credited)}` : ""}. Each work is on the <a href="/people/#${personId(q.works[0].people[0])}-${q.works[0].year}">timeline of the people</a>. If something here is wrong, <a href="${SITE.repo}/issues" rel="noopener">open an issue</a>.</p>
+</section>` : ""}
+${before_.length ? `<section class="sec" aria-labelledby="${q.works.length ? "before-h" : "works-h"}">
+  <h2 id="${q.works.length ? "before-h" : "works-h"}">${q.works.length ? "Credited before" : before_.length === 1 ? "The work" : "The works"} <span class="sub">as fastwsp credited ${before_.length === 1 ? "it" : "them"} up to ${listed(untils)}</span></h2>
+  <ol class="timeline">
+  ${before_.map(workLi).join("\n  ")}
+  </ol>
+</section>` : ""}
+<p class="note">${q.bio ? "The few words above are this site's own. " : ""}The name is read from ${q.source ? (fromWiki ? "Wikipedia" : "the work's own record") : "the attributions"}${q.credited !== q.name ? `; the attributions give it as ${esc(q.credited)}` : ""}. ${q.works.length ? `Each work is on the <a href="/people/#${personId(q.works[0].people[0])}-${q.works[0].year}">timeline of the people</a>.` : `Each work is among the people's works <a href="/people/#${workId(before_[0])}">credited before</a>.`} If something here is wrong, <a href="${SITE.repo}/issues" rel="noopener">open an issue</a>.</p>
 <nav class="prevnext" aria-label="Previous and next person">${before ? `<a rel="prev" href="/people/${before.slug}/"><span>Before</span>${esc(before.name)}</a>` : "<span></span>"}${after ? `<a rel="next" href="/people/${after.slug}/"><span>After</span>${esc(after.name)}</a>` : ""}</nav>`;
-  const w0 = q.works[0];
-  const description = plainAnd(q.bio
+  const w0 = q.works[0] || before_[0];
+  const description = plainAnd(!q.works.length
+    ? `${q.name}${q.credited !== q.name ? `, credited as ${q.credited},` : ""} in fastwsp's attributions up to ${listed(untils)}: ${w0.title} (${w0.year})${before_.length > 1 ? `, and ${before_.length - 1} more` : ""}.`
+    : q.bio
     ? `${q.name}: ${q.bio} Credited in fastwsp for ${w0.title} (${w0.year})${q.works.length > 1 ? ` and ${q.works.length - 1} more` : ""}.`
     : `${q.name}${q.credited !== q.name ? `, credited as ${q.credited},` : ""} in fastwsp's attributions: ${w0.title} (${w0.year})${alsoWith.length ? `, with ${listed(alsoWith.slice(0, 3).map((x) => x.name))}${alsoWith.length > 3 ? " and others" : ""}` : ""}${q.works.length > 1 ? `, and ${q.works.length - 1} more` : ""}.`);
   const person = { "@type": "Person", name: q.name, url: SITE.url + path, ...(q.credited !== q.name ? { alternateName: q.credited } : {}), ...(q.bio ? { description: q.bio } : {}), ...(q.wikipedia ? { sameAs: [q.wikipedia] } : {}),
@@ -875,6 +927,7 @@ const RELEASE_NOTES = {
   "0.9.3": "LEX-FOLD-BYTES, GRAPH-ROWS-BYTES and RANK-COLLECTION-BYTES: the two Punkt folds, weighted rows and a collection's counts written as ledger fields and read back by a reader that trusts none of the bytes, the folds and the counts gone on with elsewhere to the digest of the whole; and SCAN-TRIE and SCAN-AHO-CORASICK, the module ground::scan: a table of names as bytes, and every place its names stand in a text, read once or in chunks cut anywhere, each list of hits checked apart",
   "0.9.4": "PICK-DECIDE and PICK-APPORTION, the module ground::pick: a decision that can say nothing or name a tie and never picks among the tied, and whole seats from claims with a tie given as the set of fair answers; TALLY-PAIRS and TALLY-HEAVY, ground::tally: the ordered pairs of tokens within a reach, and the frequent tokens under a fixed number of counters, each a fold that merges; WIDE-INTEGER and WIDE-RATIONAL, ground::wide: whole numbers and fractions of any size under a stated budget of limbs; TOKEN-SPAN and TOKEN-NAMES, ground::token: words, sentences and the words of an identifier as offsets that tile the text; LOGIC-FORMULA, ground::logic: claims over statements and linear comparisons as one text and one normal form of rows and clauses; INFER-HORN, know::infer: what follows from if-then rules over atoms, each atom with its stage and its reason; and SCORE-CONFUSION, measure::score: the table of true against given classes, with precision, recall and F1 exact from its counts",
   "0.9.5": "GRAPH-COMPONENTS: the connected parts of weighted rows, each node with its part's least node, a parent edge and a depth, a witness the check reads beside the rows, and a fold that finds them online and merges; and SAMPLE-QUANTILE and SAMPLE-PROPORTION, the module measure::sample: a sample quantile by one of nine rules named by its number, none a default, and exact limits for a share of an endless pool, each enclosed between two points of a grid and never rounded",
+  "0.9.6": "LP-STRICT's check sums exactly, in the wide whole numbers of WIDE-INTEGER, and passes every answer its method gives, the method taking the rows in one order of its own; the two scripts of ALIGN-EDIT and ALIGN-DIFF run their rows along the shorter sequence; ALIGN-EDIT and ALIGN-DIFF are credited again from Wagner & Fischer (1974), read by page, SCAN-TRIE to Fredkin (1960) in place of a dictionary entry, and SCAN-AHO-CORASICK to Aho & Corasick (1975), read by page",
 };
 function wspdsPage() {
   const path = "/wspds/";
@@ -2216,7 +2269,7 @@ fastwsp's low-level design, read at ${V}: a page for each chapter, and for each 
 ${LLD.contents.map((c) => `${c.part ? "  " : ""}- [§${c.num} ${c.title}](${SITE.url}${c.path}): ${c.asks}`).join("\n")}
 
 ## People
-${AZ.map((q) => `- [${q.name}](${SITE.url}/people/${q.slug}/)${q.credited !== q.name ? ` (credited as ${q.credited})` : ""}: ${q.works.map((w) => `${w.title} (${w.year})`).join("; ")}${q.bio ? `. ${q.bio}` : ""}`).join("\n")}
+${AZ.map((q) => `- [${q.name}](${SITE.url}/people/${q.slug}/)${q.credited !== q.name ? ` (credited as ${q.credited})` : ""}: ${q.works.map((w) => `${w.title} (${w.year})`).join("; ")}${q.bio ? `. ${q.bio}` : ""}`).join("\n")}${gone.size ? `\n\nCredited before, by no release since:\n${[...gone.values()].map((q) => `- [${q.name}](${SITE.url}/people/${q.slug}/)${q.credited !== q.name ? ` (credited as ${q.credited})` : ""}: ${q.before.map((w) => `${w.title} (${w.year}), up to ${w.until}`).join("; ")}`).join("\n")}` : ""}
 
 ## Algorithms
 ${L.strata.map((t) => `### ${t.name}: ${t.question}\n${caps.filter((c) => c.stratum === t.name).map((c) => `- [${name(c)}](${SITE.url}/algorithms/${slug(c.code)}/) (${c.code}, WSPDS ${c.cds} ${c.band}${c.credit ? `; ${c.credit}` : ""}): ${describe(c).replace(/\s*After .*$/, "")}${c.relation === "own" ? "" : ` It computes ${c.method}${c.relation === "extended" ? `, with a departure: ${c.departure.replace(/\.$/, "")}` : ", as published"}.`}`).join("\n")}`).join("\n\n")}

@@ -1,9 +1,9 @@
 {
- "version": "0.9.5",
+ "version": "0.9.6",
  "sources": {
-  "crate": "fastwsp 0.9.5 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.5/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.9.5 (PyPI)"
+  "crate": "fastwsp 0.9.6 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.6/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.9.6 (PyPI)"
  },
  "strata": [
   {
@@ -252,7 +252,7 @@
   },
   "align": {
    "stratum": "ground",
-   "doc": "`align`: two token sequences set side by side, by the script that turns one into the other.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- ALIGN-EDIT the fewest substitutions, deletions and insertions between two token sequences, with the script: [`edit_distance`], [`edit_script`], [`error_rate`], [`Script`], [`Step`], [`Kind`], [`MAX_CELLS`], implemented\n- ALIGN-DIFF the longest common subsequence's length and a shortest script of deletions and insertions only: [`common_length`], [`diff_script`], implemented\n\n**A script.** A [`Script`] turns a first sequence of `m` tokens into a second of `n`, read from\nleft to right with one cursor in each: [`Step::Keep`] takes a token of the first that equals\nthe token of the second and moves both cursors, [`Step::Substitute`] replaces a token of the\nfirst by a different token of the second and moves both, [`Step::Delete`] drops a token of the\nfirst, and [`Step::Insert`] puts a token of the second. Its cost is the number of steps that\nare not kept. A script holds steps only, as runs of one step: it holds no token and no copy of\neither sequence, and its lengths and its cost are counted from its runs, never stated beside\nthem. [`Script::check`] reads a script against two sequences in one pass, so a script is the\nproof that its cost is reached.\n\n**The table.** Let `D[i][j]` be the least cost between the first `i` tokens of the first\nsequence and the first `j` of the second. A script for `(i, j)` ends in one step, so\n`D[i][0] = i`, `D[0][j] = j`, and `D[i][j]` is `D[i-1][j-1]` where the two last tokens are\nequal and otherwise one more than the least of `D[i-1][j-1]` (a substitution), `D[i-1][j]` (a\ndeletion) and `D[i][j-1]` (an insertion). A script of [`Kind::Diff`] has no substitution, which\nis the same table without its first term; its kept tokens are then a common subsequence, and\nits cost is `m + n` less twice their number, so the least cost is reached by the longest.\n\n**Which script.** Of several least scripts the functions give one, always the same: walking\nback from `(m, n)`, a kept token is taken before a substitution, a substitution before a\ndeletion, and a deletion before an insertion.\n\n**Memory and refusal.** A value ([`edit_distance`], [`common_length`], [`error_rate`]) needs\ntwo rows along the shorter sequence. A script needs one byte for each of the\n`(m + 1) x (n + 1)` cells. Every function takes the caller's stated product `cells` and\nrefuses, before any work, a table of more cells; the two script functions refuse past\n[`MAX_CELLS`] whatever the caller states. Tokens are compared whole, by their own equality,\nand never hashed."
+   "doc": "`align`: two token sequences set side by side, by the script that turns one into the other.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- ALIGN-EDIT the fewest substitutions, deletions and insertions between two token sequences, with the script: [`edit_distance`], [`edit_script`], [`error_rate`], [`Script`], [`Step`], [`Kind`], [`MAX_CELLS`], implemented\n- ALIGN-DIFF the longest common subsequence's length and a shortest script of deletions and insertions only: [`common_length`], [`diff_script`], implemented\n\n**A script.** A [`Script`] turns a first sequence of `m` tokens into a second of `n`, read from\nleft to right with one cursor in each: [`Step::Keep`] takes a token of the first that equals\nthe token of the second and moves both cursors, [`Step::Substitute`] replaces a token of the\nfirst by a different token of the second and moves both, [`Step::Delete`] drops a token of the\nfirst, and [`Step::Insert`] puts a token of the second. Its cost is the number of steps that\nare not kept. A script holds steps only, as runs of one step: it holds no token and no copy of\neither sequence, and its lengths and its cost are counted from its runs, never stated beside\nthem. [`Script::check`] reads a script against two sequences in one pass, so a script is the\nproof that its cost is reached.\n\n**The table.** Let `D[i][j]` be the least cost between the first `i` tokens of the first\nsequence and the first `j` of the second. A script for `(i, j)` ends in one step, so\n`D[i][0] = i`, `D[0][j] = j`, and `D[i][j]` is `D[i-1][j-1]` where the two last tokens are\nequal and otherwise one more than the least of `D[i-1][j-1]` (a substitution), `D[i-1][j]` (a\ndeletion) and `D[i][j-1]` (an insertion). A script of [`Kind::Diff`] has no substitution, which\nis the same table without its first term; its kept tokens are then a common subsequence, and\nits cost is `m + n` less twice their number, so the least cost is reached by the longest.\n\n**Which script.** Of several least scripts the functions give one, always the same: walking\nback from `(m, n)`, a kept token is taken before a substitution, a substitution before a\ndeletion, and a deletion before an insertion.\n\n**The paper.** The distance is Wagner and Fischer's (1974): the least cost of a sequence of\nchanges, deletions and insertions (their §2, p. 169), by the table of their Theorems 2 and 3\n(p. 171), which their Algorithm X fills (pp. 171–172); here every edit costs 1, where they\nallow any nonnegative cost. Their Algorithm Y (p. 172) reads a least trace back from the table\ntrying a deletion first and then an insertion, so `a` against `aa` is `keep 1, insert 1` by it\nand `insert 1, keep 1` here. The longest common subsequence from the same table, a change of\ntwo unequal symbols priced 2, is their §5 (p. 173); here it is a kind of script, and the common\nlength is also computed directly.\n\n**Memory and refusal.** A value ([`edit_distance`], [`common_length`], [`error_rate`]) needs\ntwo rows along the shorter sequence. A script needs one byte for each of the\n`(m + 1) x (n + 1)` cells and the same two rows. Every function takes the caller's stated\nproduct `cells` and refuses, before any work, a table of more cells; the two script functions\nrefuse past [`MAX_CELLS`] whatever the caller states. Tokens are compared whole, by their own\nequality, and never hashed."
   },
   "span": {
    "stratum": "ground",
@@ -260,7 +260,7 @@
   },
   "scan": {
    "stratum": "ground",
-   "doc": "`scan`: a table of names, and every place its names stand in a text of bytes.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SCAN-TRIE a static table of names with shared prefixes: both lookups and the longest prefix: [`Names`], [`MAX_NODES`], implemented\n- SCAN-AHO-CORASICK every occurrence of every name of a table in a text, in one pass, across chunks: [`Matcher`], [`ScanState`], [`Hit`], [`hits_bytes`], [`hits_digest`], [`verify`], implemented\n\n**A name is a string of bytes.** Nothing here knows a character, a word or a language: no case\nis folded, nothing is normalised, and every offset counts bytes. A [`Names`] table numbers its\nnames in increasing byte order, whatever order they were given in, and is named by the SHA-256\ndigest of its bytes.\n\nA [`Matcher`] reads a text once and gives every occurrence of every name as a [`Hit`]: where\nit starts, where it ends and which name it is. A name that ends inside a longer match is given\ntoo: at each node of the table the matcher holds a link to the longest proper suffix that is\na node, and a link to the nearest such suffix that is a name, and the hits that end at a\nposition are read off that second chain. Leaving the chain out would lose exactly the names\nthat end inside longer ones.\n\n**The boundary rule** is data handed in: a class of byte values. An occurrence stands when the\nbyte before it and the byte after it are both outside the class, or the text ends there. With\nno class every occurrence stands. The rule reads those two neighbours and nothing else.\n\nA text may arrive in chunks, cut anywhere: a [`ScanState`] carries the scan between them, and\nis written as bytes that name no node, so another build can take it over. Each call of\n[`Matcher::push`] works under a budget of hits and says how much of the chunk it read, so the\nwork done is never lost. [`verify`] checks a list of hits against the text and the names\nalone: it never touches the matcher."
+   "doc": "`scan`: a table of names, and every place its names stand in a text of bytes.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SCAN-TRIE a static table of names with shared prefixes: both lookups and the longest prefix: [`Names`], [`MAX_NODES`], implemented\n- SCAN-AHO-CORASICK every occurrence of every name of a table in a text, in one pass, across chunks: [`Matcher`], [`ScanState`], [`Hit`], [`hits_bytes`], [`hits_digest`], [`verify`], implemented\n\n**A name is a string of bytes.** Nothing here knows a character, a word or a language: no case\nis folded, nothing is normalised, and every offset counts bytes. A [`Names`] table numbers its\nnames in increasing byte order, whatever order they were given in, and is named by the SHA-256\ndigest of its bytes.\n\n**The table** is Fredkin's trie memory (1960, pp. 490–492): a node for each beginning of a\nname, names that begin alike sharing nodes, and a name read by following its path from the\nroot. It is made once from all its names, where trie memory is written and deleted one word\nat a time, and a node holds only the children it has, in byte order, where Fredkin's register\nholds a cell for every character.\n\nA [`Matcher`] is Aho and Corasick's pattern matching machine (1975): it reads a text once and\ngives every occurrence of every name as a [`Hit`], where it starts, where it ends and which\nname it is. The table is the machine's goto function (p. 334). At each node the matcher holds\nthe failure function, a link to the longest proper suffix that is a node (their Lemma 1,\np. 337), and the output function as a linked list (their Theorem 4, p. 338), a link to the\nnearest such suffix that is a name; the hits that end at a position are read off that second\nchain. Leaving the chain out would lose exactly the names that end inside longer ones. The\nmoves are their Algorithm 1 (p. 334), with failures; the next-move function of their\nAlgorithm 4 (p. 339) is not made.\n\n**The boundary rule** is data handed in: a class of byte values. An occurrence stands when the\nbyte before it and the byte after it are both outside the class, or the text ends there. With\nno class every occurrence stands. The rule reads those two neighbours and nothing else. Under\na class, the second link goes to the nearest suffix that is a name and stands inside the\nnode, its byte before being one of the node's own, so that a byte settles in one step for its\nnode and one for each hit it gives.\n\nA text may arrive in chunks, cut anywhere: a [`ScanState`] carries the scan between them, and\nis written as bytes that name no node, so another build can take it over. Each call of\n[`Matcher::push`] works under a budget of hits and says how much of the chunk it read, so the\nwork done is never lost. [`verify`] checks a list of hits against the text and the names\nalone: it never touches the matcher."
   },
   "pick": {
    "stratum": "ground",
@@ -774,6 +774,25 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Fredkin, E.",
+   "people": [
+    {
+     "family": "Fredkin",
+     "given": "E."
+    }
+   ],
+   "year": 1960,
+   "when": null,
+   "title": "Trie Memory",
+   "link": "https://doi.org/10.1145/367390.367400",
+   "note": "Communications of the ACM, 3(9), 490–499. Words stored in registers, one for each beginning of a stored word, words that begin alike sharing them, each register with a cell for every character of the alphabet and one for the space that ends a word (p. 490); a word is read by following the path its characters designate from the portal register, and \"If we find ourselves in due course back in register 1, we know that the word is a member of the stored set\" (p. 491); writing begins by reading, and a character found is not written again (p. 491). Its Fig. 1 (p. 490) stores DAB, BAD, BADE, BE, BED, BEAD, CAB, CAD and A in seventeen registers, the portal register among them, which the crate's tests hold as a table of seventeen nodes. Credited in `SCAN-TRIE`, extended: the table is made once from all its names and is static, where trie memory is written and deleted one word at a time (pp. 491–493); a node holds only the children it has, in byte order, where a register holds a cell for every character; a name is marked at the node where it ends, where the end-of-word cell of its last register points back to the portal register (pp. 490–491); the names are numbered in byte order; and the table has canonical bytes and a digest. The paper says that \"Many essential features of trie memory were mentioned by de la Briandais [1]\" (p. 490), its reference 1 being \"File searching using variable length keys\", Proceedings, Western Joint Computer Conference, 1959, pp. 295–298 (p. 499), and that its own development was \"described in memorandum form in January 1959 [2]\", an informal memorandum of Bolt Beranek and Newman; neither has been read here. Its first page carries the editor's note \"'Trie' is apparently derived from reTRIEval.\"",
+   "credited": [
+    "SCAN-TRIE"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Dantzig, G. B.",
    "people": [
     {
@@ -937,7 +956,7 @@
    "when": null,
    "title": "The String-to-String Correction Problem",
    "link": "https://doi.org/10.1145/321796.321811",
-   "note": "Journal of the ACM, 21(1), 168–173. The least cost of turning one string into another by changing, deleting and inserting single symbols, found in time proportional to the product of the two lengths. That much is its abstract, which is the earliest record of the method that has been read; the paper itself has not yet been read here, so the table as built is derived in the design and proved by an exhaustive comparison, and none of the paper's own examples is a test. Credited in `ALIGN-EDIT`, extended: every edit costs 1, where the abstract speaks of the least cost of a sequence of edits, and of several least scripts the one read back from the end of the table is given. Credited in `ALIGN-DIFF`, extended: no substitution, the same table with a substitution priced as a deletion and an insertion.",
+   "note": "Journal of the ACM, 21(1), 168–173. The edit distance from one string to another: the least cost of a sequence of changes, deletions and insertions of single characters, under \"an arbitrary cost function which assigns to each edit operation a → b a nonnegative real number\" (its §2, p. 169); traces, which keep what an edit sequence does and leave out the order (its §3, pp. 169–170), the distance being the least cost of a trace (Theorem 1, p. 171); the table D(i, j) as the least of three cases (Theorem 2, p. 171) from its first row and column (Theorem 3, p. 171), filled by Algorithm X in time O(|A| × |B|) (pp. 171–172); and Algorithm Y, which reads a least trace back from the table, trying a deletion first, then an insertion, and otherwise printing the pair (p. 172), in time O(|A| + |B|) (p. 173). Its §5 (p. 173) gives the longest common subsequence from the same table: an insertion or a deletion costs 1, and a change 0 between equal characters and 2 between unequal ones, so a least trace costs |A| + |B| − 2ρ(A, B), ρ(A, B) being the length of the longest common subsequence, and the subsequence itself is read from such a trace, which Algorithm Y gives. Its one worked example is a trace drawn on p. 169 and split in two on p. 171; it prints no table of numbers. The crate's tests hold that trace, its split and the costs of the two parts, and Algorithms X and Y and the costs of its §5 written out as printed. Credited in `ALIGN-EDIT`, extended: every edit costs 1; tokens are compared whole; the distance is computed in two rows; and of several least scripts the one read back from the end of the table with a kept token before a substitution before a deletion before an insertion is given, where Algorithm Y tries a deletion first, so that one `a` against two is `insert 1, keep 1` here and `keep 1, insert 1` by Algorithm Y. Credited in `ALIGN-DIFF`, extended: the relation of its §5 is the paper's, and the crate adds a script of deletions and insertions only, read back in the same order with no substitution, and the common length computed directly. The operations are three of the four that Morgan (1970), Spelling correction in systems programs, Communications of the ACM, 13(2), 90–94, considers (p. 168); that paper has not been read here.",
    "credited": [
     "ALIGN-EDIT",
     "ALIGN-DIFF"
@@ -961,7 +980,7 @@
    "when": null,
    "title": "Efficient string matching: an aid to bibliographic search",
    "link": "https://doi.org/10.1145/360825.360855",
-   "note": "Communications of the ACM, 18(6), 333–340. A machine built from a set of keywords that finds every occurrence of each in one pass over a text; its abstract calls it a \"pattern matching machine\". Credited in `SCAN-AHO-CORASICK`, extended. Only the record of the paper and its abstract have been read here, not its body: the machine is built from the definition, with a link from each node to its longest proper suffix that is a node, and every hit is checked against the text and counted against a plain search. A boundary rule from a class of bytes handed in, the state carried across chunks, and the budget of hits are the crate's.",
+   "note": "Communications of the ACM, 18(6), 333–340. A pattern matching machine for a finite set of keywords, its behaviour \"dictated by three functions: a goto function g, a failure function f, and an output function output\" (p. 334), which reads a text once and gives every place a keyword ends, overlapping ones included (Algorithm 1, p. 334). The goto function is the tree of the keywords with a loop on the start state (Algorithm 2, p. 336); the failure and output functions are completed breadth first (Algorithm 3, p. 336), f(s) being the state of the longest proper suffix that is a prefix of some keyword (Lemma 1, p. 337) and output(s) the keywords that are suffixes of the string of s (Lemma 2, p. 337). Algorithm 1 makes fewer than 2n state transitions on a text of length n (Theorem 2, p. 337); with linked lists the output sets are merged in constant time (Theorem 4, p. 338); and Algorithm 4 makes a next-move function with no failure transitions (p. 339). Fig. 1 gives the three functions for he, she, his and hers and Fig. 2 the states on \"ushers\" (p. 334), and Fig. 3 the next-move function (p. 339); the crate's tests hold all three. Credited in `SCAN-AHO-CORASICK`, extended: Algorithm 1 is run with the failure function, and Algorithm 4 is not made; each output set is held as Theorem 4's linked list, a link from each node to the nearest proper suffix that is a name. The crate adds a boundary rule from a class of bytes handed in, an occurrence standing where neither neighbour is in the class, applied to the hits, with each output link under a class going to the nearest name that stands; the state carried across chunks; the budget of hits; and the checker, which reads the hits against the text and counts against a plain search. Its §7 (p. 339) tells of a search program in which a keyword may be required to be preceded or followed by a punctuation character, by a class of punctuation characters written into the keyword syntax. Algorithm 1 is \"patterned after the Knuth-Morris-Pratt algorithm\" and \"can be viewed as an extension of the 'trie' search\" of Knuth's Fundamental Algorithms (p. 335); neither has been read here.",
    "credited": [
     "SCAN-AHO-CORASICK"
    ]
@@ -2555,25 +2574,6 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
-   "authors": "Black, P. E.",
-   "people": [
-    {
-     "family": "Black",
-     "given": "P. E."
-    }
-   ],
-   "year": 2019,
-   "when": null,
-   "title": "trie",
-   "link": "https://xlinux.nist.gov/dads/HTML/trie.html",
-   "note": "In P. E. Black (Ed.), Dictionary of Algorithms and Data Structures, National Institute of Standards and Technology; entry modified 12 February 2019. Its definition: \"A tree for storing strings in which there is one node for every common prefix. The strings are stored in extra leaf nodes.\" Credited in `SCAN-TRIE` as the earliest record of the trie that has been read, extended: the table is static, a name is marked at the node where it ends with no leaf beside it, the names are numbered in byte order, and the table has canonical bytes and a digest. It is not the origin. Under \"More information\" it lists de la Briandais (1959), File Searching Using Variable Length Keys, Proceedings of the AFIPS Western Joint Computer Conference, 15, 295–298, and Fredkin (1960), [Trie memory](https://doi.org/10.1145/367390.367400), Communications of the ACM, 3(9), 490–499, and it prints a note Fredkin wrote in 2008 on the name he gave it: \"As defined by me, nearly 50 years ago\". Neither paper has yet been read here.",
-   "credited": [
-    "SCAN-TRIE"
-   ]
-  },
-  {
-   "section": "The methods the capabilities rest on",
-   "label": null,
    "authors": "Opitz, J., & Burst, S.",
    "people": [
     {
@@ -3011,6 +3011,28 @@
    "credited": []
   }
  ],
+ "earlier": [
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Black, P. E.",
+   "people": [
+    {
+     "family": "Black",
+     "given": "P. E."
+    }
+   ],
+   "year": 2019,
+   "when": null,
+   "title": "trie",
+   "link": "https://xlinux.nist.gov/dads/HTML/trie.html",
+   "note": "In P. E. Black (Ed.), Dictionary of Algorithms and Data Structures, National Institute of Standards and Technology; entry modified 12 February 2019. Its definition: \"A tree for storing strings in which there is one node for every common prefix. The strings are stored in extra leaf nodes.\" Credited in `SCAN-TRIE` as the earliest record of the trie that has been read, extended: the table is static, a name is marked at the node where it ends with no leaf beside it, the names are numbered in byte order, and the table has canonical bytes and a digest. It is not the origin. Under \"More information\" it lists de la Briandais (1959), File Searching Using Variable Length Keys, Proceedings of the AFIPS Western Joint Computer Conference, 15, 295–298, and Fredkin (1960), [Trie memory](https://doi.org/10.1145/367390.367400), Communications of the ACM, 3(9), 490–499, and it prints a note Fredkin wrote in 2008 on the name he gave it: \"As defined by me, nearly 50 years ago\". Neither paper has yet been read here.",
+   "credited": [
+    "SCAN-TRIE"
+   ],
+   "until": "0.9.5"
+  }
+ ],
  "capabilities": [
   {
    "code": "NUM-RATIONAL",
@@ -3110,7 +3132,7 @@
    "works": [
     5,
     13,
-    18
+    19
    ],
    "level": 1
   },
@@ -3216,7 +3238,7 @@
     }
    ],
    "works": [
-    22
+    23
    ],
    "level": 0
   },
@@ -3314,9 +3336,9 @@
     }
    ],
    "works": [
-    35,
-    69,
-    73
+    36,
+    70,
+    74
    ],
    "level": 0
   },
@@ -3502,7 +3524,7 @@
    ],
    "works": [
     11,
-    34
+    35
    ],
    "level": 3
   },
@@ -3565,8 +3587,8 @@
     }
    ],
    "works": [
-    74,
-    76
+    75,
+    77
    ],
    "level": 3
   },
@@ -4139,8 +4161,8 @@
     }
    ],
    "works": [
-    19,
-    27
+    20,
+    28
    ],
    "level": 0
   },
@@ -4204,8 +4226,8 @@
     }
    ],
    "works": [
-    35,
-    65
+    36,
+    66
    ],
    "level": 0
   },
@@ -4257,7 +4279,7 @@
     }
    ],
    "works": [
-    43
+    44
    ],
    "level": 1
   },
@@ -4323,7 +4345,7 @@
     }
    ],
    "works": [
-    43
+    44
    ],
    "level": 1
   },
@@ -4406,7 +4428,7 @@
     }
    ],
    "works": [
-    64
+    65
    ],
    "level": 2
   },
@@ -4474,8 +4496,8 @@
     }
    ],
    "works": [
-    40,
-    64
+    41,
+    65
    ],
    "level": 2
   },
@@ -4565,7 +4587,7 @@
     }
    ],
    "works": [
-    64
+    65
    ],
    "level": 3
   },
@@ -4678,8 +4700,8 @@
    ],
    "works": [
     8,
-    16,
-    25
+    17,
+    26
    ],
    "level": 1
   },
@@ -4721,20 +4743,22 @@
    },
    "rests_on": [
     "NUM-RATIONAL",
-    "LP-SIMPLEX"
+    "LP-SIMPLEX",
+    "WIDE-INTEGER",
+    "WIDE-RATIONAL"
    ],
    "carries": [],
    "checked_by": [],
    "docs": [
     {
      "entry": "lp::feasible",
-     "doc": "Whether one point meets rows `a_r · x ≤ β_r`, those marked in `strict` as `a_r · x < β_r`,\nwith what proves the answer: [`Feasible::Point`], a point and the gap it keeps from every\nstrict row, or [`Feasible::None`], multipliers that combine the rows to `0 ≤ a negative\nnumber` or to `0 < 0`.\n\nThe rows are decided by one linear program in exact rationals, which widens a gap `δ` that\nevery strict row must keep, `a_r · x + δ ≤ β_r`, up to 1: a largest gap above zero gives the\npoint, and otherwise the program's own certificate, cut to the rows, is the refutation. So\nthe gap is the largest there is up to 1, and it is 1 where no row is strict.\n\nRefused with `OutsideDomain` when the marks are not as many as the rows, when a row's width\nis not the first row's, and when `m` rows of `n` numbers need more than 1,048,576 numbers,\ncounted as `(m + 1)(n + 2) + (n + 1)(m + n + 3)`; and with `Overflow` when a number of the\nprogram's solution, or of a step to it, needs more than 128 bits, as [`maximize`] refuses.\n\n# Example\n\n```\nuse fastwsp::ground::lp::{feasible, verify_feasible, Feasible};\nuse fastwsp::ground::num::Rational;\n\n// 0 < x < 1: the point half way, which keeps a half from both rows.\nlet r = Rational::integer;\nlet rows = vec![(vec![r(1)], r(1)), (vec![r(-1)], r(0))];\nlet half = Rational::new(1, 2)?;\nlet answer = feasible(&rows, &[true, true])?;\nassert_eq!(answer, Feasible::Point { x: vec![half], gap: half });\nassert!(verify_feasible(&rows, &[true, true], &answer)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "doc": "Whether one point meets rows `a_r · x ≤ β_r`, those marked in `strict` as `a_r · x < β_r`,\nwith what proves the answer: [`Feasible::Point`], a point and the gap it keeps from every\nstrict row, or [`Feasible::None`], multipliers that combine the rows to `0 ≤ a negative\nnumber` or to `0 < 0`.\n\nThe rows are decided by one linear program in exact rationals, which widens a gap `δ` that\nevery strict row must keep, `a_r · x + δ ≤ β_r`, up to 1: a largest gap above zero gives the\npoint, and otherwise the program's own certificate, cut to the rows, is the refutation. So\nthe gap is the largest there is up to 1, and it is 1 where no row is strict.\n\nThe rows are taken in one order of their own: by the bits their numbers are written in,\nfewest first, so that the first pivots are on the smallest numbers; then by the numbers, the\ncoefficients in turn and the right side; then a row not strict before the same row strict. So\nthe same rows given in any order get the same answer, its multipliers following their rows,\nor the same refusal. A row given twice is one row: which copy carries its multiplier may\nfollow the order.\n\nRefused with `OutsideDomain` when the marks are not as many as the rows, when a row's width\nis not the first row's, and when `m` rows of `n` numbers need more than 1,048,576 numbers,\ncounted as `(m + 1)(n + 2) + (n + 1)(m + n + 3)`; and with `Overflow` when a number of the\nprogram's solution, or of a step to it, needs more than 128 bits, as [`maximize`] refuses.\n\n# Example\n\n```\nuse fastwsp::ground::lp::{feasible, verify_feasible, Feasible};\nuse fastwsp::ground::num::Rational;\n\n// 0 < x < 1: the point half way, which keeps a half from both rows.\nlet r = Rational::integer;\nlet rows = vec![(vec![r(1)], r(1)), (vec![r(-1)], r(0))];\nlet half = Rational::new(1, 2)?;\nlet answer = feasible(&rows, &[true, true])?;\nassert_eq!(answer, Feasible::Point { x: vec![half], gap: half });\nassert!(verify_feasible(&rows, &[true, true], &answer)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
      "sig": "pub fn feasible(rows: &[Row], strict: &[bool]) -> Result<Feasible, Error>",
      "python": true
     },
     {
      "entry": "lp::verify_feasible",
-     "doc": "The reasons `answer` does not hold for `rows` and the marks `strict`, checked exactly\nagainst them alone; empty when it holds. It never runs [`feasible`], nor anything that\ndecides a program: it multiplies, adds and compares.\n\nA [`Feasible::Point`] holds when `x` has one entry a variable, the gap is above zero, and\nevery row is met at `x`, a strict one with the gap added. A [`Feasible::None`] holds when\n`y` has one entry a row, none negative, `Σ y_r a_r = 0`, and `Σ y_r β_r` is below zero, or\nis zero while a strict row has a multiplier above zero. A vector of the wrong length is a\nreason, given alone.\n\nRefused with `OutsideDomain` when the marks are not as many as the rows or a row's width is\nnot the first row's, and with `Overflow` when a sum or a product of its own needs more than\n128 bits, the reasons found before it not given. Each `a_r · x` is added from the first\ncoefficient on, the rows in order; `Σ y_r a_r` a column at a time, and then `Σ y_r β_r`. Two\nfractions are added over their common denominator, as [`Rational`] adds them, so a sum is\nrefused there too where its lowest terms would fit 128 bits. So an answer [`feasible`] gave\nis passed, or the check ends in `Overflow`: it is never given a reason.\n\n# Example\n\n```\nuse fastwsp::ground::lp::{verify_feasible, Feasible};\nuse fastwsp::ground::num::Rational;\n\n// x ≤ 1 and x ≥ 1 have the point 1, so multipliers that only add them to 0 ≤ 0 prove nothing.\nlet r = Rational::integer;\nlet rows = vec![(vec![r(1)], r(1)), (vec![r(-1)], r(-1))];\nlet forged = Feasible::None { y: vec![r(1), r(1)] };\nassert_eq!(\n    verify_feasible(&rows, &[false, false], &forged)?,\n    [\"Σ y_r β_r = 0 and y uses no strict row\"]\n);\n// With the first row strict the same multipliers say 0 < 0, and they hold.\nassert!(verify_feasible(&rows, &[true, false], &forged)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "doc": "The reasons `answer` does not hold for `rows` and the marks `strict`, checked exactly\nagainst them alone; empty when it holds. It never runs [`feasible`], nor anything that\ndecides a program: it multiplies, adds and compares.\n\nA [`Feasible::Point`] holds when `x` has one entry a variable, the gap is above zero, and\nevery row is met at `x`, a strict one with the gap added. A [`Feasible::None`] holds when\n`y` has one entry a row, none negative, `Σ y_r a_r = 0`, and `Σ y_r β_r` is below zero, or\nis zero while a strict row has a multiplier above zero. A vector of the wrong length is a\nreason, given alone.\n\nRefused with `OutsideDomain` when the marks are not as many as the rows or a row's width is\nnot the first row's. Every sum is exact: each `a_r · x`, each column of `Σ y_r a_r`, and\n`Σ y_r β_r` is added over the least common multiple of its products' denominators in whole\nnumbers of up to [`MAX_LIMBS`] (4,096) limbs of 64 bits, so no product and no part of a sum is\ncut to 128 bits. Past that ceiling the check ends in `Overflow`, the reasons found before it\nnot given, and no answer [`feasible`] gives comes near it: a system it decides has at most\n1,020 variables, so its `x` and its gap are at most 1,021 numbers, and its `y` has at most\n`n + 2` entries other than zero, one for each row of the simplex tableau and one for the\ncolumn that entered. A sum of `k` products of two numbers of 128 bits, compared with a third,\nneeds at most `254·(k + 1) + 137` bits, which for `k ≤ 1,022` is 259,979, under the ceiling's\n262,144. So every answer [`feasible`] gives is passed.\n\n# Example\n\n```\nuse fastwsp::ground::lp::{verify_feasible, Feasible};\nuse fastwsp::ground::num::Rational;\n\n// x ≤ 1 and x ≥ 1 have the point 1, so multipliers that only add them to 0 ≤ 0 prove nothing.\nlet r = Rational::integer;\nlet rows = vec![(vec![r(1)], r(1)), (vec![r(-1)], r(-1))];\nlet forged = Feasible::None { y: vec![r(1), r(1)] };\nassert_eq!(\n    verify_feasible(&rows, &[false, false], &forged)?,\n    [\"Σ y_r β_r = 0 and y uses no strict row\"]\n);\n// With the first row strict the same multipliers say 0 < 0, and they hold.\nassert!(verify_feasible(&rows, &[true, false], &forged)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
      "sig": "pub fn verify_feasible(rows: &[Row], strict: &[bool], answer: &Feasible) -> Result<Vec<String>, Error>",
      "python": true
     },
@@ -4746,7 +4770,7 @@
     }
    ],
    "works": [
-    16
+    17
    ],
    "level": 2
   },
@@ -4856,8 +4880,8 @@
     }
    ],
    "works": [
-    44,
-    50
+    45,
+    51
    ],
    "level": 2
   },
@@ -4925,9 +4949,9 @@
    ],
    "anchor": "ext 4.1",
    "credit": "Wagner & Fischer 1974",
-   "method": "the table of the string-to-string correction problem",
+   "method": "the string-to-string correction problem: the edit distance by the table of Theorems 2 and 3 (p. 171), filled by Algorithm X (pp. 171–172)",
    "relation": "extended",
-   "departure": "every substitution, deletion and insertion costs 1, where Wagner and Fischer's abstract speaks of the least cost of a sequence of edits; the table is derived in the design and proved by an exhaustive comparison, the paper being known by its abstract; tokens are compared whole and never hashed; of several least scripts the one read back from the end of the table, a kept token before a substitution before a deletion before an insertion; a script is checked against the two sequences in one pass, which proves its cost is reached, and that none is cheaper is shown by a second method's agreement; the work is the product of the two lengths, refused past a stated product",
+   "departure": "every change, deletion and insertion costs 1, where the paper's cost of an edit is any nonnegative number (its §2, p. 169); tokens are compared whole and never hashed; the distance is computed in two rows along the shorter sequence, where Algorithm X fills the whole table; of several least scripts the one read back from the end of a table of one step a cell, a kept token before a substitution before a deletion before an insertion, where Algorithm Y (p. 172) reads its trace back trying a deletion first and then an insertion, so that one a against two is insert 1, keep 1 here and keep 1, insert 1 by Algorithm Y; a script is checked against the two sequences in one pass, which proves its cost is reached, and that none is cheaper is shown by a second method's agreement; the work is the product of the two lengths, refused past a stated product",
    "status": "implemented",
    "extension": true,
    "cds": 83,
@@ -4993,13 +5017,13 @@
     },
     {
      "entry": "align::MAX_CELLS",
-     "doc": "The most cells a script's table may have, 67,108,864: one byte a cell, so 64 MiB.\n\n# Example\n\n```\nuse fastwsp::ground::align::{edit_script, MAX_CELLS};\nassert_eq!(MAX_CELLS, 67_108_864);\n// `u64::MAX` for the caller's product asks for this ceiling.\nassert_eq!(edit_script(&[\"a\"], &[\"a\"], u64::MAX)?.cost(), 0);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "doc": "The most cells a script's table may have, 67,108,864: one byte a cell, so 64 MiB, beside two\nrows of counts along the shorter sequence.\n\n# Example\n\n```\nuse fastwsp::ground::align::{edit_script, MAX_CELLS};\nassert_eq!(MAX_CELLS, 67_108_864);\n// `u64::MAX` for the caller's product asks for this ceiling.\nassert_eq!(edit_script(&[\"a\"], &[\"a\"], u64::MAX)?.cost(), 0);\n# Ok::<(), fastwsp::Error>(())\n```",
      "sig": "pub const MAX_CELLS: u64 = 1 << 26;",
      "python": false
     }
    ],
    "works": [
-    23
+    24
    ],
    "level": 1
   },
@@ -5014,9 +5038,9 @@
    ],
    "anchor": "ext 4.1",
    "credit": "Wagner & Fischer 1974",
-   "method": "the table of the string-to-string correction problem",
+   "method": "the longest common subsequence by the same table, the paper's §5 (p. 173)",
    "relation": "extended",
-   "departure": "no substitution, which is the same table with a substitution priced as a deletion and an insertion; the script says so in its kind, and its cost is the two lengths less twice the common length; the script is held in the product of the two lengths, refused past a stated product",
+   "departure": "as the paper's §5 (p. 173) gives it, an insertion or a deletion costs 1 and a change of two unequal symbols 2, so that a least trace costs the two lengths less twice the common length, which is read from it; added here: a script of deletions and insertions only, its kind saying so, read back from the end of the table by ALIGN-EDIT's order with no substitution, where the paper reads the subsequence from Algorithm Y's trace; the common length is also computed directly in two rows, each cell the greater of its two neighbours or one more than the cell before both, where the paper takes it from the distance; the script is held in the product of the two lengths, refused past a stated product",
    "status": "implemented",
    "extension": true,
    "cds": 83,
@@ -5058,7 +5082,7 @@
     }
    ],
    "works": [
-    23
+    24
    ],
    "level": 2
   },
@@ -5122,8 +5146,8 @@
     }
    ],
    "works": [
-    46,
-    52
+    47,
+    53
    ],
    "level": 0
   },
@@ -5329,7 +5353,7 @@
     },
     {
      "entry": "lex::PunktFold::read",
-     "doc": "A fold read back from [`PunktFold::bytes`]: the same fold, which writes the same bytes\nand goes on counting. It reads the bytes alone and trusts none of them: the fields in\ntheir order, each one's place, its numbers and what it must keep by itself; then what a\nfold's own counting keeps across them; and last that the fold read writes back to exactly\nthese bytes.\n\n# Errors\n\n[`Error::OutsideDomain`], naming the first field that does not read: bytes that are not\nledger fields; a field missing, out of place or past the end; a number that does not\nread; a full stop that is not one character a [`Splitter`] takes as a terminator; an\nalternative not between 0 and 1; a type that is empty, holds a space or is not\nlower-cased, out of order or twice; `periods` that is not the sum of the types' tokens\nwith a full stop; `tokens` below the sum of the types' tokens; and bytes that are not the\none canonical spelling. A type that ends in the full stop is read: [`PunktFold::add`]\nmakes one where a letter's lower case ends in it, though [`PunktFold::add_counts`]\nrefuses to be given one.\n\n# Example\n\n```\nuse fastwsp::ground::lex::PunktFold;\n\nlet bytes = b\"record 10\\npunkt-fold\\nstop 1\\n.\\nalternative 6\\n99/100\\nthreshold 4\\n3/10\\n\\\n              tokens 1\\n2\\nperiods 1\\n1\\ntype 6\\n1 0 dr\\n\";\nlet fold = PunktFold::read(bytes)?;\nassert_eq!((fold.tokens(), fold.distinct()), (2, 1));\nassert_eq!(fold.bytes(), bytes);\n// One token cannot hold two: refused, and nothing is built.\nlet forged = b\"record 10\\npunkt-fold\\nstop 1\\n.\\nalternative 6\\n99/100\\nthreshold 4\\n3/10\\n\\\n               tokens 1\\n1\\nperiods 1\\n1\\ntype 5\\n1 1 a\\n\";\nassert!(PunktFold::read(forged).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "doc": "A fold read back from [`PunktFold::bytes`]: the same fold, which writes the same bytes\nand goes on counting. It reads the bytes alone and trusts none of them: the fields in\ntheir order, each one's place, its numbers and what it must keep by itself; then what a\nfold's own counting keeps across them; and last that the fold read writes back to exactly\nthese bytes.\n\n# Errors\n\n[`Error::OutsideDomain`], naming the first field that does not read: bytes that are not\nledger fields; a field missing, out of place or past the end; a number that does not\nread; a full stop that is not one character a [`Splitter`] takes as a terminator; an\nalternative not between 0 and 1; a type that is empty, holds a space, is not lower-cased\nor holds nothing but the full stop, out of order or twice; `periods` that is not the sum of the types' tokens\nwith a full stop; `tokens` below the sum of the types' tokens; and bytes that are not the\none canonical spelling. A type that ends in the full stop is read: [`PunktFold::add`]\nmakes one where a letter's lower case ends in it, though [`PunktFold::add_counts`]\nrefuses to be given one.\n\n# Example\n\n```\nuse fastwsp::ground::lex::PunktFold;\n\nlet bytes = b\"record 10\\npunkt-fold\\nstop 1\\n.\\nalternative 6\\n99/100\\nthreshold 4\\n3/10\\n\\\n              tokens 1\\n2\\nperiods 1\\n1\\ntype 6\\n1 0 dr\\n\";\nlet fold = PunktFold::read(bytes)?;\nassert_eq!((fold.tokens(), fold.distinct()), (2, 1));\nassert_eq!(fold.bytes(), bytes);\n// One token cannot hold two: refused, and nothing is built.\nlet forged = b\"record 10\\npunkt-fold\\nstop 1\\n.\\nalternative 6\\n99/100\\nthreshold 4\\n3/10\\n\\\n               tokens 1\\n1\\nperiods 1\\n1\\ntype 5\\n1 1 a\\n\";\nassert!(PunktFold::read(forged).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
      "sig": "pub fn read(bytes: &[u8]) -> Result<Self, Error>",
      "python": false
     },
@@ -5416,10 +5440,10 @@
     "scan::MAX_NODES"
    ],
    "anchor": "ext 4.3",
-   "credit": "Black 2019",
-   "method": "the trie",
+   "credit": "Fredkin 1960",
+   "method": "trie memory: a register for each beginning of a stored word, a word read by following its path from the portal register (pp. 490–492)",
    "relation": "extended",
-   "departure": "built here from its definition, a tree of the names in which those that begin alike share nodes, as the dictionary entry read gives it; the papers that entry lists, de la Briandais 1959 and Fredkin 1960, are not yet read: static, made once from all its names; a name is marked at the node where it ends, with no leaf beside it; the names numbered in increasing byte order; the longest name that begins a text; canonical bytes with a digest, each name written as the count of bytes it shares with the name before and the rest; refused past a stated number of nodes",
+   "departure": "made once from all its names and static, where trie memory is written and deleted one word at a time (pp. 491–493); a node holds only the children it has, in byte order, found by binary search, where a register holds a cell for every character of the alphabet (p. 490); a name is marked at the node where it ends, where the end-of-word cell of its last register points back to the portal register (pp. 490–491); the names numbered in increasing byte order; the longest name that begins a text; canonical bytes with a digest, each name written as the count of bytes it shares with the name before and the rest; refused past a stated number of nodes",
    "status": "implemented",
    "extension": true,
    "cds": 95,
@@ -5459,7 +5483,7 @@
     }
    ],
    "works": [
-    86
+    16
    ],
    "level": 0
   },
@@ -5478,9 +5502,9 @@
    ],
    "anchor": "ext 4.3",
    "credit": "Aho & Corasick 1975",
-   "method": "Aho and Corasick's pattern matching machine",
+   "method": "Aho and Corasick's pattern matching machine: the goto, failure and output functions (p. 334) made by Algorithms 2 and 3 (p. 336) and run by Algorithm 1 (p. 334)",
    "relation": "extended",
-   "departure": "built here from the definition and proved against a plain search, the body of the paper not yet read: the names' tree with, at each node, a link to the longest proper suffix that is a node and a link to the nearest such suffix that is a name, so that every name ending at a position is given, those inside longer ones included; a boundary rule read from a class of bytes handed in; the state carried across chunks as bytes with a digest; each scan under a budget of hits; a separate checker compares each hit with the text and counts against a plain search",
+   "departure": "the goto function is the names' tree, a node's children in byte order and found by binary search; the failure function is Algorithm 3's, the nodes taken in their breadth-first numbering where the paper keeps a queue; each output set is held as a linked list (Theorem 4, p. 338), a link from each node to the nearest proper suffix that is a name, so that every name ending at a position is given, those inside longer ones included; the next-move function of Algorithm 4 (p. 339) is not made; added here: a boundary rule read from a class of bytes handed in, an occurrence standing where neither the byte before it nor the byte after it is in the class, applied to the hits, where the paper's §7 (p. 339) tells of a class of punctuation characters written into the keyword syntax; under a class each output link goes to the nearest name that stands; the state carried across chunks as bytes with a digest; each scan under a budget of hits; a separate checker compares each hit with the text and counts against a plain search",
    "status": "implemented",
    "extension": true,
    "cds": 95,
@@ -5546,7 +5570,7 @@
     }
    ],
    "works": [
-    24
+    25
    ],
    "level": 1
   },
@@ -5627,7 +5651,7 @@
    ],
    "works": [
     11,
-    34
+    35
    ],
    "level": 1
   },
@@ -5757,7 +5781,7 @@
     }
    ],
    "works": [
-    32
+    33
    ],
    "level": 0
   },
@@ -5814,8 +5838,8 @@
     }
    ],
    "works": [
-    28,
-    70
+    29,
+    71
    ],
    "level": 0
   },
@@ -5893,8 +5917,8 @@
     }
    ],
    "works": [
-    38,
-    67
+    39,
+    68
    ],
    "level": 0
   },
@@ -5954,7 +5978,7 @@
     }
    ],
    "works": [
-    67
+    68
    ],
    "level": 1
   },
@@ -6282,9 +6306,9 @@
     }
    ],
    "works": [
-    17,
-    68,
-    72
+    18,
+    69,
+    73
    ],
    "level": 2
   },
@@ -6599,8 +6623,8 @@
     }
    ],
    "works": [
-    33,
-    39
+    34,
+    40
    ],
    "level": 2
   },
@@ -6655,8 +6679,8 @@
     }
    ],
    "works": [
-    74,
-    75
+    75,
+    76
    ],
    "level": 2
   },
@@ -6711,8 +6735,8 @@
     }
    ],
    "works": [
-    37,
-    39
+    38,
+    40
    ],
    "level": 2
   },
@@ -6769,8 +6793,8 @@
     }
    ],
    "works": [
-    39,
-    61
+    40,
+    62
    ],
    "level": 2
   },
@@ -7153,8 +7177,8 @@
     }
    ],
    "works": [
-    28,
-    70
+    29,
+    71
    ],
    "level": 0
   },
@@ -7286,7 +7310,7 @@
    ],
    "works": [
     6,
-    20
+    21
    ],
    "level": 2
   },
@@ -7341,7 +7365,7 @@
     }
    ],
    "works": [
-    29
+    30
    ],
    "level": 2
   },
@@ -7457,7 +7481,7 @@
     }
    ],
    "works": [
-    31
+    32
    ],
    "level": 3
   },
@@ -7512,8 +7536,8 @@
     }
    ],
    "works": [
-    62,
-    78
+    63,
+    79
    ],
    "level": 2
   },
@@ -8555,7 +8579,7 @@
     }
    ],
    "works": [
-    56
+    57
    ],
    "level": 2
   },
@@ -8715,8 +8739,8 @@
     }
    ],
    "works": [
-    18,
-    80
+    19,
+    81
    ],
    "level": 2
   },
@@ -8772,10 +8796,10 @@
     }
    ],
    "works": [
-    81,
     82,
     83,
-    84
+    84,
+    85
    ],
    "level": 2
   },
@@ -8847,7 +8871,7 @@
    ],
    "works": [
     15,
-    79
+    80
    ],
    "level": 3
   },
@@ -8959,8 +8983,8 @@
     }
    ],
    "works": [
-    77,
-    85
+    78,
+    86
    ],
    "level": 3
   },
@@ -9015,7 +9039,7 @@
     }
    ],
    "works": [
-    31
+    32
    ],
    "level": 1
   },
@@ -10097,7 +10121,7 @@
     }
    ],
    "works": [
-    63
+    64
    ],
    "level": 2
   },
@@ -10419,8 +10443,8 @@
     }
    ],
    "works": [
-    21,
-    66
+    22,
+    67
    ],
    "level": 1
   },
@@ -10520,9 +10544,9 @@
    ],
    "works": [
     11,
-    21,
-    34,
-    66
+    22,
+    35,
+    67
    ],
    "level": 4
   },
@@ -10588,7 +10612,7 @@
     }
    ],
    "works": [
-    59
+    60
    ],
    "level": 1
   },
@@ -10650,7 +10674,7 @@
     }
    ],
    "works": [
-    60
+    61
    ],
    "level": 1
   },
@@ -10717,7 +10741,7 @@
    ],
    "works": [
     14,
-    54
+    55
    ],
    "level": 1
   },
@@ -10784,7 +10808,7 @@
    ],
    "works": [
     10,
-    54
+    55
    ],
    "level": 1
   },
@@ -10843,7 +10867,7 @@
     }
    ],
    "works": [
-    49
+    50
    ],
    "level": 1
   },
@@ -10902,7 +10926,7 @@
     }
    ],
    "works": [
-    49
+    50
    ],
    "level": 1
   },
@@ -10992,7 +11016,7 @@
    ],
    "works": [
     7,
-    30
+    31
    ],
    "level": 2
   },
@@ -11052,7 +11076,7 @@
     }
    ],
    "works": [
-    71
+    72
    ],
    "level": 2
   },
@@ -11112,7 +11136,7 @@
     }
    ],
    "works": [
-    71
+    72
    ],
    "level": 2
   },
@@ -11165,7 +11189,7 @@
     }
    ],
    "works": [
-    55
+    56
    ],
    "level": 1
   },
@@ -11226,9 +11250,9 @@
     }
    ],
    "works": [
-    44,
     45,
-    50
+    46,
+    51
    ],
    "level": 2
   },
@@ -11280,8 +11304,8 @@
     }
    ],
    "works": [
-    41,
-    53
+    42,
+    54
    ],
    "level": 1
   },
@@ -11341,8 +11365,8 @@
     }
    ],
    "works": [
-    41,
-    53
+    42,
+    54
    ],
    "level": 2
   },
@@ -11403,8 +11427,8 @@
     }
    ],
    "works": [
-    47,
-    51
+    48,
+    52
    ],
    "level": 2
   },
@@ -11465,7 +11489,7 @@
     }
    ],
    "works": [
-    51
+    52
    ],
    "level": 2
   },
@@ -11543,7 +11567,7 @@
     }
    ],
    "works": [
-    36
+    37
    ],
    "level": 0
   },
@@ -11630,7 +11654,7 @@
     }
    ],
    "works": [
-    26,
+    27,
     87
    ],
    "level": 1
@@ -11824,7 +11848,7 @@
     }
    ],
    "works": [
-    42
+    43
    ],
    "level": 2
   },
@@ -11898,7 +11922,7 @@
     }
    ],
    "works": [
-    48
+    49
    ],
    "level": 1
   },
@@ -12490,7 +12514,7 @@
     }
    ],
    "works": [
-    57
+    58
    ],
    "level": 5
   },
@@ -12554,7 +12578,7 @@
     }
    ],
    "works": [
-    58
+    59
    ],
    "level": 5
   },

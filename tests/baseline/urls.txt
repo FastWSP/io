@@ -352,6 +352,7 @@
 /people/duane-boning.webp
 /people/duane-boning/
 /people/e-alkassar/
+/people/e-fredkin/
 /people/eric-wong/
 /people/f-yergeau/
 /people/gagandeep-singh/
@@ -1036,4 +1037,5 @@
 /wspds/wspds-0.9.3.csv
 /wspds/wspds-0.9.4.csv
 /wspds/wspds-0.9.5.csv
+/wspds/wspds-0.9.6.csv
 /wspds/wspds.json

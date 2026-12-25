@@ -1014,7 +1014,6 @@
         }
       ],
       "says": [
-        "at each node of the table the matcher holds a link to the longest proper suffix that is a node, and a link to the nearest such suffix that is a name, and the hits that end at a position are read off that second chain. Leaving the chain out would lose exactly the names that end inside longer ones.",
         "an occurrence stands when the byte before it and the byte after it are both outside the class, or the text ends there. With an empty class every occurrence stands. Hits come in increasing order of their end and, where two end together, of their start.",
         "The cost is at most the length of the text times the bytes of all names, in comparisons. It takes no budget and runs to its end."
       ]

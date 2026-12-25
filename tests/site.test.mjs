@@ -989,7 +989,8 @@ test("a credited work whose author is a body, not people, is named and anchored 
   const orgs = L.works.filter((w) => w.org && w.credited.length);
   const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const pair = (w) => `${w.people.length ? personId(w.people[0]) : slug(w.org)}-${w.year}`;
-  const anchor = (w) => (L.works.slice(0, L.works.indexOf(w)).some((v) => pair(v) === pair(w)) ? `${pair(w)}-${slug(w.title)}` : pair(w));
+  // a work takes its title where a work before it, or a work credited before and kept, holds the plain anchor
+  const anchor = (w) => ([...(L.earlier || []), ...L.works.slice(0, L.works.indexOf(w))].some((v) => workId(v) === pair(w)) ? `${pair(w)}-${slug(w.title)}` : pair(w));
   assert.ok(orgs.some((w) => w.org === "NIST" && w.year === 2007 && w.credited.includes("RANK-AVERAGE-PRECISION")), "NIST's appendix is not read as a body's work");
   for (const w of orgs) {
     const id = workId(w);
@@ -1007,7 +1008,8 @@ test("a credited work whose author is a body, not people, is named and anchored 
   // and every work with people keeps the anchor it had: its first author's and its year, with its title where an
   // earlier work holds that pair
   for (const w of L.works.filter((w) => w.people.length)) assert.equal(workId(w), anchor(w));
-  assert.equal(new Set(L.works.map(workId)).size, L.works.length, "two works share an anchor");
+  const shown = [...L.works, ...(L.earlier || [])];
+  assert.equal(new Set(shown.map(workId)).size, shown.length, "two works share an anchor");
 });
 
 // whose the site is (the owner's ruling, 2026-12-22): its content is Peter Styk's, free to use under CC BY 4.0 with credit
@@ -6009,8 +6011,8 @@ const LICENCES = /^(CC BY(-SA)? [1-4]\.0|CC0 1\.0|Public domain|No known copyrig
 
 test("every person a credited work names has a page, linked from the timeline and from everyone they worked with", () => {
   const credited = L.works.filter((w) => w.credited.length);
-  const ids = new Set(credited.flatMap((w) => w.people.map(personId)));
-  assert.deepEqual(Object.keys(PEOPLE).filter((id) => !ids.has(id)), [], "src/data/people.json has people no credited work names");
+  const ids = new Set([...credited, ...(L.earlier || [])].flatMap((w) => w.people.map(personId)));
+  assert.deepEqual(Object.keys(PEOPLE).filter((id) => !ids.has(id)), [], "src/data/people.json has people no work credited now or before names");
   const slugs = Object.values(PEOPLE).map((q) => q.slug);
   assert.equal(new Set(slugs).size, slugs.length, "two people share a page");
   // two people written differently, whose ids would be one, are two: the one the site held first keeps the plain id and
@@ -6034,6 +6036,55 @@ test("every person a credited work names has a page, linked from the timeline an
     if (q.bio) assert.ok(h.includes(`<p class="lede">${esc(q.bio)}</p>`), `${u} does not show the bio`);
     // the article is kept as data, the person's sameAs for machines, and not linked out (the user, 2026-12-20)
     if (q.wikipedia) { assert.match(q.wikipedia, /^https:\/\/en\.wikipedia\.org\/wiki\/[^\s]+$/, `${q.name}: not a Wikipedia article`); assert.ok(!h.includes(`href="${esc(q.wikipedia)}"`), `${u} links ${q.name}'s Wikipedia article out`); assert.deepEqual(ld.mainEntity.sameAs, [q.wikipedia], `${u}: its structured data does not name the article`); }
+  }
+});
+
+// a work an earlier release credited and the pin does not keeps its anchors, under its own heading, and its people keep
+// their pages, which say that it was credited and up to which release, never that it is credited now
+test("a work credited before and not now keeps its anchors and its people's pages, each saying up to which release it was credited and what its algorithm credits now", () => {
+  const E = L.earlier || [];
+  // the one such work so far, read from the two tags: Black's dictionary entry was credited in SCAN-TRIE at v0.9.5, and
+  // v0.9.6 credits Fredkin (1960) there
+  const black = E.find((w) => w.people[0]?.family === "Black" && w.year === 2019);
+  assert.ok(black && black.until === "0.9.5" && JSON.stringify(black.credited) === '["SCAN-TRIE"]', "Black (2019), credited in SCAN-TRIE up to 0.9.5, is not among the works credited before");
+  const people = html["/people/"], sitemap = read("dist/sitemap.xml"), llms = read("dist/llms.txt");
+  // its anchors as /people/ published them at 0.9.5, and what SCAN-TRIE credits at 0.9.6, written here from the two tags
+  assert.ok(people.includes('<li class="credit" id="black-pe-2019">') && people.includes('<li id="black-pe-2019-0">') && html["/people/p-e-black/"].includes('<li class="credit" id="black-pe-2019">'), "the anchors of Black (2019) are lost");
+  assert.ok(people.includes("SCAN-TRIE now credits Fredkin (1960)."), "/people/ does not say that SCAN-TRIE credits Fredkin (1960) now");
+  assert.ok(!html["/people/p-e-black/"].includes("as fastwsp credits"), "/people/p-e-black/ says fastwsp credits the work now");
+  // the page says that not every name on it is in the pin's attributions, and quotes each work credited before as the
+  // release that last credited it wrote it
+  assert.ok(people.includes("except under Credited before, where each work is quoted from the attributions of the last release that credited it"), "/people/ says every name on it is in the attributions of the pin");
+  const timeline = people.slice(0, people.indexOf('id="everyone"')), before = people.slice(people.indexOf('id="credited-before"'));
+  assert.ok(people.includes('id="credited-before"'), "/people/ has no section of the works credited before");
+  const key = (w) => `${w.people[0] ? `${w.people[0].family}, ${w.people[0].given}` : w.org} ${w.year}`;
+  const releases = W.releases.map((r) => r.version);
+  for (const w of E) {
+    assert.ok(releases.includes(w.until) && releases.indexOf(w.until) < releases.indexOf(pin), `${w.title}: ${w.until} is not a release before the pin`);
+    assert.ok(!L.works.some((x) => x.credited.length && key(x) === key(w)), `${w.title} is credited now and listed as credited before`);
+    assert.ok(!timeline.includes(`id="${workId(w)}"`) && before.includes(`<li class="credit" id="${workId(w)}">`), `/people/: ${w.title} is not under the works credited before, or stands on the timeline`);
+    assert.ok(before.includes(`<a href="${SITE.repo}/blob/v${w.until}/ATTRIBUTIONS.md" rel="noopener">The attributions of ${w.until}</a> wrote:</p>`), `/people/: ${w.title} is not quoted as the attributions of ${w.until} wrote it`);
+    // what each algorithm it was credited in credits now, by its first authors' names and years, read from the library
+    for (const code of w.credited) {
+      const c = caps.find((x) => x.code === code), now = c.works.map((i) => L.works[i]);
+      const listed = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+      const names = (x) => (x.people.length > 3 ? `${x.people[0].family} et al.` : x.people.map((p) => p.family).join(x.people.length > 2 ? ", " : " & "));
+      const said = `${code} now ${now.length ? `credits ${listed(now.map((x) => `${esc(names(x))} (${x.year})`))}` : "credits no work: it is written for fastwsp"}`;
+      assert.ok(before.includes(said), `/people/: ${w.title} does not say "${said}"`);
+    }
+    for (const [i, p] of w.people.entries()) {
+      const q = PEOPLE[personId(p)], u = `/people/${q.slug}/`, h = html[u];
+      assert.ok(h, `${q.name}, credited before, has no page at ${u}`);
+      assert.ok(before.includes(`<li id="${personId(p)}-${w.year}-${i}"><a class="pchip" href="${u}">`), `/people/ does not link ${q.name} in ${w.title}`);
+      assert.ok(h.includes(`<li class="credit" id="${workId(w)}">`) && h.includes(`Credited up to ${w.until}.`), `${u} does not show ${w.title} as credited up to ${w.until}`);
+      assert.ok(sitemap.includes(`<loc>${SITE.url}${u}</loc>`) && llms.includes(`(${SITE.url}${u})`), `the sitemap or llms.txt does not list ${u}`);
+      // a person no work credits now is not said to be credited, and is not among everyone credited
+      if (!L.works.some((x) => x.credited.length && x.people.some((o) => personId(o) === personId(p)))) {
+        assert.ok(!h.includes("is credited in fastwsp") && h.includes(`was credited in fastwsp's attributions`) && h.includes(`up to ${w.until}`), `${u} says ${q.name} is credited now`);
+        const az = people.slice(people.indexOf('id="everyone"'), people.indexOf('id="credited-before"'));
+        assert.ok(!az.includes(`href="${u}"`), `/people/: ${q.name} is among everyone credited`);
+      }
+    }
   }
 });
 

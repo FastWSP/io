@@ -147,13 +147,24 @@ for (const block of md.split(/\n(?=- |#)/)) {
   works.push({ section, label: label || null, authors, people, ...(people.length ? {} : { org }), year: +year, when: when.replace(/^,\s*/, "").trim() || null, title, link, note: after.trim(), credited: [] });
 }
 // a work's anchor is its first author's, or its body's, and its year; where an earlier work holds that pair, the work's
-// title is added, so the earlier keeps the plain anchor (Wikipedia's two articles of 2026)
+// title is added, so the earlier keeps the plain anchor (Wikipedia's two articles of 2026). An anchor once published
+// stays with its work: the works the library.json this run replaces showed with an anchor (those credited, and those
+// credited before) keep theirs, and a new work takes its title where any of them holds the pair. A work is the same in
+// two releases where its first author or body, its year and its title are; or, where one such work of that author and
+// year stands in each release, where its author and year are (a title corrected between two releases)
+const libFile = join(root, "src", "data", "library.json");
+const was = existsSync(libFile) ? JSON.parse(readFileSync(libFile, "utf8")) : null;
+const baseOf = (w) => `${w.people[0] ? `${w.people[0].family}, ${w.people[0].given}` : w.org} ${w.year}`;
+const titleOf = (w) => w.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const shownBefore = was ? [...(was.earlier || []), ...was.works.filter((x) => x.credited.length).map((x) => ({ ...x, until: was.version }))] : [];
+const sameWork = (a, b) => baseOf(a) === baseOf(b) && (titleOf(a) === titleOf(b) || (shownBefore.filter((x) => baseOf(x) === baseOf(a)).length === 1 && works.filter((x) => baseOf(x) === baseOf(a)).length === 1));
 {
-  const held = new Set();
+  const held = new Set(shownBefore.map((x) => baseOf(x) + (x.also ? ` ${x.also}` : "")));
   for (const w of works) {
-    const base = `${w.people[0] ? `${w.people[0].family}, ${w.people[0].given}` : w.org} ${w.year}`;
-    if (held.has(base)) w.also = w.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    held.add(base);
+    const p = shownBefore.find((x) => sameWork(x, w));
+    if (p) { if (p.also) w.also = p.also; continue; }
+    if (held.has(baseOf(w))) w.also = titleOf(w);
+    held.add(baseOf(w) + (w.also ? ` ${w.also}` : ""));
   }
 }
 // a person's id is the family name and the initials (tools/site.mjs personId); where people.json already gives that id
@@ -250,11 +261,25 @@ for (const c of capabilities) {
   if (c.credit && !c.works.length) throw new Error(`${c.code} credits "${c.credit}" but no work in ATTRIBUTIONS.md names it`);
   for (const d of c.docs) if (!d.doc) throw new Error(`${c.code}: no doc comment found for ${d.entry}`);
 }
+// the works a release before this one credited and this one does not, each as the last release that credited it wrote
+// it, with the codes it was credited in then and that release (`until`), and the anchor it was shown under: kept so that
+// their anchors and their people's pages stay, since no address the site has published may disappear. They are read
+// from the library.json this run replaces, so the list is carried from pin to pin; a work credited again leaves it
+const earlier = [];
+for (const w of shownBefore) {
+  if (works.some((x) => x.credited.length && sameWork(w, x)) || earlier.some((e) => sameWork(e, w))) continue;
+  if (works.some((x) => sameWork(w, x))) throw new Error(`${w.title}: credited up to ${w.until}, and listed now with no credit: decide how the site shows it`);
+  earlier.push(w);
+}
+{
+  const anchors = [...works.filter((w) => w.credited.length), ...earlier].map((w) => baseOf(w) + (w.also ? ` ${w.also}` : ""));
+  if (new Set(anchors).size !== anchors.length) throw new Error("two works shown on /people/ would share an anchor");
+}
 const out = {
   version: pin,
   sources: { crate: `fastwsp ${pin} (crates.io)`, attributions: url, python: python ? `fastwsp ${python.version} (PyPI)` : null },
-  strata: index.strata, bands: index.bands, notebook: index.notebook, modules, works, capabilities,
+  strata: index.strata, bands: index.bands, notebook: index.notebook, modules, works, earlier, capabilities,
 };
 mkdirSync(join(root, "src", "data"), { recursive: true });
 writeFileSync(join(root, "src", "data", "library.json"), JSON.stringify(out, null, 1) + "\n");
-console.log(`src/data/library.json: fastwsp ${pin}, ${capabilities.length} capabilities, ${works.length} works, ${capabilities.filter((c) => c.docs.some((d) => d.doc)).length} with docs`);
+console.log(`src/data/library.json: fastwsp ${pin}, ${capabilities.length} capabilities, ${works.length} works (${earlier.length} credited before), ${capabilities.filter((c) => c.docs.some((d) => d.doc)).length} with docs`);
