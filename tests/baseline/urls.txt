@@ -62,6 +62,7 @@
 /algorithms/graph-propagate/
 /algorithms/graph-rows-bytes/
 /algorithms/graph-rows/
+/algorithms/graph-strong/
 /algorithms/ground/
 /algorithms/grow-deeper-tanh/
 /algorithms/grow-net2deeper/
@@ -314,6 +315,7 @@
 /lld/6-64/
 /lld/6-65/
 /lld/6-66/
+/lld/6-67/
 /lld/6-7/
 /lld/6-8/
 /lld/6-9/
@@ -523,6 +525,7 @@
 /people/r-l-anderson/
 /people/r-m-mcconnell/
 /people/r-p-brent/
+/people/r-tarjan/
 /people/rajeev-motwani/
 /people/raman-arora/
 /people/ramon-e-moore/
@@ -755,6 +758,9 @@
 /run/docs/graph-rows-bytes--read.mjs
 /run/docs/graph-rows-bytes.mjs
 /run/docs/graph-rows.mjs
+/run/docs/graph-strong--strong-check.mjs
+/run/docs/graph-strong--strong-components.mjs
+/run/docs/graph-strong.mjs
 /run/docs/grow-deeper-tanh.mjs
 /run/docs/grow-net2deeper.mjs
 /run/docs/grow-net2wider.mjs
@@ -972,6 +978,7 @@
 /run/graph-propagate.mjs
 /run/graph-rows-bytes.mjs
 /run/graph-rows.mjs
+/run/graph-strong.mjs
 /run/grow-deeper-tanh.mjs
 /run/grow-net2deeper.mjs
 /run/grow-net2wider.mjs
@@ -1183,6 +1190,7 @@
 /wspds/wspds-0.9.14.csv
 /wspds/wspds-0.9.15.csv
 /wspds/wspds-0.9.16.csv
+/wspds/wspds-0.9.17.csv
 /wspds/wspds-0.9.2.csv
 /wspds/wspds-0.9.3.csv
 /wspds/wspds-0.9.4.csv
