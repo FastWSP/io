@@ -31,6 +31,8 @@
 /algorithms/build-symmetric/
 /algorithms/build-truth-table/
 /algorithms/choose-best-of-k/
+/algorithms/concept-closure/
+/algorithms/concept-implications/
 /algorithms/count-compiled/
 /algorithms/count-edit/
 /algorithms/count-params/
@@ -308,6 +310,7 @@
 /lld/6-62/
 /lld/6-63/
 /lld/6-64/
+/lld/6-65/
 /lld/6-7/
 /lld/6-8/
 /lld/6-9/
@@ -359,6 +362,7 @@
 /people/christine-h-flood/
 /people/clark-barrett/
 /people/claude-shannon/
+/people/d-borchmann/
 /people/d-levan/
 /people/dara-varam/
 /people/david-atienza-s.webp
@@ -412,6 +416,7 @@
 /people/inderjit-s-dhillon/
 /people/j-a-brzozowski/
 /people/j-c-majithia/
+/people/j-l-guigues/
 /people/j-opitz/
 /people/j-zico-kolter-s.webp
 /people/j-zico-kolter.webp
@@ -577,6 +582,7 @@
 /people/tobias-penzkofer/
 /people/tom-farnschlader/
 /people/tsui-wei-weng/
+/people/v-duquenne/
 /people/vincent-tjeng/
 /people/w-scott-stornetta/
 /people/walter-pitts/
@@ -634,6 +640,8 @@
 /run/build-symmetric.mjs
 /run/build-truth-table.mjs
 /run/choose-best-of-k.mjs
+/run/concept-closure.mjs
+/run/concept-implications.mjs
 /run/count-compiled.mjs
 /run/count-edit.mjs
 /run/count-params.mjs
@@ -685,6 +693,14 @@
 /run/docs/build-symmetric.mjs
 /run/docs/build-truth-table.mjs
 /run/docs/choose-best-of-k.mjs
+/run/docs/concept-closure--concepts.mjs
+/run/docs/concept-closure--listing.mjs
+/run/docs/concept-closure--next-intent.mjs
+/run/docs/concept-closure--verify-listing.mjs
+/run/docs/concept-closure.mjs
+/run/docs/concept-implications--implications.mjs
+/run/docs/concept-implications--verify-basis.mjs
+/run/docs/concept-implications.mjs
 /run/docs/count-compiled.mjs
 /run/docs/count-edit--edit-share.mjs
 /run/docs/count-edit.mjs
@@ -1152,6 +1168,7 @@
 /wspds/wspds-0.9.12.csv
 /wspds/wspds-0.9.13.csv
 /wspds/wspds-0.9.14.csv
+/wspds/wspds-0.9.15.csv
 /wspds/wspds-0.9.2.csv
 /wspds/wspds-0.9.3.csv
 /wspds/wspds-0.9.4.csv
