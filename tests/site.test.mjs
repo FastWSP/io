@@ -5518,23 +5518,25 @@ test("the program of 0.9.20 holds its own claims: each direction found from the 
   assert.deepEqual([reduced(exactOf(0.1)), reduced(exactOf(5e-324)), reduced(exactOf(-2.5))], ["3602879701896397/36028797018963968", `1/${2n ** 1074n}`, "-5/2"], "0.1, 5e-324 or −2.5 is not the fraction §6.69 reads");
 
   // every p/q with |p| and q below 2^6, both sides of each threshold, two values in the last binade below 2^1024, and
-  // values among the subnormal floats and either side of the least normal one, 2^54 over 2^1076, in every direction
-  // under every edge: the library's float is the one found here, refused exactly where it is, and its checks pass it
-  // and refuse the floats a step either side; the enclosure checked as the floor and the ceiling, refused under largest
+  // values among the subnormal floats and either side of the least normal one, 2^54 over 2^1076, and §6.69's two values
+  // a quarter unit below a power of two, 1 − 3/2^55 and 2^−1022 − 3/2^1077, in every direction under every edge: the
+  // library's float is the one found here, refused exactly where it is, and its checks pass it and refuse the floats a
+  // step either side, the other zero, and where it is refused both zeros, both largest floats and both infinities; the
+  // enclosure checked as the floor and the ceiling, refused under largest
   const { WideRational, checkEnclosure, checkF64, checkF64Exact } = fw.ground.wide;
   const values = [];
   for (let p = -63n; p <= 63n; p++) for (let q = 1n; q < 64n; q++) values.push([p, q]);
   for (const t of [MAX, 2n ** 1024n - 2n ** 970n, 2n ** 1024n]) for (const s of [1n, -1n]) values.push([s * (2n * t - 1n), 2n], [s * t, 1n], [s * (2n * t + 1n), 2n]);
   for (const s of [1n, -1n]) {
-    values.push([s * 2n ** 1023n, 1n], [s * 3n * 2n ** 1022n + s, 1n]);
+    values.push([s * 2n ** 1023n, 1n], [s * 3n * 2n ** 1022n + s, 1n], [s * (2n ** 55n - 3n), 2n ** 55n], [s * (2n ** 55n - 3n), 2n ** 1077n]);
     for (const k of [1n, 2n, 3n, 5n, 6n, 7n, 9n, 2n ** 54n - 1n, 2n ** 54n, 2n ** 54n + 1n, 2n ** 54n + 2n]) values.push([s * k, 2n ** 1076n]);
   }
   for (const [p, q] of values) {
     const v = WideRational.parse(`${p}/${q}`, 64);
     for (const d of DIRECTIONS) for (const e of EDGES) {
       const x = direction(p, q, d, e), y = refusal(() => v.toF64(d, e)) === "accepted" ? v.toF64(d, e) : null;
-      const steps = x === null || !Number.isFinite(x) ? [] : [ofBits(bitsOf(x) - 1n), ofBits(bitsOf(x) + 1n)].filter((z) => !Number.isNaN(z));
-      const ok = Object.is(x, y) && (x === null ? [0, Number.MAX_VALUE, Infinity].every((z) => !checkF64(v, z, d, e)) : checkF64(v, x, d, e) && steps.every((z) => !checkF64(v, z, d, e)));
+      const steps = x === null || !Number.isFinite(x) ? [] : [ofBits(bitsOf(x) - 1n), ofBits(bitsOf(x) + 1n), ...(x === 0 ? [-x] : [])].filter((z) => !Number.isNaN(z));
+      const ok = Object.is(x, y) && (x === null ? [0, -0, Number.MAX_VALUE, -Number.MAX_VALUE, Infinity, -Infinity].every((z) => !checkF64(v, z, d, e)) : checkF64(v, x, d, e) && steps.every((z) => !checkF64(v, z, d, e)));
       if (!ok) assert.fail(`the library gives ${p}/${q} ${d} under ${e} as ${y}, not ${x}, or its check answers otherwise`);
     }
     for (const e of EDGES) {

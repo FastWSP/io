@@ -118,6 +118,6 @@ exact = WideRational.from_f64(least, 17)
 size = f"{exact.denominator.bits} bits in {exact.denominator.limbs} limbs"
 print(f"  the least float is {exact.numerator}/2^1074, {size}")
 print(f"  under 16 limbs: {refusal(lambda: WideRational.from_f64(least, 16))}")
-# a claim of 0 as the ceiling is refused, and the least float passes
+# a claim of 0 as the ceiling does not pass, and the least float does
 zero, smallest = said(check_f64(once, 0.0, "ceiling")), said(check_f64(once, least, "ceiling"))
 print(f"  0 claimed as the ceiling: {zero}; the least float: {smallest}")

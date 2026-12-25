@@ -1290,15 +1290,15 @@
         },
         {
           "tex": "\\operatorname{MAX} = 2^{1024} - 2^{971}",
-          "is": "the largest finite float; a result passes it from 2^1024 − 2^970 to nearest, from 2^1024 for Floor and towards zero, and above MAX for Ceiling, mirrored below zero; there Refuse refuses with Overflow, Extended gives the infinity of v's sign to nearest and away from zero and MAX with v's sign towards zero, and Largest gives MAX with v's sign in every direction, a saturation that need not hold v"
+          "is": "the largest finite float; a result passes it from 2^1024 − 2^970 to nearest, from 2^1024 for Floor and towards zero, and above MAX for Ceiling, mirrored below zero; there Refuse refuses with Overflow; Extended gives the infinity of v's sign to nearest, by Ceiling above zero and by Floor below it, and MAX with v's sign by Floor above zero, by Ceiling below it and towards zero; and Largest gives MAX with v's sign in every direction, a saturation that need not hold v"
         },
         {
           "tex": "\\operatorname{floor}(v) \\le v \\le \\operatorname{ceiling}(v)",
-          "is": "the enclosure, under Refuse and Extended: one float twice where v is one, and otherwise two neighbours with v between them, (0, 0) for 0; under Extended an end past MAX is infinite, under Refuse the enclosure is refused where an end is, and under Largest it is refused for every value, a saturated end not holding v"
+          "is": "the enclosure, under Refuse and Extended: one float twice where v is one, and otherwise two neighbours with v between them, (0, 0) for 0; under Extended it is (MAX, +∞) above MAX and (−∞, −MAX) below −MAX, under Refuse it is refused where an end is, and under Largest it is refused for every value, a saturated end not holding v"
         },
         {
           "tex": "x = \\pm (2^{52} + f) \\cdot 2^{E - 1075}",
-          "is": "a finite float x read as the fraction it is, from its sign, its biased exponent E from 1 to 2046 and its 52 stored bits f; a subnormal one, E = 0, is ±f · 2^−1074; in lowest terms, the odd part over or times a power of two, at most 17 limbs a part; −0 gives 0, and NaN and the infinities are refused"
+          "is": "a finite float x read as the fraction it is, from its sign, its biased exponent E from 1 to 2046 and its 52 stored bits f; a subnormal one, E = 0, is ±f · 2^−1074; in lowest terms, the odd part over or times a power of two, at most 17 limbs a part; −0 gives 0; NaN and the infinities are refused, and a part past the budget is refused with BudgetSpent"
         },
         {
           "tex": "\\lvert c \\rvert = m \\cdot 2^{e}, \\quad m \\text{ odd}, \\quad m < 2^{53}, \\quad e \\ge -1074",
@@ -1315,7 +1315,7 @@
         "[`WideRational::to_f64`] gives the float of a chosen [`Rounding`], towards the nearest, either infinity or zero, with a chosen [`Edge`] past the largest finite float, and [`WideRational::enclose_f64`] the two floats either side; [`WideRational::from_f64`] gives a float's exact value.",
         "Each answer is checked by a checker written apart: [`check_f64`] for a float claimed by its bits, [`check_f64_exact`] for a float claimed by its exact value, and [`check_enclosure`] for the two ends.",
         "`Floor` exactly when `x <= value < x⁺`, `Ceiling` exactly when `x⁻ < value <= x`, and `TowardsZero` as `Floor` at or above zero and `Ceiling` below it.",
-        "`claimed` is a float's value exactly when its denominator is a power of two and, with `m` the numerator's odd part and `e` the exponent of `|claimed| = m·2^e`, `m < 2^53`, `e >= -1074` and `m·2^e < 2^1024`, each read from its limbs;"
+        "`claimed` is a float's value exactly when its denominator is a power of two and, with `m` the numerator's odd part and `e` the exponent of `|claimed| = m·2^e`, `m < 2^53`, `e >= -1074` and `m·2^e < 2^1024`, each read from its limbs; then it is held to `value` as [`check_f64`] holds a float, at the claim's own scale."
       ]
     },
     "TOKEN-SPAN": {

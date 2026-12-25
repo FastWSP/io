@@ -111,7 +111,7 @@ const exact = WideRational.fromF64(least, 17);
 const size = `${exact.denominator.bits} bits in ${exact.denominator.limbs} limbs`;
 console.log(`  the least float is ${exact.numerator}/2^1074, ${size}`);
 console.log(`  under 16 limbs: ${refusal(() => WideRational.fromF64(least, 16))}`);
-// a claim of 0 as the ceiling is refused, and the least float passes
+// a claim of 0 as the ceiling does not pass, and the least float does
 const [zero, smallest] = [checkF64(once, 0, "ceiling"), checkF64(once, least, "ceiling")];
 console.log(`  0 claimed as the ceiling: ${zero}; the least float: ${smallest}`);
 for (const value of [lamp, lit, written, orders, shuffles, once, exact]) value.free();

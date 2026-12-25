@@ -126,7 +126,7 @@ fn main() -> Result<(), fastwsp::Error> {
     println!("  the least float is {top}/2^1074, {size}");
     let narrow = refusal(WideRational::from_f64(least, 16));
     println!("  under 16 limbs: {narrow}");
-    // a claim of 0 as the ceiling is refused, and the least float passes
+    // a claim of 0 as the ceiling does not pass, and the least float does
     let zero = check_f64(&once, 0.0, Rounding::Ceiling, Edge::Refuse)?;
     let smallest = check_f64(&once, least, Rounding::Ceiling, Edge::Refuse)?;
     println!("  0 claimed as the ceiling: {zero}; the least float: {smallest}");
