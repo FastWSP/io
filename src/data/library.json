@@ -1,9 +1,9 @@
 {
- "version": "0.9.14",
+ "version": "0.9.15",
  "sources": {
-  "crate": "fastwsp 0.9.14 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.14/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.9.14 (PyPI)"
+  "crate": "fastwsp 0.9.15 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.15/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.9.15 (PyPI)"
  },
  "strata": [
   {
@@ -54,7 +54,8 @@
     "build",
     "grow",
     "data",
-    "fault"
+    "fault",
+    "concept"
    ]
   },
   {
@@ -324,6 +325,10 @@
   "fault": {
    "stratum": "make",
    "doc": "`fault`: the four planted faults; invisibility check.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- FAULT-VARAM the four planted faults: [`plant`], [`Fault`], [`Kind`], [`HOT`], [`SHIFT`], implemented\n- FAULT-INVISIBLE invisibility check: [`is_invisible`], [`Kind::invisible`], implemented\n\nThe four faults are those of Varam, Aminosharieh Najafi and Atienza (2026), as operations on\nthe weights (NB P2):\n\n| Fault | Operation | Kind |\n| --- | --- | --- |\n| hot unit | one first-layer unit's weights and bias multiplied by [`HOT`] = 20 | visible |\n| output bias | [`SHIFT`] = 3 added to one output bias | visible |\n| swapped outputs | two rows of the last layer, weights and bias, exchanged | invisible |\n| mirrored inputs | two columns of the first layer exchanged | invisible |\n\nPlanting a fault is exact and renames nothing; exchanging the same two rows or columns again\nrestores the network."
+  },
+  "concept": {
+   "stratum": "make",
+   "doc": "`concept`: the closed sets of a table of objects and attributes, one after another in one\norder, and the fewest rules that hold in the table and entail every other.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- CONCEPT-CLOSURE every group that is all the items sharing some attributes, each named by what it shares, in one order: [`Context`], [`Listing`], [`next_intent`], [`concepts`], [`verify_listing`], [`MAX_OBJECTS`], [`MAX_ATTRIBUTES`], [`MAX_CELLS`], [`MAX_LISTED`], implemented\n- CONCEPT-IMPLICATIONS the fewest rules that hold in a table and entail every other: [`Basis`], [`implications`], [`verify_basis`], [`MAX_RULES`], implemented\n\n**A table** ([`Context`]) is `n` objects and `m` attributes, with a yes or no for each pair;\nan object's row is the set of attributes it has. Objects and attributes are numbers: what\nthey stand for is the caller's. For a set `B` of attributes, its group ([`Context::extent`])\nis every object whose row holds all of `B`; for a set `A` of objects, what they share\n([`Context::intent`]) is every attribute in all their rows, all `m` when `A` is empty; the\nclosure of `B` ([`Context::closure`]) is what its group shares. `B` is closed when it is its\nown closure: its group is then exactly all the objects that share it, and it is everything\nthey share. The closed sets are the whole attribute set and every intersection of rows.\n\n**The order.** Of two different sets of attributes, take the smallest attribute in exactly\none of them: the set that holds it comes later. The empty set is first and the whole set\nlast, and a set comes before every set that contains it. [`next_intent`] gives the closed set\nthat follows any set, closed or not, holding nothing between calls; [`concepts`] lists the\nnext `limit` of them as a [`Listing`], which goes on from its last set.\n\n**Rules.** A rule `P gives Q` holds in a table when every object that has all of `P` has all\nof `Q`. [`implications`] gives the canonical base ([`Basis`]): one rule for each pseudo-closed\nset `P`, a set that is not closed and holds the closure of every pseudo-closed set inside it\nbut not equal to it, its conclusion what the closure of `P` adds to `P`. Every rule of the\ntable follows from the base, and no list of fewer rules has both properties. The walk meets\nthe closed and the pseudo-closed sets in the order, one unit of a stated budget each, and is\nrefused past the budget or past [`MAX_RULES`] rules: a part of a base is no base.\n\n**Checks.** [`verify_listing`] and [`verify_basis`] read the table through [`Context::row`]\nand close each set by their own scan; neither calls what made the value."
   },
   "bound": {
    "stratum": "know",
@@ -1293,6 +1298,29 @@
    "note": "Machine Learning, 1(1), 81–106. ID3's choice of an attribute by the information it gains, gain(A) = I(p, n) − E(A), for two classes (§4), its worked example on Table 1 (gains 0.246, 0.029, 0.151 and 0.048 bits), and the split information IV(A) (§7). Credited in `STAT-INFORMATION-GAIN`, extended: any number of classes, the gain held exactly as a sum of k·log₂k terms, so two gains compare exactly and a tie is given whole.",
    "credited": [
     "STAT-INFORMATION-GAIN"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Guigues, J. L., & Duquenne, V.",
+   "people": [
+    {
+     "family": "Guigues",
+     "given": "J. L."
+    },
+    {
+     "family": "Duquenne",
+     "given": "V."
+    }
+   ],
+   "year": 1986,
+   "when": null,
+   "title": "Familles minimales d'implications informatives résultant d'un tableau de données binaires",
+   "link": "http://www.numdam.org/item?id=MSH_1986__95__5_0",
+   "note": "Mathématiques et sciences humaines, 95, 5–18; read in the copy Numdam digitised. From a table of subjects and traits, which it calls a \"contexte\" \"après Wille(1982)\" (p. 5), it seeks the minimal subfamilies of the implications of the table, those \"résumant le contexte sans perte d'information\" (p. 6, summing up the table without loss of information), and finds that \"toutes ces sous-familles ont même cardinal et sont indexées par un sous-ensemble de noeuds que nous appelons les noeuds minimaux\" (p. 6: all these subfamilies have the same number of members and are indexed by a subset of nodes, which it calls the minimal nodes). Its theorem (p. 16): every minimal subfamily that entails the whole family \"est de la forme\" A → A'' for A in \"un système de représentants des classes d'équivalences des noeuds minimaux\", and \"Le cardinal\" of such a family \"est égal au cardinal de No\", the set of minimal nodes. Its worked table of six subjects and five traits, with its ten concepts (p. 8, Fig. 1), and its six minimal nodes, e, ad, bc, bd, cd and bcde, with \"6 implications informatives\" (p. 16) are a test of `CONCEPT-IMPLICATIONS`, whose premises on that table are those six nodes. Credited in `CONCEPT-IMPLICATIONS` for the minimal family and its size, extended: each premise is the pseudo-closed set itself, as Borchmann (2012) defines it, and each rule gives only what its premise does not already hold; the work is cut by a stated budget and a stated count of rules; and a checker proves from the table and the whole listing of its closed sets that the list is the canonical base. Its pp. 12 to 14 define the minimal nodes, by a pre-saturation (4), a saturation (10), a node of non-redundancy (12) and a minimal node (14); taken with every implication of the table they are exactly the pseudo-closed sets on its own table and on every table of up to four objects and four attributes, which the tests check, and each node lies in its own class (p. 14), so on those tables the base is its minimal family with the nodes as the representatives. That its minimal nodes are the pseudo-closed sets of every table is not claimed here: the pages read do not prove it. For programs that find such families it names Duquenne (1984) and Ganter (1984, \"Two basic algorithms in concept analysis\", THD Preprint 831, Darmstadt); neither has been read here.",
+   "credited": [
+    "CONCEPT-IMPLICATIONS"
    ]
   },
   {
@@ -2281,6 +2309,26 @@
    "credited": [
     "TALLY-HEAVY",
     "TABLE-KEEP"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Borchmann, D.",
+   "people": [
+    {
+     "family": "Borchmann",
+     "given": "D."
+    }
+   ],
+   "year": 2012,
+   "when": null,
+   "title": "A General Form of Attribute Exploration",
+   "link": "https://arxiv.org/abs/1202.4824",
+   "note": "arXiv:1202.4824, TU Dresden, 22 February 2012. Its §2 sets out a table of objects and attributes (\"a formal context\"), its two \"derivation operators\", and the \"canonical base\" of a table's implications, one rule for each \"pseudoclosed\" set, which \"has minimal cardinality among all bases\"; its Definition 4 the \"lectic\" order of sets; its Algorithm 5 the walk from one closed or pseudo-closed set to the next. Credited in `CONCEPT-CLOSURE` as the earliest record of the closed sets of a table taken in the lectic order that has been read, extended: the step to the next closed set is the crate's own derivation from the order's definition, a listing stops at a stated count and goes on from any set, and a checker reads the table and the listing alone. For that step the record names \"the Next-Closure algorithm\" of Ganter (\"Two basic algorithms in concept analysis\", as it cites it in the proceedings of ICFCA 2010, pages 312 to 340), and for the field Ganter and Wille (*Formal Concept Analysis: Mathematical Foundations*, Springer, 1999); neither has yet been read here. Credited in `CONCEPT-IMPLICATIONS`, beside Guigues and Duquenne (1986), for the definition of a pseudo-closed set the crate keeps word for word and for the walk, extended: each rule gives only what its premise does not already hold, the work is cut by a stated budget and a stated count of rules, and a checker proves from the table and the whole listing of its closed sets that the list is the canonical base. The record names no source for the canonical base, and does not name Guigues or Duquenne.",
+   "credited": [
+    "CONCEPT-CLOSURE",
+    "CONCEPT-IMPLICATIONS"
    ]
   },
   {
@@ -3720,9 +3768,9 @@
     }
    ],
    "works": [
-    44,
-    79,
-    83
+    45,
+    80,
+    85
    ],
    "level": 0
   },
@@ -3789,7 +3837,7 @@
     }
    ],
    "works": [
-    99
+    101
    ],
    "level": 1
   },
@@ -3870,7 +3918,7 @@
     }
    ],
    "works": [
-    97
+    99
    ],
    "level": 1
   },
@@ -4056,7 +4104,7 @@
    ],
    "works": [
     12,
-    43
+    44
    ],
    "level": 3
   },
@@ -4119,8 +4167,8 @@
     }
    ],
    "works": [
-    84,
-    86
+    86,
+    88
    ],
    "level": 3
   },
@@ -4180,7 +4228,7 @@
     }
    ],
    "works": [
-    108
+    110
    ],
    "level": 2
   },
@@ -4237,8 +4285,8 @@
     }
    ],
    "works": [
-    108,
-    109
+    110,
+    111
    ],
    "level": 3
   },
@@ -4300,7 +4348,7 @@
     }
    ],
    "works": [
-    108
+    110
    ],
    "level": 3
   },
@@ -4414,7 +4462,7 @@
     }
    ],
    "works": [
-    107
+    109
    ],
    "level": 4
   },
@@ -4469,7 +4517,7 @@
    ],
    "works": [
     1,
-    108
+    110
    ],
    "level": 3
   },
@@ -4758,8 +4806,8 @@
     }
    ],
    "works": [
-    44,
-    74
+    45,
+    75
    ],
    "level": 0
   },
@@ -4811,7 +4859,7 @@
     }
    ],
    "works": [
-    51
+    52
    ],
    "level": 1
   },
@@ -4877,7 +4925,7 @@
     }
    ],
    "works": [
-    51
+    52
    ],
    "level": 1
   },
@@ -4960,7 +5008,7 @@
     }
    ],
    "works": [
-    73
+    74
    ],
    "level": 2
   },
@@ -5028,8 +5076,8 @@
     }
    ],
    "works": [
-    48,
-    73
+    49,
+    74
    ],
    "level": 2
   },
@@ -5119,7 +5167,7 @@
     }
    ],
    "works": [
-    73
+    74
    ],
    "level": 3
   },
@@ -5172,7 +5220,7 @@
     }
    ],
    "works": [
-    100
+    102
    ],
    "level": 1
   },
@@ -5226,7 +5274,7 @@
     }
    ],
    "works": [
-    100
+    102
    ],
    "level": 2
   },
@@ -5553,8 +5601,8 @@
     }
    ],
    "works": [
-    52,
-    59
+    53,
+    60
    ],
    "level": 2
   },
@@ -5819,8 +5867,8 @@
     }
    ],
    "works": [
-    55,
-    61
+    56,
+    62
    ],
    "level": 0
   },
@@ -6324,7 +6372,7 @@
    ],
    "works": [
     12,
-    43
+    44
    ],
    "level": 1
   },
@@ -6397,7 +6445,7 @@
     }
    ],
    "works": [
-    98
+    100
    ],
    "level": 1
   },
@@ -6454,7 +6502,7 @@
     }
    ],
    "works": [
-    41
+    42
    ],
    "level": 0
   },
@@ -6512,7 +6560,7 @@
    ],
    "works": [
     37,
-    80
+    81
    ],
    "level": 0
   },
@@ -6588,7 +6636,7 @@
     }
    ],
    "works": [
-    41
+    42
    ],
    "level": 3
   },
@@ -6666,8 +6714,8 @@
     }
    ],
    "works": [
-    54,
-    77
+    55,
+    78
    ],
    "level": 0
   },
@@ -6727,7 +6775,7 @@
     }
    ],
    "works": [
-    77
+    78
    ],
    "level": 1
   },
@@ -6982,7 +7030,7 @@
     }
    ],
    "works": [
-    101
+    103
    ],
    "level": 1
   },
@@ -7056,8 +7104,8 @@
    ],
    "works": [
     20,
-    78,
-    82
+    79,
+    84
    ],
    "level": 2
   },
@@ -7363,7 +7411,7 @@
    ],
    "works": [
     21,
-    75
+    76
    ],
    "level": 0
   },
@@ -7443,7 +7491,7 @@
    "works": [
     22,
     30,
-    78
+    79
    ],
    "level": 0
   },
@@ -7862,8 +7910,8 @@
     }
    ],
    "works": [
-    42,
-    47
+    43,
+    48
    ],
    "level": 2
   },
@@ -7918,8 +7966,8 @@
     }
    ],
    "works": [
-    84,
-    85
+    86,
+    87
    ],
    "level": 2
   },
@@ -7974,8 +8022,8 @@
     }
    ],
    "works": [
-    46,
-    47
+    47,
+    48
    ],
    "level": 2
   },
@@ -8032,8 +8080,8 @@
     }
    ],
    "works": [
-    47,
-    70
+    48,
+    71
    ],
    "level": 2
   },
@@ -8417,7 +8465,7 @@
    ],
    "works": [
     37,
-    80
+    81
    ],
    "level": 0
   },
@@ -8720,7 +8768,7 @@
     }
    ],
    "works": [
-    40
+    41
    ],
    "level": 3
   },
@@ -8775,8 +8823,8 @@
     }
    ],
    "works": [
-    71,
-    88
+    72,
+    90
    ],
    "level": 2
   },
@@ -9005,7 +9053,7 @@
     }
    ],
    "works": [
-    107
+    109
    ],
    "level": 5
   },
@@ -9818,7 +9866,7 @@
     }
    ],
    "works": [
-    65
+    66
    ],
    "level": 2
   },
@@ -9900,7 +9948,7 @@
     }
    ],
    "works": [
-    103
+    105
    ],
    "level": 3
   },
@@ -10011,6 +10059,189 @@
    "level": 2
   },
   {
+   "code": "CONCEPT-CLOSURE",
+   "name": "every group that is all the items sharing some attributes, each named by what it shares, in one order",
+   "stratum": "make",
+   "module": "concept",
+   "entry": [
+    "concept::Context",
+    "concept::Listing",
+    "concept::next_intent",
+    "concept::concepts",
+    "concept::verify_listing",
+    "concept::MAX_OBJECTS",
+    "concept::MAX_ATTRIBUTES",
+    "concept::MAX_CELLS",
+    "concept::MAX_LISTED"
+   ],
+   "anchor": "ext 4.3",
+   "credit": "Borchmann 2012",
+   "method": "the closed attribute sets of a table of objects and attributes, taken in the lectic order, as the account of 2012 states them, which is not their origin",
+   "relation": "extended",
+   "departure": "the step from one closed set to the next is derived in the crate from the order's definition, the algorithm the record names for it not having been read; a listing stops at a stated count and goes on from any set; a checker reads the table and the listing alone",
+   "status": "implemented",
+   "extension": true,
+   "cds": 90,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "BITS-SET"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "concept::Context",
+     "doc": "A table of objects and attributes (CONCEPT-CLOSURE): one row an object, each the set of the\nattributes it has. Built by [`Context::new`], which takes the rows and copies nothing.\n\n# Example\n\n```\nuse fastwsp::ground::bits::Bits;\nuse fastwsp::make::concept::Context;\n\nlet rows = vec![Bits::from_members(3, &[0, 1])?, Bits::from_members(3, &[1, 2])?];\nlet c = Context::new(3, rows)?;\nassert_eq!((c.objects(), c.attributes()), (2, 3));\n// Attribute 1 is had by both objects, and they share nothing else.\nlet group = c.extent(&Bits::from_members(3, &[1])?)?;\nassert_eq!(group.members().collect::<Vec<_>>(), vec![0, 1]);\nassert_eq!(c.closure(&Bits::from_members(3, &[1])?)?, Bits::from_members(3, &[1])?);\n// The group of attribute 0 is object 0, which has 0 and 1.\nassert_eq!(c.closure(&Bits::from_members(3, &[0])?)?, Bits::from_members(3, &[0, 1])?);\nassert_eq!(c.text(), \"concept-context\\nobjects 2\\nattributes 3\\nrow 0 1\\nrow 1 2\\n\");\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Context",
+     "python": true
+    },
+    {
+     "entry": "concept::Listing",
+     "doc": "Closed sets that follow one another in the order (CONCEPT-CLOSURE): the set it starts after,\nor none when it starts at the first closed set, and the sets listed. Built by [`concepts`],\nor by [`Listing::new`] as a value to be checked by [`verify_listing`].\n\n# Example\n\n```\nuse fastwsp::ground::bits::Bits;\nuse fastwsp::make::concept::Listing;\n\nlet set = |m: &[usize]| Bits::from_members(2, m);\nlet l = Listing::new(2, None, vec![set(&[])?, set(&[0, 1])?])?;\nassert!(l.ended() && l.whole());\nassert_eq!(l.text(), \"concept-listing\\nattributes 2\\nafter start\\nintent none\\nintent 0 1\\n\");\n// {1} comes before {0}: the smallest attribute they differ in is 0, which {0} holds.\nassert!(Listing::new(2, None, vec![set(&[0])?, set(&[1])?]).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Listing",
+     "python": true
+    },
+    {
+     "entry": "concept::next_intent",
+     "doc": "The closed set that follows `after` in the order (CONCEPT-CLOSURE); the first closed set,\nthe closure of the empty set, when `after` is None; None when no closed set follows, which is\nexactly when `after` is the whole attribute set. `after` need not be closed. Holds nothing\nbetween calls. Refused with `OutsideDomain` for a set whose capacity is not the attributes.\n\n# Example\n\n```\nuse fastwsp::ground::bits::Bits;\nuse fastwsp::make::concept::{next_intent, Context};\n\nlet set = |m: &[usize]| Bits::from_members(3, m);\nlet c = Context::new(3, vec![set(&[0])?, set(&[0, 1])?, set(&[0, 1, 2])?])?;\nlet first = next_intent(&c, None)?.unwrap();\nassert_eq!(first, set(&[0])?); // every object has attribute 0\nassert_eq!(next_intent(&c, Some(&first))?, Some(set(&[0, 1])?));\nassert_eq!(next_intent(&c, Some(&set(&[0, 1, 2])?))?, None);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn next_intent(context: &Context, after: Option<&Bits>) -> Result<Option<Bits>, Error>",
+     "python": true
+    },
+    {
+     "entry": "concept::concepts",
+     "doc": "The first `limit` closed sets after `after`, in the order (CONCEPT-CLOSURE), from the first\nclosed set when `after` is None; fewer only where they end. With `after` None and `limit` at\nleast their number it is every closed set of the table, once: [`Listing::whole`]. Refused\nwith `OutsideDomain` for an `after` whose capacity is not the attributes, then for `limit`\npast [`MAX_LISTED`].\n\n# Example\n\n```\nuse fastwsp::ground::bits::Bits;\nuse fastwsp::make::concept::{concepts, Context};\n\nlet set = |m: &[usize]| Bits::from_members(3, m);\nlet c = Context::new(3, vec![set(&[0])?, set(&[1])?, set(&[2])?])?;\nlet all = concepts(&c, None, 10)?;\nassert!(all.whole());\nlet text: Vec<_> = all.intents().iter().map(|b| b.members().collect::<Vec<_>>()).collect();\nassert_eq!(text, vec![vec![], vec![2], vec![1], vec![0], vec![0, 1, 2]]);\n// Two, then the rest from where they stopped: the same sets.\nlet two = concepts(&c, None, 2)?;\nlet rest = concepts(&c, two.last(), 10)?;\nassert_eq!([two.intents(), rest.intents()].concat(), all.intents());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn concepts(context: &Context, after: Option<&Bits>, limit: usize) -> Result<Listing, Error>",
+     "python": true
+    },
+    {
+     "entry": "concept::verify_listing",
+     "doc": "The reasons `listing` is not closed sets of `context` that follow one another in the order\nfrom its start (CONCEPT-CLOSURE), read from the table alone; empty when it is. Each step gives\nat most one reason: the counts of attributes (alone, if they differ), every set closed, the\nfirst set when it starts at the first, and then, for a listing that is [`Listing::whole`],\nevery set met with every row listed, or else each set the next after the one before. Never\nrefused: what does not fit is a reason.\n\n# Example\n\n```\nuse fastwsp::ground::bits::Bits;\nuse fastwsp::make::concept::{concepts, verify_listing, Context, Listing};\n\nlet set = |m: &[usize]| Bits::from_members(3, m);\nlet c = Context::new(3, vec![set(&[0])?, set(&[1])?, set(&[2])?])?;\nassert!(verify_listing(&c, &concepts(&c, None, 10)?)?.is_empty());\n// {1} is closed, but {2} comes between it and the empty set.\nlet short = Listing::new(3, None, vec![set(&[])?, set(&[1])?])?;\nassert!(!verify_listing(&c, &short)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn verify_listing(context: &Context, listing: &Listing) -> Result<Vec<String>, Error>",
+     "python": true
+    },
+    {
+     "entry": "concept::MAX_OBJECTS",
+     "doc": "The most objects (rows) of one table, `2^16`.",
+     "sig": "pub const MAX_OBJECTS: usize = 1 << 16;",
+     "python": false
+    },
+    {
+     "entry": "concept::MAX_ATTRIBUTES",
+     "doc": "The most attributes of one table, `2^10`.",
+     "sig": "pub const MAX_ATTRIBUTES: usize = 1 << 10;",
+     "python": false
+    },
+    {
+     "entry": "concept::MAX_CELLS",
+     "doc": "The most cells of one table, objects times attributes, `2^22`.",
+     "sig": "pub const MAX_CELLS: usize = 1 << 22;",
+     "python": false
+    },
+    {
+     "entry": "concept::MAX_LISTED",
+     "doc": "The most closed sets one listing holds, `2^16`.",
+     "sig": "pub const MAX_LISTED: usize = 1 << 16;",
+     "python": false
+    }
+   ],
+   "works": [
+    82
+   ],
+   "level": 1
+  },
+  {
+   "code": "CONCEPT-IMPLICATIONS",
+   "name": "the fewest rules that hold in a table and entail every other",
+   "stratum": "make",
+   "module": "concept",
+   "entry": [
+    "concept::Basis",
+    "concept::implications",
+    "concept::verify_basis",
+    "concept::MAX_RULES"
+   ],
+   "anchor": "ext 4.3",
+   "credit": "Guigues & Duquenne 1986; Borchmann 2012",
+   "method": "the minimal family of implications of a table, one rule for each minimal node, none smaller that entails as much; as the account of 2012 states it, the canonical base, one rule for each pseudo-closed set",
+   "relation": "extended",
+   "departure": "each premise is the pseudo-closed set itself, as the account of 2012 defines it, and each rule gives only what its premise does not already hold; the work is cut by a stated budget and a stated count of rules and refused past either; a checker proves from the table and the whole listing of its closed sets that the list is the canonical base",
+   "status": "implemented",
+   "extension": true,
+   "cds": 83,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 8,
+    "word": "exponential"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "BITS-SET",
+    "CONCEPT-CLOSURE"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "concept::Basis",
+     "doc": "Rules that hold in a table (CONCEPT-IMPLICATIONS), each a premise and what it gives, the\npremises strictly rising in the order. Built by [`implications`], or by [`Basis::new`] as a\nvalue to be checked by [`verify_basis`].\n\n# Example\n\n```\nuse fastwsp::ground::bits::Bits;\nuse fastwsp::make::concept::{implications, Context};\n\nlet set = |m: &[usize]| Bits::from_members(3, m);\n// A chain: every object has 0, and whoever has 2 has 1.\nlet c = Context::new(3, vec![set(&[0])?, set(&[0, 1])?, set(&[0, 1, 2])?])?;\nlet base = implications(&c, 100)?;\nassert_eq!(base.rules(), &[(set(&[])?, set(&[0])?), (set(&[0, 2])?, set(&[1])?)]);\nassert_eq!(base.closure(&set(&[2])?)?, set(&[0, 1, 2])?);\nassert_eq!(base.text(), \"concept-basis\\nattributes 3\\npremise none\\ngives 0\\npremise 0 2\\ngives 1\\n\");\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Basis",
+     "python": true
+    },
+    {
+     "entry": "concept::implications",
+     "doc": "The canonical base of the rules that hold in `context` (CONCEPT-IMPLICATIONS): one rule for\neach pseudo-closed set, the set as its premise and what its closure adds as its conclusion,\nthe premises in the order. Every rule that holds in the table follows from it, and no list of\nfewer rules does. The walk meets the closed and the pseudo-closed sets in the order, `t` of\nthem, each costing one unit of `budget` before it is looked at. Refused with `OutsideDomain`\nwhere the (`MAX_RULES` + 1)-th pseudo-closed set is met within the budget, and else with\n`BudgetSpent` where `budget` is less than `t`: a part of a base is no base.\n\n# Example\n\n```\nuse fastwsp::ground::bits::Bits;\nuse fastwsp::make::concept::{implications, Context};\nuse fastwsp::Error;\n\nlet set = |m: &[usize]| Bits::from_members(3, m);\n// Each object has one attribute: any two of them give the third.\nlet c = Context::new(3, vec![set(&[0])?, set(&[1])?, set(&[2])?])?;\nlet base = implications(&c, 8)?; // 5 closed sets and 3 pseudo-closed: t = 8\nassert_eq!(base.len(), 3);\nassert_eq!(base.rules()[0], (set(&[1, 2])?, set(&[0])?));\nassert_eq!(implications(&c, 7), Err(Error::BudgetSpent { budget: 7 }));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn implications(context: &Context, budget: u32) -> Result<Basis, Error>",
+     "python": true
+    },
+    {
+     "entry": "concept::verify_basis",
+     "doc": "The reasons `basis` is not the canonical base of `context` (CONCEPT-IMPLICATIONS), proved\nfrom the table and `listing`, which must be every closed set of the table\n([`Listing::whole`]); empty when it is. Each step gives at most one reason: the counts of\nattributes and a whole listing (alone, if either fails), the listing's own reasons, each\nconclusion what the closure of its premise adds, each premise keeping every rule whose\npremise is inside it, and every set the rules close being closed. Never refused: what does\nnot fit is a reason.\n\n# Example\n\n```\nuse fastwsp::ground::bits::Bits;\nuse fastwsp::make::concept::{concepts, implications, verify_basis, Basis, Context, MAX_LISTED};\n\nlet set = |m: &[usize]| Bits::from_members(3, m);\nlet c = Context::new(3, vec![set(&[0])?, set(&[0, 1])?, set(&[0, 1, 2])?])?;\nlet all = concepts(&c, None, MAX_LISTED)?;\nassert!(verify_basis(&c, &all, &implications(&c, 100)?)?.is_empty());\n// Without its first rule the list no longer gives attribute 0 from nothing.\nlet short = Basis::new(3, vec![(set(&[0, 2])?, set(&[1])?)])?;\nassert!(!verify_basis(&c, &all, &short)?.is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn verify_basis(context: &Context, listing: &Listing, basis: &Basis) -> Result<Vec<String>, Error>",
+     "python": true
+    },
+    {
+     "entry": "concept::MAX_RULES",
+     "doc": "The most rules one base holds, `2^16`.",
+     "sig": "pub const MAX_RULES: usize = 1 << 16;",
+     "python": false
+    }
+   ],
+   "works": [
+    40,
+    82
+   ],
+   "level": 2
+  },
+  {
    "code": "BOUND-INTERVAL",
    "name": "interval propagation",
    "stratum": "know",
@@ -10061,7 +10292,7 @@
    ],
    "works": [
     23,
-    90
+    92
    ],
    "level": 2
   },
@@ -10117,10 +10348,10 @@
     }
    ],
    "works": [
-    91,
-    92,
     93,
-    94
+    94,
+    95,
+    96
    ],
    "level": 2
   },
@@ -10192,7 +10423,7 @@
    ],
    "works": [
     17,
-    89
+    91
    ],
    "level": 3
   },
@@ -10304,8 +10535,8 @@
     }
    ],
    "works": [
-    87,
-    95
+    89,
+    97
    ],
    "level": 3
   },
@@ -10360,7 +10591,7 @@
     }
    ],
    "works": [
-    40
+    41
    ],
    "level": 1
   },
@@ -10939,7 +11170,7 @@
     }
    ],
    "works": [
-    102
+    104
    ],
    "level": 0
   },
@@ -11442,7 +11673,7 @@
     }
    ],
    "works": [
-    72
+    73
    ],
    "level": 2
   },
@@ -11765,7 +11996,7 @@
    ],
    "works": [
     26,
-    76
+    77
    ],
    "level": 1
   },
@@ -11866,8 +12097,8 @@
    "works": [
     12,
     26,
-    43,
-    76
+    44,
+    77
    ],
    "level": 4
   },
@@ -11933,7 +12164,7 @@
     }
    ],
    "works": [
-    68
+    69
    ],
    "level": 1
   },
@@ -11995,7 +12226,7 @@
     }
    ],
    "works": [
-    69
+    70
    ],
    "level": 1
   },
@@ -12062,7 +12293,7 @@
    ],
    "works": [
     16,
-    63
+    64
    ],
    "level": 1
   },
@@ -12129,7 +12360,7 @@
    ],
    "works": [
     10,
-    63
+    64
    ],
    "level": 1
   },
@@ -12188,7 +12419,7 @@
     }
    ],
    "works": [
-    58
+    59
    ],
    "level": 1
   },
@@ -12247,7 +12478,7 @@
     }
    ],
    "works": [
-    58
+    59
    ],
    "level": 1
   },
@@ -12397,7 +12628,7 @@
     }
    ],
    "works": [
-    81
+    83
    ],
    "level": 2
   },
@@ -12457,7 +12688,7 @@
     }
    ],
    "works": [
-    81
+    83
    ],
    "level": 2
   },
@@ -12532,7 +12763,7 @@
     }
    ],
    "works": [
-    63
+    64
    ],
    "level": 1
   },
@@ -12607,7 +12838,7 @@
     }
    ],
    "works": [
-    69
+    70
    ],
    "level": 2
   },
@@ -12660,7 +12891,7 @@
     }
    ],
    "works": [
-    64
+    65
    ],
    "level": 1
   },
@@ -12721,9 +12952,9 @@
     }
    ],
    "works": [
-    52,
     53,
-    59
+    54,
+    60
    ],
    "level": 2
   },
@@ -12775,8 +13006,8 @@
     }
    ],
    "works": [
-    49,
-    62
+    50,
+    63
    ],
    "level": 1
   },
@@ -12836,8 +13067,8 @@
     }
    ],
    "works": [
-    49,
-    62
+    50,
+    63
    ],
    "level": 2
   },
@@ -12898,8 +13129,8 @@
     }
    ],
    "works": [
-    56,
-    60
+    57,
+    61
    ],
    "level": 2
   },
@@ -12960,7 +13191,7 @@
     }
    ],
    "works": [
-    60
+    61
    ],
    "level": 2
   },
@@ -13038,7 +13269,7 @@
     }
    ],
    "works": [
-    45
+    46
    ],
    "level": 0
   },
@@ -13126,7 +13357,7 @@
    ],
    "works": [
     35,
-    96
+    98
    ],
    "level": 1
   },
@@ -13585,7 +13816,7 @@
     }
    ],
    "works": [
-    64
+    65
    ],
    "level": 2
   },
@@ -13653,7 +13884,7 @@
     }
    ],
    "works": [
-    50
+    51
    ],
    "level": 2
   },
@@ -13727,7 +13958,7 @@
     }
    ],
    "works": [
-    57
+    58
    ],
    "level": 1
   },
@@ -14319,7 +14550,7 @@
     }
    ],
    "works": [
-    66
+    67
    ],
    "level": 5
   },
@@ -14383,7 +14614,7 @@
     }
    ],
    "works": [
-    67
+    68
    ],
    "level": 5
   },
@@ -14655,7 +14886,7 @@
     }
    ],
    "works": [
-    107
+    109
    ],
    "level": 6
   },
@@ -14707,7 +14938,7 @@
     }
    ],
    "works": [
-    107
+    109
    ],
    "level": 0
   },
@@ -14809,7 +15040,7 @@
     }
    ],
    "works": [
-    107
+    109
    ],
    "level": 0
   },
@@ -14925,7 +15156,7 @@
    ],
    "works": [
     3,
-    107
+    109
    ],
    "level": 0
   }
