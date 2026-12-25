@@ -1,9 +1,9 @@
 {
- "version": "0.9.19",
+ "version": "0.9.20",
  "sources": {
-  "crate": "fastwsp 0.9.19 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.19/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.9.19 (PyPI)"
+  "crate": "fastwsp 0.9.20 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.20/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.9.20 (PyPI)"
  },
  "strata": [
   {
@@ -276,7 +276,7 @@
   },
   "wide": {
    "stratum": "ground",
-   "doc": "`wide`: whole numbers and fractions of any size, under a stated budget of 64-bit limbs.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- WIDE-INTEGER whole numbers of any size, under a stated budget of 64-bit limbs: [`WideInteger`], [`Division`], [`check_division`], [`DigitDivision`], [`divide_digits`], [`Root`], [`check_root`], [`DEFAULT_LIMBS`], [`MAX_LIMBS`], [`MAX_DIGITS`], implemented\n- WIDE-RATIONAL fractions of two wide whole numbers, in lowest terms, under the same budget: [`WideRational`], [`check_fraction`], [`check_nearest`], implemented\n\nA [`Rational`] holds two `i128` and refuses what passes them. A [`WideInteger`] holds as many\n64-bit limbs as its value needs, up to the budget it was made with, and refuses a result that\nwould need more with [`Error::BudgetSpent`]: nothing partial is returned and the operands are\nuntouched. A result's budget is the smaller of its operands'. No value passes [`MAX_LIMBS`].\n\nDivision is Euclidean: the remainder is never negative. Its one kernel, [`divide_digits`], takes\nthe digit size as a parameter, so the code that runs on 64-bit limbs is the code tested on every\ndividend and divisor of a small base. A [`Division`] is checked by [`check_division`] and a\nfraction by [`check_fraction`], each by multiplication alone.\n\n[`WideInteger::sqrt_rem`] gives the floor of a square root with its remainder, checked by\n[`check_root`] with one product and one sum; [`WideRational::nearest_f64`] gives the nearest\n64-bit float, a tie going to the even one, checked by [`check_nearest`] against the midpoints\nto the float's two neighbours.\n\nA [`WideRational`] is a fraction of two wide integers in lowest terms with a positive\ndenominator, and it implements [`Scalar`], the one numeric trait."
+   "doc": "`wide`: whole numbers and fractions of any size, under a stated budget of 64-bit limbs.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- WIDE-INTEGER whole numbers of any size, under a stated budget of 64-bit limbs: [`WideInteger`], [`Division`], [`check_division`], [`DigitDivision`], [`divide_digits`], [`Root`], [`check_root`], [`DEFAULT_LIMBS`], [`MAX_LIMBS`], [`MAX_DIGITS`], implemented\n- WIDE-RATIONAL fractions of two wide whole numbers, in lowest terms, under the same budget: [`WideRational`], [`check_fraction`], [`check_nearest`], implemented\n- WIDE-FLOAT a wide fraction as a double in a chosen direction, a double as a wide fraction, each checked: [`Rounding`], [`Edge`], [`WideRational::to_f64`], [`WideRational::enclose_f64`], [`WideRational::from_f64`], [`f64_of`], [`nearest_f64_of`], [`check_f64`], [`check_f64_exact`], [`check_nearest_exact`], [`check_enclosure`], implemented\n\nA [`Rational`] holds two `i128` and refuses what passes them. A [`WideInteger`] holds as many\n64-bit limbs as its value needs, up to the budget it was made with, and refuses a result that\nwould need more with [`Error::BudgetSpent`]: nothing partial is returned and the operands are\nuntouched. A result's budget is the smaller of its operands'. No value passes [`MAX_LIMBS`].\n\nDivision is Euclidean: the remainder is never negative. Its one kernel, [`divide_digits`], takes\nthe digit size as a parameter, so the code that runs on 64-bit limbs is the code tested on every\ndividend and divisor of a small base. A [`Division`] is checked by [`check_division`] and a\nfraction by [`check_fraction`], each by multiplication alone.\n\n[`WideInteger::sqrt_rem`] gives the floor of a square root with its remainder, checked by\n[`check_root`] with one product and one sum; [`WideRational::nearest_f64`] gives the nearest\n64-bit float, a tie going to the even one, checked by [`check_nearest`] against the midpoints\nto the float's two neighbours.\n\n[`WideRational::to_f64`] gives the float of a chosen [`Rounding`], towards the nearest, either\ninfinity or zero, with a chosen [`Edge`] past the largest finite float, and\n[`WideRational::enclose_f64`] the two floats either side; [`WideRational::from_f64`] gives a\nfloat's exact value. Each answer is checked by a checker written apart: [`check_f64`] for a\nfloat claimed by its bits, [`check_f64_exact`] for a float claimed by its exact value, and\n[`check_enclosure`] for the two ends.\n\nA [`WideRational`] is a fraction of two wide integers in lowest terms with a positive\ndenominator, and it implements [`Scalar`], the one numeric trait."
   },
   "token": {
    "stratum": "ground",
@@ -2287,10 +2287,11 @@
    "when": null,
    "title": "Modern Computer Arithmetic",
    "link": null,
-   "note": "Version 0.5.9 of 7 October 2010, the electronic version, cited by its printed pages. Chapter 1, whole numbers of several words in a fixed base, the sign held apart: the sum with a carry from word to word and the difference with a borrow (Algorithm 1.1, IntegerAddition, pp. 2–3); the product one word of the multiplier at a time (Algorithm 1.2, BasecaseMultiply, p. 4), which they call \"schoolbook multiplication\" (p. 5); the division with remainder by a normalised divisor, each word of the quotient estimated from the dividend's top two words and the divisor's top one, the product subtracted and the divisor added back while the result is negative (Algorithm 1.6, BasecaseDivRem, p. 15); Euclid's algorithm for the greatest common divisor (Algorithm 1.16, EuclidGcd, p. 30); and text read and written in another base (Algorithms 1.23 and 1.24, IntegerInput and IntegerOutput, p. 38); the floor of a square root by \"an all-integer version of Newton's method\" (p. 26), which ends at the root from any start not below it, \"any value u ≥ ⌊m^(1/2)⌋ works\" (Algorithm 1.13, SqrtInt, p. 27, its proof that of Theorem 1.7, pp. 27–28); and in chapter 3 the double format's integer significand in [2^52, 2^53) with \"emin = −1074, emax = 971\" (p. 82), its subnormal numbers down to 2^−1074 (p. 83), the IEEE 754 mode of rounding \"to nearest (with ties broken to even)\" (p. 87), a result rounded first \"as if the exponent range was unbounded\" and, outside the range, given as \"±0 or ±∞ accordingly\" (p. 88), and the round and sticky bits of rounding to nearest (Table 3.1, p. 89). Credited in `WIDE-INTEGER` and `WIDE-RATIONAL`, extended: the digit size is a parameter of the one division kernel, so its rare steps are run on every dividend and divisor of a few digits in a small base; the divisor is scaled by a multiplier where the book multiplies by a power of two; each estimate is first lowered against the divisor's second digit, the closer estimate the book leaves as its Exercise 1.20 (p. 42), credited under Knuth (1998); that lowering and the add-back are each counted; every value carries a budget of limbs and a result past it is refused; division is Euclidean; a fraction, which the chapter does not treat, is divided once by the greatest common divisor of its two parts after every operation, so it is always in lowest terms; and a quotient and a fraction are each checked by multiplication alone. The square root in `WIDE-INTEGER`, extended: it starts from two to the power of half the bit length, rounded up, where the book starts from the number itself, gives its remainder with it, takes the root of zero as zero, and is checked by one product and one sum. The nearest float in `WIDE-RATIONAL`, extended: it is found by one division of whole numbers; below the normal range it rounds to the subnormal numbers, where the book's three steps of p. 88 give ±0; a fraction whose nearest float would pass the largest finite one is refused where the book says the standard gives an infinity; and a claimed float is checked against the midpoints to its two neighbours. Its worked numbers are among the tests: the division of 766 970 544 842 443 844 by 862 664 913 (p. 16), two products (pp. 3 and 4), the first steps of Euclid's algorithm on 427 419 669 081 and 321 110 693 270 (p. 30), and the root of 123 456 789, 11 111 with the remainder 2 468, with the steps of SqrtInt from it and from 12 000 (p. 26). It is the record read, not the origin: it sets the product, the division and Euclid's algorithm under the headings \"Naive multiplication\", \"Naive division\" and \"Naive GCD\", and calls the division of its §1.4.1 \"a classical division algorithm\" (p. 23); for the bound on the add-back it cites Theorem 4.3.1.B of Knuth, D. E. (1998), The Art of Computer Programming, third edition, volume 2, Seminumerical Algorithms, Addison-Wesley, and it calls the same book \"a good reference\" for the Euclidean algorithm (p. 45). Knuth's book has not yet been read here. SqrtInt, it says, \"is described in\" Cohen, H. (1993), A Course in Computational Algebraic Number Theory (p. 45); for floating-point arithmetic it names the IEEE 754 standard \"the main reference\" (p. 121), so the rounding rule is credited to the book as it states it, not to the standard; and for the conversion of floats it names Steele and White, Gay and Clinger (p. 123). None of these has been read here.",
+   "note": "Version 0.5.9 of 7 October 2010, the electronic version, cited by its printed pages. Chapter 1, whole numbers of several words in a fixed base, the sign held apart: the sum with a carry from word to word and the difference with a borrow (Algorithm 1.1, IntegerAddition, pp. 2–3); the product one word of the multiplier at a time (Algorithm 1.2, BasecaseMultiply, p. 4), which they call \"schoolbook multiplication\" (p. 5); the division with remainder by a normalised divisor, each word of the quotient estimated from the dividend's top two words and the divisor's top one, the product subtracted and the divisor added back while the result is negative (Algorithm 1.6, BasecaseDivRem, p. 15); Euclid's algorithm for the greatest common divisor (Algorithm 1.16, EuclidGcd, p. 30); and text read and written in another base (Algorithms 1.23 and 1.24, IntegerInput and IntegerOutput, p. 38); the floor of a square root by \"an all-integer version of Newton's method\" (p. 26), which ends at the root from any start not below it, \"any value u ≥ ⌊m^(1/2)⌋ works\" (Algorithm 1.13, SqrtInt, p. 27, its proof that of Theorem 1.7, pp. 27–28); and in chapter 3 the double format's integer significand in [2^52, 2^53) with \"emin = −1074, emax = 971\" (p. 82), its two zeros and two infinities (p. 82), its subnormal numbers down to 2^−1074 (p. 83), its encoding in a sign bit, a biased exponent of 11 bits and 52 stored bits of the significand (p. 83), the four rounding modes the IEEE 754 standard defines, \"towards zero, +∞, −∞ and to nearest (with ties broken to even)\", each of which, \"If the sign of the result is known\", \"might be converted to either rounding to nearest, rounding towards zero, or rounding away from zero\" (p. 87), a result rounded first \"as if the exponent range was unbounded\" and, outside the range, given as \"±0 or ±∞ accordingly\" (p. 88), and the round and sticky bits of each mode (Table 3.1, p. 89). Credited in `WIDE-INTEGER`, `WIDE-RATIONAL` and `WIDE-FLOAT`, extended: the digit size is a parameter of the one division kernel, so its rare steps are run on every dividend and divisor of a few digits in a small base; the divisor is scaled by a multiplier where the book multiplies by a power of two; each estimate is first lowered against the divisor's second digit, the closer estimate the book leaves as its Exercise 1.20 (p. 42), credited under Knuth (1998); that lowering and the add-back are each counted; every value carries a budget of limbs and a result past it is refused; division is Euclidean; a fraction, which the chapter does not treat, is divided once by the greatest common divisor of its two parts after every operation, so it is always in lowest terms; and a quotient and a fraction are each checked by multiplication alone. The square root in `WIDE-INTEGER`, extended: it starts from two to the power of half the bit length, rounded up, where the book starts from the number itself, gives its remainder with it, takes the root of zero as zero, and is checked by one product and one sum. The nearest float in `WIDE-RATIONAL`, extended: it is found by one division of whole numbers; below the normal range it rounds to the subnormal numbers, where the book's three steps of p. 88 give ±0; a fraction whose nearest float would pass the largest finite one is refused where the book says the standard gives an infinity; and a claimed float is checked against the midpoints to its two neighbours. The directions of rounding in `WIDE-FLOAT`, extended: each of the four modes is a choice of the caller, and the magnitude is rounded to nearest, towards zero or away from zero by the value's sign, by the round and sticky bits of Table 3.1 read from one division of whole numbers; the subnormal numbers are kept where the three steps give ±0; a zero result has the sign of the value, which the pages read do not state; past the largest finite double the caller chooses the edge, a refusal, the directions read on the doubles with the two infinities added, or the largest double with the value's sign, where step 3 returns \"±0 or ±∞ accordingly\" without saying which a directed mode gives; a double is read as its exact fraction from its bits; and a claim is checked by its bits or by its value, at its own scale. Its worked numbers are among the tests: the division of 766 970 544 842 443 844 by 862 664 913 (p. 16), two products (pp. 3 and 4), the first steps of Euclid's algorithm on 427 419 669 081 and 321 110 693 270 (p. 30), and the root of 123 456 789, 11 111 with the remainder 2 468, with the steps of SqrtInt from it and from 12 000 (p. 26). It is the record read, not the origin: it sets the product, the division and Euclid's algorithm under the headings \"Naive multiplication\", \"Naive division\" and \"Naive GCD\", and calls the division of its §1.4.1 \"a classical division algorithm\" (p. 23); for the bound on the add-back it cites Theorem 4.3.1.B of Knuth, D. E. (1998), The Art of Computer Programming, third edition, volume 2, Seminumerical Algorithms, Addison-Wesley, and it calls the same book \"a good reference\" for the Euclidean algorithm (p. 45). Knuth's book has not yet been read here. SqrtInt, it says, \"is described in\" Cohen, H. (1993), A Course in Computational Algebraic Number Theory (p. 45); for floating-point arithmetic it names the IEEE 754 standard \"the main reference\" (p. 121), so the rounding rules are credited to the book as it states them, not to the standard; and for the conversion of floats it names Steele and White, Gay and Clinger (p. 123). None of these has been read here.",
    "credited": [
     "WIDE-INTEGER",
-    "WIDE-RATIONAL"
+    "WIDE-RATIONAL",
+    "WIDE-FLOAT"
    ]
   },
   {
@@ -7890,6 +7891,109 @@
     29
    ],
    "level": 1
+  },
+  {
+   "code": "WIDE-FLOAT",
+   "name": "a wide fraction as a double in a chosen direction, a double as a wide fraction, each checked",
+   "stratum": "ground",
+   "module": "wide",
+   "entry": [
+    "wide::Rounding",
+    "wide::Edge",
+    "wide::f64_of",
+    "wide::nearest_f64_of",
+    "wide::check_f64",
+    "wide::check_f64_exact",
+    "wide::check_nearest_exact",
+    "wide::check_enclosure"
+   ],
+   "anchor": "ext 11.3",
+   "credit": "Brent & Zimmermann 2010",
+   "method": "the four rounding modes of IEEE 754, towards zero, towards +∞, towards −∞ and to nearest with ties broken to even, and rounding first as if the exponent range were unbounded, as their §3.1.9 states them, the standard not read here",
+   "relation": "extended",
+   "departure": "the subnormal floats are kept where the book's three steps give zero, and a zero result has the sign of the value; past the largest double the caller's edge: refused, the directions read on the doubles with the two infinities added, or the largest double with the sign of the value, where the book's step 3 returns ±0 or ±∞ without saying which a directed mode gives; a value's magnitude is rounded to nearest, towards zero or away from zero by its sign, as the book says each mode may be converted, by the round and sticky bits of its Table 3.1 read from one long division of whole numbers; a double is read as its exact fraction from its bits; a claim is checked by its bits or by its value, against the midpoints or the neighbours at its own scale, by checkers that call nothing of the methods",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "WIDE-INTEGER",
+    "WIDE-RATIONAL"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "wide::Rounding",
+     "doc": "A direction of rounding to a 64-bit float, as [`WideRational::to_f64`] takes it and the\ncheckers [`check_f64`] and [`check_f64_exact`] hold it: the four rounding modes of IEEE 754 as\nBrent and Zimmermann (2010, §3.1.9) state them. The default is `NearestEven`, the rounding of\n[`WideRational::nearest_f64`].\n\n# Example\n\n```\nuse fastwsp::ground::wide::{Edge, Rounding, WideRational};\n\nlet third = WideRational::parse(\"-1/3\", 64)?;\nlet bits = |r: Rounding| third.to_f64(r, Edge::Refuse).map(f64::to_bits);\nassert_eq!(bits(Rounding::Floor)?, 0xbfd5_5555_5555_5556);\nassert_eq!(bits(Rounding::Ceiling)?, 0xbfd5_5555_5555_5555);\nassert_eq!(bits(Rounding::TowardsZero)?, bits(Rounding::Ceiling)?);\nassert_eq!(Rounding::default(), Rounding::NearestEven);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub enum Rounding",
+     "python": false
+    },
+    {
+     "entry": "wide::Edge",
+     "doc": "What a rounding gives where its result, the exponent unbounded, passes the largest finite\nfloat, `MAX = 2^1024 − 2^971`. The default is `Refuse`, as [`WideRational::nearest_f64`]\nrefuses.\n\n# Example\n\n```\nuse fastwsp::ground::wide::{Edge, Rounding, WideRational};\nuse fastwsp::Error;\n\nlet huge = WideRational::parse(&format!(\"{}\", u128::MAX), 64)?.checked_mul(\n    &WideRational::parse(&\"9\".repeat(300), 64)?,\n)?;\nlet overflow = Err(Error::Overflow { operation: \"the nearest float\" });\nassert_eq!(huge.to_f64(Rounding::Floor, Edge::Refuse), overflow);\nassert_eq!(huge.to_f64(Rounding::Floor, Edge::Extended)?, f64::MAX);\nassert_eq!(huge.to_f64(Rounding::Ceiling, Edge::Extended)?, f64::INFINITY);\nassert_eq!(huge.to_f64(Rounding::Ceiling, Edge::Largest)?, f64::MAX);\nassert_eq!(Edge::default(), Edge::Refuse);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub enum Edge",
+     "python": false
+    },
+    {
+     "entry": "wide::f64_of",
+     "doc": "The float `rounding` gives for a [`Rational`], as [`WideRational::to_f64`] gives it. It never\nrefuses: `|r| <= 2^127`, which `i128::MIN` reaches, lies far below the largest float.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::wide::{f64_of, Rounding};\n\nlet r = Rational::new(1_252_281_126_245_216_946_637, 9_938_239_455_012_149)?;\nassert_eq!(f64_of(&r, Rounding::NearestEven).to_bits(), 0x40fe_c365_5a94_83fb);\nassert_eq!(f64_of(&r, Rounding::Floor).to_bits(), 0x40fe_c365_5a94_83fa);\n// Rational's own to_f64 is within three units of the last place, here two away.\nassert_eq!(r.to_f64().to_bits(), 0x40fe_c365_5a94_83fd);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn f64_of(r: &Rational, rounding: Rounding) -> f64",
+     "python": true
+    },
+    {
+     "entry": "wide::nearest_f64_of",
+     "doc": "The nearest float to a [`Rational`], a tie to the even one: `f64_of(r, Rounding::NearestEven)`.\nIt never refuses: `|r| <= 2^127`, which `i128::MIN` reaches.\n\n# Example\n\n```\nuse fastwsp::ground::num::Rational;\nuse fastwsp::ground::wide::nearest_f64_of;\n\nassert_eq!(nearest_f64_of(&Rational::new(1, 10)?), 0.1);\nassert_eq!(nearest_f64_of(&Rational::new(i128::MIN, 1)?), -(2f64.powi(127)));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn nearest_f64_of(r: &Rational) -> f64",
+     "python": true
+    },
+    {
+     "entry": "wide::check_f64",
+     "doc": "Whether `claimed`, a float read by its bits alone, has the bits of\n`value.to_f64(rounding, edge)`: false where that refuses and for a NaN. A zero claim keeps its\nsign.\n\nIt is written apart from the method and calls nothing of it: the edge of the direction by the\norder of fractions with `MAX` and with powers of two it builds by squaring, then the zeros,\nthen any other claim `x` by its neighbours among the floats extended past `MAX` by `2^1024`:\n`NearestEven` exactly when `|value|` lies between the midpoints to them, on one only where the\nlast bit of `x` is 0; `Floor` exactly when `x <= value < x⁺`, `Ceiling` exactly when `x⁻ <\nvalue <= x`, and `TowardsZero` as `Floor` at or above zero and `Ceiling` below it. It never\nrefuses.\n\n# Example\n\n```\nuse fastwsp::ground::wide::{check_f64, Edge, Rounding, WideRational};\n\nlet third = WideRational::parse(\"1/3\", 64)?;\nassert!(check_f64(&third, 0.33333333333333337, Rounding::Ceiling, Edge::Refuse)?);\nassert!(!check_f64(&third, 0.3333333333333333, Rounding::Ceiling, Edge::Refuse)?);\nassert!(check_f64(&third, 0.3333333333333333, Rounding::Floor, Edge::Refuse)?);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_f64(value: &WideRational, claimed: f64, rounding: Rounding, edge: Edge) -> Result<bool, Error>",
+     "python": true
+    },
+    {
+     "entry": "wide::check_f64_exact",
+     "doc": "Whether `claimed`, read by its value alone, is the exact value of a finite float and that float\nis `value.to_f64(rounding, edge)`: a zero claim matches either zero, and an infinite result no\nclaim.\n\nIt is written apart from the method and calls nothing of it: `claimed` is a float's value\nexactly when its denominator is a power of two and, with `m` the numerator's odd part and `e`\nthe exponent of `|claimed| = m·2^e`, `m < 2^53`, `e >= -1074` and `m·2^e < 2^1024`, each read\nfrom its limbs; then it is held to `value` as [`check_f64`] holds a float, at the claim's own\nscale. It never refuses.\n\n# Example\n\n```\nuse fastwsp::ground::wide::{check_f64_exact, Edge, Rounding, WideRational};\n\nlet tenth = WideRational::parse(\"1/10\", 64)?;\n// The exact value of 0.1, the float just above a tenth.\nlet above = WideRational::parse(\"3602879701896397/36028797018963968\", 64)?;\nassert!(check_f64_exact(&tenth, &above, Rounding::Ceiling, Edge::Refuse)?);\nassert!(!check_f64_exact(&tenth, &above, Rounding::Floor, Edge::Refuse)?);\n// A tenth is no float's value.\nassert!(!check_f64_exact(&tenth, &tenth, Rounding::Ceiling, Edge::Refuse)?);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_f64_exact(value: &WideRational, claimed: &WideRational, rounding: Rounding, edge: Edge) -> Result<bool, Error>",
+     "python": true
+    },
+    {
+     "entry": "wide::check_nearest_exact",
+     "doc": "Whether `claimed`, read by its value alone, is the exact value of the float nearest to `value`:\n`check_f64_exact(value, claimed, Rounding::NearestEven, Edge::Refuse)`. A claim of 0 is true\nexactly when `|value| <= 2^−1075`, and a value at or past `2^1024 − 2^970` is false for every\nclaim. It never refuses.\n\n# Example\n\n```\nuse fastwsp::ground::wide::{check_nearest_exact, WideRational};\n\nlet w = |text: &str| WideRational::parse(text, 64);\nassert!(check_nearest_exact(&w(\"1\")?, &w(\"1\")?)?);\n// 1/3 is no float's value; and the nearest to a half is not 1.\nassert!(!check_nearest_exact(&w(\"1/3\")?, &w(\"1/3\")?)?);\nassert!(!check_nearest_exact(&w(\"1/2\")?, &w(\"1\")?)?);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_nearest_exact(value: &WideRational, claimed: &WideRational) -> Result<bool, Error>",
+     "python": true
+    },
+    {
+     "entry": "wide::check_enclosure",
+     "doc": "Whether `(lo, hi)`, two floats read by their bits alone, has the bits of\n`value.enclose_f64(edge)`: `lo` as [`check_f64`] holds `Floor`'s result and `hi` as it holds\n`Ceiling`'s, under `edge`. Under [`Edge::Largest`] it is false for every pair, as the method\nrefuses every value. It never refuses.\n\n# Example\n\n```\nuse fastwsp::ground::wide::{check_enclosure, Edge, WideRational};\n\nlet third = WideRational::parse(\"1/3\", 64)?;\nassert!(check_enclosure(&third, 0.3333333333333333, 0.33333333333333337, Edge::Refuse)?);\nassert!(!check_enclosure(&third, 0.3333333333333333, 0.3333333333333333, Edge::Refuse)?);\nassert!(!check_enclosure(&third, 0.3333333333333333, 0.33333333333333337, Edge::Largest)?);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn check_enclosure(value: &WideRational, lo: f64, hi: f64, edge: Edge) -> Result<bool, Error>",
+     "python": true
+    }
+   ],
+   "works": [
+    81
+   ],
+   "level": 2
   },
   {
    "code": "COUNT-PARAMS",
