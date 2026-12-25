@@ -14,5 +14,9 @@
   "span-units": {
     "python": "In Python a unit is its name, byte, scalar or utf16, given as a str to a UnitIndex's length, convert and neighbours, and fastwsp.ground.span has no Unit: neither Unit::ALL nor Unit::named has a counterpart, and a name that is none of the three shows only as the OutsideDomain refusal those methods give it, its reason naming the three.",
     "javascript": "In JavaScript a unit is its name, byte, scalar or utf16, given as a string to a UnitIndex's length, convert and neighbours, and ground.span has no Unit: neither Unit::ALL nor Unit::named has a counterpart, and a name that is none of the three shows only as the OutsideDomain refusal those methods give it, its reason naming the three."
+  },
+  "scan-aho-corasick--hit": {
+    "python": "In Python a hit is a tuple (start, end, pattern) of ints, read by position, and fastwsp.ground.scan has no Hit: Hit::new has no counterpart, since hits_bytes, hits_digest and verify take any such tuple.",
+    "javascript": "In JavaScript a hit is a record {start, end, pattern}, frozen as a matcher gives it and read by its fields, and ground.scan has no Hit: Hit::new has no counterpart, since hitsBytes, hitsDigest and verify take any record with those three fields."
   }
 }

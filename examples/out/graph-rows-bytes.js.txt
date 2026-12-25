@@ -1,0 +1,13 @@
+4 nodes, 0 Ann, 1 Ben, 2 Cy, 3 Dee; 7 edges, each a player's passes to another
+the record, 78 bytes, a field a line, a line feed written \n:
+  record 4\nrows\n
+  nodes 1\n4\n
+  row 11\n1 3 2 5 3 1\n
+  row 7\n0 2 3 4\n
+  row 7\n0 1 1 6\n
+  row 0\n\n
+digest 50e68d63542cd8f7, read back the same rows: true
+read back, Ann passed to Ben 3, Cy 5, Dee 1: 9 in all, 5/9 to Cy
+34 bytes: OutsideDomain: rows read from bytes is not defined here: `nodes` is 4294967295; the record holds 0 `row` fields
+Ben to node 4: OutsideDomain: rows read from bytes is not defined here: row 1 names the node 4, not below the 4 nodes
+nodes spelt 04: OutsideDomain: rows read from bytes is not defined here: it does not write back to the same bytes

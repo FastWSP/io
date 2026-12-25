@@ -1,0 +1,15 @@
+terms 0 sea, 1 ship, 2 storm, 3 garden, 4 rose, 5 bee
+the two shelves' counts, written in 79 and 90 bytes, read and merged where they meet
+digest 9f2e49e2c6deab60, the six counted in one piece the same: true
+the record, 113 bytes, a field a line, a line feed written \n:
+  record 10\ncollection\n
+  documents 1\n6\n
+  length 2\n18\n
+  term 3\n0 3\n
+  term 3\n1 2\n
+  term 3\n2 2\n
+  term 3\n3 3\n
+  term 3\n4 1\n
+  term 3\n5 1\n
+ship in 7 of the 6 books: OutsideDomain: a collection read from bytes is not defined here: the term 1 is in 7 of 6 documents
+18446744073709551615 documents and one more: Overflow: BM25 would overflow; unchanged: true

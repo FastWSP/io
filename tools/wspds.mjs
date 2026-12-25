@@ -10,6 +10,7 @@
 // Run it after pinning a new release (it needs the network); commit what it writes. tools/pages.mjs refuses to build
 // when the scores at the pinned release differ from the crate's registry in src/data/library.json.
 import { createHash } from "node:crypto";
+import { tenth } from "./site.mjs";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -113,7 +114,7 @@ for (const t of tags) {
   if (!csv || !spec) { console.warn(`${t.name}: no score index or design at this tag; left out`); continue; }
   const commit = await get(`https://api.github.com/repos/${REPO}/commits/${t.commit.sha}`, "json");
   const scores = scoresOf(csv), m = method(spec);
-  const mean = Math.round((scores.reduce((a, x) => a + x.score, 0) / scores.length) * 10) / 10;
+  const mean = tenth(scores.reduce((a, x) => a + x.score, 0) / scores.length);
   const bands = Object.fromEntries(m.bands.map((b) => [b.band, scores.filter((x) => x.band === b.band).length]));
   const changes = before ? {
     added: scores.filter((x) => !before.scores.find((y) => y.code === x.code)).map((x) => x.code),

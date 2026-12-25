@@ -13,7 +13,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { served, baseline } from "./baseline.mjs";
-import { SITE, CSP, CARD_ALT, esc, cap, personId, workId, md as docMarkdown, plain as plainWords } from "../tools/site.mjs";
+import { SITE, CSP, CARD_ALT, esc, cap, personId, workId, md as docMarkdown, plain as plainWords, tenth } from "../tools/site.mjs";
 import { markdown } from "../tools/markdown.mjs";
 import { notebook as notebookHtml } from "../tools/ipynb.mjs";
 import { PORTRAIT, portraitOf } from "../tools/portraits.mjs";
@@ -642,6 +642,14 @@ test("how the algorithms stack is the library's: each level is the one its index
   }
 });
 
+// a mean the site prints is rounded as the design prints its own, Python's :.1f: each case here was given to Python's
+// format by hand, among them the ties a double can hold (.25 and .75 past a whole number) and the numbers just below a
+// tie that multiplying by 10 would carry across it
+test("a mean the site prints is rounded to one place as the design rounds its own: the nearest tenth to the double, a tie to the even one", () => {
+  const PYTHON = [[13209 / 148, 89.2], [0.35, 0.3], [90.75, 90.8], [2.25, 2.2], [0.05, 0.1], [1.45, 1.4], [96.25, 96.2], [12966 / 148, 87.6], [7.5, 7.5], [0.25, 0.2], [100, 100]];
+  for (const [x, printed] of PYTHON) assert.equal(tenth(x), printed, `${x} is printed ${printed}`);
+});
+
 // Every part of an algorithm's score was scored twice, and the library's index carries both scores, the second
 // scorer's reason for each of its own and how each difference was settled (the design's §4.5). The site's copy of
 // those columns is held here to the design's own tables at the tag, which count them: how often the two scorings and
@@ -666,9 +674,30 @@ test("each part of an algorithm's score carries the reason the second scoring ga
   assert.deepEqual(agree(second, first), printed("The second agrees with the first"), "how often the second scoring agrees with the first");
   assert.deepEqual(agree(now, first), printed("The final score agrees with the first"), "how often the published score agrees with the first");
   assert.deepEqual(agree(now, second), printed("The final score agrees with the second"), "how often the published score agrees with the second");
-  const mean = (f) => (caps.reduce((a, c) => a + f(c), 0) / caps.length).toFixed(1);
+  // the design prints a mean as its tools format it, Python's :.1f: the tenth nearest the quotient as a double holds
+  // it, a tie to the even one (the first scoring's 13209 over 148 is 89.25, printed 89.2). Worked here in whole
+  // numbers, apart from the site's rounding: the double's exact value, a whole number over a power of 2, is set against
+  // the tie between the two tenths beside it, so a tie the double cannot hold falls the way the double does (56 over
+  // 160 is 0.35, held just below it, printed 0.3)
+  const exact = (x) => {
+    const v = new DataView(new ArrayBuffer(8));
+    v.setFloat64(0, x);
+    const e = (v.getUint16(0) >> 4) & 0x7ff, m = (BigInt(v.getUint32(0) & 0xfffff) << 32n) | BigInt(v.getUint32(4));
+    return e ? [m | (1n << 52n), BigInt(1075 - e)] : [m, 1074n];
+  };
+  const mean = (f) => {
+    const sum = caps.reduce((a, c) => a + f(c), 0), n = caps.length, q = Math.floor((10 * sum) / n);
+    // the double m / 2^k against the tie (2q + 1) / 20: 20 m against (2q + 1) 2^k
+    const [m, k] = exact(sum / n), tie = BigInt(2 * q + 1);
+    const side = k >= 0n ? 20n * m - tie * 2n ** k : 20n * m * 2n ** -k - tie;
+    const t = side > 0n || (side === 0n && q % 2 === 1) ? q + 1 : q;
+    return `${Math.floor(t / 10)}.${t % 10}`;
+  };
   const means = section.match(/The mean CDS is ([\d.]+) by the first scoring, ([\d.]+) by the second and ([\d.]+) as settled\./);
   assert.deepEqual([mean((c) => S[c.code].first.score), mean((c) => S[c.code].second.score), mean((c) => c.cds)], means && means.slice(1), "the three means");
+  // and the site's own mean of the pin, on the score's page and in its record, is the design's as settled
+  assert.equal(tenth(caps.reduce((a, c) => a + c.cds, 0) / caps.length).toFixed(1), means[3], "the site rounds the settled mean otherwise than the design");
+  assert.equal(W.releases.find((r) => r.version === pin).mean.toFixed(1), means[3], "the record's mean of the pin is not the design's");
   // how many are marked exposed, and how often the second agrees with the first on all four parts with and without them
   const counted = section.match(/Of the (\d+) capabilities marked exposed, the second scoring agrees with the first on all four components for (\d+); of the other (\d+), for (\d+)\./);
   assert.ok(counted, "§4.5 no longer counts the agreement with and without the marked ones");
@@ -1075,6 +1104,22 @@ test("the bounds run's every box is the square of its radius cut at the inputs' 
   // the box at the last size, the picture the page ends on: 0 to 15 by 0 to 12, cut on the right and at the bottom
   assert.deepEqual(steps.at(-1).box, [["0", "15"], ["0", "12"]]);
   assert.deepEqual(steps.at(-1).cut, [[false, true], [true, false]]);
+});
+
+// tools/library.mjs reads each entry's documentation from the source of its module: a method from inside a block of
+// its owner's, where another type's block between two of them has a method of the same name (at 0.9.3 the context
+// fold's bytes and read were given the plain fold's, word for word). One entry may stand in two capabilities, and is
+// then one doc; two entries never are
+test("each entry of the library is drawn with its own documentation: two entries never carry one doc word for word", () => {
+  const first = new Map(), shared = [];
+  for (const c of L.capabilities) for (const d of c.docs || []) {
+    if (!d.doc) continue;
+    const seen = first.get(d.doc);
+    if (seen === undefined) first.set(d.doc, d.entry);
+    else if (seen !== d.entry) shared.push(`${seen} and ${d.entry} (${c.code})`);
+  }
+  assert.ok(first.size > 0, "no documentation was read");
+  assert.deepEqual(shared, [], `entries that carry another's documentation: ${shared.join("; ")}`);
 });
 
 // the library's own examples, each one its docs give under "# Example", the capability's own and one for each other entry
@@ -2089,6 +2134,303 @@ test("the four programs of ground::span and of strict rows hold their own claims
     assert.deepEqual(verifyFeasible(given(11), strict, answer), []);
     assert.equal(verifyFeasible(given(11), strict, ["point", ["9", "11"], "1/2"]).length, broken.length);
     for (const [ferry, y] of ys) assert.deepEqual(feasible(given(ferry), strict), ["none", y.map(str)], `the library's multipliers with the ferry at ${ferry} are not these`);
+  }
+});
+
+// the five programs of 0.9.3, three values written as ledger fields and read back, a table of names and every place
+// its names stand in a text: every line they print, counted again here without the library. A Punkt fold is counted by
+// the rules its docs state and decided by its score in doubles, where no score lies near the threshold; each record is
+// written again from the form the design's §6.44 states, a field a name, a space, its value's length in bytes, a line
+// feed, the value and a line feed, and named by Node's own SHA-256; a table is its names sorted by their bytes and
+// their shared beginnings, and its bytes, a list of hits' and a scan's are written from §6.45 and the library's plain
+// reference; every hit is found by trying every name at every offset, and every push by the byte that settles each
+// hit. Then the library is asked the same
+test("the five programs of 0.9.3 hold their own claims: each record written again from the design's form, each fold counted by its rules, each hit found by a plain search and each push by the byte that settles it", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  const u64 = (v) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(v)); return b; };
+  const printed = (s) => read(`examples/out/${s}.js.txt`).split("\n").filter((l) => l);
+  const byBytes = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
+  // a ledger field, and a record's fields as the programs print them, a line each, a line feed written \n
+  const field = (name, value) => `${name} ${Buffer.byteLength(value)}\n${value}\n`;
+  const shown = (record) => { const l = record.split("\n"), out = []; for (let i = 0; i + 1 < l.length; i += 2) out.push(`  ${l[i]}\\n${l[i + 1]}\\n`); return out; };
+  const once = (text, part, what) => assert.equal(text.split(part).length, 2, `${what}: "${part}" is not in the record once`);
+  // a head line, padded with spaces so that it and its line feed fill a multiple of 8 bytes
+  const head = (words) => Buffer.from(words + " ".repeat((8 - ((words.length + 1) % 8)) % 8) + "\n");
+  const refused = (op, reason) => `OutsideDomain: ${op} is not defined here: ${reason}`;
+
+  // ---- the two Punkt folds as ledger fields: a surgery's notes, the plain fold
+  {
+    const src = read("examples/js/lex-fold-bytes.mjs"), out = printed("lex-fold-bytes");
+    const notes = [...((src.match(/const notes = \[\n([\s\S]*?)\n\];/) || [, ""])[1]).matchAll(/^ {2}"([^"]+)",$/gm)].map((m) => m[1]);
+    assert.ok(notes.length === 5 && src.includes("[notes.slice(0, 3), notes.slice(3)]"), "the program's notes are not where this test reads them");
+    // the counts, by the rules PunktFold's docs state: a token is a run of characters that are not spaces; its core runs
+    // from its first letter or numeral to its last, with the full stops that follow that last directly; one full stop
+    // makes it a token of its type, the rest lower-cased, with a full stop, none a token without, and two or more an
+    // ellipsis, counted among the tokens alone; a token with no letter or numeral is not counted
+    const fold = (texts) => {
+      const f = { tokens: 0, periods: 0, types: new Map() };
+      for (const t of texts) for (const token of t.split(/\s+/).filter(Boolean)) {
+        const core = token.match(/[\p{L}\p{N}](?:.*[\p{L}\p{N}])?/u);
+        if (!core) continue;
+        const stops = token.slice(core.index + core[0].length).match(/^\.*/)[0].length;
+        f.tokens++;
+        if (stops > 1) continue;
+        const word = core[0].toLowerCase(), c = f.types.get(word) || [0, 0];
+        c[stops === 1 ? 0 : 1]++;
+        f.periods += stops;
+        f.types.set(word, c);
+      }
+      return f;
+    };
+    // the record: the paper's values, 99/100 and 3/10, beside the counts; a type as its tokens with a full stop, those
+    // without and the word, the types ascending by their bytes
+    const record = (f) => field("record", "punkt-fold") + field("stop", ".") + field("alternative", "99/100") + field("threshold", "3/10")
+      + field("tokens", String(f.tokens)) + field("periods", String(f.periods))
+      + [...f.types].sort(([a], [b]) => byBytes(a, b)).map(([w, [k, c]]) => field("type", `${k} ${c} ${w}`)).join("");
+    const morning = fold(notes.slice(0, 3)), day = fold(notes), text = record(morning);
+    const fields = shown(text);
+    let line = 0;
+    assert.equal(out[line++], `the morning's record: ${Buffer.byteLength(text)} bytes in ${fields.length} fields, the first ten`, "lex-fold-bytes: the morning's record is not this size");
+    assert.deepEqual(out.slice(line, line + 10), fields.slice(0, 10), "lex-fold-bytes: the record's first ten fields are not these");
+    line += 10;
+    const digest = sha(record(day));
+    assert.equal(out[line++], `the day folded in one piece: digest ${digest.slice(0, 16)}`, "lex-fold-bytes: the day's digest is not this");
+    assert.equal(out[line++], "read in the office and gone on with, the same: true");
+    // the score of each type, as LEX-PUNKT's docs give it: log λ over p0 = C(•)/N and pA = 99/100, scaled by e^−length,
+    // the internal full stops plus 1 and length^−c, an abbreviation where it reaches 3/10
+    const p0 = day.periods / day.tokens, pA = 99 / 100;
+    const scores = [...day.types].map(([w, [k, c]]) => {
+      const inner = (w.match(/\./g) || []).length, length = [...w].length - inner;
+      const ll = -2 * (k * Math.log(p0 / pA) + c * Math.log((1 - p0) / (1 - pA)));
+      return [w, ll * Math.exp(-length) * (inner + 1) * length ** -c];
+    });
+    assert.ok(scores.every(([, s]) => Math.abs(s - 0.3) > 0.01), "a type's score lies too near 3/10 for doubles to decide it");
+    const learnt = scores.filter(([, s]) => s >= 0.3).map(([w]) => w).sort(byBytes);
+    assert.equal(out[line++], `learnt in the office: ${learnt.join(", ")}`, "lex-fold-bytes: the abbreviations learnt are not these");
+    assert.equal(out[line++], "the two parts' records read and merged, the same digest: true");
+    // each forged value replaces one of the same length, so the fields still read
+    once(text, "3/10", "lex-fold-bytes");
+    once(text, "3 0 dr", "lex-fold-bytes");
+    assert.deepEqual(morning.types.get("dr"), [3, 0], "the morning's dr is not 3 with a full stop and none without");
+    assert.equal(out[line++], `the threshold written 6/20: ${refused("a Punkt fold read from bytes", "it does not write back to the same bytes")}`, "lex-fold-bytes: 6/20 is not refused for its spelling");
+    assert.equal(out[line++], `dr counted 2 times with a full stop and once without: ${refused("a Punkt fold read from bytes", `\`periods\` is ${morning.periods}; the types hold ${morning.periods - 1} tokens with a full stop`)}`, "lex-fold-bytes: the moved token is not refused for periods");
+    assert.equal(out.length, line, "lex-fold-bytes: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { PunktFold, Splitter, punktFoldBytes, punktFoldDigest, punktFoldRead } = fw.ground.lex;
+    const splitter = Splitter.read("splitter\nterminators . ! ?\nclosers \" ' )\nopeners \" ' (\nabbreviations\ninitials no\nlist-markers\napostrophes '\njoiners . ,");
+    const lib = new PunktFold(splitter), whole = new PunktFold(splitter);
+    for (const n of notes.slice(0, 3)) lib.add(n);
+    for (const n of notes) whole.add(n);
+    assert.equal(Buffer.from(punktFoldBytes(lib)).toString(), text, "the library's fold of the morning is not this record");
+    assert.equal(punktFoldDigest(whole), digest);
+    assert.deepEqual(whole.result().abbreviations, learnt);
+    assert.throws(() => punktFoldRead(Buffer.from(text.replace("3/10", "6/20"))), { name: "OutsideDomain" });
+    for (const v of [splitter, lib, whole]) v.free();
+  }
+
+  // ---- weighted rows as ledger fields: who passed the ball to whom
+  {
+    const src = read("examples/js/graph-rows-bytes.mjs"), out = printed("graph-rows-bytes");
+    const players = JSON.parse((src.match(/const players = (\[[^\]\n]+\]);/) || [, "[]"])[1]);
+    const passes = JSON.parse((src.match(/const passes = (\[\[[^\n]+\]\]);/) || [, "[]"])[1]);
+    const short = JSON.parse(`"${(src.match(/const short = utf8\.encode\("([^"]+)"\);/) || [, ""])[1]}"`);
+    assert.ok(players.length === 4 && passes.length === 7 && short, "the program's players, passes and short record are not where this test reads them");
+    assert.equal(new Set(passes.map(([a, b]) => `${a} ${b}`)).size, passes.length, "a pair of players is given twice");
+    const n = players.length;
+    // each node's row: its targets and their weights, ascending by target; Dee's is empty
+    const rows = players.map((_, u) => passes.filter(([a]) => a === u).map(([, b, w]) => [b, w]).sort((x, y) => x[0] - y[0]));
+    const text = field("record", "rows") + field("nodes", String(n)) + rows.map((r) => field("row", r.flat().join(" "))).join("");
+    let line = 0;
+    assert.equal(out[line++], `${n} nodes, ${players.map((p, i) => `${i} ${p}`).join(", ")}; ${passes.length} edges, each a player's passes to another`);
+    assert.equal(out[line++], `the record, ${Buffer.byteLength(text)} bytes, a field a line, a line feed written \\n:`, "graph-rows-bytes: the record is not this size");
+    const fields = shown(text);
+    assert.deepEqual(out.slice(line, line + fields.length), fields, "graph-rows-bytes: the record's fields are not these");
+    line += fields.length;
+    assert.equal(out[line++], `digest ${sha(text).slice(0, 16)}, read back the same rows: true`, "graph-rows-bytes: the digest is not this");
+    // the totals and the shares, from the weights alone: Ann's row
+    const total = rows[0].reduce((a, [, w]) => a + w, 0), toCy = rows[0].find(([t]) => t === players.indexOf("Cy"))[1];
+    const g = (a, b) => (b ? g(b, a % b) : a);
+    assert.equal(out[line++], `read back, Ann passed to ${rows[0].map(([t, w]) => `${players[t]} ${w}`).join(", ")}: ${total} in all, ${toCy / g(toCy, total)}/${total / g(toCy, total)} to Cy`, "graph-rows-bytes: Ann's row, total or share is not this");
+    // the short record is the form's own two fields, naming 2^32 − 1 nodes and holding no row
+    assert.equal(short, field("record", "rows") + field("nodes", String(2 ** 32 - 1)), "the short record is not a record of rows that names 2^32 - 1 nodes");
+    assert.equal(out[line++], `${Buffer.byteLength(short)} bytes: ${refused("rows read from bytes", `\`nodes\` is ${2 ** 32 - 1}; the record holds 0 \`row\` fields`)}`, "graph-rows-bytes: the short record is not refused so");
+    once(text, "0 2 3 4", "graph-rows-bytes");
+    assert.equal(rows[1].flat().join(" "), "0 2 3 4", "Ben's row is not his 2 passes to Ann and 4 to Dee");
+    assert.equal(out[line++], `Ben to node 4: ${refused("rows read from bytes", `row 1 names the node 4, not below the ${n} nodes`)}`, "graph-rows-bytes: the target past the nodes is not refused so");
+    once(text, "nodes 1\n4\n", "graph-rows-bytes");
+    assert.equal(out[line++], `nodes spelt 04: ${refused("rows read from bytes", "it does not write back to the same bytes")}`, "graph-rows-bytes: 04 is not refused for its spelling");
+    assert.equal(out.length, line, "graph-rows-bytes: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { Rows, rowsDigest, rowsRead, rowsRecord } = fw.ground.graph;
+    const lib = new Rows(n, ...[0, 1, 2].map((k) => passes.map((p) => p[k])));
+    assert.equal(Buffer.from(rowsRecord(lib)).toString(), text, "the library's rows are not this record");
+    assert.equal(rowsDigest(lib), sha(text));
+    assert.throws(() => rowsRead(Buffer.from(short)), { name: "OutsideDomain" });
+    lib.free();
+  }
+
+  // ---- a collection's counts as ledger fields: a bookshop's two shelves
+  {
+    const src = read("examples/js/rank-collection-bytes.mjs"), out = printed("rank-collection-bytes");
+    const list = (name) => JSON.parse((src.match(new RegExp(`const ${name} = (\\[[^\\n]+\\]);`)) || [, "[]"])[1]);
+    const terms = list("terms"), upper = list("upper"), lower = list("lower");
+    assert.ok(terms.length === 6 && upper.length === 3 && lower.length === 3, "the program's terms and shelves are not where this test reads them");
+    // a collection's counts: its documents, their summed length, and for each term the documents that hold it
+    const counts = (docs) => { const per = new Map(); for (const d of docs) for (const t of new Set(d)) per.set(t, (per.get(t) || 0) + 1); return { documents: docs.length, length: docs.reduce((a, d) => a + d.length, 0), per }; };
+    const record = (c) => field("record", "collection") + field("documents", String(c.documents)) + field("length", String(c.length))
+      + [...c.per].sort((a, b) => a[0] - b[0]).map(([t, k]) => field("term", `${t} ${k}`)).join("");
+    const all = counts([...upper, ...lower]), text = record(all);
+    let line = 0;
+    assert.equal(out[line++], `terms ${terms.map((t, i) => `${i} ${t}`).join(", ")}`);
+    assert.equal(out[line++], `the two shelves' counts, written in ${Buffer.byteLength(record(counts(upper)))} and ${Buffer.byteLength(record(counts(lower)))} bytes, read and merged where they meet`, "rank-collection-bytes: the shelves' records are not these sizes");
+    assert.equal(out[line++], `digest ${sha(text).slice(0, 16)}, the six counted in one piece the same: true`, "rank-collection-bytes: the digest is not this");
+    assert.equal(out[line++], `the record, ${Buffer.byteLength(text)} bytes, a field a line, a line feed written \\n:`);
+    const fields = shown(text);
+    assert.deepEqual(out.slice(line, line + fields.length), fields, "rank-collection-bytes: the record's fields are not these");
+    line += fields.length;
+    assert.ok(terms[1] === "ship" && all.per.get(1) === 2 && all.documents === 6, "ship is not term 1 in 2 of 6 books");
+    once(text, field("term", "1 2"), "rank-collection-bytes");
+    assert.equal(out[line++], `ship in 7 of the 6 books: ${refused("a collection read from bytes", `the term 1 is in 7 of ${all.documents} documents`)}`, "rank-collection-bytes: the forged count is not refused so");
+    assert.equal(out[line++], `${2n ** 64n - 1n} documents and one more: Overflow: BM25 would overflow; unchanged: true`, "rank-collection-bytes: one document past 2^64 - 1 is not refused so");
+    assert.equal(out.length, line, "rank-collection-bytes: the program prints a line this test does not hold");
+    // the library, asked the same
+    const { Collection, collectionBytes, collectionDigest, collectionRead } = fw.measure.rank;
+    const lib = new Collection();
+    for (const d of [...upper, ...lower]) lib.add(d);
+    assert.equal(Buffer.from(collectionBytes(lib)).toString(), text, "the library's collection is not this record");
+    assert.equal(collectionDigest(lib), sha(text));
+    assert.throws(() => collectionRead(Buffer.from(text.replace(field("term", "1 2"), field("term", "1 7")))), { name: "OutsideDomain" });
+    lib.free();
+  }
+
+  // ---- a table of names: a village bus's stops
+  {
+    const src = read("examples/js/scan-trie.mjs"), out = printed("scan-trie");
+    const stops = JSON.parse((src.match(/const stops = (\[[^\]\n]+\]);/) || [, "[]"])[1]);
+    const texts = JSON.parse((src.match(/for \(const text of (\[[^\]\n]+\])\)/) || [, "[]"])[1]);
+    assert.ok(stops.length === 6 && texts.length === 3 && stops.every((s) => /^[ -~]+$/.test(s)) && src.includes("new Names(encoded, 32)"), "the program's stops, texts and limit are not where this test reads them");
+    // the names numbered in increasing byte order, and a node for the root and each distinct prefix that is not empty
+    const names = [...stops].sort(byBytes);
+    const prefixes = new Set(stops.flatMap((s) => [...s].map((_, i) => s.slice(0, i + 1))));
+    const nodes = 1 + prefixes.size;
+    assert.ok(nodes <= 32 && src.includes(`new Names(encoded, ${nodes - 1})`), "the table does not fit 32 nodes, or the limit refused is not one fewer than it needs");
+    // its bytes: the head, then each name's two u64, the bytes it shares with the name before and the rest, then the rests
+    let before = "", tail = "";
+    const pairs = names.map((s) => { let k = 0; while (k < before.length && k < s.length && before[k] === s[k]) k++; tail += s.slice(k); before = s; return [k, s.length - k]; });
+    const top = head(`names ${names.length} ${tail.length}`);
+    const data = Buffer.concat([top, ...pairs.flatMap(([a, b]) => [u64(a), u64(b)]), Buffer.from(tail)]);
+    assert.equal(tail.length, nodes - 1, "the tail is not a byte for each node but the root");
+    const longest = (t) => names.reduce((best, s, i) => (t.startsWith(s) && (best < 0 || s.length > names[best].length) ? i : best), -1);
+    const want = [
+      `${stops.length} stops in ${nodes} nodes: the root and ${prefixes.size} other prefixes`,
+      `by number: ${names.map((s, i) => `${i} ${s}`).join(", ")}`,
+      `as given: ${stops.map((s) => `${s} ${names.indexOf(s)}`).join(", ")}`,
+      `the stop numbered ${names.length}: none; the number of Mil: none`,
+      "the longest stop that begins each text:",
+      ...texts.map((t) => `  ${t}: ${longest(t) < 0 ? "none" : `${longest(t)} ${names[longest(t)]}`}`),
+      `${top.length} + 16 x ${names.length} + ${tail.length} = ${data.length} bytes: the head "${top.toString().slice(0, -1)}" and its line feed,`,
+      `  the pairs ${pairs.map(([a, b]) => `(${a}, ${b})`).join(", ")},`,
+      `  and the tail "${tail}"`,
+      "on the way back, the same bytes: true, the same digest: true",
+      `digest ${sha(data).slice(0, 16)}, read back the same: true`,
+      `a stop of no bytes, Station twice, and room for ${nodes - 1} nodes:`,
+      `  ${refused("a table of names", "a name of no bytes")}`,
+      `  ${refused("a table of names", 'the name "Station" is given twice')}`,
+      `  ${refused("a table of names", `the names need ${nodes} nodes and the limit is ${nodes - 1}`)}`,
+    ];
+    // Mil begins three of the stops and is none of them; a space sorts below every letter
+    assert.ok(!stops.includes("Mil") && stops.filter((s) => s.startsWith("Mil")).length === 3 && names.indexOf("Mill Lane") < names.indexOf("Millbrook"), "Mil, Mill Lane and Millbrook are not as the comments say");
+    assert.deepEqual(out, want, "scan-trie: what the program prints is not as counted here");
+    // the library, asked the same
+    const { Names } = fw.ground.scan;
+    const lib = new Names(stops.map((s) => Buffer.from(s)), 32), back = new Names([...stops].reverse().map((s) => Buffer.from(s)), 32);
+    assert.deepEqual([Buffer.from(lib.bytes()), Buffer.from(back.bytes())], [data, data], "the library's table is not these bytes");
+    assert.deepEqual([lib.len(), lib.nodes(), lib.digest()], [names.length, nodes, sha(data)]);
+    for (const [i, s] of names.entries()) assert.deepEqual([lib.number(Buffer.from(s)), Buffer.from(lib.name(i)).toString()], [i, s]);
+    assert.throws(() => new Names(stops.map((s) => Buffer.from(s)), nodes - 1), { name: "OutsideDomain" });
+    for (const v of [lib, back]) v.free();
+  }
+
+  // ---- every place a name stands: a line of a recipe
+  {
+    const src = read("examples/js/scan-aho-corasick.mjs"), out = printed("scan-aho-corasick");
+    const line = (src.match(/const line = "([^"]+)";/) || [])[1];
+    const given = JSON.parse((src.match(/const given = (\[[^\]\n]+\]);/) || [, "[]"])[1]);
+    const letters = (src.match(/const letters = encode\("([^"]+)"\);/) || [])[1];
+    assert.ok(line && /^[ -~]+$/.test(line) && given.length === 5 && letters === "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ", "the program's line, names and class are not where this test reads them");
+    assert.ok(src.includes("matcher.find(text, 10)") && src.includes("text.subarray(at, at + 32), 10)") && src.includes("new Names(given.map((name) => encode(name)), 100)"), "the program's budgets, pieces and limit are not these");
+    const names = [...given].sort(byBytes);
+    // an occurrence stands where the byte before it and the byte after it, where there is one, are outside the class
+    const stands = (cls, s, e) => (s === 0 || !cls.includes(line[s - 1])) && (e === line.length || !cls.includes(line[e]));
+    const found = (cls) => names.flatMap((x, j) => [...Array(line.length - x.length + 1).keys()].filter((s) => line.startsWith(x, s) && stands(cls, s, s + x.length)).map((s) => [s, s + x.length, j])).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+    // the hits a byte settles as it is read: under a class, those that end just before it, the byte itself outside it
+    const settled = (i) => (letters.includes(line[i]) ? [] : names.flatMap((x, j) => (i >= x.length && line.startsWith(x, i - x.length) && stands(letters, i - x.length, i) ? [[i - x.length, i, j]] : [])).sort((a, b) => a[0] - b[0]));
+    // a push from a byte under a budget: the bytes it reads before one whose hits would pass the budget
+    const push = (from, to, budget) => { const hits = []; let i = from; for (; i < to; i++) { const s = settled(i); if (hits.length + s.length > budget) break; hits.push(...s); } return [hits, i - from]; };
+    const hits = found(letters), anywhere = found("");
+    const show = ([s, e, j]) => `[${s}, ${e}) ${names[j]}`, which = (hs) => hs.map((h) => names[h[2]]).join(", ") || "none";
+    const listBytes = (hs) => Buffer.concat([head(`hits ${hs.length}`), ...hs.flatMap((h) => h.map(u64))]);
+    // a scan's bytes: its head, the raw SHA-256 of the matcher's, the position, the suffix's length and the window's,
+    // the suffix and the window; the matcher's: its head, the class as 256 bits, least first, and the table's
+    const bits = Buffer.alloc(32);
+    for (const c of Buffer.from(letters)) bits[c >> 3] |= 1 << (c & 7);
+    let before = "", tail = "";
+    const pairs = names.map((s) => { let k = 0; while (k < before.length && k < s.length && before[k] === s[k]) k++; tail += s.slice(k); before = s; return [k, s.length - k]; });
+    const table = Buffer.concat([head(`names ${names.length} ${tail.length}`), ...pairs.flatMap(([a, b]) => [u64(a), u64(b)]), Buffer.from(tail)]);
+    const matcherBytes = Buffer.concat([Buffer.from("matcher\n"), bits, table]);
+    const width = Math.max(...names.map((x) => x.length)) + 1;
+    const suffix = (t) => { for (let d = Math.min(t.length, width - 1); d > 0; d--) if (names.some((x) => x.startsWith(t.slice(t.length - d)))) return t.slice(t.length - d); return ""; };
+    const stateBytes = (n) => { const t = line.slice(0, n), s = suffix(t); return Buffer.concat([head("scan"), createHash("sha256").update(matcherBytes).digest(), u64(n), u64(s.length), u64(width), Buffer.from(s), Buffer.from(Array.from({ length: width }, (_, j) => (n - width + j >= 0 && letters.includes(line[n - width + j]) ? 1 : 0)))]); };
+    assert.ok(width === 12 && names.find((x) => x.length === width - 1) === "brown sugar", "the window is not one more than brown sugar, the longest name");
+    const want = [`${hits.length} hits in the line, by their end and then their start:`, ...hits.map((h) => `  ${show(h)}: "${line.slice(h[0], h[1])}"`)];
+    want.push(`8 + 24 x ${hits.length} = ${listBytes(hits).length} bytes, digest ${sha(listBytes(hits)).slice(0, 16)}`);
+    const first = anywhere[0];
+    assert.ok(anywhere.length === hits.length + 1 && line.slice(first[0], first[1]) === "salt" && line.slice(first[0] - 2, first[1] + 2) === "unsalted", "with no class the one more is not salt inside unsalted");
+    want.push(`with no class, ${anywhere.length} hits: the first, ${show(first)}, between "${line[first[0] - 1]}" and "${line[first[1]]}"`);
+    want.push("in pieces of 32 bytes, the state handed over as bytes after each:");
+    const joined = [], states = [];
+    for (let at = 0; at < line.length; at += 32) {
+      const end = Math.min(at + 32, line.length), [got, taken] = push(at, end, 10);
+      assert.equal(taken, end - at, "a piece is not read whole under a budget of 10");
+      joined.push(...got);
+      states.push([end, got]);
+      want.push(`  "${line.slice(at, end)}": ${which(got)}; the state carries "${suffix(line.slice(0, end))}"`);
+    }
+    // the close gives what stands where the text ends
+    const closed = hits.filter((h) => h[1] === line.length);
+    assert.deepEqual([...joined, ...closed], hits, "the pieces and the close do not give the line's hits");
+    want.push(`the close gives ${which(closed)}; the hits joined, the same digest: true`);
+    const [one, taken] = push(0, line.length, 1);
+    assert.equal(settled(taken).length, 2, "the push under a budget of 1 does not stop before a byte that settles two");
+    want.push(`under a budget of 1: ${which(one)}, ${taken} bytes read, before "${line[taken]}"`);
+    // the most hits one byte can settle: the largest set of names in which each is a suffix of the next
+    const most = Math.max(...names.map((x) => names.filter((y) => x.endsWith(y)).length));
+    const [two, more] = push(taken, line.length, most);
+    want.push(`under ${most}, the most one byte can settle: ${which(two)}, ${more} bytes more`);
+    // the checker's verdicts: the hits found hold; without sugar only the count fails; sugar, number 4 in byte order,
+    // where the text says flour fails on its own
+    assert.ok(names[hits[2][2]] === "sugar" && names[hits[3][2]] === "flour" && names.indexOf("sugar") === 4, "hit 2 is not sugar, hit 3 not flour, or sugar not number 4");
+    want.push("the hits found: holds", "without sugar: fails", `  the text holds ${hits.length} standing occurrences and ${hits.length - 1} hits are given`);
+    want.push("sugar for flour: fails", `  hit 3 (${hits[3][0]}, ${hits[3][1]}, ${names.indexOf("sugar")}) is not its name in the text`);
+    assert.deepEqual(out, want, "scan-aho-corasick: what the program prints is not as counted here");
+    // the library, asked the same
+    const { Matcher, Names, hitsBytes, hitsDigest, verify } = fw.ground.scan;
+    const enc = (s) => Buffer.from(s), text = enc(line), plain = (hs) => hs.map((h) => [Number(h.start), Number(h.end), h.pattern]);
+    const lib = new Names(given.map(enc), 100), matcher = new Matcher(lib, enc(letters));
+    assert.deepEqual(plain(matcher.find(text, 10)), hits, "the library's hits are not these");
+    assert.throws(() => matcher.find(text, hits.length - 1), { name: "BudgetSpent" }, "find does not refuse a line that holds more hits than its budget");
+    assert.deepEqual(Buffer.from(hitsBytes(matcher.find(text, 10))), listBytes(hits));
+    assert.equal(hitsDigest(matcher.find(text, 10)), sha(listBytes(hits)));
+    let state = matcher.start();
+    for (let at = 0, k = 0; at < line.length; at += 32, k++) {
+      const { hits: got } = matcher.push(state, text.subarray(at, at + 32), 10);
+      assert.deepEqual(plain(got), states[k][1]);
+      assert.deepEqual(Buffer.from(matcher.stateBytes(state)), stateBytes(states[k][0]), `the state after ${states[k][0]} bytes is not these bytes`);
+    }
+    assert.equal(matcher.mostAtOnce(), most);
+    assert.deepEqual(verify(lib, enc(letters), text, matcher.find(text, 10)), []);
+    for (const v of [lib, matcher, state]) v.free();
   }
 });
 

@@ -1,0 +1,20 @@
+5 hits in the line, by their end and then their start:
+  [19, 25) butter: "butter"
+  [30, 41) brown sugar: "brown sugar"
+  [36, 41) sugar: "sugar"
+  [52, 57) flour: "flour"
+  [73, 77) salt: "salt"
+8 + 24 x 5 = 128 bytes, digest 3ae978033aa7590d
+with no class, 6 hits: the first, [12, 16) salt, between "n" and "e"
+in pieces of 32 bytes, the state handed over as bytes after each:
+  "Cream the unsalted butter and br": butter; the state carries "br"
+  "own sugar, then add flour and a ": brown sugar, sugar, flour; the state carries ""
+  "pinch of salt": none; the state carries "salt"
+the close gives salt; the hits joined, the same digest: true
+under a budget of 1: butter, 41 bytes read, before ","
+under 2, the most one byte can settle: brown sugar, sugar, 16 bytes more
+the hits found: holds
+without sugar: fails
+  the text holds 5 standing occurrences and 4 hits are given
+sugar for flour: fails
+  hit 3 (52, 57, 4) is not its name in the text

@@ -1,9 +1,9 @@
 {
- "version": "0.9.2",
+ "version": "0.9.3",
  "sources": {
-  "crate": "fastwsp 0.9.2 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.2/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.9.2 (PyPI)"
+  "crate": "fastwsp 0.9.3 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.3/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.9.3 (PyPI)"
  },
  "strata": [
   {
@@ -24,7 +24,8 @@
     "graph",
     "bits",
     "align",
-    "span"
+    "span",
+    "scan"
    ]
   },
   {
@@ -223,7 +224,7 @@
   },
   "lex": {
    "stratum": "ground",
-   "doc": "`lex`: sentences, words and terms, by lists and rules the caller hands in, the hashing trick,\nthe abbreviations a text's own counts give, the likelihood ratio that compares two counts, and\nwhat those counts say of each full stop.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LEX-SPLIT sentences and words by fixed rules over delivered lists: [`Splitter`], [`Pieces`], implemented\n- LEX-PORTER suffix stripping by rules in Porter's notation: [`SuffixRules`], [`TermMap`], implemented\n- LEX-HASHING the hashing trick, on FNV-1a: [`hashed_counts`], [`fnv1a64`], [`Vocabulary`], implemented\n- LEX-TEXTTILING TextTiling's block comparison, gap scores in fixed point: [`block_scores`], implemented\n- LEX-TEXTTILING-DEPTH TextTiling's depths and boundaries, on any exact gap scores: [`tile`], [`Tiling`], [`Cutoff`], implemented\n- LEX-PUNKT Punkt's type stage, abbreviation types learnt from a text's counts: [`PunktFold`], [`PunktTypes`], [`PunktType`], [`PunktVerdict`], [`punkt_types`], implemented\n- LEX-DUNNING Dunning's log-likelihood ratio of two binomials, enclosed: [`log_likelihood`], [`pair_likelihood`], [`LogLikelihood`], implemented\n- LEX-PUNKT-TOKEN Punkt's token stage, each full stop decided from the token after it: [`PunktContextFold`], [`PunktContext`], [`PunktMark`], [`PunktTag`], [`PunktReason`], [`punkt_marks`], implemented\n\n**Nothing here knows a language.** The terminators, abbreviations and list markers of a\n[`Splitter`], the alphabet and suffix rules of [`SuffixRules`], a [`TermMap`] and a\n[`Vocabulary`] are values the caller hands in, as a network is: each is read from a closed\ntext form, refused whole when one line is wrong (every wrong line is named), and named by the\nSHA-256 digest of its bytes, so a run that used one can record which. What the crate keeps is\nthe rules that read them, and what a character is: a letter, a digit, an upper-case letter\nand a space are what the Unicode tables of the Rust that built the crate say they are. A test\nnames the versions the module has been checked under, 17.0.0 and 18.0.0, and fails on any\nother until it is checked and named.\nLower case is taken character by character, so it never depends on a character's neighbours:\n`Σ` becomes `σ` at the end of a word too, and `ς` stays `ς`.\n[`PunktFold`] learns a list instead of being handed one, and from counts alone: which types\ntake a full stop, how often, and how long they are. The full stop is the splitter's.\n\nA text value's lines are separated by line breaks; a final line break is optional on reading\nand always written. Items on a line are separated by spaces, and extra spaces are allowed on\nreading; [`Splitter::bytes`] and the others write the one canonical form, so a value's digest\ndoes not depend on how it was spaced."
+   "doc": "`lex`: sentences, words and terms, by lists and rules the caller hands in, the hashing trick,\nthe abbreviations a text's own counts give, the likelihood ratio that compares two counts, and\nwhat those counts say of each full stop.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- LEX-SPLIT sentences and words by fixed rules over delivered lists: [`Splitter`], [`Pieces`], implemented\n- LEX-PORTER suffix stripping by rules in Porter's notation: [`SuffixRules`], [`TermMap`], implemented\n- LEX-HASHING the hashing trick, on FNV-1a: [`hashed_counts`], [`fnv1a64`], [`Vocabulary`], implemented\n- LEX-TEXTTILING TextTiling's block comparison, gap scores in fixed point: [`block_scores`], implemented\n- LEX-TEXTTILING-DEPTH TextTiling's depths and boundaries, on any exact gap scores: [`tile`], [`Tiling`], [`Cutoff`], implemented\n- LEX-PUNKT Punkt's type stage, abbreviation types learnt from a text's counts: [`PunktFold`], [`PunktTypes`], [`PunktType`], [`PunktVerdict`], [`punkt_types`], implemented\n- LEX-DUNNING Dunning's log-likelihood ratio of two binomials, enclosed: [`log_likelihood`], [`pair_likelihood`], [`LogLikelihood`], implemented\n- LEX-PUNKT-TOKEN Punkt's token stage, each full stop decided from the token after it: [`PunktContextFold`], [`PunktContext`], [`PunktMark`], [`PunktTag`], [`PunktReason`], [`punkt_marks`], implemented\n- LEX-FOLD-BYTES the two Punkt folds as ledger fields: [`PunktFold::bytes`], [`PunktFold::read`], [`PunktContextFold::bytes`], [`PunktContextFold::read`], [`PunktFold::digest`], [`PunktContextFold::digest`], [`punkt_fold_bytes`], [`punkt_fold_digest`], [`punkt_fold_read`], [`punkt_context_fold_bytes`], [`punkt_context_fold_digest`], [`punkt_context_fold_read`], implemented\n\n**Nothing here knows a language.** The terminators, abbreviations and list markers of a\n[`Splitter`], the alphabet and suffix rules of [`SuffixRules`], a [`TermMap`] and a\n[`Vocabulary`] are values the caller hands in, as a network is: each is read from a closed\ntext form, refused whole when one line is wrong (every wrong line is named), and named by the\nSHA-256 digest of its bytes, so a run that used one can record which. What the crate keeps is\nthe rules that read them, and what a character is: a letter, a digit, an upper-case letter\nand a space are what the Unicode tables of the Rust that built the crate say they are. A test\nnames the versions the module has been checked under, 17.0.0 and 18.0.0, and fails on any\nother until it is checked and named.\nLower case is taken character by character, so it never depends on a character's neighbours:\n`Σ` becomes `σ` at the end of a word too, and `ς` stays `ς`.\n[`PunktFold`] learns a list instead of being handed one, and from counts alone: which types\ntake a full stop, how often, and how long they are. The full stop is the splitter's.\n\nA text value's lines are separated by line breaks; a final line break is optional on reading\nand always written. Items on a line are separated by spaces, and extra spaces are allowed on\nreading; [`Splitter::bytes`] and the others write the one canonical form, so a value's digest\ndoes not depend on how it was spaced."
   },
   "vec": {
    "stratum": "ground",
@@ -235,7 +236,7 @@
   },
   "graph": {
    "stratum": "ground",
-   "doc": "`graph`: weighted rows, held exactly and compactly; a fixed number of propagation steps along\nthem, in integers, every floor counted.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- GRAPH-ROWS weighted rows, held exactly and compactly: [`Rows`], implemented\n- GRAPH-PROPAGATE a fixed number of propagation steps in integers, every floor counted: [`propagate`], [`Propagated`], [`SCALE_BITS`], implemented\n\n**Rows.** A graph of `n` nodes is held by its rows: for each node the nodes it points to, each\nwith a whole weight, and the row's total. The share of an edge is its weight over its row's\ntotal, so the rows read as a matrix `P` with `P[u][v] = w / total(u)`, exactly. A row of no\nweight has no shares: what reaches it goes no further, so `P` is substochastic. The rows come\nin as values (whatever counted them, co-occurrence in a window or links between pages, is the\ncaller's); nothing language-specific is here.\n\n**Propagation** is `x₀ = v`, `x_{t+1} = d·x_t·P + (1 − d)·v`, row vectors, for a fixed number of\nsteps: the walk that restarts at `v` with probability `1 − d` at each step, stopped after\n`steps` steps. It is the iteration by which Page, Brin, Motwani & Winograd (1998, §2.6, §6)\ncompute PageRank, with `v` the source of rank, and it is done here in integers at scale `2^62`:\nevery split by `d`, every share and the restart are floored, and what every floor removes is\ncounted. A row's shares sum to its total, so what one row loses to its floors is exactly what\nit spread less what it gave, a whole number; the split by `d` loses a remainder over `d`'s\ndenominator, counted exactly; the restart loses less than a unit a start node a step, counted\nas a unit. Nothing is ever rounded up, and mass that a floor removes would only have added\nto the values, so each true value lies in `[lower, lower + slack]`, one slack for all."
+   "doc": "`graph`: weighted rows, held exactly and compactly; a fixed number of propagation steps along\nthem, in integers, every floor counted.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- GRAPH-ROWS weighted rows, held exactly and compactly: [`Rows`], implemented\n- GRAPH-PROPAGATE a fixed number of propagation steps in integers, every floor counted: [`propagate`], [`Propagated`], [`SCALE_BITS`], implemented\n- GRAPH-ROWS-BYTES weighted rows as ledger fields: [`Rows::record`], [`Rows::read`], [`Rows::digest`], [`rows_record`], [`rows_digest`], [`rows_read`], implemented\n\n**Rows.** A graph of `n` nodes is held by its rows: for each node the nodes it points to, each\nwith a whole weight, and the row's total. The share of an edge is its weight over its row's\ntotal, so the rows read as a matrix `P` with `P[u][v] = w / total(u)`, exactly. A row of no\nweight has no shares: what reaches it goes no further, so `P` is substochastic. The rows come\nin as values (whatever counted them, co-occurrence in a window or links between pages, is the\ncaller's); nothing language-specific is here.\n\n**Propagation** is `x₀ = v`, `x_{t+1} = d·x_t·P + (1 − d)·v`, row vectors, for a fixed number of\nsteps: the walk that restarts at `v` with probability `1 − d` at each step, stopped after\n`steps` steps. It is the iteration by which Page, Brin, Motwani & Winograd (1998, §2.6, §6)\ncompute PageRank, with `v` the source of rank, and it is done here in integers at scale `2^62`:\nevery split by `d`, every share and the restart are floored, and what every floor removes is\ncounted. A row's shares sum to its total, so what one row loses to its floors is exactly what\nit spread less what it gave, a whole number; the split by `d` loses a remainder over `d`'s\ndenominator, counted exactly; the restart loses less than a unit a start node a step, counted\nas a unit. Nothing is ever rounded up, and mass that a floor removes would only have added\nto the values, so each true value lies in `[lower, lower + slack]`, one slack for all."
   },
   "bits": {
    "stratum": "ground",
@@ -248,6 +249,10 @@
   "span": {
    "stratum": "ground",
    "doc": "`span`: offsets in three units, labelled intervals as a tiling, and intervals as a forest.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SPAN-UNITS an offset converted among bytes, scalar values and UTF-16 units, exactly: [`Unit`], [`UnitIndex`], [`check_index`], [`MAX_MARKS`], implemented\n- SPAN-COVER labelled intervals as the ordered partition into maximal runs, gaps included: [`Span`], [`Run`], [`Cover`], [`cover`], [`check_cover`], [`MAX_SPANS`], [`MAX_CELLS`], implemented\n- SPAN-NEST whether intervals nest, with the forest or a crossing pair: [`Nesting`], [`Forest`], [`nest`], [`check_nesting`], implemented\n\n**Three units, one boundary.** A text is counted in bytes (UTF-8), in scalar values and in\nUTF-16 units, and a place between two characters is the same place in all three. A character\nof 1, 2, 3 or 4 bytes is one scalar value and 1, 1, 1 or 2 units, and its first byte says\nwhich: that is all a [`UnitIndex`] reads. Nothing is encoded or decoded, and no table of any\nscript or language is held. An offset that falls inside a character is refused, with the two\nboundaries beside it.\n\n**Intervals.** A [`Span`] is the half-open `[start, end)` with a label, in whatever unit the\ncaller counts. [`cover`] turns any intervals over a sequence into its one partition into\nmaximal runs of a constant set of labels, the gaps included, so every position lies in exactly\none run. [`nest`] says whether the intervals nest, any two of them being disjoint or one\ninside the other (a family that the literature calls laminar), and gives the forest, or two\nintervals that cross.\n\n**Each answer can be checked apart.** [`check_index`], [`check_cover`] and\n[`check_nesting`] read the input and the answer, and nothing of the method that made it.\nEach value has one byte form, written by `bytes`, named by `digest` (the SHA-256 of the bytes)\nand read back by `read`, which accepts exactly what `bytes` writes. The form is this module's\nown: a fixed head line of ASCII ended by one line feed, not padded, then little-endian fields,\nevery offset and count 8 bytes wide on every platform. It is not the padded head of `vec` and\n`block`."
+  },
+  "scan": {
+   "stratum": "ground",
+   "doc": "`scan`: a table of names, and every place its names stand in a text of bytes.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- SCAN-TRIE a static table of names with shared prefixes: both lookups and the longest prefix: [`Names`], [`MAX_NODES`], implemented\n- SCAN-AHO-CORASICK every occurrence of every name of a table in a text, in one pass, across chunks: [`Matcher`], [`ScanState`], [`Hit`], [`hits_bytes`], [`hits_digest`], [`verify`], implemented\n\n**A name is a string of bytes.** Nothing here knows a character, a word or a language: no case\nis folded, nothing is normalised, and every offset counts bytes. A [`Names`] table numbers its\nnames in increasing byte order, whatever order they were given in, and is named by the SHA-256\ndigest of its bytes.\n\nA [`Matcher`] reads a text once and gives every occurrence of every name as a [`Hit`]: where\nit starts, where it ends and which name it is. A name that ends inside a longer match is given\ntoo: at each node of the table the matcher holds a link to the longest proper suffix that is\na node, and a link to the nearest such suffix that is a name, and the hits that end at a\nposition are read off that second chain. Leaving the chain out would lose exactly the names\nthat end inside longer ones.\n\n**The boundary rule** is data handed in: a class of byte values. An occurrence stands when the\nbyte before it and the byte after it are both outside the class, or the text ends there. With\nno class every occurrence stands. The rule reads those two neighbours and nothing else.\n\nA text may arrive in chunks, cut anywhere: a [`ScanState`] carries the scan between them, and\nis written as bytes that name no node, so another build can take it over. Each call of\n[`Matcher::push`] works under a budget of hits and says how much of the chunk it read, so the\nwork done is never lost. [`verify`] checks a list of hits against the text and the names\nalone: it never touches the matcher."
   },
   "count": {
    "stratum": "law",
@@ -299,7 +304,7 @@
   },
   "rank": {
    "stratum": "measure",
-   "doc": "`rank`: documents scored against a query by BM25, from the counts of a collection, the nodes of\nweighted rows by personalised PageRank, and a ranking measured by the gains of its documents.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- RANK-BM25 BM25 relevance in fixed point, from a collection folded by its counts: [`Collection`], implemented\n- RANK-PAGERANK personalised PageRank's top k, its order proved or given as groups: [`pagerank`], [`PageRank`], implemented\n- RANK-PRECISION-AT-K the share of a ranking's first k places that hold a relevant document: [`precision_at_k`], implemented\n- RANK-AVERAGE-PRECISION average precision, exact where it fits and always enclosed: [`average_precision`], [`AveragePrecision`], implemented\n- RANK-DCG cumulated gain, and discounted cumulated gain enclosed: [`cumulated_gain`], [`discounted_cumulated_gain`], implemented\n- RANK-NDCG cumulated gains over the ideal's, from a recall base: [`normalized_cumulated_gain`], [`normalized_discounted_cumulated_gain`], implemented\n\n**Documents arrive as term indices.** A document is the indices of its terms, in any order,\neach once for each time it occurs. Which words are terms, which are stop words left out, and\nhow a word finds its index (a place in a `Vocabulary`, a hashed slot, a stem) is the caller's\n(`ground::lex`); nothing language-specific is here.\n\n**The collection is a fold.** [`Collection`] keeps what BM25 reads of a collection and nothing\nelse: the number of documents `N`, their summed length `L` (so the average length is `L / N`),\nand for each term the number of documents `n` that contain it. Its memory is in the distinct\nterms. Folds add and merge: the empty collection is merge's identity, merging commutes and\nassociates, and adding a document is merging a collection of that one document, so any order\nof the same documents gives the same collection.\n\n**The score** is BM25 as Robertson & Zaragoza (2009) give it, their equation 3.15 with the\nweight of equation 3.3, summed over the query's terms: for a term of `tf` occurrences in a\ndocument of length `dl`,\n\n```text\nw = log((N − n + 0.5) / (n + 0.5)) · tf / (k1·((1 − b) + b·dl/avdl) + tf),   avdl = L / N\n```\n\nA term repeated in the query counts again (their §3.5.1). The logarithm is in base 2, and each\nterm's weight is taken at `2^f` and floored, so a score is a whole number: see\n[`Collection::bm25`] for what that floor keeps.\n\n**PageRank** ranks the nodes of weighted rows ([`crate::ground::graph::Rows`]) by where a walk\nspends its time when at each step it follows an edge with probability `d`, in proportion to the\nedge's share of its row, and restarts from a distribution `v` otherwise:\n\n```text\nπ = d·π·P + (1 − d)·v,   so   π = (1 − d)·v·(I − dP)⁻¹\n```\n\nIn this form it is Haveliwala's equation 5 (2002), with `α = 1 − d` and `p = v`. The walk is\nPage, Brin, Motwani & Winograd's (1998): their source of rank `E` (Definition 1) is `v` here,\nand a single page for their personalised PageRank (§6); Brin & Page (1998) take `d` near 0.85.\nIt is computed, as they compute it, by iterating from `v`. Three departures:\nan edge's share is its weight over its row's total, not one over the row's length; a row of no\nweight passes nothing on, so what reaches it leaves the walk (no self-link is added and nothing\nis re-injected) and `π` sums to at most 1; and the iteration stops when the order of the top\n`k` is proved, not when a step falls below a tolerance.\n\n**The proof** (own): for any `x`, the residual `r = (1 − d)·v + d·x·P − x` gives\n`π − x = r·(I − dP)⁻¹ = Σ dᵏ·r·Pᵏ`, and no row of `P` sums past 1, so every `|π_u − x_u|` is at\nmost `‖r‖₁ / (1 − d)`. Iterating, the residual of `x_t` is `x_{t+1} − x_t`, so the bound is\nread from each step for free; the one judged is computed again in outward-rounded intervals\n([`crate::ground::num::Interval`]) for the exact shares and `d`, so it holds for them and not\nonly for their doubles. Two nodes are in order when their estimates differ by more than twice\nthat radius; nodes that are not are given together as a group, and an exact tie, as twins in\nthe rows give, is never broken by rounding.\n\n**A ranking is measured by its gains**: one whole number a document, in rank order, the\ncaller's judgement of it (their levels 0 to 3 are an example); a document is relevant when its\ngain is above 0. Precision at a cut-off and average precision are as Harman (1994, §4.2) and\nthe TREC appendix \"Common Evaluation Measures\" (NIST, 2007) give them, the earliest records of\nthem read; neither names an origin. Cumulated gain and its discounted form are Järvelin &\nKekäläinen's (2000), the discount as their 2002 paper changed it, and the normalized forms that\npaper's, over the ideal ranking of a recall base. Every value is exact or enclosed: a fraction,\nor an interval of doubles that holds the real value."
+   "doc": "`rank`: documents scored against a query by BM25, from the counts of a collection, the nodes of\nweighted rows by personalised PageRank, and a ranking measured by the gains of its documents.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- RANK-BM25 BM25 relevance in fixed point, from a collection folded by its counts: [`Collection`], implemented\n- RANK-PAGERANK personalised PageRank's top k, its order proved or given as groups: [`pagerank`], [`PageRank`], implemented\n- RANK-PRECISION-AT-K the share of a ranking's first k places that hold a relevant document: [`precision_at_k`], implemented\n- RANK-AVERAGE-PRECISION average precision, exact where it fits and always enclosed: [`average_precision`], [`AveragePrecision`], implemented\n- RANK-DCG cumulated gain, and discounted cumulated gain enclosed: [`cumulated_gain`], [`discounted_cumulated_gain`], implemented\n- RANK-NDCG cumulated gains over the ideal's, from a recall base: [`normalized_cumulated_gain`], [`normalized_discounted_cumulated_gain`], implemented\n- RANK-COLLECTION-BYTES a collection's counts as ledger fields: [`Collection::bytes`], [`Collection::read`], [`Collection::digest`], [`collection_bytes`], [`collection_digest`], [`collection_read`], implemented\n\n**Documents arrive as term indices.** A document is the indices of its terms, in any order,\neach once for each time it occurs. Which words are terms, which are stop words left out, and\nhow a word finds its index (a place in a `Vocabulary`, a hashed slot, a stem) is the caller's\n(`ground::lex`); nothing language-specific is here.\n\n**The collection is a fold.** [`Collection`] keeps what BM25 reads of a collection and nothing\nelse: the number of documents `N`, their summed length `L` (so the average length is `L / N`),\nand for each term the number of documents `n` that contain it. Its memory is in the distinct\nterms. Folds add and merge: the empty collection is merge's identity, merging commutes and\nassociates, and adding a document is merging a collection of that one document, so any order\nof the same documents gives the same collection.\n\n**The score** is BM25 as Robertson & Zaragoza (2009) give it, their equation 3.15 with the\nweight of equation 3.3, summed over the query's terms: for a term of `tf` occurrences in a\ndocument of length `dl`,\n\n```text\nw = log((N − n + 0.5) / (n + 0.5)) · tf / (k1·((1 − b) + b·dl/avdl) + tf),   avdl = L / N\n```\n\nA term repeated in the query counts again (their §3.5.1). The logarithm is in base 2, and each\nterm's weight is taken at `2^f` and floored, so a score is a whole number: see\n[`Collection::bm25`] for what that floor keeps.\n\n**PageRank** ranks the nodes of weighted rows ([`crate::ground::graph::Rows`]) by where a walk\nspends its time when at each step it follows an edge with probability `d`, in proportion to the\nedge's share of its row, and restarts from a distribution `v` otherwise:\n\n```text\nπ = d·π·P + (1 − d)·v,   so   π = (1 − d)·v·(I − dP)⁻¹\n```\n\nIn this form it is Haveliwala's equation 5 (2002), with `α = 1 − d` and `p = v`. The walk is\nPage, Brin, Motwani & Winograd's (1998): their source of rank `E` (Definition 1) is `v` here,\nand a single page for their personalised PageRank (§6); Brin & Page (1998) take `d` near 0.85.\nIt is computed, as they compute it, by iterating from `v`. Three departures:\nan edge's share is its weight over its row's total, not one over the row's length; a row of no\nweight passes nothing on, so what reaches it leaves the walk (no self-link is added and nothing\nis re-injected) and `π` sums to at most 1; and the iteration stops when the order of the top\n`k` is proved, not when a step falls below a tolerance.\n\n**The proof** (own): for any `x`, the residual `r = (1 − d)·v + d·x·P − x` gives\n`π − x = r·(I − dP)⁻¹ = Σ dᵏ·r·Pᵏ`, and no row of `P` sums past 1, so every `|π_u − x_u|` is at\nmost `‖r‖₁ / (1 − d)`. Iterating, the residual of `x_t` is `x_{t+1} − x_t`, so the bound is\nread from each step for free; the one judged is computed again in outward-rounded intervals\n([`crate::ground::num::Interval`]) for the exact shares and `d`, so it holds for them and not\nonly for their doubles. Two nodes are in order when their estimates differ by more than twice\nthat radius; nodes that are not are given together as a group, and an exact tie, as twins in\nthe rows give, is never broken by rounding.\n\n**A ranking is measured by its gains**: one whole number a document, in rank order, the\ncaller's judgement of it (their levels 0 to 3 are an example); a document is relevant when its\ngain is above 0. Precision at a cut-off and average precision are as Harman (1994, §4.2) and\nthe TREC appendix \"Common Evaluation Measures\" (NIST, 2007) give them, the earliest records of\nthem read; neither names an origin. Cumulated gain and its discounted form are Järvelin &\nKekäläinen's (2000), the discount as their 2002 paper changed it, and the normalized forms that\npaper's, over the ideal ranking of a recall base. Every value is exact or enclosed: a fraction,\nor an interval of doubles that holds the real value."
   },
   "ledger": {
    "stratum": "measure",
@@ -872,6 +877,29 @@
    "credited": [
     "ALIGN-EDIT",
     "ALIGN-DIFF"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Aho, A. V., & Corasick, M. J.",
+   "people": [
+    {
+     "family": "Aho",
+     "given": "A. V."
+    },
+    {
+     "family": "Corasick",
+     "given": "M. J."
+    }
+   ],
+   "year": 1975,
+   "when": null,
+   "title": "Efficient string matching: an aid to bibliographic search",
+   "link": "https://doi.org/10.1145/360825.360855",
+   "note": "Communications of the ACM, 18(6), 333–340. A machine built from a set of keywords that finds every occurrence of each in one pass over a text; its abstract calls it a \"pattern matching machine\". Credited in `SCAN-AHO-CORASICK`, extended. Only the record of the paper and its abstract have been read here, not its body: the machine is built from the definition, with a link from each node to its longest proper suffix that is a node, and every hit is checked against the text and counted against a plain search. A boundary rule from a class of bytes handed in, the state carried across chunks, and the budget of hits are the crate's.",
+   "credited": [
+    "SCAN-AHO-CORASICK"
    ]
   },
   {
@@ -2266,6 +2294,25 @@
   {
    "section": "The methods the capabilities rest on",
    "label": null,
+   "authors": "Black, P. E.",
+   "people": [
+    {
+     "family": "Black",
+     "given": "P. E."
+    }
+   ],
+   "year": 2019,
+   "when": null,
+   "title": "trie",
+   "link": "https://xlinux.nist.gov/dads/HTML/trie.html",
+   "note": "In P. E. Black (Ed.), Dictionary of Algorithms and Data Structures, National Institute of Standards and Technology; entry modified 12 February 2019. Its definition: \"A tree for storing strings in which there is one node for every common prefix. The strings are stored in extra leaf nodes.\" Credited in `SCAN-TRIE` as the earliest record of the trie that has been read, extended: the table is static, a name is marked at the node where it ends with no leaf beside it, the names are numbered in byte order, and the table has canonical bytes and a digest. It is not the origin. Under \"More information\" it lists de la Briandais (1959), File Searching Using Variable Length Keys, Proceedings of the AFIPS Western Joint Computer Conference, 15, 295–298, and Fredkin (1960), [Trie memory](https://doi.org/10.1145/367390.367400), Communications of the ACM, 3(9), 490–499, and it prints a note Fredkin wrote in 2008 on the name he gave it: \"As defined by me, nearly 50 years ago\". Neither paper has yet been read here.",
+   "credited": [
+    "SCAN-TRIE"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
    "authors": "Dettmers, T., Lewis, M., Belkada, Y., & Zettlemoyer, L.",
    "people": [
     {
@@ -2937,9 +2984,9 @@
     }
    ],
    "works": [
-    31,
-    60,
-    63
+    32,
+    61,
+    64
    ],
    "level": 0
   },
@@ -3125,7 +3172,7 @@
    ],
    "works": [
     11,
-    30
+    31
    ],
    "level": 3
   },
@@ -3188,8 +3235,8 @@
     }
    ],
    "works": [
-    64,
-    66
+    65,
+    67
    ],
    "level": 3
   },
@@ -3249,7 +3296,7 @@
     }
    ],
    "works": [
-    81
+    83
    ],
    "level": 2
   },
@@ -3306,8 +3353,8 @@
     }
    ],
    "works": [
-    81,
-    82
+    83,
+    84
    ],
    "level": 3
   },
@@ -3369,7 +3416,7 @@
     }
    ],
    "works": [
-    81
+    83
    ],
    "level": 3
   },
@@ -3483,7 +3530,7 @@
     }
    ],
    "works": [
-    80
+    82
    ],
    "level": 4
   },
@@ -3538,7 +3585,7 @@
    ],
    "works": [
     1,
-    81
+    83
    ],
    "level": 3
   },
@@ -3763,7 +3810,7 @@
    ],
    "works": [
     18,
-    24
+    25
    ],
    "level": 0
   },
@@ -3827,8 +3874,8 @@
     }
    ],
    "works": [
-    31,
-    58
+    32,
+    59
    ],
    "level": 0
   },
@@ -3880,7 +3927,7 @@
     }
    ],
    "works": [
-    37
+    38
    ],
    "level": 1
   },
@@ -3946,7 +3993,7 @@
     }
    ],
    "works": [
-    37
+    38
    ],
    "level": 1
   },
@@ -4029,7 +4076,7 @@
     }
    ],
    "works": [
-    57
+    58
    ],
    "level": 2
   },
@@ -4097,8 +4144,8 @@
     }
    ],
    "works": [
-    35,
-    57
+    36,
+    58
    ],
    "level": 2
   },
@@ -4188,7 +4235,7 @@
     }
    ],
    "works": [
-    57
+    58
    ],
    "level": 3
   },
@@ -4241,7 +4288,7 @@
     }
    ],
    "works": [
-    76
+    78
    ],
    "level": 1
   },
@@ -4302,7 +4349,7 @@
    "works": [
     8,
     16,
-    23
+    24
    ],
    "level": 1
   },
@@ -4479,8 +4526,8 @@
     }
    ],
    "works": [
-    38,
-    43
+    39,
+    44
    ],
    "level": 2
   },
@@ -4745,8 +4792,8 @@
     }
    ],
    "works": [
-    40,
-    45
+    41,
+    46
    ],
    "level": 0
   },
@@ -4896,6 +4943,282 @@
    ],
    "works": [],
    "level": 0
+  },
+  {
+   "code": "LEX-FOLD-BYTES",
+   "name": "the two Punkt folds as ledger fields",
+   "stratum": "ground",
+   "module": "lex",
+   "entry": [
+    "lex::PunktFold::bytes",
+    "lex::PunktFold::read",
+    "lex::PunktContextFold::bytes",
+    "lex::PunktContextFold::read"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "LEX-SPLIT"
+   ],
+   "carries": [
+    "LEX-PUNKT",
+    "LEX-PUNKT-TOKEN"
+   ],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "lex::PunktFold::bytes",
+     "doc": "The fold as ledger fields (LEX-FOLD-BYTES), each `<name> SP <byte length> LF <value> LF`,\nin this order: `record punkt-fold`; `stop`, the full stop; `alternative` and `threshold`,\neach an exact number `p` or `p/q` in lowest terms; `tokens`; `periods`, the tokens with\none final full stop; and one `type` for each type held, ascending by its word, as\n`<with a full stop> SP <without> SP <word>`. Two folds are equal exactly when their bytes\nare, so a fold begun in one place is written, carried and gone on with in another:\n[`PunktFold::read`] reads the bytes back.\n\n# Example\n\n```\nuse fastwsp::ground::lex::{PunktFold, Splitter};\n\nlet splitter = Splitter::read(\n    \"splitter\\nterminators . ! ?\\nclosers \\\" ' )\\nopeners \\\" ' (\\nabbreviations\\ninitials no\\n\\\n     list-markers\\napostrophes '\\njoiners . ,\",\n)?;\nlet mut whole = PunktFold::new(&splitter);\nwhole.add(\"Dr. Lee met Dr. Kay.\")?;\nwhole.add(\"It rained.\")?;\n// Begun here, written, read elsewhere and gone on with: the same fold.\nlet mut begun = PunktFold::new(&splitter);\nbegun.add(\"Dr. Lee met Dr. Kay.\")?;\nlet bytes = begun.bytes();\nassert!(bytes.starts_with(b\"record 10\\npunkt-fold\\nstop 1\\n.\\n\"));\nlet mut carried = PunktFold::read(&bytes)?;\ncarried.add(\"It rained.\")?;\nassert_eq!(carried, whole);\nassert_eq!(carried.digest(), whole.digest());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn bytes(&self) -> Vec<u8>",
+     "python": false
+    },
+    {
+     "entry": "lex::PunktFold::read",
+     "doc": "A fold read back from [`PunktFold::bytes`]: the same fold, which writes the same bytes\nand goes on counting. It reads the bytes alone and trusts none of them: the fields in\ntheir order, each one's place, its numbers and what it must keep by itself; then what a\nfold's own counting keeps across them; and last that the fold read writes back to exactly\nthese bytes.\n\n# Errors\n\n[`Error::OutsideDomain`], naming the first field that does not read: bytes that are not\nledger fields; a field missing, out of place or past the end; a number that does not\nread; a full stop that is not one character a [`Splitter`] takes as a terminator; an\nalternative not between 0 and 1; a type that is empty, holds a space or is not\nlower-cased, out of order or twice; `periods` that is not the sum of the types' tokens\nwith a full stop; `tokens` below the sum of the types' tokens; and bytes that are not the\none canonical spelling. A type that ends in the full stop is read: [`PunktFold::add`]\nmakes one where a letter's lower case ends in it, though [`PunktFold::add_counts`]\nrefuses to be given one.\n\n# Example\n\n```\nuse fastwsp::ground::lex::PunktFold;\n\nlet bytes = b\"record 10\\npunkt-fold\\nstop 1\\n.\\nalternative 6\\n99/100\\nthreshold 4\\n3/10\\n\\\n              tokens 1\\n2\\nperiods 1\\n1\\ntype 6\\n1 0 dr\\n\";\nlet fold = PunktFold::read(bytes)?;\nassert_eq!((fold.tokens(), fold.distinct()), (2, 1));\nassert_eq!(fold.bytes(), bytes);\n// One token cannot hold two: refused, and nothing is built.\nlet forged = b\"record 10\\npunkt-fold\\nstop 1\\n.\\nalternative 6\\n99/100\\nthreshold 4\\n3/10\\n\\\n               tokens 1\\n1\\nperiods 1\\n1\\ntype 5\\n1 1 a\\n\";\nassert!(PunktFold::read(forged).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn read(bytes: &[u8]) -> Result<Self, Error>",
+     "python": false
+    },
+    {
+     "entry": "lex::PunktContextFold::bytes",
+     "doc": "The fold as ledger fields (LEX-FOLD-BYTES), each `<name> SP <byte length> LF <value> LF`,\nin this order: `record punkt-context-fold`; `stop`; `terminators`, in code-point order\nand joined by spaces; `abbreviations`, ascending and joined by spaces, the empty value\nwhen there are none; `collocation` and `starter`, the two thresholds, each an exact\nnumber; `ordinals`, `yes` or `no`; `tokens`; `sure`; `number`, the counts of the one type\nevery number is, as `<count> SP <after a sure boundary> SP <seen>`; one `type` for each\ntype held, ascending by its word, as those three and the word; and one `pair` for each\npair, ascending by its first type and then its second, as `<count> SP <first> SP\n<second>`, the number type written `##number##`. `seen` is the four facts of the\northographic heuristic as a whole number: 1 upper-case, 2 lower-case, 4 upper-case inside\na sentence, 8 lower-case after a sure boundary. [`PunktContextFold::read`] reads the\nbytes back.\n\n# Example\n\n```\nuse fastwsp::ground::lex::{PunktContextFold, Splitter};\n\nlet splitter = Splitter::read(\n    \"splitter\\nterminators . ! ?\\nclosers \\\" ' )\\nopeners \\\" ' (\\nabbreviations\\ninitials no\\n\\\n     list-markers\\napostrophes '\\njoiners . ,\",\n)?;\nlet texts = [\"We wrote to Acme Inc. about the bill.\", \"The bill was paid on 3. May.\"];\nlet mut whole = PunktContextFold::new(&splitter, &[\"inc\"])?;\nlet mut begun = PunktContextFold::new(&splitter, &[\"inc\"])?;\nwhole.add(texts[0])?;\nwhole.add(texts[1])?;\nbegun.add(texts[0])?;\n// Written after the first text, read elsewhere, and gone on with.\nlet mut carried = PunktContextFold::read(&begun.bytes())?;\ncarried.add(texts[1])?;\nassert_eq!(carried, whole);\nassert_eq!(carried.digest(), whole.digest());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn bytes(&self) -> Vec<u8>",
+     "python": false
+    },
+    {
+     "entry": "lex::PunktContextFold::read",
+     "doc": "A fold read back from [`PunktContextFold::bytes`]: the same fold, which writes the same\nbytes and goes on counting. It reads the bytes alone and trusts none of them: the fields\nin their order, each one's place, its numbers and what it must keep by itself; then what\na fold's own counting keeps across them; and last that the fold read writes back to\nexactly these bytes. It does not prove that the counts are those of some text: only that\nthey keep those relations.\n\n# Errors\n\n[`Error::OutsideDomain`], naming the first field that does not read: bytes that are not\nledger fields; a field missing, out of place or past the end; a number that does not\nread; terminators a [`Splitter`] does not take, out of order, or without the full stop\namong them; an abbreviation not written as [`PunktContextFold::new`] asks, out of order\nor twice; a type that is empty, holds a space, is not lower-cased or is a number, out of\norder or twice, or counted no times; counts with more tokens after a sure boundary than\ntokens, a fact that is none of the four, a fact that needs another that is not there, or\na fact of a type never counted; types that count more tokens than `tokens`; more tokens\nafter a sure boundary than `sure`, or `sure` past `tokens`; a pair counted no times, out\nof order or twice, naming a type the fold does not hold, or counted more often than its\nfirst type or its second; and bytes that are not the one canonical spelling.\n\n# Example\n\n```\nuse fastwsp::ground::lex::PunktContextFold;\n\nlet bytes = b\"record 18\\npunkt-context-fold\\nstop 1\\n.\\nterminators 5\\n! . ?\\n\\\n              abbreviations 0\\n\\ncollocation 6\\n197/25\\nstarter 2\\n30\\nordinals 2\\nno\\n\\\n              tokens 1\\n5\\nsure 1\\n1\\nnumber 5\\n1 0 0\\ntype 7\\n1 0 2 a\\ntype 9\\n2 1 3 the\\n\\\n              pair 16\\n1 ##number## the\\n\";\nlet fold = PunktContextFold::read(bytes)?;\nassert_eq!((fold.tokens(), fold.sure(), fold.distinct(), fold.pairs()), (5, 1, 2, 1));\nassert_eq!(fold.counts(\"the\"), (2, 1));\nassert_eq!(fold.bytes(), bytes);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn read(bytes: &[u8]) -> Result<Self, Error>",
+     "python": false
+    }
+   ],
+   "works": [],
+   "level": 1
+  },
+  {
+   "code": "GRAPH-ROWS-BYTES",
+   "name": "weighted rows as ledger fields",
+   "stratum": "ground",
+   "module": "graph",
+   "entry": [
+    "graph::Rows::record",
+    "graph::Rows::read"
+   ],
+   "anchor": "ext 1.1",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "GRAPH-ROWS"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "graph::Rows::record",
+     "doc": "The rows as ledger fields (GRAPH-ROWS-BYTES), each `<name> SP <byte length> LF <value>\nLF`, in this order: `record rows`; `nodes`, the number of nodes `n`; and exactly `n`\nfields `row`, node 0 first, each `<target> SP <weight>` for every edge of the row,\nascending by target and joined by spaces, the empty value for a row of no edges. The\ntotals and the shares are functions of the weights and are not written. Two rows are\nequal exactly when their records are: [`Rows::read`] reads the record back.\n([`Rows::bytes`] is the bytes the rows hold in memory, a number.)\n\n# Example\n\n```\nuse fastwsp::ground::graph::Rows;\n\nlet rows = Rows::from_counts(3, &[(0, 1, 2), (0, 2, 1), (1, 0, 5)])?;\nlet record = rows.record();\nassert_eq!(record, b\"record 4\\nrows\\nnodes 1\\n3\\nrow 7\\n1 2 2 1\\nrow 3\\n0 5\\nrow 0\\n\\n\");\nassert_eq!(Rows::read(&record)?, rows);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn record(&self) -> Vec<u8>",
+     "python": false
+    },
+    {
+     "entry": "graph::Rows::read",
+     "doc": "Rows read back from [`Rows::record`]: the same rows, which write the same record. It\nreads the bytes alone and trusts none of them: every field in its place and every row\nchecked before anything is built, so no number written in a record sizes memory, which\nstays within a constant times the record's length; then the rows are built as\n[`Rows::from_counts`] builds them, and last compared with the bytes they write.\n\n# Errors\n\n[`Error::OutsideDomain`], naming the first field that does not read: bytes that are not\nledger fields; a field missing, out of place or past the end; a number that does not\nread; more than `u32::MAX` nodes or edges; a number of `row` fields that is not `nodes`;\na row that is not targets and weights; a target not below `nodes`, out of order or\ntwice; a weight of 0; and bytes that are not the one canonical spelling.\n\n# Example\n\n```\nuse fastwsp::ground::graph::Rows;\n\nlet rows = Rows::read(b\"record 4\\nrows\\nnodes 1\\n2\\nrow 3\\n1 7\\nrow 0\\n\\n\")?;\nassert_eq!((rows.nodes(), rows.edges(), rows.total(0)), (2, 1, 7));\n// A record that names more nodes than it holds rows is refused before anything is built.\nassert!(Rows::read(b\"record 4\\nrows\\nnodes 10\\n4294967295\\n\").is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn read(bytes: &[u8]) -> Result<Self, Error>",
+     "python": false
+    }
+   ],
+   "works": [],
+   "level": 2
+  },
+  {
+   "code": "SCAN-TRIE",
+   "name": "a static table of names with shared prefixes: both lookups and the longest prefix",
+   "stratum": "ground",
+   "module": "scan",
+   "entry": [
+    "scan::Names",
+    "scan::MAX_NODES"
+   ],
+   "anchor": "ext 4.3",
+   "credit": "Black 2019",
+   "method": "the trie",
+   "relation": "extended",
+   "departure": "built here from its definition, a tree of the names in which those that begin alike share nodes, as the dictionary entry read gives it; the papers that entry lists, de la Briandais 1959 and Fredkin 1960, are not yet read: static, made once from all its names; a name is marked at the node where it ends, with no leaf beside it; the names numbered in increasing byte order; the longest name that begins a text; canonical bytes with a digest, each name written as the count of bytes it shares with the name before and the rest; refused past a stated number of nodes",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "scan::Names",
+     "doc": "A static table of names: strings of bytes, each of at least one byte, no two equal.\n\nThe names are numbered from 0 in increasing byte order (a name sorts before every longer name\nit begins), so the table of the same names is the same table in whatever order they were\ngiven. It answers a name's number, a number's name, and the longest name that begins a text.\nNames that begin alike share nodes: [`Names::nodes`] is 1 more than the number of distinct\nprefixes, and the table holds at most `13·nodes + 4·len + 4` bytes.\n\n# Example\n\n```\nuse fastwsp::ground::scan::Names;\nlet table = Names::new(&[\"he\", \"she\", \"his\", \"hers\"], 100)?;\nassert_eq!((table.len(), table.nodes()), (4, 10));\nassert_eq!(table.number(b\"hers\"), Some(1));\nassert_eq!(table.name(3), Some(b\"she\".to_vec()));\nassert_eq!(table.longest_prefix(b\"hers and his\"), Some(1));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Names",
+     "python": true
+    },
+    {
+     "entry": "scan::MAX_NODES",
+     "doc": "The most nodes a table may hold, 16,777,216 (2^24): the root and one node for every distinct\nprefix of a name. A limit above it is refused.",
+     "sig": "pub const MAX_NODES: u32 = 1 << 24;",
+     "python": false
+    }
+   ],
+   "works": [
+    77
+   ],
+   "level": 0
+  },
+  {
+   "code": "SCAN-AHO-CORASICK",
+   "name": "every occurrence of every name of a table in a text, in one pass, across chunks",
+   "stratum": "ground",
+   "module": "scan",
+   "entry": [
+    "scan::Matcher",
+    "scan::ScanState",
+    "scan::Hit",
+    "scan::hits_bytes",
+    "scan::hits_digest",
+    "scan::verify"
+   ],
+   "anchor": "ext 4.3",
+   "credit": "Aho & Corasick 1975",
+   "method": "Aho and Corasick's pattern matching machine",
+   "relation": "extended",
+   "departure": "built here from the definition and proved against a plain search, the body of the paper not yet read: the names' tree with, at each node, a link to the longest proper suffix that is a node and a link to the nearest such suffix that is a name, so that every name ending at a position is given, those inside longer ones included; a boundary rule read from a class of bytes handed in; the state carried across chunks as bytes with a digest; each scan under a budget of hits; a separate checker compares each hit with the text and counts against a plain search",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "SCAN-TRIE"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "scan::Matcher",
+     "doc": "A table of names made ready to be found in a text, with a boundary rule.\n\nThe rule is a class of byte values: an occurrence stands when the byte before it and the byte\nafter it are both outside the class, or the text ends there. With an empty class every\noccurrence stands. Hits come in increasing order of their end and, where two end together, of\ntheir start. The matcher holds the table and, beside it, 8 bytes a node and 4 a name.\n\n# Example\n\n```\nuse fastwsp::ground::scan::{Hit, Matcher, Names};\nlet matcher = Matcher::new(Names::new(&[\"he\", \"she\", \"his\", \"hers\"], 100)?, b\"\");\nassert_eq!(\n    matcher.find(b\"ushers\", 10)?,\n    [Hit::new(1, 4, 3), Hit::new(2, 4, 0), Hit::new(2, 6, 1)]\n);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Matcher",
+     "python": true
+    },
+    {
+     "entry": "scan::ScanState",
+     "doc": "A scan in progress: which matcher it belongs to, how many symbols were read, where the\nmatcher stands, and the last few symbols' membership of the class. It holds 44 bytes and the\nwindow, and no part of the text. [`Matcher::start`] makes one and [`Matcher::push`] advances\nit.\n\n# Example\n\n```\nuse fastwsp::ground::scan::{Matcher, Names};\nlet matcher = Matcher::new(Names::new(&[\"he\"], 100)?, b\"\");\nlet mut state = matcher.start();\nmatcher.push(&mut state, b\"the\", 10)?;\nassert_eq!(state.position(), 3);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct ScanState",
+     "python": true
+    },
+    {
+     "entry": "scan::Hit",
+     "doc": "One occurrence of a name in a text: the offset of its first byte, the offset one past its\nlast byte, both counted in bytes from the start of the whole text, and the name's number.\n\n# Example\n\n```\nuse fastwsp::ground::scan::Hit;\nlet hit = Hit::new(2, 4, 0);\nassert_eq!((hit.start(), hit.end(), hit.pattern()), (2, 4, 0));\n```",
+     "sig": "pub struct Hit",
+     "python": false
+    },
+    {
+     "entry": "scan::hits_bytes",
+     "doc": "The bytes of a list of hits: a text line `hits <count>`, padded with spaces so that the line\nand its line feed fill a multiple of 8 bytes; then for each hit its start, its end and its\nname's number, each a `u64`, little-endian.\n\n# Example\n\n```\nuse fastwsp::ground::scan::{hits_bytes, Hit};\nlet bytes = hits_bytes(&[Hit::new(1, 4, 3)]);\nassert_eq!(bytes.len(), 8 + 24);\nassert!(bytes.starts_with(b\"hits 1 \\n\"));\nassert_eq!(bytes[8..16], 1u64.to_le_bytes());\n```",
+     "sig": "pub fn hits_bytes(hits: &[Hit]) -> Vec<u8>",
+     "python": true
+    },
+    {
+     "entry": "scan::hits_digest",
+     "doc": "The SHA-256 of [`hits_bytes`], in lower-case hex.\n\n# Example\n\n```\nuse fastwsp::ground::scan::{hits_digest, Hit};\nassert_eq!(hits_digest(&[Hit::new(1, 4, 3)]).len(), 64);\nassert_ne!(hits_digest(&[Hit::new(1, 4, 3)]), hits_digest(&[]));\n```",
+     "sig": "pub fn hits_digest(hits: &[Hit]) -> String",
+     "python": true
+    },
+    {
+     "entry": "scan::verify",
+     "doc": "The reasons `hits` is not exactly the standing occurrences of the names in `text` under the\nclass `boundary`, at most the first 8; empty when it is.\n\nThe check trusts no matcher: it reads the table only through [`Names::len`] and\n[`Names::name`]. For each hit, in this order: that it names a name of the table and a span of\nthe text of that name's length; that the text there is the name; that both neighbours are\noutside the class; that it comes strictly after the hit before, by its end and then its\nstart. Then it counts: a plain search, every name at every offset, must find exactly as many\nstanding occurrences as there are hits. True, distinct and as many as exist is all of them.\n\nThe cost is at most the length of the text times the bytes of all names, in comparisons. It\ntakes no budget and runs to its end. It holds a copy of the names and at most 8 reasons.\n\n# Example\n\n```\nuse fastwsp::ground::scan::{verify, Hit, Matcher, Names};\nlet names = Names::new(&[\"he\", \"she\", \"his\", \"hers\"], 100)?;\nlet hits = Matcher::new(names.clone(), b\"\").find(b\"ushers\", 10)?;\nassert!(verify(&names, b\"\", b\"ushers\", &hits).is_empty());\nassert!(!verify(&names, b\"\", b\"ushers\", &hits[1..]).is_empty());\nassert!(!verify(&names, b\"\", b\"ushers\", &[Hit::new(0, 2, 0)]).is_empty());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn verify(names: &Names, boundary: &[u8], text: &[u8], hits: &[Hit]) -> Vec<String>",
+     "python": true
+    }
+   ],
+   "works": [
+    23
+   ],
+   "level": 1
   },
   {
    "code": "COUNT-PARAMS",
@@ -5208,8 +5531,8 @@
     }
    ],
    "works": [
-    29,
-    34
+    30,
+    35
    ],
    "level": 2
   },
@@ -5264,8 +5587,8 @@
     }
    ],
    "works": [
-    64,
-    65
+    65,
+    66
    ],
    "level": 2
   },
@@ -5320,8 +5643,8 @@
     }
    ],
    "works": [
-    33,
-    34
+    34,
+    35
    ],
    "level": 2
   },
@@ -5378,8 +5701,8 @@
     }
    ],
    "works": [
-    34,
-    54
+    35,
+    55
    ],
    "level": 2
   },
@@ -5762,8 +6085,8 @@
     }
    ],
    "works": [
-    25,
-    61
+    26,
+    62
    ],
    "level": 0
   },
@@ -5950,7 +6273,7 @@
     }
    ],
    "works": [
-    26
+    27
    ],
    "level": 2
   },
@@ -6066,7 +6389,7 @@
     }
    ],
    "works": [
-    28
+    29
    ],
    "level": 3
   },
@@ -6121,8 +6444,8 @@
     }
    ],
    "works": [
-    55,
-    68
+    56,
+    69
    ],
    "level": 2
   },
@@ -6351,7 +6674,7 @@
     }
    ],
    "works": [
-    80
+    82
    ],
    "level": 5
   },
@@ -7164,7 +7487,7 @@
     }
    ],
    "works": [
-    49
+    50
    ],
    "level": 2
   },
@@ -7325,7 +7648,7 @@
    ],
    "works": [
     17,
-    70
+    71
    ],
    "level": 2
   },
@@ -7381,10 +7704,10 @@
     }
    ],
    "works": [
-    71,
     72,
     73,
-    74
+    74,
+    75
    ],
    "level": 2
   },
@@ -7456,7 +7779,7 @@
    ],
    "works": [
     15,
-    69
+    70
    ],
    "level": 3
   },
@@ -7568,8 +7891,8 @@
     }
    ],
    "works": [
-    67,
-    75
+    68,
+    76
    ],
    "level": 3
   },
@@ -7624,7 +7947,7 @@
     }
    ],
    "works": [
-    28
+    29
    ],
    "level": 1
   },
@@ -8635,7 +8958,7 @@
     }
    ],
    "works": [
-    56
+    57
    ],
    "level": 2
   },
@@ -8958,7 +9281,7 @@
    ],
    "works": [
     20,
-    59
+    60
    ],
    "level": 1
   },
@@ -9059,8 +9382,8 @@
    "works": [
     11,
     20,
-    30,
-    59
+    31,
+    60
    ],
    "level": 4
   },
@@ -9126,7 +9449,7 @@
     }
    ],
    "works": [
-    52
+    53
    ],
    "level": 1
   },
@@ -9188,7 +9511,7 @@
     }
    ],
    "works": [
-    53
+    54
    ],
    "level": 1
   },
@@ -9255,7 +9578,7 @@
    ],
    "works": [
     14,
-    47
+    48
    ],
    "level": 1
   },
@@ -9322,7 +9645,7 @@
    ],
    "works": [
     10,
-    47
+    48
    ],
    "level": 1
   },
@@ -9381,7 +9704,7 @@
     }
    ],
    "works": [
-    42
+    43
    ],
    "level": 1
   },
@@ -9440,7 +9763,7 @@
     }
    ],
    "works": [
-    42
+    43
    ],
    "level": 1
   },
@@ -9530,7 +9853,7 @@
    ],
    "works": [
     7,
-    27
+    28
    ],
    "level": 2
   },
@@ -9590,7 +9913,7 @@
     }
    ],
    "works": [
-    62
+    63
    ],
    "level": 2
   },
@@ -9650,7 +9973,7 @@
     }
    ],
    "works": [
-    62
+    63
    ],
    "level": 2
   },
@@ -9703,7 +10026,7 @@
     }
    ],
    "works": [
-    48
+    49
    ],
    "level": 1
   },
@@ -9764,9 +10087,9 @@
     }
    ],
    "works": [
-    38,
     39,
-    43
+    40,
+    44
    ],
    "level": 2
   },
@@ -9818,8 +10141,8 @@
     }
    ],
    "works": [
-    36,
-    46
+    37,
+    47
    ],
    "level": 1
   },
@@ -9879,8 +10202,8 @@
     }
    ],
    "works": [
-    36,
-    46
+    37,
+    47
    ],
    "level": 2
   },
@@ -9941,8 +10264,8 @@
     }
    ],
    "works": [
-    41,
-    44
+    42,
+    45
    ],
    "level": 2
   },
@@ -10003,7 +10326,7 @@
     }
    ],
    "works": [
-    44
+    45
    ],
    "level": 2
   },
@@ -10081,7 +10404,7 @@
     }
    ],
    "works": [
-    32
+    33
    ],
    "level": 0
   },
@@ -10152,6 +10475,63 @@
    ],
    "works": [],
    "level": 5
+  },
+  {
+   "code": "RANK-COLLECTION-BYTES",
+   "name": "a collection's counts as ledger fields",
+   "stratum": "measure",
+   "module": "rank",
+   "entry": [
+    "rank::Collection::bytes",
+    "rank::Collection::read"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 95,
+   "band": "Law",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 25,
+    "word": "independent"
+   },
+   "c": {
+    "points": 20,
+    "word": "linear"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [],
+   "carries": [
+    "RANK-BM25"
+   ],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "rank::Collection::bytes",
+     "doc": "The collection as ledger fields (RANK-COLLECTION-BYTES), each `<name> SP <byte length> LF\n<value> LF`, in this order: `record collection`; `documents`, the number of documents;\n`length`, their summed length; and one `term` for each term held, ascending by its index,\nas `<index> SP <documents that contain it>`. Two collections are equal exactly when their\nbytes are, so a collection begun in one place is written, carried and gone on with in\nanother: [`Collection::read`] reads the bytes back.\n\n# Example\n\n```\nuse fastwsp::measure::rank::Collection;\n\nlet docs: [&[usize]; 3] = [&[0, 1, 1], &[1, 2], &[2, 2, 3]];\nlet mut whole = Collection::new();\nfor d in docs {\n    whole.add(d)?;\n}\nassert_eq!(\n    whole.bytes(),\n    b\"record 10\\ncollection\\ndocuments 1\\n3\\nlength 1\\n8\\n\\\n      term 3\\n0 1\\nterm 3\\n1 2\\nterm 3\\n2 2\\nterm 3\\n3 1\\n\"\n);\n// Begun here, written, read elsewhere and gone on with: the same collection.\nlet mut begun = Collection::new();\nbegun.add(docs[0])?;\nlet mut carried = Collection::read(&begun.bytes())?;\ncarried.add(docs[1])?;\ncarried.add(docs[2])?;\nassert_eq!(carried, whole);\nassert_eq!(carried.digest(), whole.digest());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn bytes(&self) -> Vec<u8>",
+     "python": false
+    },
+    {
+     "entry": "rank::Collection::read",
+     "doc": "A collection read back from [`Collection::bytes`]: the same collection, which writes the\nsame bytes and goes on taking documents. It reads the bytes alone and trusts none of\nthem: the fields in their order, each one's place, its numbers and the order of the\nterms; then what a collection's own counting keeps across them; and last that the\ncollection read writes back to exactly these bytes.\n\n# Errors\n\n[`Error::OutsideDomain`], naming the first field that does not read: bytes that are not\nledger fields; a field missing, out of place or past the end; a number that does not\nread, or a term's index past what the platform holds; terms out of order or twice; a\nterm in no document, or in more documents than there are; terms that hold more than the\nsummed length; a length where there is no document; and bytes that are not the one\ncanonical spelling.\n\n# Example\n\n```\nuse fastwsp::measure::rank::Collection;\n\nlet bytes = b\"record 10\\ncollection\\ndocuments 1\\n3\\nlength 1\\n8\\nterm 3\\n0 1\\nterm 3\\n1 2\\n\";\nlet c = Collection::read(bytes)?;\nassert_eq!((c.documents(), c.length(), c.containing(1)), (3, 8, 2));\n// Four documents of three cannot hold a term: refused.\nlet forged = b\"record 10\\ncollection\\ndocuments 1\\n3\\nlength 1\\n8\\nterm 3\\n0 4\\n\";\nassert!(Collection::read(forged).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn read(bytes: &[u8]) -> Result<Self, Error>",
+     "python": false
+    }
+   ],
+   "works": [],
+   "level": 0
   },
   {
    "code": "ARM-NO-EDIT",
@@ -10741,7 +11121,7 @@
     }
    ],
    "works": [
-    50
+    51
    ],
    "level": 5
   },
@@ -10805,7 +11185,7 @@
     }
    ],
    "works": [
-    51
+    52
    ],
    "level": 5
   },
@@ -11077,7 +11457,7 @@
     }
    ],
    "works": [
-    80
+    82
    ],
    "level": 6
   },
@@ -11129,7 +11509,7 @@
     }
    ],
    "works": [
-    80
+    82
    ],
    "level": 0
   },
@@ -11231,7 +11611,7 @@
     }
    ],
    "works": [
-    80
+    82
    ],
    "level": 0
   },
@@ -11347,7 +11727,7 @@
    ],
    "works": [
     3,
-    80
+    82
    ],
    "level": 0
   }

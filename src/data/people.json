@@ -19,6 +19,11 @@
    "credited": "N. S. Ahmed",
    "source": "https://arxiv.org/abs/2611.08070"
   },
+  "aho-av": {
+   "name": "A. V. Aho",
+   "slug": "a-v-aho",
+   "credited": "A. V. Aho"
+  },
   "aminosharieh-najafi-t": {
    "name": "Taraneh Aminosharieh Najafi",
    "slug": "taraneh-aminosharieh-najafi",
@@ -133,6 +138,11 @@
     }
    }
   },
+  "black-pe": {
+   "name": "P. E. Black",
+   "slug": "p-e-black",
+   "credited": "P. E. Black"
+  },
   "bland-rg": {
    "name": "Robert G. Bland",
    "slug": "robert-g-bland",
@@ -232,6 +242,11 @@
    "slug": "michael-collins",
    "credited": "M. Collins",
    "source": "https://aclanthology.org/W02-1001/"
+  },
+  "corasick-mj": {
+   "name": "M. J. Corasick",
+   "slug": "m-j-corasick",
+   "credited": "M. J. Corasick"
   },
   "cormode-g": {
    "name": "Graham Cormode",

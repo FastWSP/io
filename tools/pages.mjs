@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tex } from "./tex.mjs";
-import { SITE, esc, slug, cap, md, plain, named, personId, workId, firstName, crumbs, crumbsLd, meta, highlight, words, said, stackMap, creditLine } from "./site.mjs";
+import { SITE, esc, slug, cap, md, plain, named, personId, workId, firstName, crumbs, crumbsLd, meta, highlight, words, said, stackMap, creditLine, tenth } from "./site.mjs";
 import { playgrounds } from "./playgrounds.mjs";
 import { portraitOf } from "./portraits.mjs";
 import { FIGURE, figureOf } from "./figures.mjs";
@@ -96,7 +96,7 @@ const bandOf = (name) => W.method.bands.find((b) => b.band === name);
 const CSV_HEAD = "code,name,stratum,module,class,G,K,C,S,WSPDS,band,url";   // the columns of every release's CSV, never changed
 const csvOf = (v) => `/wspds/wspds-${v}.csv`;
 const TESTED = { Law: "an equality", Proof: "an equality", Bound: "a declared error", Trial: "a spread across seeds", Frontier: "a protocol" };   // the design, §4.3
-const mean = (list) => Math.round((list.reduce((a, c) => a + c.cds, 0) / list.length) * 10) / 10;
+const mean = (list) => tenth(list.reduce((a, c) => a + c.cds, 0) / list.length);
 // since which release an algorithm has had the score it has now, part for part
 const sinceOf = (c) => {
   let v = V;
@@ -872,6 +872,7 @@ const RELEASE_NOTES = {
   "0.9.0": "nothing changes for code that uses the library: every function, value and result is as in 0.8.19, and the three packages carry the same names",
   "0.9.1": "ALIGN-EDIT and ALIGN-DIFF, the module ground::align: two token sequences set side by side by the script that turns one into the other, the fewest edits with a script that proves its cost is reached, the longest common subsequence's length with a shortest script of deletions and insertions only, and the error rate as an exact fraction",
   "0.9.2": "SPAN-UNITS, SPAN-COVER and SPAN-NEST, the module ground::span: an offset converted exactly between bytes of UTF-8, scalar values and UTF-16 units, labelled intervals as the one tiling of a sequence into runs, and intervals as a forest or two that cross, each answer checked apart; and LP-STRICT, rows of which some hold strictly, decided by a point with its gap or by multipliers that refute them",
+  "0.9.3": "LEX-FOLD-BYTES, GRAPH-ROWS-BYTES and RANK-COLLECTION-BYTES: the two Punkt folds, weighted rows and a collection's counts written as ledger fields and read back by a reader that trusts none of the bytes, the folds and the counts gone on with elsewhere to the digest of the whole; and SCAN-TRIE and SCAN-AHO-CORASICK, the module ground::scan: a table of names as bytes, and every place its names stand in a text, read once or in chunks cut anywhere, each list of hits checked apart",
 };
 function wspdsPage() {
   const path = "/wspds/";

@@ -1,0 +1,17 @@
+the morning's record: 351 bytes in 23 fields, the first ten
+  record 10\npunkt-fold\n
+  stop 1\n.\n
+  alternative 6\n99/100\n
+  threshold 4\n3/10\n
+  tokens 2\n23\n
+  periods 1\n9\n
+  type 5\n0 1 a\n
+  type 10\n0 1 anne's\n
+  type 6\n0 2 at\n
+  type 6\n3 0 dr\n
+the day folded in one piece: digest 53057120fd871f0d
+read in the office and gone on with, the same: true
+learnt in the office: dr, st
+the two parts' records read and merged, the same digest: true
+the threshold written 6/20: OutsideDomain: a Punkt fold read from bytes is not defined here: it does not write back to the same bytes
+dr counted 2 times with a full stop and once without: OutsideDomain: a Punkt fold read from bytes is not defined here: `periods` is 9; the types hold 8 tokens with a full stop

@@ -1,0 +1,17 @@
+6 stops in 32 nodes: the root and 31 other prefixes
+by number: 0 Market, 1 Mill, 2 Mill Lane, 3 Millbrook, 4 Station, 5 Station Road
+as given: Station 4, Station Road 5, Market 0, Mill Lane 2, Mill 1, Millbrook 3
+the stop numbered 6: none; the number of Mil: none
+the longest stop that begins each text:
+  Station Road North: 5 Station Road
+  Millpond Farm: 1 Mill
+  Mile End: none
+16 + 16 x 6 + 31 = 143 bytes: the head "names 6 31     " and its line feed,
+  the pairs (0, 6), (1, 3), (4, 5), (4, 5), (0, 7), (7, 5),
+  and the tail "Marketill LanebrookStation Road"
+on the way back, the same bytes: true, the same digest: true
+digest 89422eba41b79d96, read back the same: true
+a stop of no bytes, Station twice, and room for 31 nodes:
+  OutsideDomain: a table of names is not defined here: a name of no bytes
+  OutsideDomain: a table of names is not defined here: the name "Station" is given twice
+  OutsideDomain: a table of names is not defined here: the names need 32 nodes and the limit is 31

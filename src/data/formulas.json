@@ -318,6 +318,31 @@
         "The logarithm is in base 2, and each term's weight is taken at `2^f` and floored, so a score is a whole number"
       ]
     },
+    "RANK-COLLECTION-BYTES": {
+      "math": [
+        {
+          "tex": "\\operatorname{read}\\bigl(\\operatorname{bytes}(C)\\bigr) = C",
+          "is": "a collection's counts written as ledger fields read back as the same collection, which goes on taking documents"
+        },
+        {
+          "tex": "\\operatorname{bytes}\\bigl(\\operatorname{read}(b)\\bigr) = b",
+          "is": "and what is read writes back the very bytes it was read from, so two collections are equal exactly when their bytes are"
+        },
+        {
+          "tex": "\\operatorname{read}(b_1) + \\operatorname{read}(b_2) = C",
+          "is": "two parts counted apart, b₁ and b₂ their bytes, read and merged where they meet, are the collection of all their documents counted in one piece, with the same digest"
+        },
+        {
+          "tex": "1 \\le n_t \\le N, \\quad \\sum_t n_t \\le L",
+          "is": "what a collection's own counting keeps, and read asks: each term t in at least one of the N documents and in no more than there are, and the terms' documents together no more than the summed length L, which is 0 where there is no document"
+        }
+      ],
+      "says": [
+        "Two collections are equal exactly when their bytes are, so a collection begun in one place is written, carried and gone on with in another",
+        "A collection read back from [`Collection::bytes`]: the same collection, which writes the same bytes and goes on taking documents.",
+        "a term in no document, or in more documents than there are; terms that hold more than the summed length; a length where there is no document"
+      ]
+    },
     "LEDGER-HASH-CHAIN": {
       "math": [
         {
@@ -715,6 +740,35 @@
         "**A number**, a possible ordinal, is `<A>` by the first two of those, the number type standing for it. With the treatment of numbers off it is a word like any other."
       ]
     },
+    "LEX-FOLD-BYTES": {
+      "math": [
+        {
+          "tex": "\\operatorname{read}\\bigl(\\operatorname{bytes}(F)\\bigr) = F",
+          "is": "a Punkt fold written as ledger fields reads back as the same fold, which goes on counting"
+        },
+        {
+          "tex": "\\operatorname{bytes}\\bigl(\\operatorname{read}(b)\\bigr) = b",
+          "is": "and what is read writes back the very bytes it was read from: any other spelling, 6/20 for 3/10, is refused, so two folds are equal exactly when their bytes are"
+        },
+        {
+          "tex": "\\operatorname{read}\\bigl(\\operatorname{bytes}(F_j)\\bigr) + x_{j+1}, \\dots, x_k = F_k",
+          "is": "the hand-over: of k texts, the fold of the first j, written after them, read elsewhere and given the rest, is the fold of all k made in one piece. The cut falls between two texts, never inside one"
+        },
+        {
+          "tex": "\\operatorname{digest}(F) = \\operatorname{SHA256}\\bigl(\\operatorname{bytes}(F)\\bigr)",
+          "is": "a fold's name, in lower-case hex: one digest, one fold"
+        },
+        {
+          "tex": "\\sum_w k_w = \\text{periods}, \\quad \\sum_w (k_w + c_w) \\le \\text{tokens}",
+          "is": "two of the relations read asks of a plain fold: its types' tokens with a full stop, k, add up to its periods, and with those without, c, to no more than its tokens; a record that breaks one is refused, the field named"
+        }
+      ],
+      "says": [
+        "Two folds are equal exactly when their bytes are, so a fold begun in one place is written, carried and gone on with in another",
+        "A fold read back from [`PunktFold::bytes`]: the same fold, which writes the same bytes and goes on counting.",
+        "It reads the bytes alone and trusts none of them: the fields in their order, each one's place, its numbers and what it must keep by itself; then what a fold's own counting keeps across them; and last that the fold read writes back to exactly these bytes."
+      ]
+    },
     "ALIGN-EDIT": {
       "math": [
         {
@@ -862,6 +916,69 @@
         "Two intervals cross when the first starts before the second, the second starts inside the first, and the first ends before the second does. Two that only touch (`[0, 5)` and `[5, 8)`) do not cross and neither contains the other; two with one end in common nest.",
         "each interval's parent is the innermost of the intervals that contain it, and an interval no other contains is a root. Of two equal intervals the one given later is the inner: that order is fixed, and it is the only choice the forest makes.",
         "The intervals are taken in canonical order (by start, then the longer first, then as given) against a stack of those still open."
+      ]
+    },
+    "SCAN-TRIE": {
+      "math": [
+        {
+          "tex": "\\operatorname{nodes} = 1 + \\lvert P \\rvert",
+          "is": "P being the distinct prefixes of the names that are not empty: names that begin alike share nodes, and the one more is the root"
+        },
+        {
+          "tex": "a < b \\;\\Rightarrow\\; \\operatorname{number}(a) < \\operatorname{number}(b)",
+          "is": "the names numbered from 0 in increasing byte order, a name before every longer name it begins, so the same names make the same table whatever order they came in"
+        },
+        {
+          "tex": "\\operatorname{name}\\bigl(\\operatorname{number}(a)\\bigr) = a",
+          "is": "the two lookups are each other's inverse, and each gives none where there is none"
+        },
+        {
+          "tex": "\\operatorname{longest}(x) = a, \\quad x = a\\,y",
+          "is": "the longest name a that begins a text x, the text going on as some y, given by its number; none where no name begins it"
+        },
+        {
+          "tex": "\\operatorname{memory} \\le 13\\,N + 4\\,k + 4",
+          "is": "the bytes a table of N nodes and k names holds in memory at most"
+        },
+        {
+          "tex": "N \\le 2^{24}",
+          "is": "the most nodes a table may hold, 16,777,216, and fewer where the caller's limit says so: names that need more are refused before the table is made"
+        }
+      ],
+      "says": [
+        "The names are numbered from 0 in increasing byte order (a name sorts before every longer name it begins), so the table of the same names is the same table in whatever order they were given.",
+        "It answers a name's number, a number's name, and the longest name that begins a text.",
+        "Names that begin alike share nodes: [`Names::nodes`] is 1 more than the number of distinct prefixes, and the table holds at most `13·nodes + 4·len + 4` bytes.",
+        "The most nodes a table may hold, 16,777,216 (2^24): the root and one node for every distinct prefix of a name. A limit above it is refused."
+      ]
+    },
+    "SCAN-AHO-CORASICK": {
+      "math": [
+        {
+          "tex": "q(x\\,b) = f^{\\,i}\\bigl(q(x)\\bigr)\\,b",
+          "is": "where the machine stands after a text x and one byte more: the longest suffix of xb that is a node, every prefix of a name being one. f(v) is v's longest proper suffix that is a node, taken i times, the fewest after which a child by b is there; the root where none has"
+        },
+        {
+          "tex": "q(x), \\quad o\\bigl(q(x)\\bigr), \\quad o\\bigl(o(q(x))\\bigr), \\quad \\dots",
+          "is": "the names that end where x ends: q(x) itself if it is a name, then the chain of o, o(v) being v's longest proper suffix that is a name. Leaving the chain out would lose exactly the names that end inside longer ones"
+        },
+        {
+          "tex": "\\text{moves} < 2n",
+          "is": "for a text of n bytes, however many names there are: the depth rises by at most 1 a byte and falls at each move along f"
+        },
+        {
+          "tex": "x_{s-1} \\notin B, \\quad x_e \\notin B",
+          "is": "an occurrence at the bytes s to e stands when the byte before it and the byte after it are outside the class B, or the text ends there; with no class every occurrence stands"
+        },
+        {
+          "tex": "\\text{comparisons} \\le \\lvert x \\rvert \\cdot \\sum_a \\lvert a \\rvert",
+          "is": "what the checker costs at most, the length of the text times the bytes of all names: it trusts no matcher, holds each hit against the text and the names, and counts the standing occurrences by a plain search"
+        }
+      ],
+      "says": [
+        "at each node of the table the matcher holds a link to the longest proper suffix that is a node, and a link to the nearest such suffix that is a name, and the hits that end at a position are read off that second chain. Leaving the chain out would lose exactly the names that end inside longer ones.",
+        "an occurrence stands when the byte before it and the byte after it are both outside the class, or the text ends there. With an empty class every occurrence stands. Hits come in increasing order of their end and, where two end together, of their start.",
+        "The cost is at most the length of the text times the bytes of all names, in comparisons. It takes no budget and runs to its end."
       ]
     },
     "BOUND-INTERVAL": {
@@ -2223,6 +2340,30 @@
       "says": [
         "**Propagation** is `x₀ = v`, `x_{t+1} = d·x_t·P + (1 − d)·v`, row vectors, for a fixed number of steps: the walk that restarts at `v` with probability `1 − d` at each step, stopped after `steps` steps.",
         "Nothing is ever rounded up, and mass that a floor removes would only have added to the values, so each true value lies in `[lower, lower + slack]`, one slack for all."
+      ]
+    },
+    "GRAPH-ROWS-BYTES": {
+      "math": [
+        {
+          "tex": "\\operatorname{read}\\bigl(\\operatorname{record}(R)\\bigr) = R",
+          "is": "weighted rows written as ledger fields read back as the same rows; their totals and shares are not written, being functions of the weights"
+        },
+        {
+          "tex": "\\operatorname{record}\\bigl(\\operatorname{read}(b)\\bigr) = b",
+          "is": "and the rows read write back the very record they were read from: 4 nodes spelt 04 are refused"
+        },
+        {
+          "tex": "0 \\le t < n, \\quad w \\ge 1",
+          "is": "in each row, its targets ascending, every target t below the n nodes and every weight w at least 1; there are at most 2³² − 1 nodes, and at most as many edges"
+        },
+        {
+          "tex": "\\operatorname{memory} \\le c \\cdot \\lvert b \\rvert",
+          "is": "what reading a record of |b| bytes holds: no number written in it sizes memory, since the rows are counted and judged before any is built, so 34 bytes that name 4,294,967,295 nodes are refused first"
+        }
+      ],
+      "says": [
+        "The totals and the shares are functions of the weights and are not written. Two rows are equal exactly when their records are",
+        "every field in its place and every row checked before anything is built, so no number written in a record sizes memory, which stays within a constant times the record's length"
       ]
     },
     "RANK-PAGERANK": {

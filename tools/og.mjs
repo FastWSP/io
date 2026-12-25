@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { crc32 } from "node:zlib";
 import { createHash } from "node:crypto";
 import { lldPlan } from "./lld-pages.mjs";
-import { firstName } from "./site.mjs";
+import { firstName, tenth } from "./site.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const L = JSON.parse(readFileSync(join(root, "src/data/library.json"), "utf8"));
@@ -130,7 +130,7 @@ const CARD = {
     const caps = L.capabilities, BANDS = ["Law", "Proof", "Bound", "Trial", "Frontier"], fill = { Law: "#f5c242", Proof: "#ece3d3", Bound: "#e08a3c", Trial: "#b8ad9f", Frontier: "#7d7268" };
     const n = Object.fromEntries(BANDS.map((b) => [b, caps.filter((c) => c.band === b).length]));
     if (BANDS.reduce((a, b) => a + n[b], 0) !== caps.length) throw new Error("an algorithm in no band the card knows");
-    const mean = (caps.reduce((a, c) => a + c.cds, 0) / caps.length).toFixed(1);
+    const mean = tenth(caps.reduce((a, c) => a + c.cds, 0) / caps.length).toFixed(1);
     let at = 712;
     const bar = BANDS.map((b) => { const w = (n[b] / caps.length) * 396, r = `<rect x="${at.toFixed(1)}" y="168" width="${Math.max(w - 2, 1).toFixed(1)}" height="24" rx="3" fill="${fill[b]}"/>`; at += w; return r; }).join("");
     const legend = BANDS.map((b, k) => { const y = 236 + k * 26; return `<rect x="712" y="${y - 11}" width="12" height="12" rx="2" fill="${fill[b]}"/><text x="734" y="${y}" class="l">${b}</text><text x="870" y="${y}" class="ln" text-anchor="end">${n[b]}</text>`; }).join("");

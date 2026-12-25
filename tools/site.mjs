@@ -42,6 +42,13 @@ export const CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; co
 
 export const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 export const slug = (code) => code.toLowerCase();
+// a mean to one place, as the library's design prints its means: its tools format the quotient with Python's :.1f, the
+// nearest tenth to the number as a double holds it, a tie to the even tenth. A double is a tie only where it is a whole
+// number of quarters, .25 or .75 past a whole number; at .75 the even tenth is the one above, as toFixed takes it, and at
+// .25 the one below, where toFixed takes the one above (a mean of 89.25 is printed 89.2). Multiplying by 10 first and
+// rounding would round twice: 0.35 as a double is below the tie, 0.3, and times 10 it is 3.5. It is for x ≥ 0, as a
+// mean of scores is
+export const tenth = (x) => (Number.isInteger(x * 4) && (x * 4) % 4 === 1 ? Math.floor(x) + 0.2 : Number(x.toFixed(1)));
 export const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // a count as prose writes it (seven, and past twelve in figures), and a list as a sentence names it (a, b and c)
 const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];

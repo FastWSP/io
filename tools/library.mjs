@@ -64,9 +64,22 @@ const itemDoc = (stratum, module, path) => {
   if (!L) return null;
   const segs = path.split("::"), name = segs[segs.length - 1], owner = segs.length > 1 ? segs[segs.length - 2] : null;
   const item = new RegExp(`^\\s*pub (?:const |unsafe |async )*(?:fn|struct|enum|trait|type|static|const) ${name}\\b`);
-  let from = 0;
-  if (owner) { const at = L.findIndex((l) => new RegExp(`^\\s*impl(?:<[^>]*>)? ${owner}\\b`).test(l)); if (at >= 0) from = at; }
-  let at = L.findIndex((l, i) => i >= from && item.test(l));
+  // a method is looked for first inside the impl blocks of its owner, each to its closing brace: an owner may have
+  // several, and another type's block between them may have a method of the same name; then after its owner's first
+  // block, and then anywhere
+  let at = -1, from = 0;
+  if (owner) {
+    const head = new RegExp(`^\\s*impl(?:<[^>]*>)? ${owner}\\b`);
+    for (let i = 0; i < L.length && at < 0; i++) {
+      if (!head.test(L[i])) continue;
+      const indent = L[i].search(/\S/);
+      const end = L.findIndex((l, j) => j > i && /^\s*}\s*$/.test(l) && l.search(/\S/) <= indent);
+      at = L.findIndex((l, j) => j > i && (end < 0 || j < end) && item.test(l));
+    }
+    const first = L.findIndex((l) => head.test(l));
+    if (first >= 0) from = first;
+  }
+  if (at < 0) at = L.findIndex((l, i) => i >= from && item.test(l));
   if (at < 0) at = L.findIndex((l) => item.test(l));
   // a variant of an enum, `socket::Setting::Once` (since 0.4.0): the line that names it in the enum's body
   let variant = false;

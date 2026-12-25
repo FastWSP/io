@@ -50,6 +50,7 @@
 /algorithms/gate-spot-check/
 /algorithms/gate-validity/
 /algorithms/graph-propagate/
+/algorithms/graph-rows-bytes/
 /algorithms/graph-rows/
 /algorithms/ground/
 /algorithms/grow-deeper-tanh/
@@ -63,6 +64,7 @@
 /algorithms/ledger-hash-chain/
 /algorithms/ledger-replay/
 /algorithms/lex-dunning/
+/algorithms/lex-fold-bytes/
 /algorithms/lex-hashing/
 /algorithms/lex-porter/
 /algorithms/lex-punkt-token/
@@ -92,6 +94,7 @@
 /algorithms/protocol-run/
 /algorithms/rank-average-precision/
 /algorithms/rank-bm25/
+/algorithms/rank-collection-bytes/
 /algorithms/rank-dcg/
 /algorithms/rank-ndcg/
 /algorithms/rank-pagerank/
@@ -106,6 +109,8 @@
 /algorithms/repair-perceptron/
 /algorithms/repair-visible/
 /algorithms/repair-winnow/
+/algorithms/scan-aho-corasick/
+/algorithms/scan-trie/
 /algorithms/search/
 /algorithms/seed-streams/
 /algorithms/shrink-dead/
@@ -248,6 +253,8 @@
 /lld/6-41/
 /lld/6-42/
 /lld/6-43/
+/lld/6-44/
+/lld/6-45/
 /lld/6-5/
 /lld/6-6/
 /lld/6-7/
@@ -267,6 +274,7 @@
 /og/people.png
 /og/wspds.png
 /people/
+/people/a-v-aho/
 /people/ailsa-land-s.webp
 /people/ailsa-land.webp
 /people/ailsa-land/
@@ -381,6 +389,7 @@
 /people/lev-pevzner/
 /people/luca-daniel/
 /people/luke-zettlemoyer/
+/people/m-j-corasick/
 /people/m-j-fischer/
 /people/m-pawan-kumar/
 /people/markus-puschel/
@@ -404,6 +413,7 @@
 /people/nazmus-sakib-ahmed/
 /people/nick-littlestone/
 /people/omar-khattab/
+/people/p-e-black/
 /people/p-hoffman/
 /people/pankaj-k-agarwal/
 /people/petter-laake/
@@ -598,6 +608,8 @@
 /run/docs/gate-spot-check.mjs
 /run/docs/gate-validity.mjs
 /run/docs/graph-propagate.mjs
+/run/docs/graph-rows-bytes--read.mjs
+/run/docs/graph-rows-bytes.mjs
 /run/docs/graph-rows.mjs
 /run/docs/grow-deeper-tanh.mjs
 /run/docs/grow-net2deeper.mjs
@@ -608,6 +620,10 @@
 /run/docs/ledger-replay.mjs
 /run/docs/lex-dunning--pair-likelihood.mjs
 /run/docs/lex-dunning.mjs
+/run/docs/lex-fold-bytes--bytes.mjs
+/run/docs/lex-fold-bytes--punktcontextfold-read.mjs
+/run/docs/lex-fold-bytes--read.mjs
+/run/docs/lex-fold-bytes.mjs
 /run/docs/lex-hashing.mjs
 /run/docs/lex-porter.mjs
 /run/docs/lex-punkt--punkt-types.mjs
@@ -638,6 +654,8 @@
 /run/docs/protocol-run.mjs
 /run/docs/rank-average-precision.mjs
 /run/docs/rank-bm25.mjs
+/run/docs/rank-collection-bytes--read.mjs
+/run/docs/rank-collection-bytes.mjs
 /run/docs/rank-dcg--discounted-cumulated-gain.mjs
 /run/docs/rank-dcg.mjs
 /run/docs/rank-ndcg--normalized-discounted-cumulated-gain.mjs
@@ -654,6 +672,12 @@
 /run/docs/repair-perceptron.mjs
 /run/docs/repair-visible.mjs
 /run/docs/repair-winnow.mjs
+/run/docs/scan-aho-corasick--hits-bytes.mjs
+/run/docs/scan-aho-corasick--hits-digest.mjs
+/run/docs/scan-aho-corasick--scanstate.mjs
+/run/docs/scan-aho-corasick--verify.mjs
+/run/docs/scan-aho-corasick.mjs
+/run/docs/scan-trie.mjs
 /run/docs/seed-streams.mjs
 /run/docs/shrink-dead.mjs
 /run/docs/shrink-identity.mjs
@@ -718,6 +742,7 @@
 /run/gate-spot-check.mjs
 /run/gate-validity.mjs
 /run/graph-propagate.mjs
+/run/graph-rows-bytes.mjs
 /run/graph-rows.mjs
 /run/grow-deeper-tanh.mjs
 /run/grow-net2deeper.mjs
@@ -727,6 +752,7 @@
 /run/ledger-hash-chain.mjs
 /run/ledger-replay.mjs
 /run/lex-dunning.mjs
+/run/lex-fold-bytes.mjs
 /run/lex-hashing.mjs
 /run/lex-punkt-token.mjs
 /run/lex-punkt.mjs
@@ -752,6 +778,7 @@
 /run/protocol-run.mjs
 /run/rank-average-precision.mjs
 /run/rank-bm25.mjs
+/run/rank-collection-bytes.mjs
 /run/rank-dcg.mjs
 /run/rank-ndcg.mjs
 /run/rank-pagerank.mjs
@@ -766,6 +793,8 @@
 /run/repair-perceptron.mjs
 /run/repair-visible.mjs
 /run/repair-winnow.mjs
+/run/scan-aho-corasick.mjs
+/run/scan-trie.mjs
 /run/seed-streams.mjs
 /run/shrink-dead.mjs
 /run/shrink-identity.mjs
@@ -894,4 +923,5 @@
 /wspds/wspds-0.9.0.csv
 /wspds/wspds-0.9.1.csv
 /wspds/wspds-0.9.2.csv
+/wspds/wspds-0.9.3.csv
 /wspds/wspds.json
