@@ -1,6 +1,6 @@
 {
   "name": "fastwsp-site",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "type": "module",
   "scripts": {
@@ -22,7 +22,7 @@
     "served": "node tools/served.mjs"
   },
   "dependencies": {
-    "@fastwsp/fastwsp": "0.9.18",
+    "@fastwsp/fastwsp": "0.9.19",
     "babylonjs": "9.38.1"
   },
   "devDependencies": {

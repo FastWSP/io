@@ -1,5 +1,5 @@
 {
-  "version": "0.9.18",
+  "version": "0.9.19",
   "rs": [
     "align-common-run",
     "align-common-run--max-runs",
@@ -327,11 +327,14 @@
     "vec-space--verify-meeting",
     "wide-integer",
     "wide-integer--check-division",
+    "wide-integer--check-root",
     "wide-integer--digitdivision",
     "wide-integer--divide-digits",
     "wide-integer--division",
+    "wide-integer--root",
     "wide-rational",
-    "wide-rational--check-fraction"
+    "wide-rational--check-fraction",
+    "wide-rational--check-nearest"
   ],
   "py": [
     "align-common-run",
@@ -630,11 +633,14 @@
     "vec-space--verify-meeting",
     "wide-integer",
     "wide-integer--check-division",
+    "wide-integer--check-root",
     "wide-integer--digitdivision",
     "wide-integer--divide-digits",
     "wide-integer--division",
+    "wide-integer--root",
     "wide-rational",
-    "wide-rational--check-fraction"
+    "wide-rational--check-fraction",
+    "wide-rational--check-nearest"
   ],
   "js": [
     "align-common-run",
@@ -933,11 +939,14 @@
     "vec-space--verify-meeting",
     "wide-integer",
     "wide-integer--check-division",
+    "wide-integer--check-root",
     "wide-integer--digitdivision",
     "wide-integer--divide-digits",
     "wide-integer--division",
+    "wide-integer--root",
     "wide-rational",
-    "wide-rational--check-fraction"
+    "wide-rational--check-fraction",
+    "wide-rational--check-nearest"
   ],
   "asserts": {
     "align-common-run": 3,
@@ -1236,10 +1245,13 @@
     "vec-space--verify-meeting": 2,
     "wide-integer": 5,
     "wide-integer--check-division": 3,
+    "wide-integer--check-root": 3,
     "wide-integer--digitdivision": 2,
     "wide-integer--divide-digits": 4,
     "wide-integer--division": 2,
+    "wide-integer--root": 2,
     "wide-rational": 5,
-    "wide-rational--check-fraction": 3
+    "wide-rational--check-fraction": 3,
+    "wide-rational--check-nearest": 3
   }
 }
