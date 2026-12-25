@@ -4736,6 +4736,154 @@ test("the two programs of 0.9.14 hold their own claims: each pairing and cover f
   }
 });
 
+test("the two programs of 0.9.15 hold their own claims: each table's closed sets, their order, the next after any set, the pseudo-closed sets and the base found again by trying every set of attributes, held first to §6.65's worked numbers; then the library asked the same", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  const printed = (s) => read(`examples/out/${s}.js.txt`).split("\n").filter((l) => l);
+  const has = (src, parts) => parts.every((s) => src.includes(s));
+  const refused = (op, reason) => `OutsideDomain: ${op} is not defined here: ${reason}`;
+  const refusal = (run) => { try { run(); return "accepted"; } catch (e) { return `${e.name}: ${e.message}`; } };
+  // a table by trying every set of attributes: a set is its members, increasing; the group of a set, what a group
+  // shares, the closure; the order by the smallest attribute in exactly one of two sets, the set holding it later
+  const table = (m, rows) => {
+    const all = [...Array(2 ** m).keys()].map((k) => [...Array(m).keys()].filter((a) => (k >> a) & 1));
+    const extent = (b) => rows.map((r, g) => [r, g]).filter(([r]) => b.every((a) => r.includes(a))).map(([, g]) => g);
+    const intent = (gs) => [...Array(m).keys()].filter((a) => gs.every((g) => rows[g].includes(a)));
+    const closure = (b) => intent(extent(b));
+    const key = (b) => b.join(" ");
+    const before = (b, c) => { const d = [...Array(m).keys()].find((a) => b.includes(a) !== c.includes(a)); return d !== undefined && c.includes(d); };
+    const sorted = (sets) => [...sets].sort((b, c) => (before(b, c) ? -1 : before(c, b) ? 1 : 0));
+    const closed = sorted(all.filter((b) => key(closure(b)) === key(b)));
+    // pseudo-closed, by its definition, smaller sets first: not closed, and holding the closure of every
+    // pseudo-closed set inside it and not equal to it
+    const pseudo = [];
+    for (const b of [...all].sort((x, y) => x.length - y.length)) {
+      if (key(closure(b)) === key(b)) continue;
+      if (pseudo.every((q) => !(q.length < b.length && q.every((a) => b.includes(a))) || closure(q).every((a) => b.includes(a)))) pseudo.push(b);
+    }
+    const rules = sorted(pseudo).map((p) => [p, closure(p).filter((a) => !p.includes(a))]);
+    // the least set that holds x and keeps every rule
+    const close = (x, rs) => { let s = [...x]; for (let grew = true; grew;) { grew = false; for (const [p, q] of rs) if (p.every((a) => s.includes(a)) && q.some((a) => !s.includes(a))) { s = [...new Set([...s, ...q])].sort((u, v) => u - v); grew = true; } } return s; };
+    const next = (after) => closed.find((c) => after === undefined || before(after, c));
+    return { m, rows, all, extent, closure, key, before, closed, pseudo, rules, close, next, t: closed.length + pseudo.length };
+  };
+  const set = (b) => (b.length ? b.join(" ") : "none");
+  const contextText = (T) => `concept-context\nobjects ${T.rows.length}\nattributes ${T.m}\n${T.rows.map((r) => `row ${set(r)}\n`).join("")}`;
+  const listingText = (m, sets) => `concept-listing\nattributes ${m}\nafter start\n${sets.map((b) => `intent ${set(b)}\n`).join("")}`;
+  const basisText = (m, rules) => `concept-basis\nattributes ${m}\n${rules.map(([p, q]) => `premise ${set(p)}\ngives ${set(q)}\n`).join("")}`;
+  // the checkers' first reasons as §6.65 orders them: a listing's sets each closed, then a whole listing's sets met
+  // with every row; a base's conclusions each what its premise's closure adds, the premises keeping each other's
+  // rules, then every set the rules close closed
+  const listingReason = (T, sets) => {
+    const open = sets.findIndex((b) => T.key(T.closure(b)) !== T.key(b));
+    if (open >= 0) return `listed set ${open}, ${set(sets[open])}, is not closed in the table`;
+    for (const b of sets) for (const [g, r] of T.rows.entries()) {
+      const met = b.filter((a) => r.includes(a));
+      if (!sets.some((c) => T.key(c) === T.key(met))) return `the closed set ${set(met)}, listed set ${set(b)} met with row ${g}, is not listed`;
+    }
+    return null;
+  };
+  const basisReason = (T, rules) => {
+    for (const [i, [p, q]] of rules.entries()) {
+      const adds = T.closure(p).filter((a) => !p.includes(a));
+      if (T.key(adds) !== T.key(q)) return `rule ${i} gives ${set(q)} where the table gives ${set(adds)} from ${set(p)}`;
+    }
+    for (const [p, q] of rules) for (const [p2] of rules) if (p !== p2 && p.every((a) => p2.includes(a))) assert.ok(q.every((a) => p2.includes(a)), "a forged base breaks the rule of nested premises, which this test does not word");
+    for (const b of T.closed) for (const a of [...Array(T.m).keys()].filter((x) => !b.includes(x))) {
+      const ba = [...b, a].sort((u, v) => u - v);
+      if (!T.closure(ba).every((x) => T.close(ba, rules).includes(x))) return `the rules do not close ${set(ba)}, which the table closes further`;
+    }
+    return null;
+  };
+  // §6.65's worked numbers first
+  const three = table(3, [[0], [1], [2]]);
+  assert.deepEqual([contextText(three).length, three.closed.length, three.rules.length, three.t], [57, 5, 3, 8], "the table of three objects, each with its own attribute, is not §6.65's");
+  assert.equal(basisText(3, three.rules), "concept-basis\nattributes 3\npremise 1 2\ngives 0\npremise 0 2\ngives 1\npremise 0 1\ngives 2\n", "its base is not §6.65's 87 bytes");
+  for (const n of [3, 4, 5]) {
+    const own = table(n, [...Array(n).keys()].map((g) => [g])), but = table(n, [...Array(n).keys()].map((g) => [...Array(n).keys()].filter((a) => a !== g)));
+    assert.deepEqual([own.closed.length, own.rules.length, but.closed.length], [n + 2, (n * (n - 1)) / 2, 2 ** n], `the tables of ${n} objects are not §6.65's extremes`);
+  }
+  const none = table(2, []), empty = table(0, [[], []]), one = table(1, [[0]]), lone = table(1, [[]]);
+  assert.deepEqual([none.closed, none.rules, empty.closed, empty.rules, one.closed, one.rules, lone.closed, lone.rules, one.t, lone.t], [[[0, 1]], [[[], [0, 1]]], [[]], [], [[0]], [[[], [0]]], [[], [0]], [], 2, 2], "the extremes are not §6.65's");
+  const chain = table(3, [[0], [0, 1], [0, 1, 2]]);
+  assert.equal(basisText(3, chain.rules), "concept-basis\nattributes 3\npremise none\ngives 0\npremise 0 2\ngives 1\n", "the chain's base is not the documentation's");
+  const lists = (T) => T.closed.map(set);
+
+  {
+    const src = read("examples/js/concept-closure.mjs"), out = printed("concept-closure");
+    const rows = [[0, 1], [2, 3, 4], [3, 4], [0, 2, 3]];
+    assert.ok(has(src, ["const market = new Context(5, [[0, 1], [2, 3, 4], [3, 4], [0, 2, 3]]);", "concepts(market, undefined, 100)", "nextIntent(market, set)", "next([2, 3])", "next([4])", "nextIntent(market, [0, 1, 2, 3, 4])", "concepts(market, undefined, 3)", "concepts(market, three.last, 6)", "named(set) !== \"milk\"", "new Listing(5, undefined, [[], [1]])", "new Context(5, [[0, 5]])", "new Context(1025, [])", "const back = [[2, 3], [3, 4], [3]];"]), "concept-closure: the market, the sets asked after, the forged listings or the refused are not the ones written here");
+    const T = table(5, rows);
+    const goods = ["bread", "cakes", "eggs", "milk", "cheese"], stalls = ["the baker", "the farm", "the dairy", "the corner shop"];
+    const named = (b) => (b.length === 5 ? "everything" : b.map((g) => goods[g]).join(", ")), sold = (b) => (b.length ? named(b) : "nothing");
+    const listing = Buffer.from(listingText(5, T.closed));
+    const left = T.closed.filter((b) => named(b) !== "milk");
+    const refusals = ["OutsideDomain: bit sets is not defined here: member 5 is not below the 5 members", refused("a table", "1025 attributes is more than the 1024 a table may have"), refused("a listing", "listed set 1 does not come after listed set 0 in the order")];
+    assert.deepEqual(out, [
+      `the market: ${T.closed.length} groups, every one: true`,
+      ...T.closed.map((b) => `  ${sold(b)}: ${T.extent(b).map((g) => stalls[g]).join(", ") || "no stall"}`),
+      `  ${listing.length} bytes, digest ${sha(listing).slice(0, 16)}`,
+      `after eggs and milk: ${sold(T.next([2, 3]))}; after cheese alone: ${sold(T.next([4]))}`,
+      `after everything, none follows: ${T.next([0, 1, 2, 3, 4]) === undefined}`,
+      `three, then six more: the same groups: true, ended: ${3 + 6 >= T.closed.length}`,
+      "  the groups checked: holds",
+      `  milk left out: fails: ${listingReason(T, left)}`,
+      `  cakes alone as a group: fails: ${listingReason(T, [[], [1]])}`,
+      `a sixth good: ${refusals[0]}`, `1025 goods: ${refusals[1]}`, `out of order: ${refusals[2]}`,
+    ], "concept-closure: what the program prints is not what its stalls and goods give");
+    // the library, asked the same
+    const { Context, Listing, concepts, nextIntent, verifyListing } = fw.make.concept;
+    const market = new Context(5, rows), all = concepts(market, undefined, 100);
+    assert.deepEqual([Buffer.from(all.bytes()), all.whole, all.intents.map(set)], [listing, true, lists(T)], "the library lists the market otherwise");
+    assert.deepEqual([[2, 3], [4], [0, 1, 2, 3, 4], undefined].map((b) => set(nextIntent(market, b) ?? ["end"])), [[2, 3], [4], [0, 1, 2, 3, 4], undefined].map((b) => set(T.next(b) ?? ["end"])), "the library steps otherwise");
+    const part = concepts(market, undefined, 3), more = concepts(market, part.last, 6);
+    assert.deepEqual([...part.intents, ...more.intents].map(set), lists(T), "the library goes on otherwise");
+    const [miss, alone] = [new Listing(5, undefined, left), new Listing(5, undefined, [[], [1]])];
+    assert.deepEqual([verifyListing(market, all), verifyListing(market, miss)[0], verifyListing(market, alone)[0]], [[], listingReason(T, left), listingReason(T, [[], [1]])], "the library's checker does not hold the groups and find the one left out and the set that is no group");
+    assert.deepEqual([refusal(() => new Context(5, [[0, 5]])), refusal(() => new Context(1025, [])), refusal(() => new Listing(5, undefined, [[2, 3], [3, 4], [3]]))], refusals, "the library refuses the three otherwise");
+    for (const v of [market, all, part, more, miss, alone]) v.free();
+  }
+  {
+    const src = read("examples/js/concept-implications.mjs"), out = printed("concept-implications");
+    const rows = [[0, 1, 3], [0, 1], [2, 4], [1, 2, 4], [0, 1, 2, 3, 4]];
+    assert.ok(has(src, ["const walks = new Context(5, [[0, 1, 3], [0, 1], [2, 4], [1, 2, 4], [0, 1, 2, 3, 4]]);", "implications(walks, 100)", "for (const set of [[0], [3], [0, 2]])", "new Basis(5, rules.rules.slice(1))", "named(p) === \"a stream\" ? [1, 3] : more", "implications(walks, 11)", "new Basis(5, [[[2], [2]]])", "new Basis(5, [[[2], []]])"]), "concept-implications: the walks, the sets asked after, the forged bases or the refused are not the ones written here");
+    const T = table(5, rows);
+    const things = ["a stream", "a wood", "a hill", "a pub", "a view"];
+    const named = (b) => (b.length === 5 ? "everything" : b.map((t) => things[t]).join(" and "));
+    const basis = Buffer.from(basisText(5, T.rules));
+    const rest = T.rules.slice(1), pub = T.rules.map(([p, q]) => [p, named(p) === "a stream" ? [1, 3] : q]);
+    // one short of t, the sets the walk meets: the closed and the pseudo-closed
+    const short = T.t - 1;
+    const refusals = [`BudgetSpent: the budget of ${short} evaluations is spent`, refused("an implication base", "rule 0 gives what its premise already holds"), refused("an implication base", "rule 0 gives nothing")];
+    assert.deepEqual(out, [
+      `the walks: ${T.rules.length} rules, the fewest that give every other`,
+      ...T.rules.map(([p, q]) => `  ${named(p)} gives ${named(q)}`),
+      `  ${basis.length} bytes, digest ${sha(basis).slice(0, 16)}`,
+      ...[[0], [3], [0, 2]].map((b) => `from ${named(b)}: ${named(T.close(b, T.rules))}; the walks agree: ${T.key(T.close(b, T.rules)) === T.key(T.closure(b))}`),
+      "  the rules checked: holds",
+      `  the first rule left out: fails: ${basisReason(T, rest)}`,
+      `  a stream said to give a pub: fails: ${basisReason(T, pub)}`,
+      `a budget of ${short}, one short: ${refusals[0]}`, `a hill gives a hill: ${refusals[1]}`, `a hill gives nothing: ${refusals[2]}`,
+    ], "concept-implications: what the program prints is not what its walks give");
+    // no list of one rule fewer of the form X gives closure(X) less X, with different premises, gives every rule
+    const forms = T.all.filter((x) => T.key(T.closure(x)) !== T.key(x)).map((x) => [x, T.closure(x).filter((a) => !x.includes(a))]);
+    const combos = (xs, k) => (k === 0 ? [[]] : xs.flatMap((x, i) => combos(xs.slice(i + 1), k - 1).map((c) => [x, ...c])));
+    assert.ok(combos(forms, T.rules.length - 1).every((rs) => T.all.some((x) => T.key(T.close(x, rs)) !== T.key(T.closure(x)))), "the walks have a base of one rule fewer");
+    // the library, asked the same
+    const { Basis, Context, concepts, implications, verifyBasis } = fw.make.concept;
+    const walks = new Context(5, rows), made = implications(walks, 100), every = concepts(walks, undefined, 100);
+    assert.deepEqual([Buffer.from(made.bytes()), made.rules.map(([p, q]) => [[...p], [...q]])], [basis, T.rules], "the library makes the walks' base otherwise");
+    assert.deepEqual(T.all.map((x) => set(made.closure(x))), T.all.map((x) => set(T.closure(x))), "the library's base closes a set otherwise than the walks do");
+    assert.deepEqual([refusal(() => implications(walks, short)), refusal(() => implications(walks, T.t).length)], [refusals[0], "accepted"], "the library's budget is not t");
+    const [less, said] = [new Basis(5, rest), new Basis(5, pub)];
+    assert.deepEqual([verifyBasis(walks, every, made), verifyBasis(walks, every, less)[0], verifyBasis(walks, every, said)[0]], [[], basisReason(T, rest), basisReason(T, pub)], "the library's checker does not hold the rules and find the one left out and the one that does not hold");
+    assert.deepEqual([refusal(() => new Basis(5, [[[2], [2]]])), refusal(() => new Basis(5, [[[2], []]]))], refusals.slice(1), "the library refuses the two otherwise");
+    const three3 = new Context(3, [[0], [1], [2]]), base3 = implications(three3, 8);
+    assert.deepEqual([Buffer.from(three3.bytes()).length, Buffer.from(base3.bytes()).toString(), refusal(() => implications(three3, 7))], [57, basisText(3, three.rules), "BudgetSpent: the budget of 7 evaluations is spent"], "the library's table of three is not §6.65's");
+    for (const v of [walks, made, every, less, said, three3, base3]) v.free();
+  }
+});
+
 // the home page runs every one of them again: a square for each, carrying the digest of what Node printed and how
 // Python's and Rust's outputs compare with it
 test("the home page holds a square for every program a browser can run, with the digest of what Node printed", () => {

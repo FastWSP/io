@@ -3642,12 +3642,20 @@
     "CONCEPT-CLOSURE": {
       "math": [
         {
-          "tex": "\\text{extent}(B) = \\{g : B \\subseteq r_g\\}, \\quad \\text{intent}(A) = \\{a : \\forall g \\in A,\\; a \\in r_g\\}",
-          "is": "r_g the row of object g: the group of a set B of attributes is every object whose row holds all of B, and what a set A of objects shares is every attribute in all their rows"
+          "tex": "\\text{extent}(B) = \\{g : B \\subseteq r_g\\}",
+          "is": "r_g the row of object g: the group of a set B of attributes is every object whose row holds all of B"
         },
         {
-          "tex": "\\text{closure}(B) = \\text{intent}(\\text{extent}(B)), \\qquad B \\text{ closed} \\;\\Leftrightarrow\\; \\text{closure}(B) = B",
-          "is": "the closure of B is what its group shares; a closed set names its group, the objects that share it, and is everything they share"
+          "tex": "\\text{intent}(A) = \\{a : \\forall g \\in A,\\; a \\in r_g\\}",
+          "is": "what a set A of objects shares: every attribute in all their rows"
+        },
+        {
+          "tex": "\\text{closure}(B) = \\text{intent}(\\text{extent}(B))",
+          "is": "the closure of B: what its group shares"
+        },
+        {
+          "tex": "B \\text{ closed} \\;\\Leftrightarrow\\; \\text{closure}(B) = B",
+          "is": "a closed set names its group, the objects that share it, and is everything they share"
         },
         {
           "tex": "B \\text{ before } C \\;\\Leftrightarrow\\; \\min\\bigl((B \\setminus C) \\cup (C \\setminus B)\\bigr) \\in C",
@@ -3671,8 +3679,12 @@
           "is": "a rule holds when every object that has all of its premise P has all of its conclusion Q"
         },
         {
-          "tex": "P \\neq \\text{closure}(P), \\qquad Q \\subseteq P,\\; Q \\neq P,\\; Q \\text{ pseudo-closed} \\;\\Rightarrow\\; \\text{closure}(Q) \\subseteq P",
-          "is": "P pseudo-closed: not closed, and holding the closure of every pseudo-closed set inside it but not equal to it"
+          "tex": "\\text{closure}(P) \\neq P",
+          "is": "P pseudo-closed: P is not closed"
+        },
+        {
+          "tex": "Q \\subsetneq P \\;\\Rightarrow\\; \\text{closure}(Q) \\subseteq P",
+          "is": "and P holds the closure of every pseudo-closed set Q inside it but not equal to it"
         },
         {
           "tex": "\\mathcal{B} = \\{\\, P \\Rightarrow \\text{closure}(P) \\setminus P \\;:\\; P \\text{ pseudo-closed} \\,\\}",
