@@ -7952,8 +7952,11 @@ test("nothing private is served, and a work no algorithm is credited with appear
   look(dist);
   assert.deepEqual(hidden, [], `the build holds what no page should: ${hidden.join(", ")}`);
   // the names of the works the attributions list that no algorithm is credited with (not the datasets named in
-  // passing): the title and its people, read from the attributions, so none is typed here
-  const quiet = L.works.filter((w) => !w.credited.length && !w.label).flatMap((w) => [w.title, ...w.people.map((p) => p.family)]).filter((s) => s.length > 3);
+  // passing): the title and its people, read from the attributions, so none is typed here. A work listed twice, once
+  // with an algorithm and once without (Tarjan's of 1972, credited with GRAPH-STRONG since 0.9.17 and cited for the
+  // index's structure), is credited, and its title and people are named wherever its algorithm is
+  const credited = new Set(L.works.filter((w) => w.credited.length).flatMap((w) => [w.title, ...w.people.map((p) => p.family)]));
+  const quiet = L.works.filter((w) => !w.credited.length && !w.label).flatMap((w) => [w.title, ...w.people.map((p) => p.family)]).filter((s) => s.length > 3 && !credited.has(s));
   const esc_ = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const named = quiet.length ? new RegExp(quiet.map(esc_).join("|"), "i") : null;
   for (const f of files) {
