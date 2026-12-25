@@ -11,6 +11,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { personId } from "./person.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pin = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).dependencies["@fastwsp/fastwsp"];
@@ -142,7 +143,10 @@ for (const block of md.split(/\n(?=- |#)/)) {
   const lm = rest.match(/^\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)\.?\s*(.*)$/);
   if (lm) [, title, link, after] = lm;
   else { const t = rest.match(/^(.+?\.)\s+(.*)$/); title = t ? t[1].replace(/\.$/, "") : rest; after = t ? t[2] : ""; }
-  const people = [...authors.matchAll(/(?:^|,\s*(?:&\s*)?)([^,&]+?),\s*((?:[A-Z][a-z]?\.\s*-?\s*)+)/g)].map((x) => ({ family: x[1].replace(/^&\s*/, "").trim(), given: x[2].trim() }));
+  // a person is a family name and a given name: initials, or names written out, each a capital and lower-case letters
+  // with no full stop ("Edmonds, Jack", "Karp, Richard M."); a word followed by a comma and an initial is a family
+  // name, not a given one, so "Steele, G. L., Jr., Lea, D." is Steele and Lea
+  const people = [...authors.matchAll(/(?:^|,\s*(?:&\s*)?)([^,&]+?),\s*((?:(?:[A-Z][a-z]?\.|[A-Z][a-z]+(?![a-z.])(?!\s*,\s*[A-Z][a-z]?\.))\s*-?\s*)+)/g)].map((x) => ({ family: x[1].replace(/^&\s*/, "").trim(), given: x[2].trim() }));
   // a work whose author is a body, not people, "NIST (2007).": no person is read from it, and it is named, and credited,
   // by the body's name, without the full stop the attributions may write after a name that ends in a word
   // ("Wikipedia contributors. (2026).")
@@ -175,7 +179,7 @@ const sameWork = (a, b) => baseOf(a) === baseOf(b) && (titleOf(a) === titleOf(b)
 // free or written as this one is, so the person already shown keeps the id and its page
 {
   const known = JSON.parse(readFileSync(join(root, "src/data/people.json"), "utf8")).people;
-  const plain = (p) => `${p.family}-${p.given.replace(/[^A-Za-z]/g, "")}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const plain = (p) => personId({ ...p, also: undefined });
   for (const w of works) for (const p of w.people) {
     const base = plain(p), written = `${p.given} ${p.family}`;
     if (!known[base] || known[base].credited === written) continue;

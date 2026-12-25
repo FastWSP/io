@@ -383,6 +383,11 @@
    "credited": "K. Dvijotham",
    "source": "https://arxiv.org/abs/1810.12715"
   },
+  "edmonds-j": {
+   "name": "Jack Edmonds",
+   "slug": "jack-edmonds",
+   "credited": "Jack Edmonds"
+  },
   "el-yaniv-r": {
    "name": "Ran El-Yaniv",
    "slug": "ran-el-yaniv",
@@ -595,6 +600,11 @@
    "slug": "p-hoffman",
    "credited": "P. Hoffman"
   },
+  "hopcroft-je": {
+   "name": "John E. Hopcroft",
+   "slug": "john-e-hopcroft",
+   "credited": "John E. Hopcroft"
+  },
   "howard-a": {
    "name": "Andrew Howard",
    "slug": "andrew-howard",
@@ -669,6 +679,11 @@
    "name": "G. Kamath",
    "slug": "g-kamath",
    "credited": "G. Kamath"
+  },
+  "karp-rm": {
+   "name": "Richard M. Karp",
+   "slug": "richard-m-karp",
+   "credited": "Richard M. Karp"
   },
   "katz-g": {
    "name": "Guy Katz",
@@ -752,6 +767,11 @@
      "zoom": 1.3
     }
    }
+  },
+  "kuhn-hw": {
+   "name": "H. W. Kuhn",
+   "slug": "h-w-kuhn",
+   "credited": "H. W. Kuhn"
   },
   "kumar-mp": {
    "name": "M. Pawan Kumar",
@@ -984,6 +1004,11 @@
    "slug": "johanna-p-muller",
    "credited": "J. P. Müller",
    "source": "https://arxiv.org/abs/2611.12066"
+  },
+  "munkres-j": {
+   "name": "James Munkres",
+   "slug": "james-munkres",
+   "credited": "James Munkres"
   },
   "naher-s": {
    "name": "S. Näher",
@@ -1386,6 +1411,11 @@
    "slug": "vincent-tjeng",
    "credited": "V. Tjeng",
    "source": "https://arxiv.org/abs/1711.07356"
+  },
+  "tomizawa-n": {
+   "name": "N. Tomizawa",
+   "slug": "n-tomizawa",
+   "credited": "N. Tomizawa"
   },
   "torr-phs": {
    "name": "Philip Torr",

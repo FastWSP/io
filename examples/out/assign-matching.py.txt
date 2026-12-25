@@ -1,0 +1,11 @@
+the fête, 4 pairs: the baker at the books, the teacher at the teas, the nurse at the raffle, the vicar at the cakes
+  the cover: the baker, the teacher, the nurse, the vicar; 154 bytes, digest bc3f9f97bcdea1ea
+the next fête, 2 pairs: the baker at the books, the teacher at the cakes
+  the cover: the baker and the cakes, so no third pair can be made
+  given otherwise, the same digest: true
+  the next fête checked: holds
+  the baker alone as cover: fails: the cover holds neither end of (1, 0)
+  the teacher said to run teas: fails: the pair (1, 2) is not in the relation
+a fifth stall: OutsideDomain: a pairing is not defined here: the pair (0, 4) has a node outside the sides 4 and 4
+2^20 + 1 helpers: OutsideDomain: a pairing is not defined here: the sides are 1048577 and 4, where a side holds at most MAX_NODES, 1048576, nodes
+out of order: OutsideDomain: a pairing is not defined here: the pairs are not strictly increasing by left node: (1, 0) comes before (0, 1)

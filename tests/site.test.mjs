@@ -472,7 +472,7 @@ test("a credit note that points to another entry of the attributions, above or b
   // attributions at the pinned tag
   const POINTS = /credited above|\((?:above|below)\)|\bentry for [^.;,<]{1,40} below\b|\blisted under [^.;,<]{1,40} below\b/;
   const timeline = html["/people/"], item = (id) => { const i = timeline.indexOf(`<li class="credit" id="${id}">`); return i < 0 ? "" : timeline.slice(i, timeline.indexOf("</li>", timeline.indexOf("credit-title", i))); };
-  const named = { "the entry for RFC 3629": (to) => /^\/people\/#/.test(to) && /RFC 3629/.test(item(to.split("#")[1])) && /<p class="yr">2003<\/p>/.test(item(to.split("#")[1])), "Dunning's (1993)": (to) => /^\/people\/#/.test(to) && /Dunning/.test(item(to.split("#")[1])) && /<p class="yr">1993<\/p>/.test(item(to.split("#")[1])), "its code": (to) => to === `${SITE.repo}/blob/v${pin}/ATTRIBUTIONS.md#code--repositories` };
+  const named = { "the entry for RFC 3629": (to) => /^\/people\/#/.test(to) && /RFC 3629/.test(item(to.split("#")[1])) && /<p class="yr">2003<\/p>/.test(item(to.split("#")[1])), "Dunning's (1993)": (to) => /^\/people\/#/.test(to) && /Dunning/.test(item(to.split("#")[1])) && /<p class="yr">1993<\/p>/.test(item(to.split("#")[1])), "its code": (to) => to === `${SITE.repo}/blob/v${pin}/ATTRIBUTIONS.md#code--repositories`, "his paper of 1965": (to) => /^\/people\/#/.test(to) && /Edmonds/.test(item(to.split("#")[1])) && /<p class="yr">1965<\/p>/.test(item(to.split("#")[1])) };
   let seen = 0;
   for (const [u, h] of Object.entries(html)) for (const [, note] of h.matchAll(/<p class="credit-note">([\s\S]*?)<\/p>/g)) {
     if (!POINTS.test(decode(note.replace(/<[^>]+>/g, "")))) continue;
@@ -4570,6 +4570,169 @@ test("the three programs of 0.9.13 hold their own claims: each decimal read agai
     assert.deepEqual([refusal(() => choose([], "plain", 7, "choice", 0, 100)), refusal(() => choose(["0", "0", "0"], "plain", 7, "choice", 0, 100)), refusal(() => choose(["1", "2", "3"], "plain", 7, "choice", 0, 1))], refusals, "the library refuses the three otherwise");
     assert.throws(() => drawn(["1", "2", "3"].map(parse), "plain", 7, "choice", 0n, 1), /spent/, "one draw is enough for the port");
     for (const v of [...lc, forged]) v.free();
+  }
+});
+
+test("the two programs of 0.9.14 hold their own claims: each pairing and cover found again by trying every pairing and every set of nodes, each assignment, its prices and its order by trying every permutation and every price, and each text written from §6.64's fields", async () => {
+  const fw = await import("@fastwsp/fastwsp");
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  const printed = (s) => read(`examples/out/${s}.js.txt`).split("\n").filter((l) => l);
+  const has = (src, parts) => parts.every((s) => src.includes(s));
+  const refused = (op, reason) => `OutsideDomain: ${op} is not defined here: ${reason}`;
+  const refusal = (run) => { try { run(); return "accepted"; } catch (e) { return `${e.name}: ${e.message}`; } };
+  // the byte form of §6.64: every count and node 8 bytes and every cost, price and total 16, little-endian, two's
+  // complement, after a head line
+  const u64 = (n) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); return b; };
+  const i128 = (n) => { let v = BigInt(n); if (v < 0n) v += 1n << 128n; const b = Buffer.alloc(16); b.writeBigUInt64LE(v & ((1n << 64n) - 1n)); b.writeBigUInt64LE(v >> 64n, 8); return b; };
+  const pairingBytes = (l, r, pairs, cl, cr) => Buffer.concat([Buffer.from("assign-matching 1\n"), u64(l), u64(r), u64(pairs.length), ...pairs.flatMap(([a, b]) => [u64(a), u64(b)]), u64(cl.length), ...cl.map(u64), u64(cr.length), ...cr.map(u64)]);
+  const shortBytes = (m) => Buffer.concat([Buffer.from("assign-short 1\n"), pairingBytes(m.l, m.r, m.pairs, m.cl, m.cr)]);
+  const assignmentBytes = (a) => Buffer.concat([Buffer.from("assign-cheapest 1\n"), u64(a.cols.length), ...a.cols.map(u64), i128(a.total), ...a.u.map(i128), ...a.v.map(i128), Buffer.from([a.order ? 1 : 0]), ...(a.order || a.second).map(u64)]);
+  // a largest pairing and the fixed cover by trying everything: every set of the relation's pairs that shares no node,
+  // and every set of nodes that holds an end of every pair; the cover is the left nodes some smallest cover holds and
+  // the right nodes all of them hold
+  const subsets = (xs) => xs.reduce((all, x) => [...all, ...all.map((s) => [...s, x])], [[]]);
+  const pairing = (l, r, given) => {
+    const rel = [...new Set(given.map(([a, b]) => `${a},${b}`))].map((k) => k.split(",").map(Number)).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+    const ok = (s) => new Set(s.map(([a]) => a)).size === s.length && new Set(s.map(([, b]) => b)).size === s.length;
+    const all = subsets(rel).filter(ok), size = Math.max(...all.map((s) => s.length));
+    const nodes = [...Array(l).keys()].map((a) => ["L", a]).concat([...Array(r).keys()].map((b) => ["R", b]));
+    const covers = subsets(nodes).filter((c) => rel.every(([a, b]) => c.some(([s, n]) => (s === "L" ? n === a : n === b))));
+    const least = Math.min(...covers.map((c) => c.length)), smallest = covers.filter((c) => c.length === least);
+    const cl = [...Array(l).keys()].filter((a) => smallest.some((c) => c.some(([s, n]) => s === "L" && n === a)));
+    const cr = [...Array(r).keys()].filter((b) => smallest.every((c) => c.some(([s, n]) => s === "R" && n === b)));
+    return { l, r, rel, size, least, largest: all.filter((s) => s.length === size).map((s) => JSON.stringify(s)), cl, cr };
+  };
+  // a cheapest assignment by trying every permutation in order; the greatest prices by trying every row price from
+  // −(side − 1)(hi − lo) to 0, a column's price fixed by its chosen cell; and the least order of the rows in which every
+  // tight allowed cell off the assignment has the row of its column first
+  const perms = (n) => (n === 0 ? [[]] : perms(n - 1).flatMap((p) => [...Array(n).keys()].map((i) => [...p.slice(0, i), n - 1, ...p.slice(i)]))).sort((a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; });
+  const cheapestOf = (n, cells) => {
+    const c = (i, j) => cells[i * n + j];
+    const totals = perms(n).map((p) => [p, p.every((j, i) => c(i, j) !== null) ? p.reduce((s, j, i) => s + c(i, j), 0) : null]).filter(([, t]) => t !== null);
+    if (!totals.length) return null;
+    const total = Math.min(...totals.map(([, t]) => t)), best = totals.filter(([, t]) => t === total).map(([p]) => p);
+    const cols = best[0], rowOf = []; cols.forEach((j, i) => (rowOf[j] = i));
+    const allowed = cells.filter((x) => x !== null), span = (n - 1) * (Math.max(...allowed) - Math.min(...allowed));
+    const vOf = (u) => [...Array(n).keys()].map((j) => c(rowOf[j], j) - u[rowOf[j]]);
+    const fits = (u) => { const v = vOf(u); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (c(i, j) !== null && u[i] + v[j] > c(i, j)) return false; return true; };
+    const feasible = [];
+    const walk = (u) => { if (u.length === n) { if (fits(u)) feasible.push(u); return; } for (let x = -span; x <= 0; x++) walk([...u, x]); };
+    walk([]);
+    const u = [...Array(n).keys()].map((i) => Math.max(...feasible.map((f) => f[i]))), v = vOf(u);
+    const arcs = []; for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) if (i !== k && c(i, cols[k]) !== null && u[i] + v[cols[k]] === c(i, cols[k])) arcs.push([k, i]);
+    let order = [];
+    for (const left = new Set(cols.keys()); left.size;) { const free = [...left].filter((i) => !arcs.some(([k, j]) => j === i && left.has(k))); if (!free.length) { order = null; break; } order.push(free[0]); left.delete(free[0]); }
+    return { cols, total, u, v, fits: fits(u), order, second: best.length > 1 ? best[1] : null, best: best.length };
+  };
+  const B = (a) => assignmentBytes({ ...a, order: a.order && a.best === 1 ? a.order : null, second: a.second });
+  // each writer and search held to §6.64's worked numbers first
+  const none = pairingBytes(0, 0, [], [], []), one = pairing(1, 1, [[0, 0], [0, 0]]);
+  assert.deepEqual([none.length, sha(none)], [58, "0e7c8693d6127af5975a7aeaea21b573686fcab8bc797c6808aa5524ecf47210"], "the relation of 0 by 0 is not §6.64's");
+  const oneBytes = pairingBytes(1, 1, [[0, 0]], one.cl, one.cr);
+  assert.deepEqual([one.size, one.cl, one.cr, oneBytes.length, sha(oneBytes)], [1, [0], [], 82, "9a28d9077b592ca83b0df749b5f9bb0830ad52f75c076e67695bbe4f986fc4a4"], "the one pair (0, 0) is not §6.64's");
+  const can = [[0, 0], [0, 1], [1, 1], [1, 2], [2, 2], [2, 3], [3, 0]], fete = pairing(4, 4, can);
+  assert.deepEqual(fete.largest, [JSON.stringify([[0, 1], [1, 2], [2, 3], [3, 0]])], "the relation of 4 by 4 has not the one largest pairing of §6.64");
+  const feteBytes = pairingBytes(4, 4, [[0, 1], [1, 2], [2, 3], [3, 0]], fete.cl, fete.cr);
+  assert.deepEqual([feteBytes.length, sha(feteBytes)], [154, "bc3f9f97bcdea1ea96453474bb50057ff3b89509c7c1e23640eb786ec7c151e4"], "the relation of 4 by 4 is not 154 bytes of §6.64's digest");
+  const few = [[0, 0], [0, 1], [1, 0], [2, 0]], later = pairing(3, 3, few);
+  assert.deepEqual([later.size, later.least, later.cl, later.cr], [2, 2, [0], [0]], "the relation of 3 by 3 has not the size 2 and the cover 0 | 0");
+  const minutes = [4, 1, 3, 2, 0, 5, 3, 2, 2], best = cheapestOf(3, minutes);
+  assert.deepEqual([best.cols, best.total, best.u, best.v, best.fits, best.best, best.order], [[1, 0, 2], 5, [0, -1, 0], [3, 1, 2], true, 1, [0, 1, 2]], "the table 4 1 3 / 2 0 5 / 3 2 2 is not §6.64's");
+  assert.deepEqual([B(best).length, sha(B(best))], [187, "508a4b61e93ce68a597638aea26eb69abef946be10c407d4c6c44ff2e153a3ce"], "the table 4 1 3 / 2 0 5 / 3 2 2 is not 187 bytes of §6.64's digest");
+  const sunday = cheapestOf(2, [1, 2, 2, 3]);
+  assert.deepEqual([sunday.cols, sunday.total, sunday.u, sunday.v, sunday.second, B(sunday).length, sha(B(sunday))], [[0, 1], 4, [-1, 0], [2, 3], [1, 0], 139, "65acf6eb83e3d4e751bd736d36c51e6ffcde23ea267b6b1e6a36791af4ef5db8"], "the table 1 2 / 2 3 is not §6.64's");
+  const seven = cheapestOf(1, [7]), four = cheapestOf(4, [9, 2, 7, 8, 6, 4, 3, 7, 5, 8, 1, 8, 7, 6, 9, 4]), zeros = cheapestOf(3, Array(9).fill(0));
+  assert.deepEqual([B(seven).length, sha(B(seven))], [91, "e2f35541fa04650a92c11ab3f5269d402745dee04efe75558a65ba61823eafc0"], "the one cost 7 is not §6.64's");
+  assert.deepEqual([four.cols, four.total, sha(B(four))], [[1, 0, 2, 3], 13, "144fb3e5b1c024a15a280d154091e366165e641e88f02dab44f5f99b638dc4be"], "the table of side 4 is not §6.64's");
+  assert.deepEqual([zeros.cols, zeros.second, sha(B(zeros))], [[0, 1, 2], [0, 2, 1], "7879f5d2bee8398e109d4b720284f05f104e372cf856474611433303b2466373"], "the table of zeros is not §6.64's");
+  const empty = assignmentBytes({ cols: [], total: 0, u: [], v: [], order: [] }), shut = shortBytes({ l: 1, r: 1, pairs: [], cl: [], cr: [] });
+  assert.deepEqual([empty.length, sha(empty), cheapestOf(1, [null]), shut.length, sha(shut)], [43, "43f4ffca10de06b6ab2aac77d6e7f43b8bc463ce8c11a3f70970becc0c909a20", null, 73, "d1ee18e78bf44f98e4d97637bf02767d6e943ddac3784adced958167cb0eeaa3"], "side 0 or the one forbidden cell is not §6.64's");
+  const verdict = (reasons) => (reasons.length ? `fails: ${reasons[0]}` : "holds");
+  {
+    const src = read("examples/js/assign-matching.mjs"), out = printed("assign-matching");
+    assert.ok(has(src, ["const can = [[0, 0], [0, 1], [1, 1], [1, 2], [2, 2], [2, 3], [3, 0]];", "const fete = matching(4, 4, can);", "const few = [[0, 0], [0, 1], [1, 0], [2, 0]];", "const later = matching(3, 3, few);", "matching(3, 3, [[2, 0], [1, 0], [0, 1], [0, 0], [0, 1]])", "new Matching(3, 3, later.pairs, [0], [])", "new Matching(3, 3, [[0, 1], [1, 2]], [0], [0])", "matching(4, 4, [...can, [0, 4]])", "matching(2 ** 20 + 1, 4, [])", "const back = [[1, 0], [0, 1]];"]), "assign-matching: the relations, the forged pairings or the refused are not the ones written here");
+    const helpers = ["the baker", "the teacher", "the nurse", "the vicar"], stalls = ["the cakes", "the books", "the teas", "the raffle"];
+    const told = (pairs) => pairs.map(([a, b]) => `${helpers[a]} at ${stalls[b]}`).join(", ");
+    // which largest pairing of the next fête is given is the method's: it is read from the output and must be one
+    const shown = out[2].replace(/^the next fête, \d+ pairs: /, "");
+    const chosen = later.largest.map((s) => JSON.parse(s)).find((p) => told(p) === shown);
+    assert.ok(chosen, "assign-matching: the next fête's pairs are not a largest pairing");
+    const again = pairing(3, 3, [[2, 0], [1, 0], [0, 1], [0, 0], [0, 1]]);
+    // a cover that misses a pair: the first pair of the relation with neither end in it; a pair outside the relation:
+    // the first pair of the answer the relation does not hold, tested before anything is counted
+    const missed = few.find(([a]) => a !== 0), outside = [[0, 1], [1, 2]].find(([a, b]) => !few.some(([x, y]) => x === a && y === b));
+    const refusals = [refused("a pairing", "the pair (0, 4) has a node outside the sides 4 and 4"), refused("a pairing", `the sides are ${2 ** 20 + 1} and 4, where a side holds at most MAX_NODES, ${2 ** 20}, nodes`), refused("a pairing", "the pairs are not strictly increasing by left node: (1, 0) comes before (0, 1)")];
+    assert.deepEqual(out, [
+      `the fête, ${fete.size} pairs: ${told(JSON.parse(fete.largest[0]))}`,
+      `  the cover: ${[...fete.cl.map((a) => helpers[a]), ...fete.cr.map((b) => stalls[b])].join(", ")}; ${feteBytes.length} bytes, digest ${sha(feteBytes).slice(0, 16)}`,
+      `the next fête, ${later.size} pairs: ${told(chosen)}`,
+      `  the cover: ${helpers[later.cl[0]]} and ${stalls[later.cr[0]]}, so no third pair can be made`,
+      `  given otherwise, the same digest: ${JSON.stringify(again.rel) === JSON.stringify(later.rel)}`,
+      // the true pairing holds; the baker alone misses a pair, and the teacher at the teas is not in the relation
+      "  the next fête checked: holds",
+      `  the baker alone as cover: fails: the cover holds neither end of (${missed.join(", ")})`,
+      `  the teacher said to run teas: fails: the pair (${outside.join(", ")}) is not in the relation`,
+      `a fifth stall: ${refusals[0]}`, `2^20 + 1 helpers: ${refusals[1]}`, `out of order: ${refusals[2]}`,
+    ], "assign-matching: what the program prints is not what its helpers and stalls give");
+    // the library, asked the same
+    const { Matching, matching, verifyMatching } = fw.ground.assign;
+    const [lf, ll, la] = [matching(4, 4, can), matching(3, 3, few), matching(3, 3, [[2, 0], [1, 0], [0, 1], [0, 0], [0, 1]])];
+    assert.deepEqual(Buffer.from(lf.bytes()), feteBytes, "the library pairs the fête otherwise");
+    assert.ok(later.largest.includes(JSON.stringify(ll.pairs.map((p) => [...p]))) && JSON.stringify([ll.coverLeft, ll.coverRight]) === JSON.stringify([later.cl, later.cr]), "the library's pairing of the next fête is not largest, or its cover not the fixed one");
+    assert.deepEqual(Buffer.from(ll.bytes()), pairingBytes(3, 3, ll.pairs, later.cl, later.cr), "the library writes the next fête otherwise");
+    assert.equal(la.digest(), ll.digest(), "the library reads the same relation given otherwise as another");
+    const [alone, teas] = [new Matching(3, 3, ll.pairs, [0], []), new Matching(3, 3, [[0, 1], [1, 2]], [0], [0])];
+    assert.deepEqual([verifyMatching(3, 3, few, ll), verifyMatching(3, 3, few, alone)[0], verifyMatching(3, 3, few, teas)[0]], [[], `the cover holds neither end of (${missed.join(", ")})`, `the pair (${outside.join(", ")}) is not in the relation`], "the library's checker does not hold the pairing and find the cover and the pair");
+    assert.deepEqual([refusal(() => matching(4, 4, [...can, [0, 4]])), refusal(() => matching(2 ** 20 + 1, 4, [])), refusal(() => new Matching(2, 2, [[1, 0], [0, 1]], [0, 1], []))], refusals, "the library refuses the three otherwise");
+    for (const v of [lf, ll, la, alone, teas]) v.free();
+  }
+  {
+    const src = read("examples/js/assign-cost.mjs"), out = printed("assign-cost");
+    assert.ok(has(src, ["const minutes = [4, 1, 3, 2, 0, 5, 3, 2, 2];", "cheapest(3, minutes);", "cheapest(3, [4, 1, 3, 2, 0, 5, 3, null, 2])", "cheapest(2, [1, 2, 2, 3])", "cheapest(3, [4, 1, null, 2, 0, null, 3, 2, null])", "new Assignment(columns, 6n, rowPrices, columnPrices, order, undefined)", "const flat = [0n, 0n, 0n];", "cheapest(3, minutes.slice(1))", "cheapest(1, [2n ** 100n + 1n])", "cheapest(1025, [])"]), "assign-cost: the minutes, the tables or the forged assignments are not the ones written here");
+    const vans = ["the old van", "the new van", "the small van"], rounds = ["the village", "the farms", "the town"];
+    const told = (cols) => cols.map((r, v) => `${vans[v]} to ${rounds[r]}`).join(", ");
+    const barred = cheapestOf(3, [4, 1, 3, 2, 0, 5, 3, null, 2]);
+    // the town road closed: no assignment, and the allowed cells' largest pairing, read from the output, must be one
+    const open = [4, 1, null, 2, 0, null, 3, 2, null], cells = [];
+    open.forEach((x, k) => x !== null && cells.push([Math.floor(k / 3), k % 3]));
+    const closed = pairing(3, 3, cells), served = out[6].replace(/^the town road closed: short, \d+ served: /, "");
+    const pairs = closed.largest.map((s) => JSON.parse(s)).find((p) => p.map(([v, r]) => `${vans[v]} to ${rounds[r]}`).join(", ") === served);
+    assert.ok(cheapestOf(3, open) === null && pairs, "assign-cost: the town road closed seats every van, or its pairs are not a largest pairing");
+    const shortB = shortBytes({ l: 3, r: 3, pairs, cl: closed.cl, cr: closed.cr });
+    // a total said to be 6: the chosen minutes sum to 5; every row priced 0: the first allowed cell, row by row, whose
+    // two prices pass its minutes, every chosen cell before it tight
+    const c = (i, j) => minutes[i * 3 + j], flat = [0, 0, 0];
+    const past = [...Array(9).keys()].map((k) => [Math.floor(k / 3), k % 3]).find(([i, j]) => flat[i] + best.v[j] > c(i, j));
+    assert.ok(best.cols.every((j, i) => i >= past[0] || flat[i] + best.v[j] === c(i, j)), "a chosen cell before the first past is not tight");
+    const refusals = [refused("a cheapest assignment", "the table has 8 cells, where a side of 3 has 9"), "Overflow: a cheapest assignment would overflow", refused("a cheapest assignment", `the side is 1025, where a table has at most MAX_SIDE, ${2 ** 10}, rows`)];
+    assert.deepEqual(out, [
+      `the rounds: ${told(best.cols)}; ${best.total} minutes`,
+      `  prices: vans ${best.u.join(" ")}, rounds ${best.v.join(" ")}, in all ${[...best.u, ...best.v].reduce((s, p) => s + p, 0)}`,
+      `  the only one, the vans in the order ${best.order.join(" ")}; ${B(best).length} bytes, digest ${sha(B(best)).slice(0, 16)}`,
+      `  the small van barred from the farms, the same: ${sha(B(barred)) === sha(B(best))}`,
+      `on Sunday: ${told(sunday.cols)}; ${sunday.total} minutes`,
+      `  as cheap: ${told(sunday.second)}`,
+      `the town road closed: short, ${closed.size} served: ${served}`,
+      `  ${closed.cr.map((r) => rounds[r]).join(" and ")} hold every open cell; ${shortB.length} bytes, digest ${sha(shortB).slice(0, 16)}`,
+      // the true rounds hold; a total of 6 is not the chosen minutes', and the new van at 0 passes a cell's minutes
+      "  the rounds checked: holds",
+      `  said to take 6 minutes: fails: the chosen costs sum to ${best.total}, not 6`,
+      `  the new van priced 0: fails: the cell (${past.join(", ")}): the prices sum past the cost`,
+      `8 cells: ${refusals[0]}`, `2^100 + 1 minutes: ${refusals[1]}`, `1025 vans: ${refusals[2]}`,
+    ], "assign-cost: what the program prints is not what its vans and rounds give");
+    // the library, asked the same
+    const { Assignment, cheapest, cheapestBytes, verifyCheapest } = fw.ground.assign;
+    const tables = [[3, minutes, best], [3, [4, 1, 3, 2, 0, 5, 3, null, 2], barred], [2, [1, 2, 2, 3], sunday], [1, [7], seven], [4, [9, 2, 7, 8, 6, 4, 3, 7, 5, 8, 1, 8, 7, 6, 9, 4], four], [3, Array(9).fill(0), zeros]];
+    const asked = tables.map(([n, t]) => cheapest(n, t));
+    assert.deepEqual(asked.map((a) => Buffer.from(cheapestBytes(a))), tables.map(([, , a]) => B(a)), "the library assigns otherwise");
+    const shut3 = cheapest(3, open), [kind, short] = shut3;
+    assert.ok(kind === "short" && closed.largest.includes(JSON.stringify(short.pairs.map((p) => [...p]))) && JSON.stringify([short.coverLeft, short.coverRight]) === JSON.stringify([closed.cl, closed.cr]), "the library's shortfall is not a largest pairing with the fixed cover");
+    assert.deepEqual(Buffer.from(cheapestBytes(shut3)), shortBytes({ l: 3, r: 3, pairs: short.pairs, cl: closed.cl, cr: closed.cr }), "the library writes the shortfall otherwise");
+    const o = best.order;
+    const [six, nought] = [new Assignment(best.cols, 6n, best.u, best.v, o, undefined), new Assignment(best.cols, 5n, flat, best.v, o, undefined)];
+    assert.deepEqual([verifyCheapest(3, minutes, asked[0]), verifyCheapest(3, minutes, ["found", six])[0], verifyCheapest(3, minutes, ["found", nought])[0]], [[], `the chosen costs sum to ${best.total}, not 6`, `the cell (${past.join(", ")}): the prices sum past the cost`], "the library's checker does not hold the rounds and find the total and the price");
+    assert.deepEqual([refusal(() => cheapest(3, minutes.slice(1))), refusal(() => cheapest(1, [2n ** 100n + 1n])), refusal(() => cheapest(1025, []))], refusals, "the library refuses the three otherwise");
+    for (const v of [...asked.map((a) => a[1]), short, six, nought]) v.free();
   }
 });
 

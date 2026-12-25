@@ -3586,6 +3586,58 @@
         "a refused round draws again.",
         "At most `budget` uniform draws are made."
       ]
+    },
+    "ASSIGN-MATCHING": {
+      "math": [
+        {
+          "tex": "\\lvert M \\rvert \\le \\lvert C \\rvert",
+          "is": "M any pairing and C any cover: each pair of M has an end in C, and no two pairs share one"
+        },
+        {
+          "tex": "(a, b) \\in R \\;\\Rightarrow\\; a \\in C_L \\;\\vee\\; b \\in C_R",
+          "is": "a cover: every pair of the relation R has its left node among the cover's left nodes or its right node among its right nodes"
+        },
+        {
+          "tex": "\\lvert M \\rvert = \\lvert C \\rvert",
+          "is": "a pairing and a cover of one size: no pairing is larger and no cover is smaller, so each proves the other"
+        },
+        {
+          "tex": "C_L = \\{a : \\exists S,\\; a \\in S_L\\}, \\quad C_R = \\{b : \\forall S,\\; b \\in S_R\\}",
+          "is": "S over the smallest covers: the cover given holds the left nodes some smallest cover holds and the right nodes all of them hold, the same whichever largest pairing is found"
+        }
+      ],
+      "says": [
+        "Every pair of a pairing needs a node of the cover of its own, so no pairing is larger than any cover.",
+        "A repeated pair, and the order of the pairs, change nothing."
+      ]
+    },
+    "ASSIGN-COST": {
+      "math": [
+        {
+          "tex": "u_i + v_j \\le c_{ij}",
+          "is": "u_i the price of row i and v_j of column j, on every allowed cell, and equal on every chosen cell"
+        },
+        {
+          "tex": "\\sum_i c_{i\\,t(i)} \\ge \\sum_i u_i + \\sum_j v_j",
+          "is": "t any assignment: every assignment costs at least the sum of all the prices, which the chosen one costs"
+        },
+        {
+          "tex": "u_i \\le 0",
+          "is": "every row's price as high as it can be while none is above zero, so the prices are the same whichever cheapest assignment they are read from"
+        },
+        {
+          "tex": "k \\to i \\;\\Leftrightarrow\\; u_i + v_{s(k)} = c_{i\\,s(k)}",
+          "is": "s the assignment given and i ≠ k, the cell allowed: an arc of tight cells; only one cheapest exactly where the arcs have no cycle, a cycle turned being a second"
+        },
+        {
+          "tex": "\\lvert c_{ij} \\rvert \\le 2^{100}, \\quad \\lvert u_i \\rvert, \\lvert v_j \\rvert < 2^{112}",
+          "is": "the costs refused past 2^100 in size, so every price, total and sum stays within 128 bits"
+        }
+      ],
+      "says": [
+        "whose two sum to at most the cost of every allowed cell and to exactly the cost of every chosen cell: then every assignment costs at least the sum of all prices, which the chosen one costs.",
+        "Within those bounds no sum leaves 128 bits."
+      ]
     }
   }
 }

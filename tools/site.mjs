@@ -10,6 +10,8 @@ import { digests } from "./run.mjs";
 import { examples as docExamples } from "./docs.mjs";
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
+import { personId } from "./person.mjs";
+export { personId };
 
 export const SITE = {
   name: "FastWSP",
@@ -123,7 +125,6 @@ export const named = (people) => {
   const n = people.map((p) => `${p.given} ${p.family}`);
   return n.length < 2 ? n.join("") : `${n.slice(0, -1).join(", ")} & ${n[n.length - 1]}`;
 };
-export const personId = (p) => `${p.family}-${p.given.replace(/[^A-Za-z]/g, "")}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-") + (p.also ? `-${p.also}` : "");
 // a credited work's anchor on /people/: its first author and its year; a work whose author is a body, not people
 // (NIST, 2007), the body's name and its year
 // a work's anchor: its first author's, or its body's, and its year, and its title where an earlier work holds those two

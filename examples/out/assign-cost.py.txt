@@ -1,0 +1,14 @@
+the rounds: the old van to the farms, the new van to the village, the small van to the town; 5 minutes
+  prices: vans 0 -1 0, rounds 3 1 2, in all 5
+  the only one, the vans in the order 0 1 2; 187 bytes, digest 508a4b61e93ce68a
+  the small van barred from the farms, the same: true
+on Sunday: the old van to the village, the new van to the farms; 4 minutes
+  as cheap: the old van to the farms, the new van to the village
+the town road closed: short, 2 served: the old van to the village, the new van to the farms
+  the village and the farms hold every open cell; 121 bytes, digest f67b18e8b3390590
+  the rounds checked: holds
+  said to take 6 minutes: fails: the chosen costs sum to 5, not 6
+  the new van priced 0: fails: the cell (1, 0): the prices sum past the cost
+8 cells: OutsideDomain: a cheapest assignment is not defined here: the table has 8 cells, where a side of 3 has 9
+2^100 + 1 minutes: Overflow: a cheapest assignment would overflow
+1025 vans: OutsideDomain: a cheapest assignment is not defined here: the side is 1025, where a table has at most MAX_SIDE, 1024, rows
