@@ -1,9 +1,9 @@
 {
- "version": "0.9.15",
+ "version": "0.9.16",
  "sources": {
-  "crate": "fastwsp 0.9.15 (crates.io)",
-  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.15/ATTRIBUTIONS.md",
-  "python": "fastwsp 0.9.15 (PyPI)"
+  "crate": "fastwsp 0.9.16 (crates.io)",
+  "attributions": "https://raw.githubusercontent.com/FastWSP/fastwsp/v0.9.16/ATTRIBUTIONS.md",
+  "python": "fastwsp 0.9.16 (PyPI)"
  },
  "strata": [
   {
@@ -256,7 +256,7 @@
   },
   "align": {
    "stratum": "ground",
-   "doc": "`align`: two token sequences set side by side, by the script that turns one into the other.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- ALIGN-EDIT the fewest substitutions, deletions and insertions between two token sequences, with the script: [`edit_distance`], [`edit_script`], [`error_rate`], [`Script`], [`Step`], [`Kind`], [`MAX_CELLS`], implemented\n- ALIGN-DIFF the longest common subsequence's length and a shortest script of deletions and insertions only: [`common_length`], [`diff_script`], implemented\n\n**A script.** A [`Script`] turns a first sequence of `m` tokens into a second of `n`, read from\nleft to right with one cursor in each: [`Step::Keep`] takes a token of the first that equals\nthe token of the second and moves both cursors, [`Step::Substitute`] replaces a token of the\nfirst by a different token of the second and moves both, [`Step::Delete`] drops a token of the\nfirst, and [`Step::Insert`] puts a token of the second. Its cost is the number of steps that\nare not kept. A script holds steps only, as runs of one step: it holds no token and no copy of\neither sequence, and its lengths and its cost are counted from its runs, never stated beside\nthem. [`Script::check`] reads a script against two sequences in one pass, so a script is the\nproof that its cost is reached.\n\n**The table.** Let `D[i][j]` be the least cost between the first `i` tokens of the first\nsequence and the first `j` of the second. A script for `(i, j)` ends in one step, so\n`D[i][0] = i`, `D[0][j] = j`, and `D[i][j]` is `D[i-1][j-1]` where the two last tokens are\nequal and otherwise one more than the least of `D[i-1][j-1]` (a substitution), `D[i-1][j]` (a\ndeletion) and `D[i][j-1]` (an insertion). A script of [`Kind::Diff`] has no substitution, which\nis the same table without its first term; its kept tokens are then a common subsequence, and\nits cost is `m + n` less twice their number, so the least cost is reached by the longest.\n\n**Which script.** Of several least scripts the functions give one, always the same: walking\nback from `(m, n)`, a kept token is taken before a substitution, a substitution before a\ndeletion, and a deletion before an insertion.\n\n**The paper.** The distance is Wagner and Fischer's (1974): the least cost of a sequence of\nchanges, deletions and insertions (their §2, p. 169), by the table of their Theorems 2 and 3\n(p. 171), which their Algorithm X fills (pp. 171–172); here every edit costs 1, where they\nallow any nonnegative cost. Their Algorithm Y (p. 172) reads a least trace back from the table\ntrying a deletion first and then an insertion, so `a` against `aa` is `keep 1, insert 1` by it\nand `insert 1, keep 1` here. The longest common subsequence from the same table, a change of\ntwo unequal symbols priced 2, is their §5 (p. 173); here it is a kind of script, and the common\nlength is also computed directly.\n\n**Memory and refusal.** A value ([`edit_distance`], [`common_length`], [`error_rate`]) needs\ntwo rows along the shorter sequence. A script needs one byte for each of the\n`(m + 1) x (n + 1)` cells and the same two rows. Every function takes the caller's stated\nproduct `cells` and refuses, before any work, a table of more cells; the two script functions\nrefuse past [`MAX_CELLS`] whatever the caller states. Tokens are compared whole, by their own\nequality, and never hashed."
+   "doc": "`align`: two token sequences set side by side, by the script that turns one into the other, by\nthe runs of tokens they share and by the windows of tokens they share.\n\nCapabilities, indexed in [`crate::registry::CAPABILITIES`]:\n\n- ALIGN-EDIT the fewest substitutions, deletions and insertions between two token sequences, with the script: [`edit_distance`], [`edit_script`], [`error_rate`], [`Script`], [`Step`], [`Kind`], [`MAX_CELLS`], implemented\n- ALIGN-DIFF the longest common subsequence's length and a shortest script of deletions and insertions only: [`common_length`], [`diff_script`], implemented\n- ALIGN-COMMON-RUN every maximal shared run of at least a stated number of tokens between two sequences, with positions: [`common_runs`], [`SharedRuns`], [`MAX_RUNS`], implemented\n- ALIGN-RESEMBLANCE the exact overlap of two sequences' sets of windows of a stated width, as counts and fractions: [`overlap`], [`Overlap`], [`MAX_WINDOWS`], implemented\n\n**A script.** A [`Script`] turns a first sequence of `m` tokens into a second of `n`, read from\nleft to right with one cursor in each: [`Step::Keep`] takes a token of the first that equals\nthe token of the second and moves both cursors, [`Step::Substitute`] replaces a token of the\nfirst by a different token of the second and moves both, [`Step::Delete`] drops a token of the\nfirst, and [`Step::Insert`] puts a token of the second. Its cost is the number of steps that\nare not kept. A script holds steps only, as runs of one step: it holds no token and no copy of\neither sequence, and its lengths and its cost are counted from its runs, never stated beside\nthem. [`Script::check`] reads a script against two sequences in one pass, so a script is the\nproof that its cost is reached.\n\n**The table.** Let `D[i][j]` be the least cost between the first `i` tokens of the first\nsequence and the first `j` of the second. A script for `(i, j)` ends in one step, so\n`D[i][0] = i`, `D[0][j] = j`, and `D[i][j]` is `D[i-1][j-1]` where the two last tokens are\nequal and otherwise one more than the least of `D[i-1][j-1]` (a substitution), `D[i-1][j]` (a\ndeletion) and `D[i][j-1]` (an insertion). A script of [`Kind::Diff`] has no substitution, which\nis the same table without its first term; its kept tokens are then a common subsequence, and\nits cost is `m + n` less twice their number, so the least cost is reached by the longest.\n\n**Which script.** Of several least scripts the functions give one, always the same: walking\nback from `(m, n)`, a kept token is taken before a substitution, a substitution before a\ndeletion, and a deletion before an insertion.\n\n**The paper.** The distance is Wagner and Fischer's (1974): the least cost of a sequence of\nchanges, deletions and insertions (their §2, p. 169), by the table of their Theorems 2 and 3\n(p. 171), which their Algorithm X fills (pp. 171–172); here every edit costs 1, where they\nallow any nonnegative cost. Their Algorithm Y (p. 172) reads a least trace back from the table\ntrying a deletion first and then an insertion, so `a` against `aa` is `keep 1, insert 1` by it\nand `insert 1, keep 1` here. The longest common subsequence from the same table, a change of\ntwo unequal symbols priced 2, is their §5 (p. 173); here it is a kind of script, and the common\nlength is also computed directly.\n\n**Memory and refusal.** A value ([`edit_distance`], [`common_length`], [`error_rate`]) needs\ntwo rows along the shorter sequence. A script needs one byte for each of the\n`(m + 1) x (n + 1)` cells and the same two rows. Every function takes the caller's stated\nproduct `cells` and refuses, before any work, a table of more cells; the two script functions\nrefuse past [`MAX_CELLS`] whatever the caller states. Tokens are compared whole, by their own\nequality, and never hashed.\n\n**Shared runs.** A shared run of a first sequence of `m` tokens and a second of `n` is a triple\n`(i, j, l)`, `l >= 1`, with `first[i + k] == second[j + k]` for every `k < l`. It is maximal\nwhen it cannot be extended: on the left `i == 0`, `j == 0` or `first[i - 1] != second[j - 1]`,\nand on the right `i + l == m`, `j + l == n` or `first[i + l] != second[j + l]`. A run lies on\nthe diagonal `j - i`, and a maximal run is a maximal stretch of equal pairs along it, so\n[`common_runs`] walks each of the `m + n - 1` diagonals once, with `m x n` comparisons and no\ntable: the definition applied along each diagonal, with no index. Two maximal runs on one\ndiagonal are apart and runs on two diagonals differ in `j - i`, so no two share both positions\nand the order by `(i, j)` is strict. A position pair whose windows of `w` tokens are equal is a\nstretch of `w` equal pairs on its diagonal, so it lies in exactly one maximal run, of `l >= w`\ntokens, which holds `l - w + 1` such pairs: [`SharedRuns::window_pairs`] counts them.\n\n**Windows.** A window of width `w >= 1` is `w` neighbouring tokens; a sequence of `m` tokens has\n`m - w + 1` of them, or none where `m < w`. [`overlap`] counts the different windows of each\nsequence, the different windows found in both and the position pairs that hold equal windows,\nby sorting each sequence's window positions by their windows and merging the two lists. Its\nthree ratios are the resemblance, the shared windows over the windows of either sequence, and\nthe containment of each in the other, the shared windows over its own; a ratio over no window\nis refused. Nothing is sampled, hashed or estimated: the counts are exact."
   },
   "span": {
    "stratum": "ground",
@@ -1590,6 +1590,37 @@
    "note": "The American Statistician, 50(4), 361–365. A sample quantile as (1 − γ)·X_(j) + γ·X_(j+1) where (j − m)/n ≤ p < (j − m + 1)/n, for some m and 0 ≤ γ ≤ 1: \"The value of γ is a function of j = ⌊pn + m⌋ and g = pn + m − j\" (p. 361); Definitions 1 to 3 with their γ (p. 362), and Definitions 4 to 9 with their m (pp. 363–364, Table 3); the six properties of Table 1 (p. 361), among them P6, the sample median at p = 1/2, and the definitions that keep each (Tables 2 and 3). Credited in `SAMPLE-QUANTILE`, extended: exact fractions with no tolerance; an index below 1 taken as the first value and one above n as the last, an end rule that is the library's own, since the paper states the form only where (j − m)/n ≤ p < (j − m + 1)/n; no default rule; and the two order statistics, their places and the weight returned with the value and checked by counting.",
    "credited": [
     "SAMPLE-QUANTILE"
+   ]
+  },
+  {
+   "section": "The methods the capabilities rest on",
+   "label": null,
+   "authors": "Broder, A. Z., Glassman, S. C., Manasse, M. S., & Zweig, G.",
+   "people": [
+    {
+     "family": "Broder",
+     "given": "A. Z."
+    },
+    {
+     "family": "Glassman",
+     "given": "S. C."
+    },
+    {
+     "family": "Manasse",
+     "given": "M. S."
+    },
+    {
+     "family": "Zweig",
+     "given": "G."
+    }
+   ],
+   "year": 1997,
+   "when": null,
+   "title": "Syntactic Clustering of the Web",
+   "link": "https://doi.org/10.1016/S0169-7552(97)00031-7",
+   "note": "Computer Networks and ISDN Systems, 29(8–13), 1157–1166. A document as its w-shingling, \"the set of all unique shingles of size w contained in D\", a shingle being \"a contiguous subsequence contained in D\"; the resemblance of two documents, the size of the intersection of their shinglings over the size of their union, and the containment of one in the other, the size of the intersection over the size of the first's shingling (section \"Defining similarity of documents\"). Read as the paper's page in the proceedings of the conference it was given at. Credited in `ALIGN-RESEMBLANCE` as the earliest record of the two measures that has been read, extended: the windows are counted exactly from the whole of both sequences by comparing whole tokens, with no sketch, no fingerprint and no sample; the tokens are the caller's; a ratio over no window is refused. It names no source for the two measures: it relates its approach to Heintze's sampling, \"though there are many differences in detail and in the precise definition of the measures used\", and puts the analysis in \"a separate paper, in preparation\". Broder's \"On the resemblance and containment of documents\", of the same year, is known here only by its index records and their abstract, which names the two measures and states no formula, so which of the two came first is not said. Its example, the 4-shingling of (a, rose, is, a, rose, is, a, rose), is a test. A later account, Schleimer, Wilkerson and Aiken's \"Winnowing: local algorithms for document fingerprinting\" (2003), read in full, says that \"Broder [5] classifies these two different approaches to fingerprinting as being able to detect only resemblance between documents or also being able to detect containment between documents\" (its third page), its [5] being Broder's paper of that title, and states no formula for either; nothing of its own method is built, and it is not credited.",
+   "credited": [
+    "ALIGN-RESEMBLANCE"
    ]
   },
   {
@@ -3769,8 +3800,8 @@
    ],
    "works": [
     45,
-    80,
-    85
+    81,
+    86
    ],
    "level": 0
   },
@@ -3837,7 +3868,7 @@
     }
    ],
    "works": [
-    101
+    102
    ],
    "level": 1
   },
@@ -3918,7 +3949,7 @@
     }
    ],
    "works": [
-    99
+    100
    ],
    "level": 1
   },
@@ -4167,8 +4198,8 @@
     }
    ],
    "works": [
-    86,
-    88
+    87,
+    89
    ],
    "level": 3
   },
@@ -4228,7 +4259,7 @@
     }
    ],
    "works": [
-    110
+    111
    ],
    "level": 2
   },
@@ -4285,8 +4316,8 @@
     }
    ],
    "works": [
-    110,
-    111
+    111,
+    112
    ],
    "level": 3
   },
@@ -4348,7 +4379,7 @@
     }
    ],
    "works": [
-    110
+    111
    ],
    "level": 3
   },
@@ -4462,7 +4493,7 @@
     }
    ],
    "works": [
-    109
+    110
    ],
    "level": 4
   },
@@ -4517,7 +4548,7 @@
    ],
    "works": [
     1,
-    110
+    111
    ],
    "level": 3
   },
@@ -4807,7 +4838,7 @@
    ],
    "works": [
     45,
-    75
+    76
    ],
    "level": 0
   },
@@ -4859,7 +4890,7 @@
     }
    ],
    "works": [
-    52
+    53
    ],
    "level": 1
   },
@@ -4925,7 +4956,7 @@
     }
    ],
    "works": [
-    52
+    53
    ],
    "level": 1
   },
@@ -5008,7 +5039,7 @@
     }
    ],
    "works": [
-    74
+    75
    ],
    "level": 2
   },
@@ -5077,7 +5108,7 @@
    ],
    "works": [
     49,
-    74
+    75
    ],
    "level": 2
   },
@@ -5167,7 +5198,7 @@
     }
    ],
    "works": [
-    74
+    75
    ],
    "level": 3
   },
@@ -5220,7 +5251,7 @@
     }
    ],
    "works": [
-    102
+    103
    ],
    "level": 1
   },
@@ -5274,7 +5305,7 @@
     }
    ],
    "works": [
-    102
+    103
    ],
    "level": 2
   },
@@ -5601,8 +5632,8 @@
     }
    ],
    "works": [
-    53,
-    60
+    54,
+    61
    ],
    "level": 2
   },
@@ -5808,6 +5839,135 @@
    "level": 2
   },
   {
+   "code": "ALIGN-COMMON-RUN",
+   "name": "every maximal shared run of at least a stated number of tokens between two sequences, with positions",
+   "stratum": "ground",
+   "module": "align",
+   "entry": [
+    "align::common_runs",
+    "align::SharedRuns",
+    "align::MAX_RUNS"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "",
+   "method": "",
+   "relation": "own",
+   "departure": "",
+   "status": "implemented",
+   "extension": true,
+   "cds": 83,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 18,
+    "word": "exhaustive"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "align::common_runs",
+     "doc": "Every maximal shared run of at least `least` tokens between `first` and `second`\n(ALIGN-COMMON-RUN), in order of the two positions, by walking each diagonal once.\n\nTwo passes along the diagonals: the first counts the runs, the second lists them, so nothing\nis reserved before their number is known, then they are put in order in place. Memory: 24\nbytes a run. Tokens are compared whole, by their own equality, and never hashed.\n\nRefused with `OutsideDomain`: a least length of 0 (tested first); then, before any work,\n`(m + 1) x (n + 1)` more than `cells`; more than [`MAX_RUNS`] runs, with no partial value (a\ngreater least length gives fewer); a list of runs that cannot be reserved.\n\n# Example\n\n```\nuse fastwsp::ground::align::common_runs;\nlet first: Vec<&str> = \"a b c d e f g\".split(' ').collect();\nlet second: Vec<&str> = \"x c d e f y\".split(' ').collect();\n// One shared run of four words, at 2 of the first and 1 of the second.\nassert_eq!(common_runs(&first, &second, 4, u64::MAX)?.runs(), [(2, 1, 4)]);\nassert_eq!(common_runs(&first, &second, 5, u64::MAX)?.count(), 0);\n// One token against one token is four cells.\nassert!(common_runs(&[\"a\"], &[\"a\"], 1, 4).is_ok());\nassert!(common_runs(&[\"a\"], &[\"a\"], 1, 3).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn common_runs<T: Eq>(first: &[T], second: &[T], least: u64, cells: u64) -> Result<SharedRuns, Error>",
+     "python": true
+    },
+    {
+     "entry": "align::SharedRuns",
+     "doc": "Every maximal shared run of at least a least length between two token sequences (ALIGN-COMMON-RUN),\nwith the two lengths: one run a line, in order of its two positions.\n\nA run is `(i, j, l)`: the tokens `first[i..i + l]` equal `second[j..j + l]` one by one, and\nthe run cannot be extended on either side. Its text is the line `shared-runs`, the lines\n`least`, `first` and `second` with their counts, then one line a run, `run i j l`. It holds no\ntoken: [`SharedRuns::check`] reads it against the two sequences.\n\n# Example\n\n```\nuse fastwsp::ground::align::{common_runs, SharedRuns};\nlet (first, second): (Vec<char>, Vec<char>) = (\"ABCABBA\".chars().collect(), \"CBABAC\".chars().collect());\nlet runs = common_runs(&first, &second, 2, u64::MAX)?;\nassert_eq!(runs.runs(), [(0, 2, 2), (3, 2, 2), (5, 1, 2), (5, 3, 2)]);\nassert_eq!(\n    runs.text(),\n    \"shared-runs\\nleast 2\\nfirst 7\\nsecond 6\\nrun 0 2 2\\nrun 3 2 2\\nrun 5 1 2\\nrun 5 3 2\\n\"\n);\nassert_eq!(runs.check(&first, &second), Ok(()));\nassert_eq!(SharedRuns::read(&runs.text())?, runs);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct SharedRuns",
+     "python": true
+    },
+    {
+     "entry": "align::MAX_RUNS",
+     "doc": "The most runs a [`SharedRuns`] holds, 1,048,576: 24 bytes a run, so 24 MiB.\n\n# Example\n\n```\nuse fastwsp::ground::align::{common_runs, MAX_RUNS};\nassert_eq!(MAX_RUNS, 1_048_576);\n// `u64::MAX` for the caller's product sets no ceiling on the comparisons.\nassert_eq!(common_runs(&[\"a\"], &[\"a\"], 1, u64::MAX)?.count(), 1);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub const MAX_RUNS: u64 = 1 << 20;",
+     "python": false
+    }
+   ],
+   "works": [],
+   "level": 0
+  },
+  {
+   "code": "ALIGN-RESEMBLANCE",
+   "name": "the exact overlap of two sequences' sets of windows of a stated width, as counts and fractions",
+   "stratum": "ground",
+   "module": "align",
+   "entry": [
+    "align::overlap",
+    "align::Overlap",
+    "align::MAX_WINDOWS"
+   ],
+   "anchor": "ext 4.1",
+   "credit": "Broder, Glassman, Manasse & Zweig 1997",
+   "method": "the resemblance and containment of two documents over their sets of shingles, as their account states them, the earliest record of the two measures that has been read",
+   "relation": "extended",
+   "departure": "counted exactly from the whole of both sequences and never from a sketch: the distinct windows of each sequence and those in both, by comparing whole tokens, with no fingerprint and no sample; the tokens are the caller's, where the account first analyses a document into canonical tokens; a ratio over no window is refused; the count of matching window positions is tied to the shared runs by an identity that a checker reads",
+   "status": "implemented",
+   "extension": true,
+   "cds": 83,
+   "band": "Proof",
+   "g": {
+    "points": 40,
+    "word": "exact",
+    "letter": "E"
+   },
+   "k": {
+    "points": 18,
+    "word": "exhaustive"
+   },
+   "c": {
+    "points": 15,
+    "word": "polynomial"
+   },
+   "s": {
+    "points": 10,
+    "word": "subclass"
+   },
+   "rests_on": [
+    "NUM-RATIONAL",
+    "ALIGN-COMMON-RUN"
+   ],
+   "carries": [],
+   "checked_by": [],
+   "docs": [
+    {
+     "entry": "align::overlap",
+     "doc": "The exact overlap of the two sequences' sets of windows of `width` tokens (ALIGN-RESEMBLANCE),\ncounted from the whole of both: no window is sampled, hashed or skipped.\n\nEach sequence's window positions are sorted by their windows, in place and with no buffer,\nand the two lists are merged: the order on tokens only groups equal windows, so the answer\ndoes not depend on it. Memory: one word a window. Tokens are compared whole.\n\nRefused with `OutsideDomain`: a width of 0 (tested first); then, before any work, the count of\nwindows of both sequences times the width (the tokens one pass over every window reads) more\nthan `cells`; that count of windows more than [`MAX_WINDOWS`] whatever `cells` says; the two\nlists of positions that cannot be reserved.\n\n# Example\n\n```\nuse fastwsp::ground::align::overlap;\nuse fastwsp::ground::num::Rational;\nlet words: Vec<&str> = \"a rose is a rose is a rose\".split(' ').collect();\nlet value = overlap(&words, &words, 4, u64::MAX)?;\n// Five windows of four words, three of them different.\nassert_eq!((value.first_windows(), value.first_distinct(), value.pairs()), (5, 3, 9));\nassert_eq!(value.resemblance()?, Rational::new(1, 1)?);\n// One token against one: two windows of width 1, two tokens to read.\nassert!(overlap(&[\"a\"], &[\"a\"], 1, 2).is_ok());\nassert!(overlap(&[\"a\"], &[\"a\"], 1, 1).is_err());\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub fn overlap<T: Ord>(first: &[T], second: &[T], width: u64, cells: u64) -> Result<Overlap, Error>",
+     "python": true
+    },
+    {
+     "entry": "align::Overlap",
+     "doc": "The exact overlap of two token sequences' sets of windows of one width (ALIGN-RESEMBLANCE):\nthe different windows of each, those in both and the position pairs that hold equal windows.\n\nIts text is the line `overlap`, then the lines `width`, `first`, `second`, `first-distinct`,\n`second-distinct`, `shared` and `pairs`, each with its count. The ratios are not stored:\n[`Overlap::resemblance`], [`Overlap::first_contained`] and [`Overlap::second_contained`] count\nthem from the counts.\n\n# Example\n\n```\nuse fastwsp::ground::align::{overlap, Overlap};\nuse fastwsp::ground::num::Rational;\nlet (first, second): (Vec<char>, Vec<char>) = (\"ABCABBA\".chars().collect(), \"CBABAC\".chars().collect());\nlet value = overlap(&first, &second, 2, u64::MAX)?;\nassert_eq!(value, Overlap::new(2, 7, 6, 5, 4, 2, 4)?);\nassert_eq!(value.resemblance()?, Rational::new(2, 7)?);\nassert_eq!(\n    value.text(),\n    \"overlap\\nwidth 2\\nfirst 7\\nsecond 6\\nfirst-distinct 5\\nsecond-distinct 4\\nshared 2\\npairs 4\\n\"\n);\nassert_eq!(value.check(&first, &second, u64::MAX), Ok(()));\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub struct Overlap",
+     "python": true
+    },
+    {
+     "entry": "align::MAX_WINDOWS",
+     "doc": "The most windows [`overlap`] reads in its two sequences together, 4,194,304: one position of a\nword each, so 32 MiB on a 64-bit target and 16 MiB on a 32-bit one.\n\n# Example\n\n```\nuse fastwsp::ground::align::{overlap, MAX_WINDOWS};\nassert_eq!(MAX_WINDOWS, 4_194_304);\nassert_eq!(overlap(&[\"a\"], &[\"a\"], 1, u64::MAX)?.shared(), 1);\n# Ok::<(), fastwsp::Error>(())\n```",
+     "sig": "pub const MAX_WINDOWS: u64 = 1 << 22;",
+     "python": false
+    }
+   ],
+   "works": [
+    52
+   ],
+   "level": 1
+  },
+  {
    "code": "SPAN-UNITS",
    "name": "an offset converted among bytes, scalar values and UTF-16 units, exactly",
    "stratum": "ground",
@@ -5867,8 +6027,8 @@
     }
    ],
    "works": [
-    56,
-    62
+    57,
+    63
    ],
    "level": 0
   },
@@ -6445,7 +6605,7 @@
     }
    ],
    "works": [
-    100
+    101
    ],
    "level": 1
   },
@@ -6560,7 +6720,7 @@
    ],
    "works": [
     37,
-    81
+    82
    ],
    "level": 0
   },
@@ -6714,8 +6874,8 @@
     }
    ],
    "works": [
-    55,
-    78
+    56,
+    79
    ],
    "level": 0
   },
@@ -6775,7 +6935,7 @@
     }
    ],
    "works": [
-    78
+    79
    ],
    "level": 1
   },
@@ -7030,7 +7190,7 @@
     }
    ],
    "works": [
-    103
+    104
    ],
    "level": 1
   },
@@ -7104,8 +7264,8 @@
    ],
    "works": [
     20,
-    79,
-    84
+    80,
+    85
    ],
    "level": 2
   },
@@ -7411,7 +7571,7 @@
    ],
    "works": [
     21,
-    76
+    77
    ],
    "level": 0
   },
@@ -7491,7 +7651,7 @@
    "works": [
     22,
     30,
-    79
+    80
    ],
    "level": 0
   },
@@ -7966,8 +8126,8 @@
     }
    ],
    "works": [
-    86,
-    87
+    87,
+    88
    ],
    "level": 2
   },
@@ -8081,7 +8241,7 @@
    ],
    "works": [
     48,
-    71
+    72
    ],
    "level": 2
   },
@@ -8465,7 +8625,7 @@
    ],
    "works": [
     37,
-    81
+    82
    ],
    "level": 0
   },
@@ -8823,8 +8983,8 @@
     }
    ],
    "works": [
-    72,
-    90
+    73,
+    91
    ],
    "level": 2
   },
@@ -9053,7 +9213,7 @@
     }
    ],
    "works": [
-    109
+    110
    ],
    "level": 5
   },
@@ -9866,7 +10026,7 @@
     }
    ],
    "works": [
-    66
+    67
    ],
    "level": 2
   },
@@ -9948,7 +10108,7 @@
     }
    ],
    "works": [
-    105
+    106
    ],
    "level": 3
   },
@@ -10162,7 +10322,7 @@
     }
    ],
    "works": [
-    82
+    83
    ],
    "level": 1
   },
@@ -10237,7 +10397,7 @@
    ],
    "works": [
     40,
-    82
+    83
    ],
    "level": 2
   },
@@ -10292,7 +10452,7 @@
    ],
    "works": [
     23,
-    92
+    93
    ],
    "level": 2
   },
@@ -10348,10 +10508,10 @@
     }
    ],
    "works": [
-    93,
     94,
     95,
-    96
+    96,
+    97
    ],
    "level": 2
   },
@@ -10423,7 +10583,7 @@
    ],
    "works": [
     17,
-    91
+    92
    ],
    "level": 3
   },
@@ -10535,8 +10695,8 @@
     }
    ],
    "works": [
-    89,
-    97
+    90,
+    98
    ],
    "level": 3
   },
@@ -11170,7 +11330,7 @@
     }
    ],
    "works": [
-    104
+    105
    ],
    "level": 0
   },
@@ -11673,7 +11833,7 @@
     }
    ],
    "works": [
-    73
+    74
    ],
    "level": 2
   },
@@ -11996,7 +12156,7 @@
    ],
    "works": [
     26,
-    77
+    78
    ],
    "level": 1
   },
@@ -12098,7 +12258,7 @@
     12,
     26,
     44,
-    77
+    78
    ],
    "level": 4
   },
@@ -12164,7 +12324,7 @@
     }
    ],
    "works": [
-    69
+    70
    ],
    "level": 1
   },
@@ -12226,7 +12386,7 @@
     }
    ],
    "works": [
-    70
+    71
    ],
    "level": 1
   },
@@ -12293,7 +12453,7 @@
    ],
    "works": [
     16,
-    64
+    65
    ],
    "level": 1
   },
@@ -12360,7 +12520,7 @@
    ],
    "works": [
     10,
-    64
+    65
    ],
    "level": 1
   },
@@ -12419,7 +12579,7 @@
     }
    ],
    "works": [
-    59
+    60
    ],
    "level": 1
   },
@@ -12478,7 +12638,7 @@
     }
    ],
    "works": [
-    59
+    60
    ],
    "level": 1
   },
@@ -12628,7 +12788,7 @@
     }
    ],
    "works": [
-    83
+    84
    ],
    "level": 2
   },
@@ -12688,7 +12848,7 @@
     }
    ],
    "works": [
-    83
+    84
    ],
    "level": 2
   },
@@ -12763,7 +12923,7 @@
     }
    ],
    "works": [
-    64
+    65
    ],
    "level": 1
   },
@@ -12838,7 +12998,7 @@
     }
    ],
    "works": [
-    70
+    71
    ],
    "level": 2
   },
@@ -12891,7 +13051,7 @@
     }
    ],
    "works": [
-    65
+    66
    ],
    "level": 1
   },
@@ -12952,9 +13112,9 @@
     }
    ],
    "works": [
-    53,
     54,
-    60
+    55,
+    61
    ],
    "level": 2
   },
@@ -13007,7 +13167,7 @@
    ],
    "works": [
     50,
-    63
+    64
    ],
    "level": 1
   },
@@ -13068,7 +13228,7 @@
    ],
    "works": [
     50,
-    63
+    64
    ],
    "level": 2
   },
@@ -13129,8 +13289,8 @@
     }
    ],
    "works": [
-    57,
-    61
+    58,
+    62
    ],
    "level": 2
   },
@@ -13191,7 +13351,7 @@
     }
    ],
    "works": [
-    61
+    62
    ],
    "level": 2
   },
@@ -13357,7 +13517,7 @@
    ],
    "works": [
     35,
-    98
+    99
    ],
    "level": 1
   },
@@ -13816,7 +13976,7 @@
     }
    ],
    "works": [
-    65
+    66
    ],
    "level": 2
   },
@@ -13958,7 +14118,7 @@
     }
    ],
    "works": [
-    58
+    59
    ],
    "level": 1
   },
@@ -14550,7 +14710,7 @@
     }
    ],
    "works": [
-    67
+    68
    ],
    "level": 5
   },
@@ -14614,7 +14774,7 @@
     }
    ],
    "works": [
-    68
+    69
    ],
    "level": 5
   },
@@ -14886,7 +15046,7 @@
     }
    ],
    "works": [
-    109
+    110
    ],
    "level": 6
   },
@@ -14938,7 +15098,7 @@
     }
    ],
    "works": [
-    109
+    110
    ],
    "level": 0
   },
@@ -15040,7 +15200,7 @@
     }
    ],
    "works": [
-    109
+    110
    ],
    "level": 0
   },
@@ -15156,7 +15316,7 @@
    ],
    "works": [
     3,
-    109
+    110
    ],
    "level": 0
   }

@@ -4,9 +4,9 @@ version = 4
 
 [[package]]
 name = "fastwsp"
-version = "0.9.15"
+version = "0.9.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "546a84902e49d9f2d4a513b2f2e41125c6670241b92b26332111abe8b3fbf2dc"
+checksum = "c453f0ee896dc1c6705569a18c32113002a961755d2a02d12c7853adb7cdf030"
 
 [[package]]
 name = "fastwsp-site-library"

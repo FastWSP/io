@@ -1,7 +1,7 @@
 {
- "version": "0.9.15",
+ "version": "0.9.16",
  "file": "FASTWSP-SCAFFOLD.ipynb",
- "source": "https://github.com/FastWSP/fastwsp/blob/v0.9.15/FASTWSP-SCAFFOLD.ipynb",
+ "source": "https://github.com/FastWSP/fastwsp/blob/v0.9.16/FASTWSP-SCAFFOLD.ipynb",
  "cells": [
   {
    "type": "markdown",
@@ -10,7 +10,7 @@
   {
    "type": "code",
    "source": "\"\"\"How this notebook holds its laws: each runs through fastwsp, and names the test that holds it in the gate.\n\nA law names the capabilities it rests on, by code, and the test that holds the same law in the gate, as\n`path::function`. It runs as soon as the installed fastwsp implements every capability it names, and is reported as\npending until then. An unmet law stops the notebook. A law imports only the entries of the capabilities it names.\n\"\"\"\nimport hashlib\nfrom fractions import Fraction\nfrom itertools import product\nfrom math import gcd\n\nimport fastwsp\nfrom fastwsp import registry\n\nCAPABILITIES = {c.code: c for c in registry.capabilities()}\nRANK = {s.name: s.rank for s in registry.strata()}\nLAWS = []\n\n\ndef law(*codes, held_by, claim):\n    \"\"\"Register the next law: run it if fastwsp implements all of `codes`, or record it as pending.\"\"\"\n    def register(body):\n        needed = [CAPABILITIES[code] for code in codes]  # a KeyError names a code the registry does not hold\n        if any(c.status != \"implemented\" for c in needed):\n            state = \"pending\"\n        else:\n            body()\n            state = \"green\"\n        LAWS.append({\"codes\": codes, \"held_by\": held_by, \"claim\": claim, \"state\": state})\n        print(f\"law {len(LAWS):<2}  {state:<7}  {' '.join(codes) or 'the registry'}\\n    {claim}\\n    held by {held_by}\")\n        return body\n    return register\n\n\nprint(f\"{len(CAPABILITIES)} capabilities, {sum(c.status == 'implemented' for c in CAPABILITIES.values())} implemented\")\n",
-   "output": "182 capabilities, 182 implemented\n"
+   "output": "184 capabilities, 184 implemented\n"
   },
   {
    "type": "markdown",
@@ -24,7 +24,7 @@
   {
    "type": "code",
    "source": "level = levels(RESTS)\nunder = below(RESTS, level)\nkept = reduction(RESTS, under)\ncount = lambda field: sum(len(getattr(c, field)) for c in CAPABILITIES.values())\nprint(f\"rests on {count('rests_on')}, {sum(map(len, kept.values()))} of them in the tree; \"\n      f\"carries {count('carries')}; checked by {count('checked_by')}\")\nfor i in range(max(level.values()) + 1):\n    n = sum(v == i for v in level.values())\n    print(f\"level {i}: {n:>2} {'capability' if n == 1 else 'capabilities'}\")\n\n\ndef draw(a, seen, depth=0):\n    \"\"\"The tree below `a`, each capability once; a repeat is marked and not drawn again.\"\"\"\n    print(\"    \" * depth + a + (\"  (drawn above)\" if a in seen else \"\"))\n    if a not in seen:\n        seen.add(a)\n        for b in kept[a]:\n            draw(b, seen, depth + 1)\n\n\nprint(\"\\nThe tree below SHRINK-DEAD:\")\ndraw(\"SHRINK-DEAD\", set())\n",
-   "output": "rests on 393, 240 of them in the tree; carries 119; checked by 49\nlevel 0: 27 capabilities\nlevel 1: 46 capabilities\nlevel 2: 56 capabilities\nlevel 3: 23 capabilities\nlevel 4: 13 capabilities\nlevel 5: 14 capabilities\nlevel 6:  2 capabilities\nlevel 7:  1 capability\n\nThe tree below SHRINK-DEAD:\nSHRINK-DEAD\n    BOUND-UNIT-STATUS\n        BOUND-INTERVAL\n            NUM-INTERVAL\n                NUM-RATIONAL\n            NET-VALUE\n                NUM-RATIONAL  (drawn above)\n                SEED-STREAMS\n"
+   "output": "rests on 395, 242 of them in the tree; carries 119; checked by 49\nlevel 0: 28 capabilities\nlevel 1: 47 capabilities\nlevel 2: 56 capabilities\nlevel 3: 23 capabilities\nlevel 4: 13 capabilities\nlevel 5: 14 capabilities\nlevel 6:  2 capabilities\nlevel 7:  1 capability\n\nThe tree below SHRINK-DEAD:\nSHRINK-DEAD\n    BOUND-UNIT-STATUS\n        BOUND-INTERVAL\n            NUM-INTERVAL\n                NUM-RATIONAL\n            NET-VALUE\n                NUM-RATIONAL  (drawn above)\n                SEED-STREAMS\n"
   },
   {
    "type": "markdown",
@@ -108,7 +108,7 @@
    "held_by": "lib/rust/tests/registry.rs::nothing_rests_on_or_carries_a_later_stratum",
    "path": "lib/rust/tests/registry.rs",
    "test": "nothing_rests_on_or_carries_a_later_stratum",
-   "line": 639
+   "line": 641
   },
   {
    "n": 2,
@@ -118,7 +118,7 @@
    "held_by": "lib/rust/tests/registry.rs::rests_on_has_no_loop",
    "path": "lib/rust/tests/registry.rs",
    "test": "rests_on_has_no_loop",
-   "line": 654
+   "line": 656
   },
   {
    "n": 3,
@@ -138,7 +138,7 @@
    "held_by": "lib/rust/tests/registry.rs::no_checker_rests_on_what_it_checks",
    "path": "lib/rust/tests/registry.rs",
    "test": "no_checker_rests_on_what_it_checks",
-   "line": 664
+   "line": 666
   },
   {
    "n": 5,
@@ -348,7 +348,7 @@
    "held_by": "lib/rust/tests/registry.rs::a_guarantee_is_no_stronger_than_what_it_rests_on",
    "path": "lib/rust/tests/registry.rs",
    "test": "a_guarantee_is_no_stronger_than_what_it_rests_on",
-   "line": 859
+   "line": 861
   },
   {
    "n": 20,
@@ -358,7 +358,7 @@
    "held_by": "lib/rust/tests/registry.rs::a_cost_law_is_no_cheaper_than_what_it_rests_on",
    "path": "lib/rust/tests/registry.rs",
    "test": "a_cost_law_is_no_cheaper_than_what_it_rests_on",
-   "line": 868
+   "line": 870
   },
   {
    "n": 21,
@@ -368,7 +368,7 @@
    "held_by": "lib/rust/tests/registry.rs::a_scope_is_no_wider_than_what_it_rests_on",
    "path": "lib/rust/tests/registry.rs",
    "test": "a_scope_is_no_wider_than_what_it_rests_on",
-   "line": 874
+   "line": 876
   },
   {
    "n": 22,
