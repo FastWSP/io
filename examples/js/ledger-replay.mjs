@@ -17,6 +17,7 @@ console.log("report:", session.report(reference));
 const records = session.finish().records;
 console.log(records.length, "records, replayed:", show(replay(records)));
 console.log("the end cut off:", show(replay(records.slice(0, -1))));
-const text = new TextDecoder().decode(records[2]).replace("out.score 3\n1/2\n", "out.score 3\n3/4\n");
+const before = new TextDecoder().decode(records[2]);
+const text = before.replace("out.score 3\n1/2\n", "out.score 3\n3/4\n");
 records[2] = new TextEncoder().encode(text);
 console.log("a score changed:", show(replay(records)));

@@ -7,5 +7,7 @@ const host = new Host(t, make.data.split(t, 20261204), new Budget(0));
 
 const run = search.arm.placebo(host, hot, 2, 0);
 console.log(String(ground.edit.diff(hot, run.final)));
-console.log(`report part: start ${run.heldOut[0]}, final ${run.reported}, reference ${run.ceiling}`);
+console.log(
+  `report part: start ${run.heldOut[0]}, final ${run.reported}, reference ${run.ceiling}`,
+);
 console.log(`calls ${run.calls}, recovery ${measure.stat.gains(run).recovery}`);

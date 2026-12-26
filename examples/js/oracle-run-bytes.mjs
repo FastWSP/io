@@ -14,7 +14,9 @@ console.log(text(b).split("\n").slice(0, 14).join("\n"));
 console.log(`${b.length} bytes, sha256 ${run.digest()}`);
 const back = Run.read(b);
 const again = same(back.bytes(), b) ? "yes" : "no";
-console.log(`read back: calls ${back.calls}, reported ${back.reported}, the same bytes: ${again}`);
+console.log(
+  `read back: calls ${back.calls}, reported ${back.reported}, the same bytes: ${again}`,
+);
 
 try {
   Run.read(changed(b, "reported 5\n41/65", "reported 6\n82/130"));
@@ -22,4 +24,5 @@ try {
   console.log("82/130 for 41/65:", e.name, e.message);
 }
 const other = Run.read(changed(b, "reported 5\n41/65", "reported 5\n41/64"));
-console.log("41/64 for 41/65 reads, as another run:", other.digest() !== run.digest() ? "yes" : "no");
+const another = other.digest() !== run.digest() ? "yes" : "no";
+console.log("41/64 for 41/65 reads, as another run:", another);

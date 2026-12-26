@@ -29,8 +29,8 @@ fn main() -> Result<(), Error> {
     {
         println!("{form} -> right {right}, used {used}, within {within}");
     }
-    let network = render(&t.reference, Layout::Dense, Digits::Exact);
-    let out = Session::start(Setting::Recipe, &task, host()?)?.submit(Answer::Network(network))?;
+    let network = Answer::Network(render(&t.reference, Layout::Dense, Digits::Exact));
+    let out = Session::start(Setting::Recipe, &task, host()?)?.submit(network)?;
     if let Verdict::Refused(reasons) = out.verdict {
         println!("{} -> refused: {}", out.answer.form(), reasons.join(", "));
     }

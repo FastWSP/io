@@ -42,8 +42,8 @@ fn main() -> Result<(), fastwsp::Error> {
         "the end cut off: {}",
         show(replay(&records[..records.len() - 1]))
     );
-    let changed =
-        String::from_utf8_lossy(&records[2]).replace("out.score 3\n1/2\n", "out.score 3\n3/4\n");
+    let before = String::from_utf8_lossy(&records[2]);
+    let changed = before.replace("out.score 3\n1/2\n", "out.score 3\n3/4\n");
     records[2] = changed.into_bytes();
     println!("a score changed: {}", show(replay(&records)));
     Ok(())

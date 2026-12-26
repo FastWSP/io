@@ -9,5 +9,7 @@ const run = search.arm.randomSearch(host, hot, 2, 0);
 const [first, best] = run.seen;
 console.log(`aim part: first ${first}, best ${best}`);
 console.log(String(ground.edit.diff(hot, run.final)));
-console.log(`report part: start ${run.heldOut[0]}, final ${run.reported}, reference ${run.ceiling}`);
+console.log(
+  `report part: start ${run.heldOut[0]}, final ${run.reported}, reference ${run.ceiling}`,
+);
 console.log(`calls ${run.calls}, recovery ${measure.stat.gains(run).recovery}`);

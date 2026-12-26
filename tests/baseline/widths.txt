@@ -3,32 +3,21 @@
 # from a window about 1,100 px wide (a laptop's shows 116). A file here may not grow wider and comes off this list once
 # it is within 100; the test also holds the list's size and the sum of its widths, which only go down. Never add a line.
 # One per line: <path under examples/><TAB><widest line>
-js/arm-majority.mjs	101
-js/arm-no-edit.mjs	101
-js/arm-placebo.mjs	101
-js/arm-random-search.mjs	101
-js/arm-reference.mjs	101
 js/arm-trained.mjs	123
 js/bits-set.mjs	107
-js/build-piecewise.mjs	102
-js/count-rounding.mjs	102
 js/data-naive-bayes.mjs	135
 js/graph-propagate.mjs	113
 js/graph-rows.mjs	114
-js/ledger-hash-chain.mjs	102
-js/ledger-replay.mjs	102
 js/lex-porter.mjs	119
 js/lex-split.mjs	114
 js/lp-simplex.mjs	103
 js/net-reject-option.mjs	114
 js/net-scaled.mjs	119
-js/oracle-run-bytes.mjs	102
 js/rank-average-precision.mjs	108
 js/rank-bm25.mjs	144
 js/read-decision-list.mjs	113
 js/socket-programmer.mjs	127
 js/socket-reader.mjs	118
-js/socket-recipe.mjs	102
 js/stat-cohen-kappa.mjs	110
 js/stat-gains.mjs	125
 js/stat-information-gain.mjs	121

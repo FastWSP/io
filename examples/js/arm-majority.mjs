@@ -7,5 +7,7 @@ const host = new Host(t, make.data.split(t, 20261204), new Budget(0));
 
 const run = search.arm.majority(host, hot);
 console.log(ground.text.render(run.final, "sparse"));
-console.log(`report part: start ${run.heldOut[0]}, final ${run.reported}, reference ${run.ceiling}`);
+console.log(
+  `report part: start ${run.heldOut[0]}, final ${run.reported}, reference ${run.ceiling}`,
+);
 console.log(`calls ${run.calls}, recovery ${measure.stat.gains(run).recovery}`);

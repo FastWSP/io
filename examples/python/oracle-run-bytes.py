@@ -18,4 +18,5 @@ try:
 except Exception as e:
     print("82/130 for 41/65:", type(e).__name__, e)
 other = Run.read(b.replace(b"reported 5\n41/65", b"reported 5\n41/64"))
-print("41/64 for 41/65 reads, as another run:", "yes" if other.digest() != run.digest() else "no")
+another = "yes" if other.digest() != run.digest() else "no"
+print("41/64 for 41/65 reads, as another run:", another)
