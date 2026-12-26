@@ -23,7 +23,6 @@ js/count-params.mjs	125
 js/count-rounding.mjs	102
 js/data-count-then-compile.mjs	103
 js/data-naive-bayes.mjs	135
-js/data-observed-table.mjs	158
 js/data-twins.mjs	118
 js/gate-spot-check.mjs	103
 js/graph-propagate.mjs	113
@@ -69,8 +68,6 @@ js/stat-optimizers-curse.mjs	105
 js/stat-permutation-test.mjs	121
 js/stat-pk.mjs	113
 js/stat-scott-pi.mjs	115
-js/stat-selective-lean.mjs	134
-js/stat-selective.mjs	137
 js/stat-standard-error.mjs	107
 js/stat-two-way-anova.mjs	125
 js/stat-width-depth.mjs	125
@@ -79,7 +76,6 @@ js/table-support.mjs	109
 python/arm-trained.py	102
 python/bits-set.py	101
 python/data-naive-bayes.py	104
-python/data-observed-table.py	150
 python/graph-propagate.py	107
 python/graph-rows.py	105
 python/lex-porter.py	116
@@ -100,8 +96,6 @@ python/stat-information-gain.py	114
 python/stat-permutation-test.py	117
 python/stat-pk.py	102
 python/stat-scott-pi.py	117
-python/stat-selective-lean.py	154
-python/stat-selective.py	126
 python/stat-standard-error.py	101
 python/stat-two-way-anova.py	122
 python/table-keep.py	101

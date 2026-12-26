@@ -40,7 +40,8 @@ fn main() -> Result<(), fastwsp::Error> {
     let (wins, losses) = selective_paired(&moved_2, &moved_0, &key)?;
     println!("one bias moved, margin 2 against margin 0: {wins} won, {losses} lost");
 
-    // as folds the caller holds: the items pass through one at a time, and only the counts stay
+    // as folds the caller holds: the items pass through one at a time,
+    // and only the counts stay
     let mut fold = SelectiveFold::new(Keep::All)?;
     let mut paired = SelectivePairedFold::new(Keep::All)?;
     for ((a, b), y) in moved_2.iter().zip(&moved_0).zip(&key) {
