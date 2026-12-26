@@ -22,11 +22,14 @@ fn over(found: &LogLikelihood, threshold: &Rational) -> &'static str {
 fn main() -> Result<(), fastwsp::Error> {
     // fastwsp holds no language: the rules that cut a text into words come in as a value
     let splitter = Splitter::read(
-        "splitter\nterminators . ! ?\nclosers \" ' )\nopeners \" ' (\nabbreviations\ninitials no\nlist-markers\napostrophes '\njoiners . ,",
+        "splitter\nterminators . ! ?\nclosers \" ' )\nopeners \" ' (\n\
+         abbreviations\ninitials no\nlist-markers\napostrophes '\njoiners . ,",
     )?;
-    let text = "High water came at noon. The keeper lit the lamp at dusk, and the lamp burned all night. \
-                At low water the rocks stood clear, and the keeper walked out to count the seals. High water covered the rocks again by dark. \
-                At low water next day the seals were gone. The keeper wrote it down: low water at six, high water at noon, the lamp lit at dusk.";
+    let text = "High water came at noon. The keeper lit the lamp at dusk, and the lamp \
+                burned all night. At low water the rocks stood clear, and the keeper walked \
+                out to count the seals. High water covered the rocks again by dark. At low \
+                water next day the seals were gone. The keeper wrote it down: low water at \
+                six, high water at noon, the lamp lit at dusk.";
     let words = splitter.words(text);
     let count = |word: &str| words.iter().filter(|w| w.as_str() == word).count() as u64;
     let follows = |first: &str, second: &str| {
@@ -52,23 +55,21 @@ fn main() -> Result<(), fastwsp::Error> {
         ("the", "the"),
     ];
     for (first, second) in pairs {
-        let found = pair_likelihood(
-            follows(first, second),
-            count(first),
-            count(second),
-            words.len() as u64,
-        )?;
+        let pair = follows(first, second);
+        let found = pair_likelihood(pair, count(first), count(second), words.len() as u64)?;
         let (k1, n1, k2, n2) = found.counts();
         println!(
-            "  {first} {second}: {k1} of {n1} against {k2} of {n2}, {}, ratio about {:.2}, over 7.88: {}",
+            "  {first} {second}: {k1} of {n1} against {k2} of {n2}, {}, \
+             ratio about {:.2}, over 7.88: {}",
             way(&found),
             found.ratio().lo(),
             over(&found, &chi)
         );
     }
 
-    // Dunning (1993), rows of his Table 2 by their four counts, of 31,777 pairs each: the pair, the first word without
-    // the second, the second without the first, and neither. Read by rows or by columns, the ratio is the one he prints
+    // Dunning (1993), rows of his Table 2 by their four counts, of 31,777 pairs each: the
+    // pair, the first word without the second, the second without the first, and neither.
+    // Read by rows or by columns, the ratio is the one he prints
     let table = [
         ("270.72", 110, 2442, 111, 29114),
         ("263.90", 29, 13, 123, 31612),
@@ -87,9 +88,9 @@ fn main() -> Result<(), fastwsp::Error> {
         );
     }
 
-    // Kiss & Strunk (2006), Table 1: four words after a sentence's end, of 35,775 ends among 847,207 tokens, the count
-    // of their Table 7. All four pass their threshold of 30; only which way each leans tells a word that starts
-    // sentences from one that seldom does
+    // Kiss & Strunk (2006), Table 1: four words after a sentence's end, of 35,775 ends among
+    // 847,207 tokens, the count of their Table 7. All four pass their threshold of 30; only
+    // which way each leans tells a word that starts sentences from one that seldom does
     let thirty = Rational::integer(30);
     let starters = [
         ("ist", 9758, 182),

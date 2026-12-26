@@ -1278,7 +1278,7 @@ test("the page's own assert holds and fails exactly where node:assert/strict doe
 // widest line each has now (tests/baseline/widths.txt): a listed file may grow no wider, comes off the list once it is
 // within 100, and the list is held to its size and the sum of its widths, which only go down
 test("every program and port of the library's examples is within 100 columns a line, or is listed with the widest line it has, and the list only shrinks", () => {
-  const LIMIT = 100, LISTED = { files: 179, columns: 21535 };
+  const LIMIT = 100, LISTED = { files: 176, columns: 20970 };
   const held = new Map(read("tests/baseline/widths.txt").split("\n").filter((l) => l && !l.startsWith("#")).map((l) => { const [f, w] = l.split("\t"); return [f, Number(w)]; }));
   assert.deepEqual({ files: held.size, columns: [...held.values()].reduce((a, w) => a + w, 0) }, LISTED, "tests/baseline/widths.txt is not the list it was: lower the two numbers here when a file comes off it or narrows, and never raise them");
   // a line's columns as the editor draws them: a tab to the next stop of 8, a wide character (Hangul, kana, a CJK
@@ -1484,7 +1484,9 @@ test("the Dunning program's own claims hold: its text's counts, each ratio by it
   const follows = (a, b) => words.filter((x, i) => i > 0 && words[i - 1] === a && x === b).length;
   assert.equal(out[0], `${words.length} words; low ${count("low")} times, water ${count("water")}, the ${count("the")}, keeper ${count("keeper")}`);
   assert.deepEqual([words.length, count("low"), count("water"), count("the"), count("keeper")], [69, 3, 6, 10, 3]);
-  const pairs = JSON.parse((src.match(/of (\[\["[a-z]+", "[a-z]+"\][^\n]*?\]\])\) \{/) || ["", "null"])[1]);
+  // a list the program names, as written: its rows one a line or all on one
+  const listed = (name) => JSON.parse((src.match(new RegExp(`\nconst ${name} = (\\[[\\s\\S]*?\\]);\n`)) || ["", "null"])[1].replace(/,\s*\]$/, "]"));
+  const pairs = listed("pairs");
   assert.deepEqual(pairs, [["low", "water"], ["the", "keeper"], ["at", "noon"], ["the", "the"]], "the pairs the program asks of");
   const leans = [];
   for (const [first, second] of pairs) {
@@ -1504,7 +1506,7 @@ test("the Dunning program's own claims hold: its text's counts, each ratio by it
 
   // Dunning (1993), Table 2: the printed −2 log λ, then k(AB), k(A¬B), k(¬AB), k(¬A¬B), of 31,777 pairs
   const TABLE2 = [["270.72", 110, 2442, 111, 29114], ["263.90", 29, 13, 123, 31612], ["167.23", 10, 0, 3, 31764], ["61.61", 3, 0, 0, 31774]];
-  const rows = JSON.parse((src.match(/of (\[\["\d+\.\d+", [^\n]*?\]\])\) \{/) || ["", "null"])[1]);
+  const rows = listed("table");
   assert.deepEqual(rows, TABLE2, "the rows of Dunning's table the program takes");
   assert.match(src, /of 31,777 pairs each/);
   for (const [printed, ab, aOnly, bOnly, neither] of TABLE2) {
@@ -1526,7 +1528,7 @@ test("the Dunning program's own claims hold: its text's counts, each ratio by it
   // ratio, and which way it leans; 35,775 ends among the 847,207 tokens of their Table 7
   const TABLE1 = [["ist", 9758, 182, "169.8390", -1], ["zu", 7643, 71, "298.8915", -1], ["dennoch", 231, 80, "221.4709", 1], ["erstens", 38, 21, "82.1377", 1]];
   const ENDS = 35775, TOKENS = 847207;
-  const starters = JSON.parse((src.match(/of (\[\["ist", [^\n]*?\]\])\) \{/) || ["", "null"])[1]);
+  const starters = listed("starters");
   assert.deepEqual(starters, TABLE1.map((r) => r.slice(0, 3)), "the rows of Kiss & Strunk's table the program takes");
   assert.ok(src.includes(`pairLikelihood(pair, ${ENDS}, second, ${TOKENS})`), "the corpus the program takes them in");
   for (const [word, second, pair, printed, lean] of TABLE1) {
