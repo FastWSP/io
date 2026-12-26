@@ -56,9 +56,7 @@ js/read-decision-list.mjs	113
 js/read-structure.mjs	112
 js/repair-by-reading.mjs	136
 js/repair-invisible.mjs	112
-js/repair-perceptron.mjs	134
 js/repair-visible.mjs	112
-js/repair-winnow.mjs	131
 js/shrink-dead.mjs	105
 js/shrink-identity.mjs	105
 js/shrink-unheard-input.mjs	123
@@ -100,8 +98,6 @@ python/rank-bm25.py	134
 python/rank-dcg.py	129
 python/rank-pagerank.py	117
 python/read-decision-list.py	102
-python/repair-perceptron.py	126
-python/repair-winnow.py	125
 python/socket-programmer.py	110
 python/socket-reader.py	111
 python/stat-cohen-kappa.py	127
@@ -128,8 +124,6 @@ rust/examples/lp_simplex.rs	107
 rust/examples/rank_average_precision.rs	109
 rust/examples/rank_bm25.rs	114
 rust/examples/rank_pagerank.rs	115
-rust/examples/repair_perceptron.rs	125
-rust/examples/repair_winnow.rs	123
 rust/examples/stat_information_gain.rs	119
 rust/examples/stat_pk.rs	107
 rust/examples/table_keep.rs	103

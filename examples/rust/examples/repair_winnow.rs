@@ -8,7 +8,8 @@ fn bits(v: [i128; 6]) -> Vec<Rational> {
 }
 
 fn main() -> Result<(), fastwsp::Error> {
-    // Littlestone (1988): six yes-or-no features, and a class of 1 or 0; the weights start at 1 and only move on a mistake
+    // Littlestone (1988): six yes-or-no features, and a class of 1 or 0;
+    // the weights start at 1 and only move on a mistake
     let points = vec![
         (bits([0, 0, 0, 1, 1, 1]), 0),
         (bits([1, 1, 0, 0, 0, 0]), 1),
@@ -20,7 +21,8 @@ fn main() -> Result<(), fastwsp::Error> {
         (bits([0, 0, 1, 0, 1, 0]), 1),
     ];
     for (name, variant) in [("eliminate", Winnow::Eliminate), ("demote", Winnow::Demote)] {
-        // alpha 2: a missed 1 doubles each weight it holds; a false 1 sets them to 0, or halves them; theta 2
+        // alpha 2: a missed 1 doubles each weight it holds;
+        // a false 1 sets them to 0, or halves them; theta 2
         let run = winnow(
             &points,
             Rational::integer(2),
