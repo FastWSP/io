@@ -1278,7 +1278,7 @@ test("the page's own assert holds and fails exactly where node:assert/strict doe
 // widest line each has now (tests/baseline/widths.txt): a listed file may grow no wider, comes off the list once it is
 // within 100, and the list is held to its size and the sum of its widths, which only go down
 test("every program and port of the library's examples is within 100 columns a line, or is listed with the widest line it has, and the list only shrinks", () => {
-  const LIMIT = 100, LISTED = { files: 173, columns: 20320 };
+  const LIMIT = 100, LISTED = { files: 170, columns: 19835 };
   const held = new Map(read("tests/baseline/widths.txt").split("\n").filter((l) => l && !l.startsWith("#")).map((l) => { const [f, w] = l.split("\t"); return [f, Number(w)]; }));
   assert.deepEqual({ files: held.size, columns: [...held.values()].reduce((a, w) => a + w, 0) }, LISTED, "tests/baseline/widths.txt is not the list it was: lower the two numbers here when a file comes off it or narrows, and never raise them");
   // a line's columns as the editor draws them: a tab to the next stop of 8, a wide character (Hangul, kana, a CJK
@@ -1376,8 +1376,9 @@ test("the Punkt program's own claims hold: its count of full stops fits the pape
   assert.ok(rules && /\nabbreviations\n/.test(rules), "the program's rules list an abbreviation, or were not found");
   const splitter = Splitter.read(rules);
   // the rows as the program takes them, and the two sums its last two counts are made of
-  const rows = JSON.parse((src.match(/of (\[\[[^\n]*?\]\]\)) fold\.addCounts/) || ["", "null)"])[1].slice(0, -1));
+  const rows = JSON.parse((src.match(/\nconst rows = (\[\[[^\n]*?\]\]);\n/) || ["", "null"])[1]);
   assert.ok(Array.isArray(rows) && rows.length === 5, "the program's rows were not found");
+  assert.ok(src.includes("for (const [word, k, c] of rows) fold.addCounts(word, k, c);"), "the program does not hand each row to addCounts");
   const [, stops, lessWith] = (src.match(/fold\.addCounts\("x"\.repeat\(40\), (\d+) - (\d+), 0\)/) || []).map(Number);
   const [, tokens, stopsAgain, lessWithout] = (src.match(/fold\.addTokens\((\d+) - (\d+) - (\d+)\)/) || []).map(Number);
   assert.deepEqual([tokens, stops, stopsAgain], [351529, 20994, 20994], "the sample's tokens and full stops, as the program takes them");

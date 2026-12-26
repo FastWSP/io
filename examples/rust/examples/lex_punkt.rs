@@ -1,13 +1,17 @@
 use fastwsp::ground::lex::{punkt_types, PunktFold, Splitter};
 
 fn main() -> Result<(), fastwsp::Error> {
-    // fastwsp holds no language, and these rules list no abbreviation: the text's own counts have to find them
+    // fastwsp holds no language, and these rules list no abbreviation: the text's own counts
+    // have to find them
     let splitter = Splitter::read(
-        "splitter\nterminators . ! ?\nclosers \" ' )\nopeners \" ' (\nabbreviations\ninitials no\nlist-markers\napostrophes '\njoiners . ,",
+        "splitter\nterminators . ! ?\nclosers \" ' )\nopeners \" ' (\n\
+         abbreviations\ninitials no\nlist-markers\napostrophes '\njoiners . ,",
     )?;
-    let text = "The boat left at 6 a.m. with Capt. Reed at the helm. By 9 a.m. the swell stood at approx. two metres. \
-                Dr. Hale read the glass at noon. It fell a point an hour. At 2 p.m. Dr. Hale asked Capt. Reed to turn for home. \
-                The boat was back by 5 p.m. and the wind fell. Dr. Hale wrote it all down at 7 p.m. that night.";
+    let text = "The boat left at 6 a.m. with Capt. Reed at the helm. By 9 a.m. the swell \
+                stood at approx. two metres. Dr. Hale read the glass at noon. It fell a \
+                point an hour. At 2 p.m. Dr. Hale asked Capt. Reed to turn for home. The \
+                boat was back by 5 p.m. and the wind fell. Dr. Hale wrote it all down at 7 \
+                p.m. that night.";
     let types = punkt_types(&splitter, text)?;
     println!(
         "{} tokens, {} of them ending in one full stop, of {} types",
@@ -15,7 +19,8 @@ fn main() -> Result<(), fastwsp::Error> {
         types.periods(),
         types.types().len()
     );
-    // short and always before a full stop: an abbreviation; long, seen seldom, or seen without one: an ordinary word
+    // short and always before a full stop: an abbreviation;
+    // long, seen seldom, or seen without one: an ordinary word
     let shown = ["capt", "dr", "fell", "noon", "p.m"];
     for t in types.types().iter().filter(|t| shown.contains(&t.word())) {
         println!(
@@ -27,7 +32,8 @@ fn main() -> Result<(), fastwsp::Error> {
             t.verdict().name()
         );
     }
-    // the list learnt goes into the rules, and a full stop after one of its types ends no sentence
+    // the list learnt goes into the rules, and a full stop after one of its types
+    // ends no sentence
     let learnt = splitter.with_abbreviations(&types.abbreviations())?;
     println!(
         "learnt: {}; the text is {} sentences before, {} after",
@@ -36,8 +42,8 @@ fn main() -> Result<(), fastwsp::Error> {
         learnt.split(text).sentences().len()
     );
 
-    // Kiss & Strunk (2006), rows of their Table 2 by its counts, in their sample of 351,529 tokens;
-    // 20,994 of them ending in a full stop fit the ratios the table prints
+    // Kiss & Strunk (2006), rows of their Table 2 by its counts, in their sample of
+    // 351,529 tokens; 20,994 of them ending in a full stop fit the ratios the table prints
     let mut fold = PunktFold::new(&splitter);
     let rows = [
         ("n.h", 5, 0),
