@@ -2,15 +2,17 @@ use fastwsp::ground::block::Block;
 use fastwsp::ground::num::Rational;
 
 fn main() -> Result<(), fastwsp::Error> {
-    // many exact numbers in one array: a shape, one whole numerator a place, one denominator for all
+    // many exact numbers in one array: a shape, one whole numerator a place,
+    // one denominator for all
     let b = Block::from_i32(&[2, 3], vec![2, 4, 6, 8, 10, 12], 4)?;
     let (kind, over) = (b.kind().name(), b.denominator());
     let shape: Vec<String> = b.shape().iter().map(|d| d.to_string()).collect();
+    // 2/4 ... 12/4, kept in lowest terms
     println!(
         "shape ({}), {} values, {kind}, over {over}",
         shape.join(", "),
         b.len()
-    ); // 2/4 ... 12/4, kept in lowest terms
+    );
     let rows: Vec<String> = b
         .rows()
         .map(|r| {
@@ -22,7 +24,8 @@ fn main() -> Result<(), fastwsp::Error> {
         .collect();
     println!("rows: {}", rows.join(" | "));
 
-    // one canonical form: the same values give the same bytes and digest, however they were handed in
+    // one canonical form: the same values give the same bytes and digest,
+    // however they were handed in
     let half = |n| Rational::new(n, 2);
     let values = [half(1)?, half(2)?, half(3)?, half(4)?, half(5)?, half(6)?];
     let same = Block::from_rationals(&[2, 3], &values)?;

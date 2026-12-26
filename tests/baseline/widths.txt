@@ -10,7 +10,6 @@ js/arm-random-search.mjs	101
 js/arm-reference.mjs	101
 js/arm-trained.mjs	123
 js/bits-set.mjs	107
-js/block-value.mjs	137
 js/bound-interval.mjs	127
 js/bound-unit-status.mjs	113
 js/build-piecewise.mjs	102
@@ -80,12 +79,10 @@ js/stat-selective.mjs	137
 js/stat-standard-error.mjs	107
 js/stat-two-way-anova.mjs	125
 js/stat-width-depth.mjs	125
-js/stat-windowdiff.mjs	141
 js/sym-sign-flip.mjs	103
 js/table-support.mjs	109
 python/arm-trained.py	102
 python/bits-set.py	101
-python/block-value.py	119
 python/data-naive-bayes.py	104
 python/data-observed-table.py	150
 python/graph-propagate.py	107
@@ -117,10 +114,8 @@ python/stat-selective-lean.py	154
 python/stat-selective.py	126
 python/stat-standard-error.py	101
 python/stat-two-way-anova.py	122
-python/stat-windowdiff.py	134
 python/table-keep.py	101
 rust/examples/bits_set.rs	115
-rust/examples/block_value.rs	102
 rust/examples/data_naive_bayes.rs	102
 rust/examples/graph_propagate.rs	118
 rust/examples/graph_rows.rs	110
@@ -137,7 +132,6 @@ rust/examples/repair_perceptron.rs	125
 rust/examples/repair_winnow.rs	123
 rust/examples/stat_information_gain.rs	119
 rust/examples/stat_pk.rs	107
-rust/examples/stat_windowdiff.rs	104
 rust/examples/table_keep.rs	103
 docs/js/build-soft-step.mjs	101
 docs/js/edit-program.mjs	105

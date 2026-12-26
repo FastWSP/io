@@ -15,9 +15,10 @@ fn main() -> Result<(), fastwsp::Error> {
         );
     }
 
-    // Pk misses a probe that covers two boundaries where the reference has one; WindowDiff counts them.
-    // Either may be the reference: the counts are the same both ways
-    let (a, b) = (segment_probes(10, &[4], &[3, 5], 4)?, segment_probes(10, &[3, 5], &[4], 4)?);
+    // Pk misses a probe that covers two boundaries where the reference has one;
+    // WindowDiff counts them. Either may be the reference: the counts are the same both ways
+    let a = segment_probes(10, &[4], &[3, 5], 4)?;
+    let b = segment_probes(10, &[3, 5], &[4], 4)?;
     let same = a.pk == b.pk && a.window_diff == b.window_diff;
     println!(
         "the two swapped: Pk {}, WindowDiff {}, {}",
