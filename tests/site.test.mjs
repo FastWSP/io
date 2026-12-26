@@ -1278,7 +1278,7 @@ test("the page's own assert holds and fails exactly where node:assert/strict doe
 // widest line each has now (tests/baseline/widths.txt): a listed file may grow no wider, comes off the list once it is
 // within 100, and the list is held to its size and the sum of its widths, which only go down
 test("every program and port of the library's examples is within 100 columns a line, or is listed with the widest line it has, and the list only shrinks", () => {
-  const LIMIT = 100, LISTED = { files: 176, columns: 20970 };
+  const LIMIT = 100, LISTED = { files: 173, columns: 20320 };
   const held = new Map(read("tests/baseline/widths.txt").split("\n").filter((l) => l && !l.startsWith("#")).map((l) => { const [f, w] = l.split("\t"); return [f, Number(w)]; }));
   assert.deepEqual({ files: held.size, columns: [...held.values()].reduce((a, w) => a + w, 0) }, LISTED, "tests/baseline/widths.txt is not the list it was: lower the two numbers here when a file comes off it or narrows, and never raise them");
   // a line's columns as the editor draws them: a tab to the next stop of 8, a wide character (Hangul, kana, a CJK
@@ -1371,7 +1371,8 @@ test("the Punkt program's own claims hold: its count of full stops fits the pape
   const fw = await import("@fastwsp/fastwsp");
   const { PunktFold, Splitter, punktTypes } = fw.ground.lex;
   const src = read("examples/js/lex-punkt.mjs");
-  const rules = JSON.parse((src.match(/Splitter\.read\(("(?:[^"\\]|\\.)*")\)/) || [])[1] || "null");
+  // the rules the program hands Splitter.read, a string written in one piece or in pieces joined by +
+  const rules = ((src.match(/Splitter\.read\(\s*((?:"(?:[^"\\]|\\.)*"\s*\+?\s*)+),?\s*\)/) || [])[1] || "").match(/"(?:[^"\\]|\\.)*"/g)?.map((p) => JSON.parse(p)).join("") ?? null;
   assert.ok(rules && /\nabbreviations\n/.test(rules), "the program's rules list an abbreviation, or were not found");
   const splitter = Splitter.read(rules);
   // the rows as the program takes them, and the two sums its last two counts are made of
@@ -1557,7 +1558,8 @@ test("the token-stage program's own claims hold: its text's sentences, each mark
   const { PunktContextFold, PunktFold, Splitter, punktMarks } = fw.ground.lex;
   const src = read("examples/js/lex-punkt-token.mjs");
   const out = read("examples/out/lex-punkt-token.js.txt").split("\n").filter((l) => l);
-  const rules = JSON.parse((src.match(/Splitter\.read\(("(?:[^"\\]|\\.)*")\)/) || [])[1] || "null");
+  // the rules the program hands Splitter.read, a string written in one piece or in pieces joined by +
+  const rules = ((src.match(/Splitter\.read\(\s*((?:"(?:[^"\\]|\\.)*"\s*\+?\s*)+),?\s*\)/) || [])[1] || "").match(/"(?:[^"\\]|\\.)*"/g)?.map((p) => JSON.parse(p)).join("") ?? null;
   // these rules list no abbreviation, and take no single letter for an initial
   assert.ok(rules && /\nabbreviations\ninitials no\n/.test(rules), "the program's rules list an abbreviation or read initials, or were not found");
   const splitter = Splitter.read(rules);
@@ -1716,7 +1718,7 @@ test("the token-stage program's own claims hold: its text's sentences, each mark
 
   // ---- with capt handed in beside the learnt list
   const LIST = [...LEARNT, "capt"];
-  assert.ok(src.includes('new PunktContextFold(splitter, [...types.abbreviations, "capt"])'), "the list the program hands in");
+  assert.ok(src.includes('const abbreviations = [...types.abbreviations, "capt"];') && src.includes("new PunktContextFold(splitter, abbreviations)"), "the list the program hands in");
   const two = count(LIST, 7.88, 30);
   const fold = new PunktContextFold(splitter, LIST);
   fold.add(text);
@@ -1751,7 +1753,7 @@ test("the token-stage program's own claims hold: its text's sentences, each mark
   fold.free(); context.free();
 
   // ---- the first threshold at 20: no pair reaches it, and J. is still no end, by the rule for an initial before a name
-  assert.ok(src.includes('new PunktContextFold(splitter, [...types.abbreviations, "capt"], 20, 30)'), "the thresholds the program raises");
+  assert.ok(src.includes("new PunktContextFold(splitter, abbreviations, 20, 30)"), "the thresholds the program raises");
   assert.ok(two.collocations.every((x) => x.ratio < 19), "a pair's ratio reaches 20, or stands near it");
   const three = count(LIST, 20, 30);
   const strict = new PunktContextFold(splitter, LIST, 20, 30);

@@ -12,14 +12,19 @@ fn yes(fact: bool) -> &'static str {
 }
 
 fn main() -> Result<(), fastwsp::Error> {
-    // fastwsp holds no language, and these rules list no abbreviation: the text's own counts have to find them
+    // fastwsp holds no language, and these rules list no abbreviation: the text's own counts
+    // have to find them
     let splitter = Splitter::read(
-        "splitter\nterminators . ! ?\nclosers \" ' )\nopeners \" ' (\nabbreviations\ninitials no\nlist-markers\napostrophes '\njoiners . ,",
+        "splitter\nterminators . ! ?\nclosers \" ' )\nopeners \" ' (\n\
+         abbreviations\ninitials no\nlist-markers\napostrophes '\njoiners . ,",
     )?;
-    let text = "The boat left at 6 a.m. with Capt. J. Reed at the helm. By 9 a.m. the swell stood at two metres. \
-                Dr. Hale read the glass at noon. It fell a point an hour. At 2 p.m. Dr. Hale asked Capt. J. Reed to turn for home. \
-                The boat was back by 5 p.m. The wind fell at dusk. Dr. Hale wrote it all down at 7 p.m. that night.";
-    // every full stop that ends a token gets a mark: the type stage's tag first, then what the token after it makes of it
+    let text = "The boat left at 6 a.m. with Capt. J. Reed at the helm. By 9 a.m. the swell \
+                stood at two metres. Dr. Hale read the glass at noon. It fell a point an \
+                hour. At 2 p.m. Dr. Hale asked Capt. J. Reed to turn for home. The boat was \
+                back by 5 p.m. The wind fell at dusk. Dr. Hale wrote it all down at 7 p.m. \
+                that night.";
+    // every full stop that ends a token gets a mark: the type stage's tag first, then what the
+    // token after it makes of it
     let marks = punkt_marks(&splitter, text)?;
     let tagged = |tag: &str| marks.iter().filter(|m| m.tag().as_str() == tag).count();
     let before = |m: &PunktMark| text[..m.end()].split(' ').next_back().unwrap_or("");
@@ -43,8 +48,8 @@ fn main() -> Result<(), fastwsp::Error> {
         tagged("AS"),
         ended
     );
-    // p.m. is an abbreviation, and The after it is a word the text writes lower-case too, and never upper-case inside a
-    // sentence: a sentence ends there as well
+    // p.m. is an abbreviation, and The after it is a word the text writes lower-case too, and
+    // never upper-case inside a sentence: a sentence ends there as well
     for m in marks
         .iter()
         .filter(|m| m.reason() != PunktReason::TypeStage)
@@ -54,18 +59,20 @@ fn main() -> Result<(), fastwsp::Error> {
     let types = punkt_types(&splitter, text)?;
     let learnt = splitter.with_abbreviations(&types.abbreviations())?;
     println!(
-        "sentences: {} by the rules alone, {} with the list the type stage learnt ({}), {} by the marks",
+        "sentences: {} by the rules alone, {} with the list the type stage learnt \
+         ({}), {} by the marks",
         splitter.split(text).sentences().len(),
         learnt.split(text).sentences().len(),
         types.abbreviations().join(", "),
         ended
     );
 
-    // Capt. stands twice, too seldom for the type stage to learn it, so the learnt list and the marks both end a sentence
-    // after it. The fold takes any list: the one learnt, and with it a type the caller knows
-    let mut list = types.abbreviations();
-    list.push("capt".to_string());
-    let mut fold = PunktContextFold::new(&splitter, &list)?;
+    // Capt. stands twice, too seldom for the type stage to learn it, so the learnt list and
+    // the marks both end a sentence after it. The fold takes any list: the one learnt, and
+    // with it a type the caller knows
+    let mut abbreviations = types.abbreviations();
+    abbreviations.push("capt".to_string());
+    let mut fold = PunktContextFold::new(&splitter, &abbreviations)?;
     fold.add(text)?;
     let context = fold.result()?;
     let all = context.marks(text);
@@ -83,7 +90,8 @@ fn main() -> Result<(), fastwsp::Error> {
     for word in ["the", "reed"] {
         if let Some([upper, lower, upper_inside, lower_after_end]) = context.written(word) {
             println!(
-                "  {}: written upper-case {}, lower-case {}, upper-case inside a sentence {}, lower-case after a sure end {}",
+                "  {}: written upper-case {}, lower-case {}, \
+                 upper-case inside a sentence {}, lower-case after a sure end {}",
                 word,
                 yes(upper),
                 yes(lower),
@@ -92,10 +100,12 @@ fn main() -> Result<(), fastwsp::Error> {
             );
         }
     }
-    // a single letter or a number and the type after it, tied by Dunning's ratio where it reaches the paper's 7.88
+    // a single letter or a number and the type after it, tied by Dunning's ratio where it
+    // reaches the paper's 7.88
     let (collocation, starter) = context.thresholds();
     println!(
-        "thresholds {} and {}: {} collocations, {} frequent sentence starters, {} ties left undecided",
+        "thresholds {} and {}: {} collocations, {} frequent sentence starters, \
+         {} ties left undecided",
         collocation,
         starter,
         context.collocations().len(),
@@ -116,11 +126,11 @@ fn main() -> Result<(), fastwsp::Error> {
         );
     }
 
-    // with the first threshold at 20 no pair is a collocation, and J. still ends nothing: Reed is upper-case and never
-    // written lower-case, a name
+    // with the first threshold at 20 no pair is a collocation, and J. still ends nothing: Reed
+    // is upper-case and never written lower-case, a name
     let mut strict = PunktContextFold::with(
         &splitter,
-        &list,
+        &abbreviations,
         Rational::new(20, 1)?,
         Rational::new(30, 1)?,
         true,
