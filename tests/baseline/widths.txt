@@ -52,9 +52,7 @@ js/protocol-run.mjs	104
 js/rank-average-precision.mjs	108
 js/rank-bm25.mjs	144
 js/rank-dcg.mjs	121
-js/rank-ndcg.mjs	137
 js/rank-pagerank.mjs	128
-js/rank-precision-at-k.mjs	141
 js/read-decision-list.mjs	113
 js/read-structure.mjs	112
 js/repair-by-reading.mjs	136
@@ -103,9 +101,7 @@ python/net-scaled.py	117
 python/rank-average-precision.py	101
 python/rank-bm25.py	134
 python/rank-dcg.py	129
-python/rank-ndcg.py	118
 python/rank-pagerank.py	117
-python/rank-precision-at-k.py	104
 python/read-decision-list.py	102
 python/repair-perceptron.py	126
 python/repair-winnow.py	125
@@ -136,9 +132,7 @@ rust/examples/lex_texttiling_depth.rs	129
 rust/examples/lp_simplex.rs	107
 rust/examples/rank_average_precision.rs	109
 rust/examples/rank_bm25.rs	114
-rust/examples/rank_ndcg.rs	123
 rust/examples/rank_pagerank.rs	115
-rust/examples/rank_precision_at_k.rs	115
 rust/examples/repair_perceptron.rs	125
 rust/examples/repair_winnow.rs	123
 rust/examples/stat_information_gain.rs	119
