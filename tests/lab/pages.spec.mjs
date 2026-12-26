@@ -72,6 +72,23 @@ test('every formula, a typeset rule or the docs\' own, fits its place at every w
 	expect(bad, bad.join('\n')).toEqual([]);
 });
 
+// a subscript or a superscript in running text leaves its line as tall as the others: a line holding one stood taller,
+// so a caption's lines stood unevenly apart (SAMPLE-QUANTILE's x₁ ≤ … ≤ xₙ, 42.4 px for two lines of 20, seen in Chrome)
+test('a line holding a subscript or a superscript is as tall as the others', async ({ page }) => {
+	const bad = [];
+	for (const [path, sel] of [['/algorithms/sample-quantile/', '.f-is'], ['/algorithms/span-cover/', '.f-is'], ['/algorithms/stat-information-gain/', '.f-is'], ['/algorithms/vec-int8/', '.live-law']]) {
+		await page.goto(path);
+		await page.evaluate(() => document.fonts.ready);
+		for (const w of [390, 1366]) {
+			await page.setViewportSize({ width: w, height: 900 });
+			const held = await page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => e.querySelector('sub, sup')).map((e) => ({ text: e.textContent.slice(0, 40), lines: e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight) })), sel);
+			if (!held.length) bad.push(`${path}: no ${sel} holds a subscript or a superscript`);
+			for (const x of held) if (Math.abs(x.lines - Math.round(x.lines)) > 0.02) bad.push(`${path} at ${w} px: "${x.text}" is ${x.lines.toFixed(2)} lines tall`);
+		}
+	}
+	expect(bad, bad.join('\n')).toEqual([]);
+});
+
 // every prime in a rule or a docs formula, as laid out: U+2032 is drawn high already, so a prime set as a script's small
 // tick stood above its letter (GROW-NET2WIDER's W′ₙ, seen in Chrome); set at its letter's size and lowered by a
 // superscript's rise (tools/tex.mjs), it stands as TeX's does, its top a little above the letter's and its foot in it

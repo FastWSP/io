@@ -56,10 +56,11 @@ const decode = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&
 const metas = (h, attr, name) => [...h.matchAll(new RegExp(`<meta ${attr}="${name.replace(/[.:]/g, "\\$&")}" content="([^"]*)"`, "g"))].map((m) => decode(m[1]));
 const eq = (a, b) => a === b;
 const meta1 = (h, attr, name) => { const m = metas(h, attr, name); return m.length === 1 ? m[0] : undefined; };
-// the words beside a rule as shown: a run of subscripts holding a letter the type has no glyph for (ᵢ ᵣ ᵤ ᵥ ⱼ) is set as a
-// subscript of the plain letters, each Unicode subscript read as the character it lowers
-const LOWERED = Object.fromEntries("ᵢi ᵣr ᵤu ᵥv ⱼj ₀0 ₁1 ₂2 ₃3 ₄4 ₅5 ₆6 ₇7 ₈8 ₉9 ₊+ ₋− ₌= ₍( ₎) ₐa ₑe ₒo ₓx ₕh ₖk ₗl ₘm ₙn ₚp ₛs ₜt".split(" ").map((p) => [...p]));
-const shownIs = (t) => esc(t).replace(/[ᵢᵣᵤᵥⱼ₀-₉₊₋₌₍₎ₐₑₒₓₕₖₗₘₙₚₛₜ]+/gu, (run) => (/[ᵢᵣᵤᵥⱼ]/u.test(run) ? `<sub>${[...run].map((c) => LOWERED[c]).join("")}</sub>` : run));
+// the words beside a rule as shown: a text holding a subscript letter left to a stray font (ᵢ ᵣ ᵤ ᵥ ᵦ ᵧ ᵨ ᵩ ᵪ ⱼ, and ₔ to
+// ₜ) has every run of subscripts in it set as a subscript of the plain letters, each Unicode subscript read as the
+// character it lowers; a text without one is shown as written
+const LOWERED = Object.fromEntries("ᵢi ᵣr ᵤu ᵥv ᵦβ ᵧγ ᵨρ ᵩφ ᵪχ ⱼj ₀0 ₁1 ₂2 ₃3 ₄4 ₅5 ₆6 ₇7 ₈8 ₉9 ₊+ ₋− ₌= ₍( ₎) ₐa ₑe ₒo ₓx ₔə ₕh ₖk ₗl ₘm ₙn ₚp ₛs ₜt".split(" ").map((p) => [...p]));
+const shownIs = (t) => (/[ᵢᵣᵤᵥᵦᵧᵨᵩᵪⱼₔₕₖₗₘₙₚₛₜ]/u.test(t) ? esc(t).replace(/[ᵢᵣᵤᵥᵦᵧᵨᵩᵪⱼ₀-₉₊₋₌₍₎ₐₑₒₓₔₕₖₗₘₙₚₛₜ]+/gu, (run) => `<sub>${[...run].map((c) => LOWERED[c]).join("")}</sub>`) : esc(t));
 const linkHref = (h, rel) => [...h.matchAll(new RegExp(`<link rel="${rel}" href="([^"]*)"`, "g"))].map((m) => m[1]);
 const headOf = (h) => (h.match(/<head>([\s\S]*?)<\/head>/) || [, ""])[1];   // an inline <svg> has <title>s of its own
 const titleOf = (head) => { const m = [...head.matchAll(/<title>([^<]*)<\/title>/g)]; return m.length === 1 ? decode(m[0][1]) : undefined; };
@@ -8205,19 +8206,26 @@ test("a prime stands where TeX's does: at the size of what it marks, lowered by 
 });
 
 test("a subscript letter the type has no glyph for is set as a subscript of the plain letter, in the words beside a rule and in a credit's note", () => {
-  // ᵢ ᵣ ᵤ ᵥ and ⱼ are phonetics' letters, which neither the site's type nor the system's after it draws: a stray font set
-  // them small and low (STAT-INFORMATION-GAIN's cⱼ, LP-STRICT's aᵣ, seen in Chrome); x₁ and ℓₖ the type draws
-  const RARE = /[\u1D62-\u1D6A\u2C7C]/u;
+  // phonetics' ᵢ ᵣ ᵤ ᵥ ᵦ ᵧ ᵨ ᵩ ᵪ, ⱼ, and the subscript letters ₔ to ₜ (U+2094 to U+209C) neither the site's type nor the
+  // system's after it draws: a stray font set them small and low (STAT-INFORMATION-GAIN's cⱼ, LP-STRICT's aᵣ,
+  // SPAN-COVER's sₖ, SAMPLE-QUANTILE's xₙ, seen in Chrome on a Mac, where the digits and ₐ ₑ ₒ ₓ are the system's)
+  const RARE = /[\u2094-\u209C\u1D62-\u1D6A\u2C7C]/u;
   const bad = [];
   for (const u of content) for (const m of html[u].matchAll(/<(span|p) class="(f-is|ac-is|credit-note)">([\s\S]*?)<\/\1>/g)) {
     if (RARE.test(m[3].replace(/<[^>]*>/g, ""))) bad.push(`${u}: ${m[2]} "${m[3].replace(/<[^>]*>/g, "").slice(0, 70)}"`);
   }
   assert.deepEqual(bad, [], "a subscript letter the type has no glyph for is left to a stray font");
-  for (const [u, said] of [["/algorithms/stat-information-gain/", "c<sub>j</sub> items of class j"], ["/algorithms/stat-information-gain/", "n<sub>i</sub> items have value i, H<sub>i</sub> the entropy"], ["/algorithms/lp-strict/", "a<sub>r</sub> · x ≤ β<sub>r</sub>"], ["/algorithms/graph-propagate/", "T<sub>u</sub> the row"], ["/people/claude-shannon/", "Σ p<sub>i</sub> log p<sub>i</sub>"]]) {
+  for (const [u, said] of [["/algorithms/stat-information-gain/", "c<sub>j</sub> items of class j"], ["/algorithms/stat-information-gain/", "n<sub>i</sub> items have value i, H<sub>i</sub> the entropy"], ["/algorithms/lp-strict/", "a<sub>r</sub> · x ≤ β<sub>r</sub>"], ["/algorithms/graph-propagate/", "T<sub>u</sub> the row"], ["/people/claude-shannon/", "Σ p<sub>i</sub> log p<sub>i</sub>"], ["/algorithms/span-cover/", "[s<sub>k</sub>, e<sub>k</sub>)"], ["/algorithms/span-cover/", "its label ℓ<sub>k</sub>"], ["/algorithms/", "its label ℓ<sub>k</sub>"]]) {
     assert.ok(html[u].includes(said), `${u} does not read "${said}"`);
   }
-  // a run the type draws keeps its glyphs
-  assert.ok(html["/algorithms/sample-quantile/"].includes("x₁ ≤ … ≤ xₙ"), "SAMPLE-QUANTILE's x₁ ≤ … ≤ xₙ lost the glyphs the type draws");
+  // a text holding such a letter writes every run in it so, and x₁ beside xₙ stays alike; a text without one keeps the
+  // glyphs the system draws
+  assert.ok(html["/algorithms/sample-quantile/"].includes("x<sub>1</sub> ≤ … ≤ x<sub>n</sub>"), "SAMPLE-QUANTILE's x₁ ≤ … ≤ xₙ is not written alike, both as subscripts");
+  assert.ok(html["/algorithms/measure/"].includes("x<sub>1</sub> ≤ … ≤ x<sub>n</sub>"), "SAMPLE-QUANTILE's card does not write x₁ ≤ … ≤ xₙ alike");
+  assert.ok(html["/algorithms/lex-dunning/"].includes("k₁ successes of n₁ trials against k₂ of n₂"), "LEX-DUNNING's k₁ of n₁ lost the glyphs the system draws");
+  // and a subscript leaves its line as tall as the others: a line holding one grew taller, so a caption's lines stood
+  // unevenly apart (seen in Chrome)
+  assert.ok(read("src/site/site.css").includes("\nsub, sup { line-height: 0; }\n"), "a subscript or a superscript makes its line taller");
 });
 
 // ------------------------------------------------------------------------------------------- the people, a page each

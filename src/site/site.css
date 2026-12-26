@@ -41,6 +41,8 @@ h1 { font-size: clamp(32px, 4.6vw, 52px); }
 h2 { font-size: clamp(22px, 2.4vw, 28px); }
 h3 { font-size: 17px; }
 p { margin: 0 0 1em; }
+/* a subscript or a superscript in running text (a<sub>r</sub>) leaves its line as tall as the others */
+sub, sup { line-height: 0; }
 code, pre { font-family: var(--mono); font-size: 0.86em; }
 code { background: var(--code-bg); color: var(--fg); padding: 1px 5px; border-radius: 4px; }
 /* a long name in running text, crate::ground::net::decide_or_abstain, breaks rather than widen a phone's page */
