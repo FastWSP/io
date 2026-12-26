@@ -195,6 +195,7 @@
 /algorithms/vec-int16/
 /algorithms/vec-int8/
 /algorithms/vec-space/
+/algorithms/wide-float/
 /algorithms/wide-integer/
 /algorithms/wide-rational/
 /favicon.svg
@@ -318,6 +319,7 @@
 /lld/6-66/
 /lld/6-67/
 /lld/6-68/
+/lld/6-69/
 /lld/6-7/
 /lld/6-8/
 /lld/6-9/
@@ -966,6 +968,14 @@
 /run/docs/vec-space--meeting.mjs
 /run/docs/vec-space--verify-meeting.mjs
 /run/docs/vec-space.mjs
+/run/docs/wide-float--check-enclosure.mjs
+/run/docs/wide-float--check-f64-exact.mjs
+/run/docs/wide-float--check-f64.mjs
+/run/docs/wide-float--check-nearest-exact.mjs
+/run/docs/wide-float--edge.mjs
+/run/docs/wide-float--f64-of.mjs
+/run/docs/wide-float--nearest-f64-of.mjs
+/run/docs/wide-float.mjs
 /run/docs/wide-integer--check-division.mjs
 /run/docs/wide-integer--check-root.mjs
 /run/docs/wide-integer--digitdivision.mjs
@@ -1112,6 +1122,7 @@
 /run/vec-int16.mjs
 /run/vec-int8.mjs
 /run/vec-space.mjs
+/run/wide-float.mjs
 /run/wide-integer.mjs
 /run/wide-rational.mjs
 /sitemap.xml
@@ -1206,6 +1217,7 @@
 /wspds/wspds-0.9.18.csv
 /wspds/wspds-0.9.19.csv
 /wspds/wspds-0.9.2.csv
+/wspds/wspds-0.9.20.csv
 /wspds/wspds-0.9.3.csv
 /wspds/wspds-0.9.4.csv
 /wspds/wspds-0.9.5.csv
