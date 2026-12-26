@@ -71,7 +71,7 @@ fn main() -> Result<(), fastwsp::Error> {
     println!("  {both} replace it; in force: {forced}");
     // a ruling whose predecessor is not in the list leaves a link missing, and a key no
     // ruling carries is absent
-    let torn = in_force(&[second.clone()], "market day")?;
+    let torn = in_force(std::slice::from_ref(&second), "market day")?;
     let replaced = short(torn.replaces().unwrap_or_default());
     let link = format!("{} replaces {replaced}", short(&torn.ids()[0]));
     println!("friday alone: {}, {link}", torn.standing().as_str());

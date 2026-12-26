@@ -18,13 +18,9 @@ js/rank-bm25.mjs	144
 js/read-decision-list.mjs	113
 js/socket-programmer.mjs	127
 js/socket-reader.mjs	118
-js/stat-cohen-kappa.mjs	110
-js/stat-gains.mjs	125
 js/stat-information-gain.mjs	121
 js/stat-permutation-test.mjs	121
 js/stat-pk.mjs	113
-js/stat-scott-pi.mjs	115
-js/stat-standard-error.mjs	107
 js/stat-two-way-anova.mjs	125
 python/arm-trained.py	102
 python/bits-set.py	101
@@ -41,13 +37,9 @@ python/rank-bm25.py	134
 python/read-decision-list.py	102
 python/socket-programmer.py	110
 python/socket-reader.py	111
-python/stat-cohen-kappa.py	127
-python/stat-gains.py	101
 python/stat-information-gain.py	114
 python/stat-permutation-test.py	117
 python/stat-pk.py	102
-python/stat-scott-pi.py	117
-python/stat-standard-error.py	101
 python/stat-two-way-anova.py	122
 python/table-keep.py	101
 rust/examples/bits_set.rs	115

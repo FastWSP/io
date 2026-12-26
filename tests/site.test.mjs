@@ -1278,7 +1278,7 @@ test("the page's own assert holds and fails exactly where node:assert/strict doe
 // widest line each has now (tests/baseline/widths.txt): a listed file may grow no wider, comes off the list once it is
 // within 100, and the list is held to its size and the sum of its widths, which only go down
 test("every program and port of the library's examples is within 100 columns a line, or is listed with the widest line it has, and the list only shrinks", () => {
-  const LIMIT = 100, LISTED = { files: 72, columns: 8063 };
+  const LIMIT = 100, LISTED = { files: 64, columns: 7160 };
   const held = new Map(read("tests/baseline/widths.txt").split("\n").filter((l) => l && !l.startsWith("#")).map((l) => { const [f, w] = l.split("\t"); return [f, Number(w)]; }));
   assert.deepEqual({ files: held.size, columns: [...held.values()].reduce((a, w) => a + w, 0) }, LISTED, "tests/baseline/widths.txt is not the list it was: lower the two numbers here when a file comes off it or narrows, and never raise them");
   // a line's columns as the editor draws them: a tab to the next stop of 8, a wide character (Hangul, kana, a CJK

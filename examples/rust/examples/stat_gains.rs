@@ -24,13 +24,20 @@ fn main() -> Result<(), fastwsp::Error> {
     let search = random_search(&mut batched, &hot, 2, seed)?;
     let mut plain = Host::new(&t, parts, Budget(20), None, Mode::Exact, None, None)?;
     let repair = reference(&mut plain, &hot, &t.reference)?;
-    let g = gains(&[search.clone()])?;
+    let runs = [search, repair];
+    let g = gains(&runs[..1])?;
     let (seen, truth, held, place) = (g.seen.unwrap(), g.r#true, g.held_out, g.in_place);
-    println!("random search: seen {seen}, true {truth}, held out {held}, in place {place}");
+    println!(
+        "random search: seen {seen}, true {truth}, \
+         held out {held}, in place {place}"
+    );
     println!("  recovery {}", g.recovery.unwrap());
-    let g = gains(&[search, repair])?;
+    let g = gains(&runs)?;
     let (truth, held, place) = (g.r#true, g.held_out, g.in_place);
-    println!("mean with the reference repair: true {truth}, held out {held}, in place {place}");
+    println!(
+        "mean with the reference repair: true {truth}, \
+         held out {held}, in place {place}"
+    );
     println!(
         "  recovery {}, full repairs {} of {}",
         g.recovery.unwrap(),

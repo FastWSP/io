@@ -3,14 +3,16 @@ use fastwsp::measure::stat::inter_coder;
 fn run(parts: &[(usize, usize)]) -> Vec<usize> {
     parts
         .iter()
-        .flat_map(|&(v, n)| std::iter::repeat(v).take(n))
+        .flat_map(|&(v, n)| std::iter::repeat_n(v, n))
         .collect()
 }
 
 fn main() -> Result<(), fastwsp::Error> {
-    // Scott pools the two coders: chance is the square of each category's share of all the labels
-    let first = run(&[(0, 46), (1, 44), (2, 10)]); // Artstein & Poesio (2008), Table 4,
-    let second = run(&[(0, 46), (0, 6), (1, 32), (2, 6), (2, 10)]); // item for item
+    // Scott pools the two coders:
+    // chance is the square of each category's share of all the labels
+    // Artstein & Poesio (2008), Table 4, item for item
+    let first = run(&[(0, 46), (1, 44), (2, 10)]);
+    let second = run(&[(0, 46), (0, 6), (1, 32), (2, 6), (2, 10)]);
     let t = inter_coder(&first, &second, 3)?;
     println!(
         "observed {}; by chance, pooled: {}",

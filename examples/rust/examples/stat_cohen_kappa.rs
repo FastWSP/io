@@ -1,7 +1,8 @@
 use fastwsp::measure::stat::{inter_coder, InterCoderFold};
 
 fn main() -> Result<(), fastwsp::Error> {
-    // Artstein & Poesio (2008), Table 4: two coders put the same 100 items into three categories;
+    // Artstein & Poesio (2008), Table 4:
+    // two coders put the same 100 items into three categories;
     // row b, column a counts the items the first coder put in a and the second in b
     let table = [[46, 6, 0], [0, 32, 0], [0, 6, 10]];
     let mut fold = InterCoderFold::new(3)?;
@@ -27,8 +28,8 @@ fn main() -> Result<(), fastwsp::Error> {
     let (mut first, mut second) = (Vec::new(), Vec::new());
     for (b, row) in table.iter().enumerate() {
         for (a, &n) in row.iter().enumerate() {
-            first.extend(std::iter::repeat(a).take(n as usize));
-            second.extend(std::iter::repeat(b).take(n as usize));
+            first.extend(std::iter::repeat_n(a, n as usize));
+            second.extend(std::iter::repeat_n(b, n as usize));
         }
     }
     let (mut here, mut there) = (InterCoderFold::new(3)?, InterCoderFold::new(3)?);

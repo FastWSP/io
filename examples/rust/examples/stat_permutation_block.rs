@@ -90,7 +90,7 @@ fn main() -> Result<(), fastwsp::Error> {
         drawn.extreme(),
         drawn.arrangements(),
         false,
-        drawn.p().clone(),
+        *drawn.p(),
     )?;
     let found = verify_block_test(&crops, &weights, &forged)?;
     println!("t said to be 13: {}", verdict(&found));
