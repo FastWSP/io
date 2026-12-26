@@ -46,8 +46,6 @@ js/oracle-run-bytes.mjs	102
 js/protocol-run.mjs	104
 js/rank-average-precision.mjs	108
 js/rank-bm25.mjs	144
-js/rank-dcg.mjs	121
-js/rank-pagerank.mjs	128
 js/read-decision-list.mjs	113
 js/read-structure.mjs	112
 js/repair-by-reading.mjs	136
@@ -85,8 +83,6 @@ python/net-reject-option.py	108
 python/net-scaled.py	117
 python/rank-average-precision.py	101
 python/rank-bm25.py	134
-python/rank-dcg.py	129
-python/rank-pagerank.py	117
 python/read-decision-list.py	102
 python/socket-programmer.py	110
 python/socket-reader.py	111
@@ -108,7 +104,6 @@ rust/examples/lex_split.rs	112
 rust/examples/lp_simplex.rs	107
 rust/examples/rank_average_precision.rs	109
 rust/examples/rank_bm25.rs	114
-rust/examples/rank_pagerank.rs	115
 rust/examples/stat_information_gain.rs	119
 rust/examples/stat_pk.rs	107
 rust/examples/table_keep.rs	103
