@@ -11,7 +11,8 @@ fn list<T: ToString>(v: impl IntoIterator<Item = T>) -> String {
 }
 
 fn main() -> Result<(), fastwsp::Error> {
-    // three vectors of 4 dimensions as int8 codes, each with one dyadic scale m * 2^e whose 127 times holds its peak
+    // three vectors of 4 dimensions as int8 codes, each with one dyadic scale m * 2^e
+    // whose 127 times holds its peak
     let values = [
         0.5, -1.25, 3.0, 0.1, 1.0, -2.5, 6.0, 0.2, -3.0, 0.0, 1.5, 2.0,
     ];
@@ -30,8 +31,9 @@ fn main() -> Result<(), fastwsp::Error> {
         );
     }
 
-    // between two vectors, exact: the codes' dot product, their cosine, and the similarity with its bound,
-    // so the dot product of the vectors read (0.5 * 1 + 1.25 * 2.5 + 3 * 6 + 0.1 * 0.2 = 21.645) lies within the bound
+    // between two vectors, exact: the codes' dot product, their cosine, and the similarity
+    // with its bound, so the dot product of the vectors read
+    // (0.5 * 1 + 1.25 * 2.5 + 3 * 6 + 0.1 * 0.2 = 21.645) lies within the bound
     let (s, b) = (v.similarity(0, &v, 1)?, v.bound(0, &v, 1)?);
     println!(
         "codes dot {}; similarity {:.6} within {:.6}",
@@ -50,7 +52,8 @@ fn main() -> Result<(), fastwsp::Error> {
         shown(v.cosines(0, &v, 16)?)
     );
 
-    // the hashing trick's counts, sparsely: only the pairs cross, and a vector of zeros has no cosine
+    // the hashing trick's counts, sparsely: only the pairs cross,
+    // and a vector of zeros has no cosine
     let sparse = Int8Vectors::from_sparse(6, &[vec![(0, 2), (3, -1)], vec![(1, 1)], vec![]])?;
     let cos = shown(sparse.cosines(0, &sparse, 16)?);
     println!("from pairs: {} cosines {cos}", list(sparse.codes().iter()));

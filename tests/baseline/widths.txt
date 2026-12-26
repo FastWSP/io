@@ -85,7 +85,6 @@ js/stat-width-depth.mjs	125
 js/stat-windowdiff.mjs	141
 js/sym-sign-flip.mjs	103
 js/table-support.mjs	109
-js/vec-int8.mjs	145
 python/arm-trained.py	102
 python/bits-set.py	101
 python/block-value.py	119
@@ -124,7 +123,6 @@ python/stat-standard-error.py	101
 python/stat-two-way-anova.py	122
 python/stat-windowdiff.py	134
 python/table-keep.py	101
-python/vec-int8.py	114
 rust/examples/bits_set.rs	115
 rust/examples/block_value.rs	102
 rust/examples/data_naive_bayes.rs	102
@@ -147,7 +145,6 @@ rust/examples/stat_information_gain.rs	119
 rust/examples/stat_pk.rs	107
 rust/examples/stat_windowdiff.rs	104
 rust/examples/table_keep.rs	103
-rust/examples/vec_int8.rs	119
 docs/js/build-soft-step.mjs	101
 docs/js/edit-program.mjs	105
 docs/js/grow-deeper-tanh.mjs	103
