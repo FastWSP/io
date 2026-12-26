@@ -2,8 +2,14 @@ import { measure } from "@fastwsp/fastwsp";
 const { width, depth } = measure.stat;
 
 // two exact fractions compared without rounding
-const parts = (q) => { const [a, b = "1"] = q.split("/"); return [BigInt(a), BigInt(b)]; };
-const compare = (p, q) => { const [a, b] = parts(p), [c, d] = parts(q); return a * d > c * b ? 1 : a * d < c * b ? -1 : 0; };
+const parts = (q) => {
+  const [a, b = "1"] = q.split("/");
+  return [BigInt(a), BigInt(b)];
+};
+const compare = (p, q) => {
+  const [a, b] = parts(p), [c, d] = parts(q);
+  return a * d > c * b ? 1 : a * d < c * b ? -1 : 0;
+};
 
 const [q, k] = ["1/5", 4];
 const w = width(q, k);
