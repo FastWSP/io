@@ -415,11 +415,14 @@ test('the systems: each one\'s numbers are the library\'s; its knobs and its wor
 	for (const v of [0, 4]) { await turn(page, 'which cell', 'a', v); expect((await probe(page)).differ, `a at ${v}`).toBe(0); }
 	// a cell tapped divides
 	await sysChip('the growth', 'as it was').click();
-	await page.waitForTimeout(1200);
-	const cell = await page.evaluate(() => window.lab.screenOf(BABYLON.EngineStore.LastCreatedScene.getMeshByName('memb:h3')));
+	// tapped where it stands once it has stopped: the network moves for about two seconds after the chip, so each try
+	// reads the cell's place on the screen twice, 100 ms apart, and taps when the two are within half a pixel. A fixed
+	// wait could tap a cell still moving; a poll comparing one read with the last made its first two reads at once
+	const where = () => page.evaluate(() => window.lab.screenOf(BABYLON.EngineStore.LastCreatedScene.getMeshByName('memb:h3')));
+	let cell;
+	await expect.poll(async () => { const was = await where(); await page.waitForTimeout(100); cell = await where(); return Math.hypot(cell.x - was.x, cell.y - was.y) < 0.5; }, { intervals: [50], timeout: 10000 }).toBe(true);
 	await page.mouse.click(cell.x, cell.y);
-	p = await probe(page);
-	expect([p.kind, p.unit, p.differ]).toEqual(['wider', 3, 0]);
+	await expect.poll(async () => { p = await probe(page); return [p.kind, p.unit, p.differ]; }).toEqual(['wider', 3, 0]);
 	expect(errors).toEqual([]);
 });
 
