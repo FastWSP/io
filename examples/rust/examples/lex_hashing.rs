@@ -15,7 +15,8 @@ fn main() -> Result<(), fastwsp::Error> {
             .collect();
         parts.join(", ")
     };
-    // the hashing trick: one 64-bit FNV-1a hash of each token gives its slot and its sign; only the slots it touches are kept
+    // the hashing trick: one 64-bit FNV-1a hash of each token gives its slot and its sign;
+    // only the slots it touches are kept
     println!("fnv1a64('bound') = {}", fnv1a64(b"bound"));
     println!(
         "signed, 8 slots: {}",
@@ -30,7 +31,8 @@ fn main() -> Result<(), fastwsp::Error> {
         show(hashed_counts(&tokens, 1 << 16, true)?, true)
     );
 
-    // or counts over a vocabulary handed in, its own text and digest, with the tokens it does not hold counted
+    // or counts over a vocabulary handed in, its own text and digest,
+    // with the tokens it does not hold counted
     let vocabulary = Vocabulary::new(vec!["branch".into(), "bound".into(), "drop".into()])?;
     let (counts, outside) = vocabulary.counts(&tokens);
     let digest = vocabulary.digest();

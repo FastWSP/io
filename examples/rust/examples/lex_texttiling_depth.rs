@@ -5,8 +5,10 @@ fn main() -> Result<(), fastwsp::Error> {
     let vocabulary = [
         "goal", "match", "team", "score", "bread", "oven", "sugar", "flour",
     ];
-    let sport = "goal match team goal score match team goal the match score team goal match the team score goal match team";
-    let food = "bread oven sugar flour bread the oven sugar bread flour oven sugar the bread flour sugar oven bread sugar flour";
+    let sport = "goal match team goal score match team goal the match score team goal match \
+                 the team score goal match team";
+    let food = "bread oven sugar flour bread the oven sugar bread flour oven sugar the \
+                bread flour sugar oven bread sugar flour";
     let mut words: Vec<&str> = sport.split(' ').chain(food.split(' ')).collect();
     words.extend(sport.split(' ').take(12));
     let tokens: Vec<Option<usize>> = words
@@ -18,7 +20,8 @@ fn main() -> Result<(), fastwsp::Error> {
         .map(Rational::integer)
         .collect();
 
-    // TextTiling's depth stage on any exact gap scores: smoothed, each gap's depth, then the boundaries, deepest first
+    // TextTiling's depth stage on any exact gap scores: smoothed, each gap's depth,
+    // then the boundaries, deepest first
     let cutoffs = [
         ("liberal", Cutoff::Liberal),
         ("conservative", Cutoff::Conservative),

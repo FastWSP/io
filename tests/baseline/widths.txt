@@ -34,11 +34,8 @@ js/grow-silent-input.mjs	106
 js/grow-silent-unit.mjs	111
 js/ledger-hash-chain.mjs	102
 js/ledger-replay.mjs	102
-js/lex-hashing.mjs	131
 js/lex-porter.mjs	119
 js/lex-split.mjs	114
-js/lex-texttiling-depth.mjs	127
-js/lex-texttiling.mjs	127
 js/lp-simplex.mjs	103
 js/net-reject-option.mjs	114
 js/net-scaled.mjs	119
@@ -85,11 +82,8 @@ python/data-naive-bayes.py	104
 python/data-observed-table.py	150
 python/graph-propagate.py	107
 python/graph-rows.py	105
-python/lex-hashing.py	121
 python/lex-porter.py	116
 python/lex-split.py	115
-python/lex-texttiling-depth.py	120
-python/lex-texttiling.py	120
 python/lp-simplex.py	102
 python/net-reject-option.py	108
 python/net-scaled.py	117
@@ -115,11 +109,8 @@ rust/examples/bits_set.rs	115
 rust/examples/data_naive_bayes.rs	102
 rust/examples/graph_propagate.rs	118
 rust/examples/graph_rows.rs	110
-rust/examples/lex_hashing.rs	126
 rust/examples/lex_porter.rs	121
 rust/examples/lex_split.rs	112
-rust/examples/lex_texttiling.rs	129
-rust/examples/lex_texttiling_depth.rs	129
 rust/examples/lp_simplex.rs	107
 rust/examples/rank_average_precision.rs	109
 rust/examples/rank_bm25.rs	114
