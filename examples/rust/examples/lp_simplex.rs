@@ -9,7 +9,8 @@ fn show(v: &[Rational]) -> String {
 fn main() -> Result<(), fastwsp::Error> {
     let n = Rational::integer;
     let row = |a: &[i128], b: i128| -> Row { (a.iter().map(|&v| n(v)).collect(), n(b)) };
-    // a workshop makes chairs x and tables y: 3 and 2 a piece, wood for 4, labour for 6, room for 3 chairs
+    // a workshop makes chairs x and tables y: 3 and 2 a piece,
+    // wood for 4, labour for 6, room for 3 chairs
     let rows = vec![
         row(&[1, 1], 4),
         row(&[1, 3], 6),
@@ -28,7 +29,8 @@ fn main() -> Result<(), fastwsp::Error> {
             "no"
         };
         println!("its certificate checks: {checks}");
-        // the multipliers price the rows: u · beta is the same maximum, so no point can do better
+        // the multipliers price the rows: u · beta is the same maximum,
+        // so no point can do better
         let mut priced = n(0);
         for (ui, (_, b)) in u.iter().zip(&rows) {
             priced = priced.add(&ui.mul(b)?)?;
@@ -45,7 +47,8 @@ fn main() -> Result<(), fastwsp::Error> {
         );
     }
 
-    // drop the room for chairs and the floors: the profit grows without end, and the ray says which way
+    // drop the room for chairs and the floors: the profit grows without end,
+    // and the ray says which way
     if let Solution::Unbounded { x, ray } = maximize(&[row(&[1, 1], 4)], &[n(1), n(2)])? {
         println!("unbounded: from {} along {}", show(&x), show(&ray));
     }
