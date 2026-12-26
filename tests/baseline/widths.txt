@@ -72,8 +72,6 @@ js/socket-recipe.mjs	102
 js/stat-cohen-kappa.mjs	110
 js/stat-gains.mjs	125
 js/stat-information-gain.mjs	121
-js/stat-mcnemar-mid-p.mjs	156
-js/stat-mcnemar.mjs	147
 js/stat-offer.mjs	106
 js/stat-optimizers-curse.mjs	105
 js/stat-permutation-test.mjs	121
@@ -117,8 +115,6 @@ python/socket-reader.py	111
 python/stat-cohen-kappa.py	127
 python/stat-gains.py	101
 python/stat-information-gain.py	114
-python/stat-mcnemar-mid-p.py	157
-python/stat-mcnemar.py	138
 python/stat-permutation-test.py	117
 python/stat-pk.py	102
 python/stat-scott-pi.py	117
@@ -148,8 +144,6 @@ rust/examples/rank_precision_at_k.rs	115
 rust/examples/repair_perceptron.rs	125
 rust/examples/repair_winnow.rs	123
 rust/examples/stat_information_gain.rs	119
-rust/examples/stat_mcnemar.rs	110
-rust/examples/stat_mcnemar_mid_p.rs	116
 rust/examples/stat_pk.rs	107
 rust/examples/stat_windowdiff.rs	104
 rust/examples/table_keep.rs	103
