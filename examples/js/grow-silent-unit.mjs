@@ -8,4 +8,5 @@ L2.b[:] = [0]`);
 const wider = make.grow.addSilentUnit(net, "L1", [5, -7], 3);
 console.log(ground.text.render(wider));
 console.log("weights:", net.weights().length, "->", wider.weights().length);
-console.log("same function on 0..3 x 0..3:", law.table.sameFunction(net, wider, [[0, 1, 2, 3], [0, 1, 2, 3]]));
+const square = [[0, 1, 2, 3], [0, 1, 2, 3]];
+console.log("same function on 0..3 x 0..3:", law.table.sameFunction(net, wider, square));

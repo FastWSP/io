@@ -5,4 +5,5 @@ const table = [0, 0, 1, 1, 0, 1, 0, 1];
 const net = make.build.compileTruthTable(table, 0, 2);
 console.log(ground.text.render(net));
 console.log("table:    ", ...table);
-console.log("decisions:", ...table.map((_, i) => ground.net.decide(net, [(i >> 2) & 1, (i >> 1) & 1, i & 1])));
+const bits = (i) => [(i >> 2) & 1, (i >> 1) & 1, i & 1];
+console.log("decisions:", ...table.map((_, i) => ground.net.decide(net, bits(i))));
