@@ -1,14 +1,17 @@
 import { ground } from "@fastwsp/fastwsp";
-const { cosFixed } = ground.num;
+const { Rational, cosFixed } = ground.num;
 
-// a cosine in fixed point from whole numbers, by the integer square root: floor(|cos| * 2^f) with the dot's sign
+// a cosine in fixed point from whole numbers, by the integer square root:
+// floor(|cos| * 2^f) with the dot's sign
 const [a, b] = [[3, 4, 0], [4, 3, 12]];
 const dot = a.reduce((s, x, i) => s + x * b[i], 0);
-const [na, nb] = [a.reduce((s, x) => s + x * x, 0), b.reduce((s, y) => s + y * y, 0)];
-const reduce = (n, d) => { const g = (x, y) => (y ? g(y, x % y) : x); const k = g(n < 0n ? -n : n, d); return d / k === 1n ? `${n / k}` : `${n / k}/${d / k}`; };
+const na = a.reduce((s, x) => s + x * x, 0);
+const nb = b.reduce((s, y) => s + y * y, 0);
 for (const f of [8, 16, 62]) {
   const c = cosFixed(dot, na, nb, f);
-  console.log(`cos at ${f} places: ${c}, that is ${reduce(BigInt(c), 2n ** BigInt(f))}`);
+  const exact = new Rational(BigInt(c), 2n ** BigInt(f));
+  console.log(`cos at ${f} places: ${c}, that is ${exact}`);
+  exact.free();
 }
 console.log("the real cosine is 24/65 =", (24 / 65).toFixed(12));
 console.log("pointing apart:", cosFixed(-dot, na, nb, 16));

@@ -43,9 +43,7 @@ js/lex-texttiling.mjs	127
 js/lp-simplex.mjs	103
 js/net-reject-option.mjs	114
 js/net-scaled.mjs	119
-js/num-cos-fixed.mjs	161
 js/num-interval.mjs	105
-js/num-log2-fixed.mjs	161
 js/oracle-batch.mjs	108
 js/oracle-free-gates.mjs	112
 js/oracle-rescore.mjs	107
@@ -105,8 +103,6 @@ python/lex-texttiling.py	120
 python/lp-simplex.py	102
 python/net-reject-option.py	108
 python/net-scaled.py	117
-python/num-cos-fixed.py	112
-python/num-log2-fixed.py	111
 python/rank-average-precision.py	101
 python/rank-bm25.py	134
 python/rank-dcg.py	129
@@ -144,8 +140,6 @@ rust/examples/lex_split.rs	112
 rust/examples/lex_texttiling.rs	129
 rust/examples/lex_texttiling_depth.rs	129
 rust/examples/lp_simplex.rs	107
-rust/examples/num_cos_fixed.rs	117
-rust/examples/num_log2_fixed.rs	116
 rust/examples/rank_average_precision.rs	109
 rust/examples/rank_bm25.rs	114
 rust/examples/rank_ndcg.rs	123

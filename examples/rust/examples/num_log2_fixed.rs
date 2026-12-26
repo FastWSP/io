@@ -1,7 +1,8 @@
 use fastwsp::ground::num::{log2_fixed, Rational};
 
 fn main() -> Result<(), fastwsp::Error> {
-    // the binary logarithm in fixed point, by integers alone: r <= floor(log2(x) * 2^f) <= r + 1, on every platform
+    // the binary logarithm in fixed point, by integers alone:
+    // r <= floor(log2(x) * 2^f) <= r + 1, on every platform
     let f = 16;
     let xs = [
         Rational::integer(10),
