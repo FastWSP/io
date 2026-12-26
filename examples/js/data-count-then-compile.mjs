@@ -12,7 +12,10 @@ for (const [x, y] of points.slice(4)) fold.add(x, y, "select");
 // then compiling: the majority lookup of the counts, as a network, whenever it is read
 const lookup = fold.result();
 const conflicts = lookup.conflicts.map((x) => x.join(" ")).join(", ");
-console.log(`${fold.seen} points counted, ceiling ${lookup.ceiling}, seen in two classes:`, conflicts);
+console.log(
+  `${fold.seen} points counted, ceiling ${lookup.ceiling}, seen in two classes:`,
+  conflicts,
+);
 const answers = [0, 1, 2, 3].map((v) => `${v} ${classes[decide(lookup.reference, [v])]}`);
 console.log("the majority lookup:", answers.join(", "));
 const listed = fromPoints(domain, classes, points).table.reference;
@@ -24,7 +27,8 @@ const [here, there] = [new ObservedFold(domain, classes), new ObservedFold(domai
 here.addAll(points.slice(0, 4), "aim");
 there.addAll(points.slice(4), "select");
 here.merge(there);
-const back = ObservedFold.read(here.bytes()).bytes().join() === fold.bytes().join() ? "yes" : "no";
+const read = ObservedFold.read(here.bytes());
+const back = read.bytes().join() === fold.bytes().join() ? "yes" : "no";
 console.log(`merged, ${here.bytes().length} bytes, read back as one fold: ${back}`);
 
 try {

@@ -12,9 +12,12 @@ const p = plan(task, rule, rule.digest(), Object.keys(answers), 4, 20261204);
 const sessions = p.calls.map((_, i) => p.start(i));
 const outcomes = sessions.map((session, i) => session.submit(answers[p.calls[i][3]]));
 const record = judge(p, outcomes);
-console.log(`order ${JSON.stringify(record.order).replaceAll(",", ", ")} calls ${record.calls.length}`);
+const order = JSON.stringify(record.order).replaceAll(",", ", ");
+console.log(`order ${order} calls ${record.calls.length}`);
 for (const [name, [tag, unmet, figures]] of record.judgements) {
   const [recovery, placebo, overSearch] = figures;
-  console.log(`${name} ${tag}: recovery ${recovery}, placebo ${placebo}, over search ${overSearch}`);
+  console.log(
+    `${name} ${tag}: recovery ${recovery}, placebo ${placebo}, over search ${overSearch}`,
+  );
   for (const [condition, reason] of unmet) console.log(`  ${condition}: ${reason}`);
 }

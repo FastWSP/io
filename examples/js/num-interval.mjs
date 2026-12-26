@@ -11,4 +11,5 @@ console.log("exact", ...forward(net, [1, 1]));
 const ends = (out) => out.map(({ lo, hi }) => new Interval(lo, hi));
 const [y] = ends(forward(net, [1, 1], "interval"));
 console.log("interval", String(y), y.contains(new Rational(3, 10)));
-console.log("radius 1/100", ...ends(forward(net, [1, 1], "interval", new Rational(1, 100))).map(String));
+const narrow = ends(forward(net, [1, 1], "interval", new Rational(1, 100)));
+console.log("radius 1/100", ...narrow.map(String));
